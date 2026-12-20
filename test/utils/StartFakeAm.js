@@ -38,6 +38,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {{ realms: Record<string, { _id: string, body?: object, nextDescendents?: { _id: string, _type: { _id: string } }[] }[]>, global?: { _id: string, singleton?: boolean, nextDescendents?: object[] }[], unavailable?: string[] }} [options.realmServices] the AM services of each realm (`/` is the root realm) and the global ones, as a store that a delete changes: the list, one service, its next descendents, and the delete of a next descendent and of a service; the ids in `unavailable` answer the read of their next descendents with the Cloud `403`; a realm that is not named answers `404` (default: the routes answer as they do with `services`)
  * @param {{ stores: { _id: string, type: string }[], mappings?: Record<string, { secretId: string, aliases?: string[] }[]> }} [options.secretStores] the secret stores of the realm and their mappings (default: they answer 404)
  * @param {Record<string, object>} [options.authnSettings] the authentication settings of each realm (`/` is the root realm), as `{ <realm>: { ...settings } }`, which the fake serves as `GET .../realm-config/authentication`, replaces on a `PUT` and answers with that body; a realm that is not named answers `404`; the request log holds the body of every write (default: the route answers as it did)
+ * @param {Record<string, { trees?: object[], nodes?: object[] }>} [options.journeyStore] the journeys of each realm (`/` is the root realm, a sub-realm is `path:<parent>/<child>`), as `{ <realm>: { trees: [tree skeleton], nodes: [node skeleton] } }`, which the fake serves as AM does (the list of the trees, one tree, one node by its type and id; `404` for what it does not hold) and keeps, a `PUT` of a tree or a node stores the body; a `DELETE` is not served; a realm that is not named answers as without the option (default: the routes answer as they do without it)
  * @param {string[]} [options.trees] journey names the journey list of the realm answers with; an empty array is a realm without journeys (default: it answers 404)
  * @param {object[]} [options.users] managed users the fake serves under /openidm/managed/ (`_id`, `userName`, `givenName`, `sn`, `mail`)
  * @param {string[]} [options.managedTypes] managed object type names the fake's config entity answers with (for catalog enrichment)
@@ -99,6 +100,7 @@ export async function startFakeAm({
   secretStores,
   authnSettings,
   trees,
+  journeyStore,
   usersCap,
   sessionTtlSeconds,
   logout,
@@ -221,6 +223,14 @@ export async function startFakeAm({
           }
         : {}),
       ...(trees ? { FAKE_AM_TREES: trees.join(',') } : {}),
+      ...(journeyStore
+        ? {
+            FAKE_AM_JOURNEY_STORE_FILE: written(
+              'journey-store.json',
+              journeyStore
+            ),
+          }
+        : {}),
       ...(usersCap ? { FAKE_AM_USERS_CAP: String(usersCap) } : {}),
       ...(sessionTtlSeconds
         ? { FAKE_AM_SESSION_TTL_SECONDS: String(sessionTtlSeconds) }

@@ -27,10 +27,20 @@ const {
  * user and a password), `world` (what the tenant holds, as the table
  * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
  * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
- * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario), `env`
- * (more environment variables), `unordered` (the requests are sorted: a push that writes more than one object sends them in the
- * order in which it read the files of a folder, which is the order of the file system) and `never` (patterns of requests that must
- * not be among the requests, whatever the snapshot says).
+ * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file or a folder of the scenario; the superuser is not stopped by a mode, so a scenario with it is left out when the tests run as the superuser), `env`
+ * (more environment variables), `unordered` (the requests are sorted: a command that sends requests together, as a pull that reads the
+ * nodes of a journey, does not send them in one order; without it the snapshot holds the requests in the order in which they arrived),
+ * `inOrder` (a regular expression, written as text: the requests of `requests` that match it are listed once more, in the order in which
+ * they arrived, as `inOrder`, when two or more match: this is how a table that sorts the requests still pins the order of the ones that a
+ * command sends one after the other), `color` (the command colours its messages as in a terminal, so that the snapshot holds the
+ * control sequences that tell an error from a warning from plain text; without it `NO_COLOR` is set and the levels of messages read alike;
+ * the `NO_COLOR` and `FORCE_COLOR` that the test itself runs with never reach the command), `never` (patterns of requests that must not
+ * be among the requests, whatever the snapshot says) and `focus`, for a command that runs many steps of which a table pins one
+ * (`pull all`, `pull all-static`, `push all-static`): `focus: { step, requests, files, words }` keeps, in what a run did, only the
+ * requests that match `requests`, the files below the working directory whose path matches `files` (and the folders and the files that
+ * stayed as they were), and the blocks of printed lines that match `words` (a block is a line and the indented lines below it); all are
+ * regular expressions, written as text. The exit code, which is the one of every step, is replaced by whether the step named by `step` is
+ * among the steps that the summary lists as failed (`step failed`, otherwise `step ran`).
  *
  * No tenant, no secret, no master key, no terminal; the values that look like secrets are made up. A temporary HOME and working
  * directory keep it away from real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
@@ -48,24 +58,36 @@ const LOGIN =
 /**
  * A value with the characters that change how a text reads (a text direction control, a line separator, a paragraph separator)
  * written as `\uXXXX`, in the names and the texts of an object or a list, so that a snapshot shows them and no viewer of a
- * file hides them.
+ * file hides them. With `controls` a raw control character (below U+0020 but a tab and a line end, DEL, and U+0080 to U+009F: the
+ * escape that starts a colour among them) is written as `<U+XXXX>`: no terminal that shows the snapshot obeys it, and it differs from
+ * the `\uXXXX` that a command writes when it makes a name printable, so that a snapshot tells a name that was written out from one that
+ * was not.
  * @param {unknown} value what a snapshot is to hold
+ * @param {boolean} [controls] true to write out the raw control characters too
  * @returns {unknown} the same, with those characters written out
  */
-function visible(value) {
+function visible(value, controls = false) {
   if (typeof value === 'string') {
-    return value.replace(
+    const shown = value.replace(
       /[\u202a-\u202e\u2066-\u2069\u2028\u2029]/gu,
       (character) =>
         `\\u${character.codePointAt(0).toString(16).padStart(4, '0')}`
     );
+    return controls
+      ? shown.replace(
+          /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/gu,
+          (character) =>
+            `<U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>`
+        )
+      : shown;
   }
-  if (Array.isArray(value)) return value.map(visible);
+  if (Array.isArray(value))
+    return value.map((member) => visible(member, controls));
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, member]) => [
-        visible(key),
-        visible(member),
+        visible(key, controls),
+        visible(member, controls),
       ])
     );
   }
@@ -81,7 +103,14 @@ function treeOf(root) {
       const full = path.join(current, entry.name);
       if (entry.isSymbolicLink()) result[path.relative(root, full)] = '<link>';
       else if (entry.isDirectory()) walk(full);
-      else result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
+      else {
+        try {
+          result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
+        } catch {
+          // a file whose mode a scenario took away
+          result[path.relative(root, full)] = '<unreadable>';
+        }
+      }
     }
   };
   walk(root);
@@ -110,8 +139,9 @@ function emptyFoldersOf(root) {
  * @param {string} title the title of the suite
  * @param {object[]} scenarios the scenarios (see the head of this file)
  * @param {(scenario: object, forgeops: boolean) => object} fakeOf the options of the fake tenant for a scenario: what the type holds (`scenario.world` or the default of the type), with the realms of the deployment; the scenario's own `fake` is added after them
+ * @param {{ controls?: boolean }} [options] `controls`: the snapshot writes a raw control character out as `<U+XXXX>` (see `visible`); a table whose snapshot holds such a character already leaves it out
  */
-export function defineTypeTable(title, scenarios, fakeOf) {
+export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
   const suite = process.platform === 'win32' ? describe.skip : describe;
   suite(title, () => {
     let home;
@@ -127,9 +157,21 @@ export function defineTypeTable(title, scenarios, fakeOf) {
       work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-table-work-'));
     });
 
+    /** Gives the owner back the right to list, write and remove what a scenario made read-only. */
+    const unlock = (folder) => {
+      if (!fs.existsSync(folder)) return;
+      for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+        const full = path.join(folder, entry.name);
+        if (entry.isSymbolicLink()) continue;
+        fs.chmodSync(full, entry.isDirectory() ? 0o755 : 0o644);
+        if (entry.isDirectory()) unlock(full);
+      }
+    };
+
     afterEach(() => {
       fakeAm?.stop();
       fakeAm = undefined;
+      unlock(work);
       fs.rmSync(home, { recursive: true, force: true });
       fs.rmSync(work, { recursive: true, force: true });
     });
@@ -179,27 +221,33 @@ export function defineTypeTable(title, scenarios, fakeOf) {
             : ['--type', 'cloud']),
         ...scenario.args.slice(2),
       ];
+      // whether the command colours its messages is the scenario's to say, never the environment of the test: Node warns when both
+      // `NO_COLOR` and `FORCE_COLOR` are set, so only one of them reaches the command
+      const environment = {
+        ...process.env,
+        HOME: home,
+        USERPROFILE: home,
+        FRODO_REALM: '',
+        FRODO_TEST: '1',
+        FRODO_NO_CACHE: 'true',
+        FRODO_NO_PROMPT: '1',
+        FRODO_NO_UPDATE_CHECK: '1',
+        ...(forgeops || classic
+          ? { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' }
+          : {}),
+        FRODO_SA_ID: 'test-account',
+        FRODO_SA_JWK: serviceAccountJwk,
+        NODE_OPTIONS: '',
+        ...scenario.env,
+      };
+      delete environment.NO_COLOR;
+      delete environment.FORCE_COLOR;
+      if (scenario.color) environment.FORCE_COLOR = '1';
+      else environment.NO_COLOR = '1';
       const result = await new Promise((resolve, reject) => {
         const child = cp.spawn(binaryPath, args, {
           cwd: work,
-          env: {
-            ...process.env,
-            HOME: home,
-            USERPROFILE: home,
-            FRODO_REALM: '',
-            FRODO_TEST: '1',
-            FRODO_NO_CACHE: 'true',
-            FRODO_NO_PROMPT: '1',
-            FRODO_NO_UPDATE_CHECK: '1',
-            ...(forgeops || classic
-              ? { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' }
-              : {}),
-            FRODO_SA_ID: 'test-account',
-            FRODO_SA_JWK: serviceAccountJwk,
-            NODE_OPTIONS: '',
-            NO_COLOR: '1',
-            ...scenario.env,
-          },
+          env: environment,
           stdio: ['ignore', 'pipe', 'pipe'],
         });
         let stdout = '';
@@ -209,6 +257,9 @@ export function defineTypeTable(title, scenarios, fakeOf) {
         child.once('error', reject);
         child.once('close', (code) => resolve({ code, stdout, stderr }));
       });
+      const focus = scenario.focus;
+      const focused = (key, text) =>
+        !focus?.[key] || new RegExp(focus[key], 'u').test(text);
       const sent = readRequests(record)
         .filter(({ url }) => !LOGIN.test(url))
         .map(({ method, url, body }) => ({
@@ -219,14 +270,17 @@ export function defineTypeTable(title, scenarios, fakeOf) {
           }`,
           body: body ? JSON.parse(body) : undefined,
         }));
+      const arrived = sent.map(({ line }) => line);
       if (scenario.unordered) sent.sort((a, b) => a.line.localeCompare(b.line));
       const after = treeOf(work);
       const emptyFolders = emptyFoldersOf(work).filter(
-        (folder) => !foldersBefore.includes(folder)
+        (folder) => !foldersBefore.includes(folder) && focused('files', folder)
       );
       // what the run wrote or changed, not what the scenario put there
       const files = Object.fromEntries(
-        Object.entries(after).filter(([file, text]) => before[file] !== text)
+        Object.entries(after).filter(
+          ([file, text]) => before[file] !== text && focused('files', file)
+        )
       );
       const scrub = (text) =>
         text
@@ -240,26 +294,55 @@ export function defineTypeTable(title, scenarios, fakeOf) {
           .join('<tmp>')
           .split(os.tmpdir())
           .join('<tmp>');
-      const lines = (text) =>
-        scrub(text)
+      const lines = (text) => {
+        const kept = scrub(text)
           .split('\n')
           .filter(
             (line) =>
+              // a coloured line is judged without its colour
               !/^$|ExperimentalWarning|trace-warnings|^Connected to|^Running frodo|^Logging in|^Warning:.*API version/.test(
-                line
+                line.replace(/\u001b\[[0-9;]*m/g, '')
               )
+          );
+        if (!focus?.words) return kept.join('\n');
+        // a block is a line that starts at the left and the lines below it that are indented
+        const blocks = [];
+        for (const line of kept) {
+          if (/^\s/.test(line) && blocks.length)
+            blocks[blocks.length - 1].push(line);
+          else blocks.push([line]);
+        }
+        return blocks
+          .filter(
+            (block) =>
+              !/^\d+ of \d+ steps? failed:/.test(block[0]) &&
+              new RegExp(focus.words, 'iu').test(block.join('\n'))
           )
+          .flat()
           .join('\n');
+      };
+      const shown = sent.filter(({ line }) => focused('requests', line));
+      const inOrder = scenario.inOrder
+        ? arrived.filter(
+            (line) =>
+              focused('requests', line) &&
+              new RegExp(scenario.inOrder, 'u').test(line)
+          )
+        : [];
       return {
-        code: result.code,
-        requests: sent.map(({ line }) => line),
-        bodies: sent
+        code: focus?.step
+          ? `${focus.step} ${new RegExp(`^  - ${focus.step}$`, 'm').test(result.stderr) ? 'failed' : 'ran'}`
+          : result.code,
+        requests: shown.map(({ line }) => line),
+        // the order in which the requests that `inOrder` names arrived: there is none to tell with fewer than two
+        ...(inOrder.length > 1 ? { inOrder } : {}),
+        bodies: shown
           .filter(({ body }) => body !== undefined)
           .map(({ line, body }) => ({ [line]: body })),
         files,
         emptyFolders,
         untouched: Object.keys(before).filter(
-          (file) => after[file] === before[file]
+          (file) => after[file] === before[file] && focused('files', file)
         ),
         // what a run left of the files that a scenario put next to the working directory
         ...(scenario.outside
@@ -267,7 +350,9 @@ export function defineTypeTable(title, scenarios, fakeOf) {
               outside: Object.fromEntries(
                 Object.keys(scenario.outside).map((file) => [
                   file,
-                  fs.readFileSync(path.join(home, file), 'utf8'),
+                  fs.existsSync(path.join(home, file))
+                    ? fs.readFileSync(path.join(home, file), 'utf8')
+                    : '<removed>',
                 ])
               ),
             }
@@ -282,32 +367,43 @@ export function defineTypeTable(title, scenarios, fakeOf) {
       expect(new Set(titles).size).toBe(titles.length);
     });
 
-    it.each(scenarios.map((scenario) => [scenario.id, scenario]))(
-      '%s',
-      async (_title, scenario) => {
-        const done = await run(scenario);
-        expect(
-          visible({
+    const check = async (_title, scenario) => {
+      const done = await run(scenario);
+      expect(
+        visible(
+          {
             code: done.code,
             requests: done.requests,
+            ...(done.inOrder ? { inOrder: done.inOrder } : {}),
             bodies: done.bodies,
             written: done.files,
             emptyFolders: done.emptyFolders,
             untouched: done.untouched,
             ...(done.outside ? { outside: done.outside } : {}),
-          })
-        ).toMatchSnapshot('what the tenant and the tree saw');
+          },
+          options.controls
+        )
+      ).toMatchSnapshot('what the tenant and the tree saw');
+      expect(
+        visible({ stdout: done.stdout, stderr: done.stderr }, options.controls)
+      ).toMatchSnapshot('what the command printed');
+      // what the snapshot cannot be bent to say: a request that is never sent
+      for (const pattern of scenario.never ?? []) {
         expect(
-          visible({ stdout: done.stdout, stderr: done.stderr })
-        ).toMatchSnapshot('what the command printed');
-        // what the snapshot cannot be bent to say: a request that is never sent
-        for (const pattern of scenario.never ?? []) {
-          expect(
-            done.requests.filter((line) => new RegExp(pattern).test(line))
-          ).toEqual([]);
-        }
-      },
-      TIMEOUT
-    );
+          done.requests.filter((line) => new RegExp(pattern).test(line))
+        ).toEqual([]);
+      }
+    };
+    // the superuser is not stopped by a file or a folder whose mode a scenario took away: those scenarios are left out for it
+    const superuser =
+      typeof process.getuid === 'function' && process.getuid() === 0;
+    const rows = scenarios.map((scenario) => [scenario.id, scenario]);
+    const takesMode = ([, scenario]) =>
+      Object.keys(scenario.chmod ?? {}).length > 0;
+    const owned = rows.filter(takesMode);
+    const others = rows.filter((row) => !takesMode(row));
+    if (others.length) it.each(others)('%s', check, TIMEOUT);
+    if (owned.length)
+      (superuser ? it.skip : it).each(owned)('%s', check, TIMEOUT);
   });
 }
