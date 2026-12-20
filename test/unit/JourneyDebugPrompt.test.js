@@ -28,10 +28,6 @@ jest.unstable_mockModule('@inquirer/core', () => ({
   useKeypress: (handler) => {
     keypress = handler;
   },
-  usePagination: ({ items, renderItem }) =>
-    items
-      .map((item, index) => renderItem({ item, isActive: index === 0 }))
-      .join('\n'),
   usePrefix: () => '?',
   useRef: () => ({ current: undefined }),
   useState: (initial) => {
@@ -46,6 +42,15 @@ jest.unstable_mockModule('@inquirer/core', () => ({
       },
     ];
   },
+}));
+
+// the paging hook is our own copy (src/utils/interactive/Pagination.ts); a
+// stand-in that draws every row keeps these frames at the width they name
+jest.unstable_mockModule('../../src/utils/interactive/Pagination', () => ({
+  usePagination: ({ items, renderItem }) =>
+    items
+      .map((item, index) => renderItem({ item, isActive: index === 0 }))
+      .join('\n'),
 }));
 
 jest.unstable_mockModule('../../src/ops/JourneyDebugAggregator', () => ({

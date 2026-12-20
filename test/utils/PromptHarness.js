@@ -10,8 +10,17 @@
  *
  *   const harness = createPromptHarness();
  *   jest.unstable_mockModule('@inquirer/core', () => harness.module);
+ *   // only for a test that renders one of the three list prompts:
+ *   jest.unstable_mockModule('../../src/utils/interactive/Pagination', () => harness.pagination);
  *   const view = await harness.load(() => import('../../src/...Prompt.ts'));
  *   harness.render(view, config);
+ *
+ * The list prompts take their paging hook from `src/utils/interactive/
+ * Pagination.ts`, our own copy, and not from the package. `harness.pagination`
+ * stands in for it with a hook that draws every row, so that a frame test
+ * asserts the frame at the width it names and not the paging at the width of
+ * the test process; the real hook is pinned by `Pagination.test.js` and on a
+ * terminal by `PickerScroll.pty.test.js`.
  *
  * Shared by every prompt's frame test (see FrameAssertions.js).
  */
@@ -47,12 +56,6 @@ export function createPromptHarness() {
       harness.keypress = handler;
     },
     useMemo: (compute) => compute(),
-    usePagination: ({ items, active, renderItem }) =>
-      items
-        .map((item, index) =>
-          renderItem({ item, index, isActive: index === active })
-        )
-        .join('\n'),
     usePrefix: () => '?',
     useRef: (initial) => {
       const index = harness.refIndex++;
@@ -97,6 +100,15 @@ export function createPromptHarness() {
     harness.refIndex = 0;
     harness.effects = [];
     return view(...args, () => {});
+  };
+
+  harness.pagination = {
+    usePagination: ({ items, active, renderItem }) =>
+      items
+        .map((item, index) =>
+          renderItem({ item, index, isActive: index === active })
+        )
+        .join('\n'),
   };
 
   return harness;
