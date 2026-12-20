@@ -170,24 +170,24 @@ async function shapedJourneysPull(
   let unforgiven = false;
   const findings: PullFinding[] = [];
   for (const finding of pulled.findings) {
-    const kind = ownText(finding, 'kind');
+    const type = ownText(finding, 'kind');
     const id = ownText(finding, 'id');
     const message = ownText(finding, 'message');
     if (
       name !== undefined &&
-      kind === 'unreadable' &&
+      type === 'unreadable' &&
       message === NO_JOURNEY_IN_REALM &&
       id?.endsWith(`/${name}`)
     ) {
       sawNotFound = true;
       continue;
     }
-    if (kind === 'notice' && message?.startsWith(VALIDATION_NOTICE)) {
+    if (type === 'notice' && message?.startsWith(VALIDATION_NOTICE)) {
       hint = true;
       continue;
     }
     if (
-      kind === 'unreadable' &&
+      type === 'unreadable' &&
       (id === REALM_LIST || message?.startsWith(REALM_UNREADABLE))
     ) {
       unforgiven = true;
