@@ -605,6 +605,24 @@ describe('what a pull does with the findings that it is given', () => {
     expect(cleanedLines()).toEqual([]);
   });
 
+  test('two realms that --clean leaves alone: each line names its own realm, in the order of the names of the realms, not the order of the findings', async () => {
+    // bravo has a journey that was written, alpha has none; the library gave the findings of bravo first
+    pullJourneys.mockResolvedValue(
+      pulled(
+        [TREE('Fine', 'bravo')],
+        [NOT_READ('bravo', 'Two'), NOT_READ('alpha', 'One')],
+        []
+      )
+    );
+
+    await journeys.configManagerExportJourneys(undefined, undefined, true, true);
+
+    expect(cleanedLines().map((entry) => entry.text)).toEqual([
+      "journeys 'alpha': --clean removed nothing from the realm, because a journey of the realm could not be read.",
+      "journeys 'bravo': --clean removed nothing from the realm, because a journey of the realm could not be read.",
+    ]);
+  });
+
   test('the name of the realm in that line is written out: no control character reaches the terminal', async () => {
     pullJourneys.mockResolvedValue(
       pulled([], [NOT_READ('al\u001b[31mpha', 'One')], [])
@@ -715,6 +733,29 @@ describe('a library that answers with hostile objects', () => {
       expect(typeof result).toBe('boolean');
       // a name that no file holds is never a success, and no file of another journey is taken for it
       expect(result).toBe(false);
+      expect(exists('realms/alpha/journeys/Fine/Fine.json')).toBe(true);
+    }
+  );
+
+  test.each([
+    ['a kind and no message', { kind: 'unreadable', id: 'alpha/Login' }],
+    ['a message and no kind', { id: 'alpha/Login', message: NOT_THERE }],
+    ['a kind that is no text', { kind: 7, id: 'alpha/Login', message: NOT_THERE }],
+    ['a message that is no text', { kind: 'unreadable', id: 'alpha/Login', message: 7 }],
+  ])(
+    'a finding with %s is one failed finding that says so, and never the text "undefined"',
+    async (_what, finding) => {
+      pullJourneys.mockResolvedValue(pulled([TREE('Fine')], [finding]));
+
+      expect(
+        await journeys.configManagerExportJourneys(undefined, 'alpha')
+      ).toBe(false);
+
+      expect(words()).toContain(
+        'the library gave a finding that cannot be read'
+      );
+      expect(words()).not.toContain('undefined');
+      expect(words()).toMatch(SUMMARY);
       expect(exists('realms/alpha/journeys/Fine/Fine.json')).toBe(true);
     }
   );
@@ -864,6 +905,158 @@ describe('what a push does with the outcomes that it is given', () => {
 
     expect(await journeys.configManagerImportJourneys()).toBe(false);
     expect(words()).toContain('No journey files found to import.');
+  });
+
+  // a push that names a journey and no realm looks in every realm folder: what cannot be used in a realm that does not hold it
+  const fileOf = (realm, folder) =>
+    `realms/${realm}/journeys/${folder}/${folder}.json`;
+  const unusable = (realm, folder) => ({
+    id: fileOf(realm, folder),
+    error: new FrodoError(`Error processing ${fileOf(realm, folder)}`, [
+      new FrodoError('The text is not valid JSON at position 2'),
+    ]),
+  });
+  const warnings = () =>
+    printed.filter((entry) => entry.type === 'warn').map((entry) => entry.text);
+  const LEFT_ALONE =
+    'the file cannot be used, and the journey that was named is in another realm, so this one is left alone';
+
+  test('a file that cannot be used in a realm that does not hold the named journey is a warning once another realm pushed it', async () => {
+    pushJourneys.mockResolvedValue([
+      unusable('alpha', 'Broken'),
+      pushedOk('bravo', 'Login'),
+      noFile('charlie'),
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('Login')).toBe(true);
+
+    expect(warnings()).toEqual([
+      `journeys '${fileOf('alpha', 'Broken')}': ${LEFT_ALONE}`,
+    ]);
+    expect(words()).not.toMatch(SUMMARY);
+    expect(words()).not.toContain('not valid JSON');
+  });
+
+  test('the journey that was named fails in its realm: the run fails for it, and the file of another realm is still only a warning', async () => {
+    pushJourneys.mockResolvedValue([
+      unusable('alpha', 'Broken'),
+      {
+        id: 'bravo/Login',
+        error: new FrodoError('Error processing bravo/Login', [
+          new FrodoError('the tenant refused it'),
+        ]),
+      },
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('Login')).toBe(false);
+
+    expect(warnings()).toHaveLength(1);
+    expect(words()).toContain('1 of 1 journey failed');
+    expect(words()).toContain('bravo/Login');
+  });
+
+  test.each([
+    ['no realm holds the journey', [unusable('alpha', 'Broken'), noFile('bravo')]],
+    [
+      'the journey is not named',
+      [unusable('alpha', 'Broken'), pushedOk('bravo', 'Login')],
+      null,
+    ],
+    [
+      'the file is in the realm that holds the journey',
+      [unusable('bravo', 'Broken'), pushedOk('bravo', 'Login')],
+    ],
+    [
+      'the folder is the folder of the journey that was named (the copy in another realm cannot be pushed)',
+      [unusable('alpha', 'Login'), pushedOk('bravo', 'Login')],
+    ],
+    [
+      'the folder has a name that a pull cut and gave a checksum, which could be any journey',
+      [unusable('alpha', `${'a'.repeat(100)}~0123abcd`), pushedOk('bravo', 'Login')],
+    ],
+    [
+      'the failure is the failure of a whole realm, not the file of a folder',
+      [
+        {
+          id: 'alpha',
+          error: new FrodoError('Error reading the files of the realm alpha'),
+        },
+        pushedOk('bravo', 'Login'),
+      ],
+    ],
+    [
+      'the id of the failure only looks like a file (it is not below realms, or is no tree file)',
+      [
+        {
+          id: 'alpha/journeys/Broken/Broken.json',
+          error: new FrodoError('broken'),
+        },
+        {
+          id: 'realms/alpha/journeys/Broken/notes.txt',
+          error: new FrodoError('broken too'),
+        },
+        pushedOk('bravo', 'Login'),
+      ],
+    ],
+  ])(
+    'the failure of the file stays a failure: %s',
+    async (_what, outcomes, name = 'Login') => {
+      pushJourneys.mockResolvedValue(outcomes);
+      // `null` is the push of every journey
+
+      expect(await journeys.configManagerImportJourneys(name)).toBe(false);
+
+      expect(warnings()).toEqual([]);
+      expect(words()).toMatch(SUMMARY);
+    }
+  );
+
+  test('a realm below another realm: the folder of the realm that holds the journey is the folder that it names, nothing else', async () => {
+    pushJourneys.mockResolvedValue([
+      unusable('parent/realms/child', 'Broken'),
+      unusable('parent', 'Broken'),
+      pushedOk('parent/realms/child', 'Login'),
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('Login')).toBe(false);
+
+    // the file of the realm that holds the journey fails; the file of the realm above it, which does not, is left alone
+    expect(warnings()).toEqual([
+      `journeys '${fileOf('parent', 'Broken')}': ${LEFT_ALONE}`,
+    ]);
+    expect(words()).toContain('1 of 2 journeys failed');
+  });
+
+  test.each([
+    ['a name with the characters of a pattern', 'a.b(c)+', 'aXbcc'],
+    ['a name with a colon', 'Login:SSO', 'Login'],
+    ['a name that leaves no file name', '..', 'x'],
+  ])(
+    '%s is looked for as it is: the files of other journeys are left alone',
+    async (_what, name, other) => {
+      pushJourneys.mockResolvedValue([
+        unusable('alpha', 'Broken'),
+        unusable('alpha', other),
+        pushedOk('bravo', name),
+      ]);
+
+      expect(await journeys.configManagerImportJourneys(name)).toBe(true);
+
+      expect(warnings()).toHaveLength(2);
+      expect(words()).not.toMatch(SUMMARY);
+    }
+  );
+
+  test('the folder that a pull gives the named journey is its folder, also when the name is written for a file system', async () => {
+    pushJourneys.mockResolvedValue([
+      unusable('alpha', 'a%3Fb'),
+      pushedOk('bravo', 'a?b'),
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('a?b')).toBe(false);
+
+    expect(warnings()).toEqual([]);
+    expect(words()).toMatch(SUMMARY);
   });
 
   const REQUIRES =

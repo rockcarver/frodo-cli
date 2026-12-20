@@ -1308,6 +1308,40 @@ add(
     },
   },
   {
+    id: 'pull, --clean: a journey cannot be read in each of two realms',
+    args: ['pull', 'journeys', '--clean'],
+    // bravo has a journey that is written, so the library has its folder in the files before the failure of alpha is read: the
+    // line of each realm names its own realm, and the realms are in the order of their names, not the order that they were seen in
+    world: { alpha: realmOf([AMSTER()]), bravo: realmOf([AMSTER(), LDAP()]) },
+    files: {
+      'realms/alpha/journeys/Gone/Gone.json': '{"gone":true}\n',
+      'realms/bravo/journeys/Gone/Gone.json': '{"gone":true}\n',
+    },
+    fake: failing(
+      GET(
+        '/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService'
+      ),
+      GET(
+        '/realms/bravo/realm-config/authentication/authenticationtrees/trees/ldapService'
+      )
+    ),
+  },
+  {
+    id: 'pull, --clean: every realm, a realm that has no journeys and no folder',
+    args: ['pull', 'journeys', '--clean'],
+    world: tiny(),
+  },
+  {
+    id: 'pull, --clean: a journey is named, a file in the folder of the journey is no node',
+    args: ['pull', 'journeys', 'alpha', '-i', 'amsterService', '--clean'],
+    world: tiny(),
+    files: {
+      'realms/alpha/journeys/amsterService/notes.txt': 'keep\n',
+      'realms/alpha/journeys/amsterService/nodes/Stale - 55555555-5555-4555-8555-555555555555.json':
+        '{"stale":true}\n',
+    },
+  },
+  {
     id: 'pull, --clean: the list of the journeys of the realm cannot be read',
     args: ['pull', 'journeys', 'alpha', '--clean'],
     world: scripted(),
@@ -1925,6 +1959,58 @@ add(
     files: {
       ...everyFile(),
       'realms/bravo/journeys/Broken/Broken.json': '{ not json',
+    },
+    world: bare(),
+  },
+  // a named push without a realm: what cannot be used in a realm that does not hold the journey is a warning, as in the realm that does
+  {
+    id: 'push: a journey by its id, the realm is not named, a file of another realm is not JSON',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: {
+      ...everyFile(),
+      'realms/alpha/journeys/Broken/Broken.json': '{ not json',
+    },
+    world: bare(),
+  },
+  {
+    id: 'push: a journey by its id, the realm is not named, the tree of another journey of another realm holds a placeholder',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: edited(everyFile(), INNER_TREE, (tree) => ({
+      ...tree,
+      description: '${y}',
+    })),
+    world: bare(),
+  },
+  {
+    id: 'push: a journey by its id, the realm is not named, the tree of another journey of another realm has no id',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: edited(everyFile(), INNER_TREE, ({ _id, ...tree }) => tree),
+    world: bare(),
+  },
+  {
+    id: 'push: a journey by its id, the realm is not named, a node of another journey of another realm is not JSON',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: edited(everyFile(), INNER_NODE_FILE('Debug'), '{ not json'),
+    world: bare(),
+  },
+  {
+    id: 'push: a journey by its id, the realm is not named, both realms have it, a node of the copy in one realm is not JSON',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: { ...everyFile(), ...AMSTER_ALPHA, [AMSTER_NODE]: '{ not json' },
+    world: bare(),
+  },
+  {
+    id: 'push: a journey by its id, the realm is not named, both realms have it, the tree of the copy in one realm is not JSON',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: { ...everyFile(), ...AMSTER_ALPHA, [AMSTER_TREE]: '{ not json' },
+    world: bare(),
+  },
+  {
+    id: 'push: a journey by its id that no realm has, the realm is not named, a file of a realm cannot be read',
+    args: ['push', 'journeys', '-i', 'nothing'],
+    files: {
+      ...everyFile(),
+      'realms/alpha/journeys/Broken/Broken.json': '{ not json',
     },
     world: bare(),
   },
@@ -2823,6 +2909,11 @@ add(
       '-i',
       'outer',
     ]),
+  },
+  {
+    // without `-i` the library does not check what a journey needs: the import fails with its own words, and there is no advice
+    id: 'push: an inner journey has no folder, the tenant does not hold it, no journey is named',
+    ...pushOne(filesOfJourneys([evaluating('outer', 'inner')]), []),
   },
   {
     id: 'push: an inner journey has no folder, the tenant holds it',

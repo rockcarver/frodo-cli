@@ -29,6 +29,7 @@ import {
 import { causeOf } from '../utils/advice/ErrorCause';
 import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
+import { fileNameOf } from '../utils/ConfigTreePath';
 import { refuseListedId } from '../utils/ListedId';
 import {
   unreadableSources,
@@ -92,6 +93,9 @@ const NO_FILE_HOLDS_THE_JOURNEY =
 const JOURNEY_REQUIRES = 'The journey requires the ';
 /** What a person can do about a journey that needs a file that is not in the folder. */
 const PULL_THE_DEPENDENCY = 'Pull the dependency too, or push with --no-deps.';
+/** Why the file of a realm that does not hold the journey that was named is no failure of the push, once another realm holds it. */
+const LEFT_ALONE_IN_ANOTHER_REALM =
+  'the file cannot be used, and the journey that was named is in another realm, so this one is left alone';
 
 /**
  * A member of an object, if the object itself has it as a plain value. A member that only the prototype chain holds, a getter and
@@ -424,17 +428,94 @@ function adviseWhatTheJourneyNeeds(
 }
 
 /**
+ * The tree file of a folder of a journey that the library could not use, as it names it in an outcome: `realms/<realm folder>/
+ * journeys/<folder>/<folder>.json`. The outcome of a journey that was read is named `<realm folder>/<id>` and never ends with `.json`
+ * at a path below `realms`.
+ * @param {string} id the id of an outcome
+ * @returns {boolean} true if the id is the path of the file of a folder that could not be used
+ */
+const isFileOfUnusableFolder = (id: string): boolean =>
+  id.startsWith('realms/') && id.endsWith('.json') && id.includes('/journeys/');
+
+/**
+ * Whether a file is in a folder that could be the folder of the journey that was named: a folder that a pull would give the
+ * journey, or one that a pull cut and gave a checksum (which any journey can have). The library says the same of a folder whose
+ * tree it cannot read: the name of the folder is all that there is to go by.
+ * @param {string} file the path of the tree file that could not be used
+ * @param {string} name the id of the journey that was named
+ * @returns {boolean} true if the file may be the file of the journey that was named
+ */
+function mayBeFileOfJourney(file: string, name: string): boolean {
+  const parts = file.split('/');
+  const folder = parts[parts.length - 2];
+  if (folder === name || /~[0-9a-f]{8}$/.test(folder)) return true;
+  try {
+    return folder === fileNameOf(name);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * A push that names a journey and no realm looks in every realm folder. The library leaves a file that cannot be used alone, with
+ * a warning, when the journey that was named is in another file of the same realm; a realm that does not hold the journey at all
+ * cannot tell, so every file of it that cannot be used is a failure there, and a broken file of another journey in another realm
+ * failed a push that had pushed the journey that was named. It is no failure of the journey that was named, and the push has
+ * always told it so: once a realm holds the journey, a file that cannot be used in a realm that does not is left alone, with a
+ * warning. A folder that could be the folder of the journey itself (its name is the name that a pull gives the journey) stays a
+ * failure, in whatever realm it is: the journey was named, and a copy of it that cannot be pushed is a copy that failed.
+ * @param {PushOutcome[]} outcomes the outcomes, shaped
+ * @param {string} name the id of the journey that was named
+ * @returns {PushOutcome[]} the outcomes, with the failed files of other journeys in realms that do not hold the journey left alone
+ */
+function leavingAloneWhatIsNotTheJourney(
+  outcomes: PushOutcome[],
+  name: string
+): PushOutcome[] {
+  const ending = `/${name}`;
+  const holding: string[] = [];
+  for (const outcome of outcomes) {
+    if (
+      typeof outcome.id === 'string' &&
+      outcome.id.endsWith(ending) &&
+      outcome.id.length > ending.length &&
+      !isFileOfUnusableFolder(outcome.id)
+    ) {
+      holding.push(outcome.id.slice(0, -ending.length));
+    }
+  }
+  if (holding.length === 0) return outcomes;
+  return outcomes.map((outcome) => {
+    if (
+      !outcome.error ||
+      typeof outcome.id !== 'string' ||
+      !isFileOfUnusableFolder(outcome.id) ||
+      mayBeFileOfJourney(outcome.id, name) ||
+      holding.some((realm) =>
+        outcome.id.startsWith(`realms/${realm}/journeys/`)
+      )
+    ) {
+      return outcome;
+    }
+    return { id: outcome.id, skipped: LEFT_ALONE_IN_ANOTHER_REALM };
+  });
+}
+
+/**
  * What a push of the journeys gave, shaped for the command, as the command has always told it:
  * - a realm that holds no file of the journey that was named is no failure when another realm pushed it, and when none did the
  *   command says `No journey files found to import.` (the caller says it, for an answer without an outcome);
+ * - a file that cannot be used in a realm that does not hold the journey that was named is left alone while another realm holds it;
  * - a journey that needs a script or a journey that no file holds says what to do about it.
  * @param {PushOutcome[]} outcomes what the library gave
  * @param {boolean} dependencies true when the dependencies are pushed, which can be turned off
+ * @param {string} name the id of the journey that was named, if one was
  * @returns {PushOutcome[]} the outcomes to count and print
  */
 function shapedJourneyOutcomes(
   outcomes: unknown,
-  dependencies: boolean
+  dependencies: boolean,
+  name?: string
 ): PushOutcome[] {
   if (!Array.isArray(outcomes)) {
     throw new Error('the library gave no list of outcomes');
@@ -469,7 +550,7 @@ function shapedJourneyOutcomes(
     }
     shaped.push({ id, error: error.value as FrodoError });
   }
-  return shaped;
+  return name ? leavingAloneWhatIsNotTheJourney(shaped, name) : shaped;
 }
 
 /**
@@ -504,7 +585,8 @@ export async function configManagerImportJourneys(
             dependenciesOf(dependencies),
             validate
           ),
-          dependencies
+          dependencies,
+          name
         );
         nothingToImport = outcomes.length === 0;
         return outcomes;
