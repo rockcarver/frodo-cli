@@ -141,7 +141,7 @@
     "commander": "^15.0.0",
     "compare-versions": "^6.1.0",
     "eslint": "10.17.0",
-    "eslint-config-prettier": "10.1.9",
+    "eslint-config-prettier": "10.2.0",
     "eslint-plugin-import-x": "4.19.0",
     "fs-extra": "^11.1.1",
     "jest": "30.5.2",
