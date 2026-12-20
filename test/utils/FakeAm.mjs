@@ -415,6 +415,11 @@
  * tenant that holds none of them; the request log shows every body. It is checked last, after the empty
  * collections, so every route above still wins and a read that nothing serves still answers `404`. A write that must
  * fail is one of FAKE_AM_FAIL_REQUESTS, which is checked first.
+ * FAKE_AM_LOG_EVENTS_FILE=<path> names a JSON array of log events (`source`, `timestamp`, `payload`) the fake
+ * serves as the Log API tail, `GET /monitoring/logs/tail?source=<source>[,<source>]`: the first call (one without a
+ * `_pagedResultsCookie`) answers with the events of the sources it names, every call after it, which carries the
+ * cookie the first answer gave, with none, as a tail does when nothing new was logged. A source that no event names
+ * answers with an empty list.
  * FAKE_AM_LOG_API_KEYS_FILE=<path> names a JSON array of log API keys
  * (`api_key_id`, `name`) the fake serves as the log API key list (`GET /keys`)
  * and one key (`GET /keys/<id>`), and it makes the fake answer the OAuth2
@@ -497,6 +502,7 @@ const promotion = promotionScript && {
 const emptyCollections = process.env.FAKE_AM_EMPTY_COLLECTIONS === '1';
 const acceptWrites = process.env.FAKE_AM_ACCEPT_WRITES === '1';
 const logApiKeys = readJson(process.env.FAKE_AM_LOG_API_KEYS_FILE);
+const logEvents = readJson(process.env.FAKE_AM_LOG_EVENTS_FILE);
 const oauth2Clients = (process.env.FAKE_AM_OAUTH2_CLIENTS ?? '')
   .split(',')
   .filter(Boolean);
@@ -1691,6 +1697,21 @@ const server = http.createServer((req, res) => {
         return res.end(answering.text);
       }
       return send(answering.status ?? 200, answering.body ?? null);
+    }
+    if (
+      logEvents &&
+      req.method === 'GET' &&
+      req.url.startsWith('/monitoring/logs/tail?')
+    ) {
+      const query = new URL(req.url, 'http://fake').searchParams;
+      const sources = (query.get('source') ?? '').split(',');
+      return send(200, {
+        result: query.has('_pagedResultsCookie')
+          ? []
+          : logEvents.filter((event) => sources.includes(event.source)),
+        pagedResultsCookie: 'fake-tail-cookie',
+        remainingPagedResults: 0,
+      });
     }
     if (logApiKeys && req.method === 'GET' && req.url === '/keys') {
       return send(200, { result: logApiKeys });

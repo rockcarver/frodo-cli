@@ -42,6 +42,9 @@ export function runShellScenario({
     // where the command runs; the repository's own root unless a test needs a
     // working directory it controls (the file system picker starts in it)
     cwd = repoRoot,
+    // the size of the terminal, `{ cols, rows }`; a member left out is the
+    // driver's own (120 columns, 40 rows)
+    size = undefined,
 }) {
     // The shell tests exercise the interactive shell of THIS checkout's build.
     // The SEA binary is the artifact customers run, so prefer it; build it on
@@ -75,6 +78,7 @@ export function runShellScenario({
             NODE_OPTIONS: '',
         },
         actions,
+        size,
     };
 
     const stdout = cp.execFileSync('python3', [driverPath], {
