@@ -17348,7 +17348,7 @@ exports[`frodo config-manager pull journeys "frodo config-manager pull journeys 
   "lastModifiedDate": 1783907764611,
   "name": "Normalized Profile to Managed User",
   "script": {
-    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Managed User.js",
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Managed User.groovy",
   },
 }
 `;
@@ -17386,7 +17386,7 @@ exports[`frodo config-manager pull journeys "frodo config-manager pull journeys 
   "lastModifiedDate": 1783446529148,
   "name": "Normalized Profile to Identity",
   "script": {
-    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Identity.js",
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Identity.groovy",
   },
 }
 `;
@@ -17545,7 +17545,7 @@ exports[`frodo config-manager pull journeys "frodo config-manager pull journeys 
 "
 `;
 
-exports[`frodo config-manager pull journeys "frodo config-manager pull journeys -cD ConfigJourneytestDir4 --pull-dependencies": should export the journeys in fr-config-manager style": ConfigJourneytestDir4/realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Identity.js 1`] = `
+exports[`frodo config-manager pull journeys "frodo config-manager pull journeys -cD ConfigJourneytestDir4 --pull-dependencies": should export the journeys in fr-config-manager style": ConfigJourneytestDir4/realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Identity.groovy 1`] = `
 "/*
  * Copyright 2021 ForgeRock AS. All Rights Reserved
  *
@@ -17572,7 +17572,7 @@ return identity
 "
 `;
 
-exports[`frodo config-manager pull journeys "frodo config-manager pull journeys -cD ConfigJourneytestDir4 --pull-dependencies": should export the journeys in fr-config-manager style": ConfigJourneytestDir4/realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Managed User.js 1`] = `
+exports[`frodo config-manager pull journeys "frodo config-manager pull journeys -cD ConfigJourneytestDir4 --pull-dependencies": should export the journeys in fr-config-manager style": ConfigJourneytestDir4/realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Normalized Profile to Managed User.groovy 1`] = `
 "/*
  * Copyright 2020 ForgeRock AS. All Rights Reserved
  *
