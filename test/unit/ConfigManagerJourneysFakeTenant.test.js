@@ -989,6 +989,41 @@ add(
     world: named('J'.repeat(300)),
   },
   {
+    id: 'pull: a journey whose id is empty',
+    args: ['pull', 'journeys', 'alpha'],
+    world: named(''),
+  },
+  {
+    id: 'pull: a journey whose id is a name that Windows reserves',
+    args: ['pull', 'journeys', 'alpha'],
+    world: named('CON'),
+  },
+  {
+    id: 'pull: a journey whose id starts with two dots',
+    args: ['pull', 'journeys', 'alpha'],
+    world: named('..foo'),
+  },
+  {
+    id: 'pull: a journey whose id ends with a dot',
+    args: ['pull', 'journeys', 'alpha'],
+    world: named('a.'),
+  },
+  {
+    id: 'pull: a journey whose id holds a space and an accent',
+    args: ['pull', 'journeys', 'alpha'],
+    world: named('é b'),
+  },
+  {
+    id: 'pull: a journey whose id is a lone surrogate',
+    args: ['pull', 'journeys', 'alpha'],
+    world: named('a\ud800b'),
+  },
+  {
+    id: 'pull: a realm whose name holds a control character',
+    args: ['pull', 'journeys', 'a\u001b[31mb'],
+    world: { 'a\u001b[31mb': realmOf([AMSTER()]), alpha: realmOf([]) },
+  },
+  {
     id: 'pull: a journey whose id is __proto__',
     args: ['pull', 'journeys', 'alpha'],
     world: named('__proto__'),
@@ -2246,6 +2281,50 @@ add(
       '-i',
       '__proto__',
     ]),
+  },
+  {
+    id: 'push: a journey is named by a path',
+    ...pushOne(amster(), ['-i', '../decoy']),
+  },
+  {
+    id: 'push: a journey is named by two dots',
+    ...pushOne(amster(), ['-i', '..']),
+  },
+  {
+    id: 'push: a journey is named by one dot',
+    ...pushOne(amster(), ['-i', '.']),
+  },
+  {
+    id: 'push: a journey is named a/b, a folder holds it as a%2Fb',
+    ...pushOne(
+      Object.fromEntries(
+        Object.entries(amster()).map(([file, text]) => [
+          file.replaceAll('amsterService', 'a%2Fb'),
+          file.endsWith('amsterService.json')
+            ? json({ ...JSON.parse(text), _id: 'a/b' })
+            : text,
+        ])
+      ),
+      ['-i', 'a/b']
+    ),
+  },
+  {
+    id: 'push: the realm is given as alpha',
+    args: ['push', 'journeys', 'alpha'],
+    files: amster(),
+    world: bare(),
+  },
+  {
+    id: 'push: the realm is given as /alpha',
+    args: ['push', 'journeys', '/alpha'],
+    files: amster(),
+    world: bare(),
+  },
+  {
+    id: 'push: the realm is given as alpha/',
+    args: ['push', 'journeys', 'alpha/'],
+    files: amster(),
+    world: bare(),
   },
   {
     id: 'push: the file of a node holds no id',
