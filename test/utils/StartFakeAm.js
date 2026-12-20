@@ -46,6 +46,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {boolean} [options.acceptWrites] answers every `PUT`, `POST` and `PATCH` that no route serves with `200` and the body it was sent, so a command that pushes many configurations runs through on a tenant that holds none of them (default: they answer 404); a read that nothing serves still answers 404, so combine it with `emptyCollections` for the lists
  * @param {{method: string, path: string, status?: number, body?: unknown, text?: string, nth?: number}[]} [options.answerRequests] requests (path is a URL fragment) that are answered with the `status` (default 200) and the JSON value `body` (`null` and `[]` included) or the raw `text` (`''` is an answer with no body) instead of what the fake serves; `nth` makes only the n-th matching request get it; `failRequests` is checked first (default: none)
  * @param {object[]} [options.logApiKeys] keys returned by the log API key list
+ * @param {{ source: string, timestamp: string, payload: object }[]} [options.logEvents] log events the Log API tail serves (`GET /monitoring/logs/tail`): the first call gets the events of the sources it names, later calls none (default: the route answers 404)
  * @param {string[]} [options.agentTypes] ids the agent type list of the realm answers with; an empty array is a realm that offers no type (default: it answers 404)
  * @param {object[]} [options.cimdProfiles] CIMD profiles in the plain shape the fake serves, stores and deletes (default: the type's endpoints answer 404)
  * @param {boolean} [options.cimdCompleteOnCreate] makes a create of a CIMD profile answer with it completed by defaults, as the server does, while an update stores exactly what it is sent
@@ -106,6 +107,7 @@ export async function startFakeAm({
   failRequests,
   answerRequests,
   logApiKeys,
+  logEvents,
   agentTypes,
   cimdProfiles,
   cimdCompleteOnCreate,
@@ -234,6 +236,9 @@ export async function startFakeAm({
         : {}),
       ...(logApiKeys
         ? { FAKE_AM_LOG_API_KEYS_FILE: written('log-keys.json', logApiKeys) }
+        : {}),
+      ...(logEvents
+        ? { FAKE_AM_LOG_EVENTS_FILE: written('log-events.json', logEvents) }
         : {}),
       ...(agentTypes ? { FAKE_AM_AGENT_TYPES: agentTypes.join(',') } : {}),
       ...(cimdProfiles
