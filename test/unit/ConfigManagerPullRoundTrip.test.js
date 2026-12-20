@@ -16,7 +16,10 @@ import {
  * name that the tenant gave, by listing the folder and by naming the object.
  *
  * ConfigManagerPullHostileNames.test.js is the table of what a pull writes; ConfigManagerPushHostileSelectors.test.js
- * is the table of what a push looks for. The locales are not in the rows of this file: they run through the file-set
+ * is the table of what a push looks for. The journeys are not in the rows of this file: `pull journeys` and `push journeys` run through the file-set functions of the library, which
+ * write an id that is one name as it is, refuse any other, and find the journey by the `_id` that its file holds; the rows `pull: a journey whose id is a path`, `pull: a journey whose id holds a colon and a backslash`, `pull: a journey whose id is two dots`, `pull: a journey whose id starts with two dots`, `pull: a journey whose id holds a space and an accent`,
+ * `push: a journey is named by two dots`, `push: a journey is named by one dot` and `push: a journey is named a/b, a folder holds it as a%2Fb` of
+ * ConfigManagerJourneysFakeTenant.test.js run it against the real command (the refusal of `.` and `..` by a pull and by a push among them). The locales are not in the rows of this file: they run through the file-set
  * functions of the library, and their round trip of the same names (and the refusal of `C:\x` and `a\b`) is in
  * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The custom nodes, the endpoints and the
  * schedules are only in the refusal of `.` and `..`: they run through the file-set functions too, and the round trip of their
@@ -74,7 +77,6 @@ const locales = await ops('FrConfigLocalesOps');
 const endpoints = await ops('FrConfigEndpointsOps');
 const schedules = await ops('FrConfigSchedulesOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
-const journeys = await ops('FrConfigJourneysOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const internalRoles = await ops('FrConfigInternalRolesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
@@ -100,7 +102,6 @@ beforeEach(() => {
   directoryBefore = realLib.state.getDirectory();
   realLib.state.setDirectory(tree);
   printed.length = 0;
-  facade.authn.journey.importJourneys.mockReset();
   facade.idm.config.importConfigEntities
     .mockReset()
     .mockImplementation(async (_data, _id, _options, callback) => {
@@ -110,77 +111,6 @@ beforeEach(() => {
 afterEach(() => {
   realLib.state.setDirectory(directoryBefore);
   fs.rmSync(root, { recursive: true, force: true });
-});
-
-describe('a journey', () => {
-  const tenantJourney = (id) => ({
-    tree: { _id: id, nodes: {} },
-    nodes: {},
-    innerNodes: {},
-    scripts: {},
-  });
-
-  test.each([...NAMES.map(([name]) => [name]), ['a/b'], ['../x']])(
-    'with the id %j is pushed back under that id, by listing and by name',
-    async (id) => {
-      facade.authn.journey.exportJourneys.mockResolvedValue({
-        trees: { [id]: tenantJourney(id) },
-      });
-      facade.authn.journey.createSingleTreeExportTemplate.mockImplementation(
-        () => ({
-          tree: {},
-          nodes: {},
-          innerNodes: {},
-          scripts: {},
-        })
-      );
-      facade.authn.journey.importJourneys.mockImplementation(
-        async (_data, _options, callback) => callback(undefined, {})
-      );
-      expect(
-        await journeys.configManagerExportJourneys(undefined, 'alpha')
-      ).toBe(true);
-
-      expect(
-        await journeys.configManagerImportJourneys(undefined, 'alpha')
-      ).toBe(true);
-      expect(await journeys.configManagerImportJourneys(id, 'alpha')).toBe(
-        true
-      );
-
-      // the journey that is pushed is the one the tenant has: its id is the one in the file of the journey
-      const pushed = facade.authn.journey.importJourneys.mock.calls.map(
-        ([data]) => Object.values(data.trees).map((tree) => tree.tree._id)
-      );
-      expect(pushed).toEqual([[id], [id]]);
-    }
-  );
-
-  test.each([['..'], ['.']])(
-    'with the id %j is refused by a pull and by a push with the same words',
-    async (id) => {
-      facade.authn.journey.exportJourneys.mockResolvedValue({
-        trees: { [id]: tenantJourney(id) },
-      });
-
-      expect(
-        await journeys.configManagerExportJourneys(undefined, 'alpha')
-      ).toBe(false);
-      const pulled = printed.join('\n');
-      printed.length = 0;
-      fs.mkdirSync(path.join(tree, 'realms', 'alpha', 'journeys', 'x'), {
-        recursive: true,
-      });
-      expect(await journeys.configManagerImportJourneys(id, 'alpha')).toBe(
-        false
-      );
-      const pushed = printed.join('\n');
-
-      const words = `'${id}' does not name an object: an id or a name is not a path`;
-      expect(pulled).toContain(words);
-      expect(pushed).toContain(words);
-    }
-  );
 });
 
 describe('a push that names `.` or `..` is refused with the words of a pull', () => {

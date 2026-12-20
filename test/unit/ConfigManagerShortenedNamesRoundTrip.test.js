@@ -25,6 +25,7 @@ import {
  *
  * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
  * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
+ * ConfigManagerJourneysFakeTenant.test.js runs the journeys: `pull: a journey whose id is long`, `push: the file of a journey holds a long id`, `push: the file of a journey holds another id than the folder, its folder is named` and `pull: a journey whose id is a lone surrogate`; the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
  * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
@@ -88,7 +89,6 @@ const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
-const journeys = await ops('FrConfigJourneysOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
 const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
@@ -232,31 +232,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         }
         renameFolders('iga/workflows');
       },
-    },
-    {
-      family: 'journeys',
-      arrange: (id = LONG) => {
-        facade.authn.journey.exportJourneys.mockResolvedValue({
-          trees: {
-            [id]: {
-              tree: { _id: id, nodes: {} },
-              nodes: {},
-              innerNodes: {},
-              scripts: {},
-            },
-          },
-        });
-        facade.authn.journey.createSingleTreeExportTemplate.mockImplementation(
-          () => ({ tree: {}, nodes: {}, innerNodes: {}, scripts: {} })
-        );
-      },
-      pull: () => journeys.configManagerExportJourneys(undefined, 'alpha'),
-      push: (name) => journeys.configManagerImportJourneys(name, 'alpha'),
-      sent: () =>
-        facade.authn.journey.importJourneys.mock.calls
-          .flatMap(([data]) => Object.entries(data.trees))
-          .map(([key, data]) => JSON.stringify([key, data.tree._id]))
-          .sort(),
     },
     {
       family: 'authz policy sets',
@@ -508,9 +483,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.agent.pushAgentsConfig.mockResolvedValue([]);
     facade.saml2.entityProvider.importSaml2Providers.mockResolvedValue([]);
     facade.idm.managed.updateManagedObject.mockResolvedValue({});
-    facade.authn.journey.importJourneys.mockImplementation(
-      async (_data, _options, callback) => callback?.(undefined, {})
-    );
     facade.idm.config.importSubConfigEntity.mockResolvedValue(undefined);
     facade.idm.managed.schema.updateManagedObjectSchemaProperty.mockResolvedValue(
       undefined

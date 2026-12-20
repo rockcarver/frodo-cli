@@ -5,7 +5,7 @@ import { jest } from '@jest/globals';
 
 /**
  * A selector (`-i`, `-n`, `--name`) of a `config-manager push` command is an id or a name, never a
- * path. The nine commands that turn it into the name of a file or a folder are run here with
+ * path. The eight commands that turn it into the name of a file or a folder are run here with
  * selectors that are paths, on a real temporary tree that holds a decoy one and two levels above the
  * folder of the type (a file and a folder of the same name, so that any spelling of the path finds
  * something to read), with every file system call recorded and the library a fake that records what
@@ -19,6 +19,10 @@ import { jest } from '@jest/globals';
  * - the three agent types find the file of the id (`a/b` is `a%2Fb.json`),
  *   also for an id of 300 characters, and never a file that was made by hand in a sub-folder.
  *
+ * `push journeys` is not one of them: it runs through the file-set functions of the library, which refuse an id that is not one name
+ * and find the journey by the `_id` of its file, and the rows `push: a journey is named by a path`, `push: a journey is named by two dots`,
+ * `push: a journey is named by one dot` and `push: a journey is named a/b, a folder holds it as a%2Fb` of ConfigManagerJourneysFakeTenant.test.js run it against the real command.
+ *
  * The decision: a selector is an id or a name, never a path (the new record of this change). What
  * the options accept is in ConfigManagerSelectors.test.js, what an ops function does with an id that
  * is a name is in ConfigManagerPushSelectors.test.js, the helper itself is in ConfigTreePath.test.js.
@@ -29,8 +33,6 @@ const messages = () => printed.map((entry) => entry.msg).join('\n');
 
 /** Every call of the facade, as the path of the function; the file functions of `utils` are not recorded. */
 const libCalls = [];
-/** The trees that the library was asked to import, by the journeys command. */
-const importedTrees = [];
 const deep = (impl = {}, trail = 'frodo') =>
   new Proxy(function () {}, {
     get: (target, key) => {
@@ -157,31 +159,6 @@ const lib = {
     },
     'frodo.agent'
   ),
-  // the members that a command is asked to send something through; any other member is a deep fake
-  authn: deep(
-    {
-      journey: deep(
-        {
-          createSingleTreeExportTemplate: () => ({
-            tree: {},
-            nodes: {},
-            innerNodes: {},
-            scripts: {},
-          }),
-          // every journey of the batch is reported to the callback as imported
-          importJourneys: recorded(
-            'frodo.authn.journey.importJourneys',
-            async ({ trees }, options, callback) => {
-              importedTrees.push(trees);
-              for (const name of Object.keys(trees)) callback(undefined, name);
-            }
-          ),
-        },
-        'frodo.authn.journey'
-      ),
-    },
-    'frodo.authn'
-  ),
   idm: deep(
     {
       connector: deep(
@@ -287,8 +264,6 @@ const { configManagerImportManagedObjects } =
   await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
 const { configManagerImportOrgPrivileges } =
   await import('../../src/configManagerOps/FrConfigOrgPrivilegesOps.ts');
-const { configManagerImportJourneys } =
-  await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
 const { configManagerImportRemoteProxies } =
   await import('../../src/ops/RemoteProxyOps.ts');
 const { configManagerImportTrustedJwtIssuers } =
@@ -304,7 +279,7 @@ const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
 const AGENTS = path.join('realms', 'alpha', 'realm-config', 'agents');
 
 /**
- * The nine commands. `folder` is the folder of the type, relative to the working directory; `shape`
+ * The eight commands. `folder` is the folder of the type, relative to the working directory; `shape`
  * says whether an object is a file in it or has a folder of its own (`<folder>/<name>/<name>.json`);
  * `others` are the paths outside that folder that the command may look at for any selector (the
  * realms of the tree); `names` says whether the failure names the file that was looked for.
@@ -365,16 +340,6 @@ const COMMANDS = [
     objectNamed: (name) => ({ _id: `external.idm/${name}` }),
     run: (name, allowFailures) =>
       configManagerImportRemoteProxies(name, allowFailures),
-  },
-  {
-    command: 'journeys',
-    folder: path.join('realms', 'alpha', 'journeys'),
-    shape: 'folder',
-    names: false,
-    object: { _id: 'a/b', nodes: {} },
-    others: [path.join('realms')],
-    run: (name, allowFailures) =>
-      configManagerImportJourneys(name, 'alpha', false, true, allowFailures),
   },
   {
     command: 'oauth-issuers',
@@ -454,7 +419,6 @@ beforeEach(() => {
   realLib.state.setDirectory(tree);
   printed.length = 0;
   libCalls.length = 0;
-  importedTrees.length = 0;
   touched.length = 0;
   currentRealm = undefined;
   spies = SPIED.map((name) => {
@@ -543,7 +507,7 @@ describe.each(COMMANDS)('push $command -i', (c) => {
       expect(strays()).toEqual([]);
       expect(touched.filter((target) => decoys.includes(target))).toEqual([]);
       expect(writes()).toEqual([]);
-      if (c.shape === 'folder' && c.command !== 'journeys') {
+      if (c.shape === 'folder') {
         expect(messages()).toContain(
           `'${selector}' does not name an object: an id or a name is not a path`
         );
@@ -622,29 +586,6 @@ describe.each(COMMANDS.filter((c) => c.object))(
     });
   }
 );
-
-describe('push journeys -i, the folder of a journey that is not one name', () => {
-  test('the nodes of the journey `a/b` are read from the nodes folder of the folder a%2Fb, and sent with it', async () => {
-    const folder = path.join(tree, 'realms', 'alpha', 'journeys', 'a%2Fb');
-    fs.mkdirSync(path.join(folder, 'nodes'), { recursive: true });
-    fs.writeFileSync(
-      path.join(folder, 'a%2Fb.json'),
-      JSON.stringify({ _id: 'a/b', nodes: {} })
-    );
-    fs.writeFileSync(
-      path.join(folder, 'nodes', 'node-one.json'),
-      JSON.stringify({
-        _id: 'node-one',
-        _type: { _id: 'ScriptedDecisionNode' },
-      })
-    );
-
-    expect(await configManagerImportJourneys('a/b', 'alpha')).toBe(true);
-
-    expect(importedTrees).toHaveLength(1);
-    expect(Object.keys(importedTrees[0]['a/b'].nodes)).toEqual(['node-one']);
-  });
-});
 
 describe('the agent types: the id of an object is the id that its file holds, and the file of an id is found by the name that the id has (its shortened name when it does not fit)', () => {
   const spec = {
