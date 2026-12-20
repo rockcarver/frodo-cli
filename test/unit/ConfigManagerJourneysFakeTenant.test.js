@@ -28,10 +28,10 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * arrived; a pull reads the nodes of a journey together, so its rows hold them sorted, and the scripts it reads one after the other
  * are listed once more in their order.
  *
- * The scenarios were recorded on the code that existed before `config pull journeys` and `config push journeys` used the file-set
+ * The scenarios were first recorded on the code that existed before `config pull journeys` and `config push journeys` used the file-set
  * functions of the library (the base commit of the pull request that added this file), with the library 5.0.0-78. The commit that
- * moves them re-records the rows that change, and says in its message why each changes; the difference between the snapshot of that
- * commit and the one before it is the differential of the move.
+ * moved them regenerated the snapshot with the library 5.0.0-81 and says in its message why each group of rows changed; the
+ * difference between the snapshot of that commit and the one before it is the differential of the move.
  */
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
