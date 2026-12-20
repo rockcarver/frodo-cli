@@ -442,8 +442,8 @@ suite(
         exit: 1,
         attempted: [
           '2 of 2 journeys failed',
-          'journey Login:SSO',
-          'journey Plain',
+          'Error processing alpha/Login:SSO',
+          'Error processing alpha/Plain',
         ],
         // the fake tenant answers the lists that a push of journeys reads as empty
         fakeOptions: { emptyCollections: true },
