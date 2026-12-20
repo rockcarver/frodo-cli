@@ -584,6 +584,12 @@ describe('what a pull does with the findings that it is given', () => {
             id: 'alpha',
             message: 'the realm could not be read (HTTP 500)',
           },
+          // a realm below another one has a slash in its id: the realm is no journey of the realm above it
+          {
+            kind: 'unreadable',
+            id: 'parent/realms/child',
+            message: 'the realm could not be read (HTTP 500)',
+          },
           {
             kind: 'unreadable',
             id: 'realms',
