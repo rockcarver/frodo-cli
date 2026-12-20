@@ -13,7 +13,8 @@
  *
  * What it does, per test file in the folders of GUARDED_FOLDERS:
  * - `setup()` keeps the own property descriptors of `isTTY` and the other
- *   STREAM_PROPERTIES of the three streams.
+ *   STREAM_PROPERTIES of the three streams, and whether each stream can still
+ *   get new properties (`Object.isExtensible`).
  * - `teardown()` runs after the last hook of the file (its own `afterAll`
  *   included), compares them, puts the differences back, and throws an error
  *   that names the stream, the property and the change. Jest reports it as a
@@ -22,19 +23,27 @@
  * - A descriptor is compared whole (value, getter, setter, writable,
  *   enumerable, configurable), not only the value: a property that is back to
  *   the old value but read-only now is the leak of that pull request.
- * - The number in `columns` and `rows` of a real terminal is not compared: it
- *   follows the window, and a resize cannot be told from an assignment. Whether
- *   the property is there and its flags still are, and on a pipe (CI) the
- *   number is compared too.
+ * - On a real terminal the number in `columns` and `rows` is NOT compared: it
+ *   follows the window, and a resize cannot be told from an assignment. So a
+ *   file that assigns `columns` or `rows` and does not put the number back is
+ *   not caught on a terminal; CI has pipes, where the number is compared, and
+ *   catches it. Whether the property is there and its flags are compared on a
+ *   terminal too.
  *
  * What it does not cover: listeners added to a stream, its paused or flowing
  * state, its encoding, other properties, and a `process` that a file replaces
  * on its own copy (that copy goes away with the file). Test files outside
  * GUARDED_FOLDERS (the help snapshots and the recorded end-to-end tests) are
- * not measured; add a folder to the list to measure it.
+ * not measured; add a folder to the list to measure it. A file that starts
+ * with a `@jest-environment` docblock is not measured either (Jest then uses
+ * that environment, not this one); a test in
+ * test/unit/StreamGuardEnvironment.test.js fails when a measured file has one.
+ * A stream that a file freezes, seals or closes with `Object.preventExtensions`
+ * is found (and named), but cannot be put back: the next file may still fail.
  *
- * It needs no package of its own: `jest-environment-node` is the environment
- * that Jest uses when no `testEnvironment` is set, and comes with Jest.
+ * It extends `jest-environment-node`, the environment that Jest uses when no
+ * `testEnvironment` is set. The package is a devDependency at the exact version
+ * of `jest` (package.json), so the two move together.
  *
  * Where it is documented: docs/CONTRIBUTE.md, "Before submitting a PR".
  */
@@ -52,6 +61,8 @@ const STREAM_PROPERTIES = [
   'isRaw',
   'setRawMode',
 ];
+/** The key of the entry that holds whether a stream can still get new properties. */
+const EXTENSIBLE = 'extensible';
 /** The properties that hold the size of a terminal window. */
 const WINDOW_SIZE_KEYS = ['columns', 'rows'];
 /** The test files that are measured: folders of the repository, posix, with the trailing slash. */
@@ -82,25 +93,48 @@ function readStream(source, name) {
 }
 
 /**
+ * Whether a stream is a real terminal (tty.WriteStream, the only one with
+ * `getWindowSize`). A stream that throws when asked is none: whatever a file
+ * leaves behind, the next file must not fail in its start for it.
+ */
+function isTerminal(stream) {
+  try {
+    return typeof stream.getWindowSize === 'function';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The state of the streams of `source` (the real process; the tests pass a fake
  * one): one entry per stream and property, with the own descriptor as it is now
- * (undefined when the property is not an own one). The entry holds the stream,
- * so it can be compared and put back later.
+ * (undefined when the property is not an own one), and one per stream with
+ * whether it can still get new properties. The entry holds the stream, so it can
+ * be compared and put back later. A stream that cannot be read is not measured.
  */
 function takeSnapshot(source = process) {
   const entries = [];
   for (const name of STREAMS) {
     const stream = readStream(source, name);
     if (!stream) continue;
-    for (const key of STREAM_PROPERTIES) {
-      entries.push({
+    try {
+      const terminal = isTerminal(stream);
+      const own = STREAM_PROPERTIES.map((key) => ({
         name,
         key,
         stream,
-        // only a real terminal (tty.WriteStream) has getWindowSize
-        terminal: typeof stream.getWindowSize === 'function',
+        terminal,
         descriptor: Object.getOwnPropertyDescriptor(stream, key),
+      }));
+      own.push({
+        name,
+        key: EXTENSIBLE,
+        stream,
+        extensible: Object.isExtensible(stream),
       });
+      entries.push(...own);
+    } catch {
+      // a stream that throws when it is read is left unmeasured
     }
   }
   return entries;
@@ -136,8 +170,11 @@ function isWindowResize(entry, now) {
   );
 }
 
-/** Whether the property of an entry is not as the snapshot found it. */
+/** Whether the property of an entry (or the extensibility of its stream) is not as the snapshot found it. */
 function hasChanged(entry) {
+  if (entry.key === EXTENSIBLE) {
+    return Object.isExtensible(entry.stream) !== entry.extensible;
+  }
   const now = Object.getOwnPropertyDescriptor(entry.stream, entry.key);
   return !sameDescriptor(entry.descriptor, now) && !isWindowResize(entry, now);
 }
@@ -161,6 +198,10 @@ function describeDescriptor(descriptor) {
   return `an own accessor property${where}`;
 }
 
+/** The words for the extensibility of a stream. */
+const describeExtensible = (extensible) =>
+  extensible ? 'extensible' : 'not extensible (frozen, sealed or closed)';
+
 /**
  * The properties of the streams that differ from the snapshot, one entry per
  * property: the stream, the property, and the change in words.
@@ -169,6 +210,14 @@ function findChanges(snapshot) {
   const changes = [];
   for (const entry of snapshot) {
     if (!hasChanged(entry)) continue;
+    if (entry.key === EXTENSIBLE) {
+      changes.push({
+        name: entry.name,
+        key: entry.key,
+        text: `process.${entry.name}: was ${describeExtensible(entry.extensible)}, is now ${describeExtensible(!entry.extensible)}`,
+      });
+      continue;
+    }
     const now = Object.getOwnPropertyDescriptor(entry.stream, entry.key);
     changes.push({
       name: entry.name,
@@ -181,13 +230,17 @@ function findChanges(snapshot) {
 
 /**
  * Puts every changed property back as the snapshot found it (deletes it when
- * there was none). Returns the entries that could not be put back (a property
- * that is not configurable stays as it is).
+ * there was none). Returns what could not be put back: a property that is not
+ * configurable stays as it is, and a stream cannot be made extensible again.
  */
 function putBack(snapshot) {
   const failed = [];
   for (const entry of snapshot) {
     if (!hasChanged(entry)) continue;
+    if (entry.key === EXTENSIBLE) {
+      failed.push(`process.${entry.name} (extensibility)`);
+      continue;
+    }
     try {
       if (entry.descriptor === undefined) {
         delete entry.stream[entry.key];
@@ -207,7 +260,7 @@ function failureMessage(changes, failed) {
     `This test file left the standard streams changed for the next file of its Jest worker:`,
     ...changes.map((change) => `  ${change.text}`),
     ``,
-    `Put back what the file changed, in its own afterAll or afterEach: keep the descriptor (Object.getOwnPropertyDescriptor) before the first change and restore it with Object.defineProperty, or delete the property when there was none; undo a spy with mockRestore().`,
+    `Put back what the file changed, in its own afterAll or afterEach: keep the descriptor (Object.getOwnPropertyDescriptor) before the first change and restore it with Object.defineProperty, or delete the property when there was none (assigning the old value back to a property that the stream only inherits, such as write, leaves an own property behind).`,
     `The guard put the properties back so that no other file fails because of this one${failed.length ? `, except ${failed.join(', ')}, which cannot be put back` : ''}. How it works: docs/CONTRIBUTE.md ("Before submitting a PR"), tools/StreamGuardEnvironment.cjs.`,
   ];
   return lines.join('\n');

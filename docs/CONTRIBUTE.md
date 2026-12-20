@@ -143,7 +143,18 @@ locally too:
 npm run test:binary
 ```
 
-A test file leaves `process.stdin`, `process.stdout` and `process.stderr` as it found them. Each of the three is one object for all the files that a Jest worker runs, so a file that defines `isTTY` read-only, changes `columns` or `rows`, or replaces `write` and does not put it back breaks whichever file runs next, in an order that differs from run to run. `tools/StreamGuardEnvironment.cjs` (the `testEnvironment` in the Jest configuration of `package.json`) fails a file in `test/unit` or `src` that leaves the `isTTY`, `columns`, `rows`, `write`, `isRaw` or `setRawMode` of a stream changed: the message names the stream, the property and the change, and the guard puts the property back, so only the file that leaks fails. Put it back yourself in an `afterEach` or `afterAll`: save the descriptor (`Object.getOwnPropertyDescriptor`) before the first change, restore it with `Object.defineProperty`, delete the property when there was none (assigning the old value back is not enough: a property that `Object.defineProperty` creates without `writable: true` stays read-only), and undo a spy with `mockRestore()`. The guard does not look at listeners, at whether a stream is paused or flowing, or at the files of `test/e2e` and `test/client_cli` (the folders it measures are `GUARDED_FOLDERS` in the file), and on a real terminal it does not compare the numbers in `columns` and `rows`, which follow the window (CI has pipes, where it does).
+A test file leaves `process.stdin`, `process.stdout` and `process.stderr` as it found them. Each of the three is one object for all the files that a Jest worker runs, so a file that defines `isTTY` read-only, changes `columns` or `rows`, or replaces `write` and does not put it back breaks whichever file runs next, in an order that differs from run to run.
+
+`tools/StreamGuardEnvironment.cjs` (the `testEnvironment` in the Jest configuration of `package.json`) fails a file in `test/unit` or `src` that leaves the `isTTY`, `columns`, `rows`, `write`, `isRaw` or `setRawMode` of a stream changed, or leaves a stream closed to new properties (`Object.preventExtensions`, `Object.seal`, `Object.freeze`). The message names the stream, the property and the change, and the guard puts the property back, so only the file that leaks fails. A closed stream cannot be opened again: the file is named, but the next file of that worker may still fail.
+
+Put it back yourself in an `afterEach` or `afterAll`: save the descriptor (`Object.getOwnPropertyDescriptor`) before the first change, restore it with `Object.defineProperty`, and delete the property when there was none. Assigning the old value back is not enough. A property that `Object.defineProperty` creates without `writable: true` stays read-only, and a stream that only inherits `write` or `isTTY` gets an own property from the assignment, which the guard names too. Jest restores the spies of `jest.spyOn` itself at the end of a file, so a spy is no leak; undo it with `mockRestore()` when a later test of the same file needs the real function.
+
+What the guard does not cover:
+
+- Listeners, whether a stream is paused or flowing, and its encoding.
+- The files of `test/e2e` and `test/client_cli` (the folders it measures are `GUARDED_FOLDERS` in the file).
+- A file that starts with a `@jest-environment` docblock: Jest then uses that environment, not the guard. No file does today, and `test/unit/StreamGuardEnvironment.test.js` fails when one in `test/unit` or `src` does.
+- On a real terminal, the numbers in `columns` and `rows`: they follow the window, and a resize cannot be told from an assignment. A file that assigns `columns` or `rows` and does not put the number back is therefore not caught when you run the tests in a terminal; CI has pipes, where the number is compared, and catches it.
 
 ## Merging
 
