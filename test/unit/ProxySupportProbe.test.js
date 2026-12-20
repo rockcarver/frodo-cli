@@ -68,7 +68,7 @@ async function startTracedFront({ key, cert }, targetPort, tlsOptions = {}) {
   };
 }
 
-async function startTracedProxy({ credentials } = {}) {
+async function startTracedProxy({ credentials, delayMs = 0 } = {}) {
   const requests = [];
   const sockets = new Set();
   let ids = 0;
@@ -106,7 +106,12 @@ async function startTracedProxy({ credentials } = {}) {
       client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
       if (head.length) target.write(head);
       target.pipe(client);
-      client.pipe(target);
+      if (delayMs > 0) {
+        // hold back what the client sends first (the TLS ClientHello)
+        setTimeout(() => client.pipe(target), delayMs);
+      } else {
+        client.pipe(target);
+      }
     });
     sockets.add(target);
     target.on('data', (d) => log(`${id} <-front ${d.length}B`));
@@ -139,6 +144,28 @@ async function startTracedProxy({ credentials } = {}) {
 const CERT_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-'));
 const CERTIFICATE = selfSignedCertificate(CERT_DIR);
 afterAll(() => fs.rmSync(CERT_DIR, { recursive: true, force: true }));
+
+// Mutation: node:tls proxies `hasPendingRead` of a TLS handle to the raw TCP handle
+// beneath it (Node 26.15.0), and the client of node:http asks it before it writes the
+// request. Shadow it on each TLS handle with a function that answers false.
+const PRELOAD = path.join(CERT_DIR, 'preload.cjs');
+fs.writeFileSync(
+  PRELOAD,
+  `const tls = require('tls');
+const wrap = tls.TLSSocket.prototype._wrapHandle;
+let announced = false;
+tls.TLSSocket.prototype._wrapHandle = function (...args) {
+  const handle = wrap.apply(this, args);
+  if (handle && typeof handle.hasPendingRead === 'function') {
+    Object.defineProperty(handle, 'hasPendingRead', { value: () => false, configurable: true });
+    if (!announced) { announced = true; process.stderr.write('PRELOAD patched\\n'); }
+  }
+  return handle;
+};
+`
+);
+const patchedOptions = () =>
+  `${process.env.NODE_OPTIONS ?? ''} --require ${PRELOAD}`.trim();
 
 const environment = (home, extra) => {
   const inherited = Object.fromEntries(
@@ -224,14 +251,13 @@ describe('probe', () => {
   });
 
   const variants = [
-    { name: 'tunnel', artifact: 'launch' },
-    { name: 'tunnel-again', artifact: 'launch' },
-    { name: 'tunnel-nokeepalive', artifact: 'launch', env: { FRODO_NO_KEEPALIVE: '1' } },
-    { name: 'tunnel-tls12', artifact: 'launch', tls: { maxVersion: 'TLSv1.2' } },
-    { name: 'direct', artifact: 'launch', direct: true },
-    { name: 'tunnel-nodedebug', artifact: 'launch', env: { NODE_DEBUG: 'http' } },
-    { name: 'direct-nodedebug', artifact: 'launch', direct: true, env: { NODE_DEBUG: 'http' } },
-    { name: 'tunnel-sea', artifact: 'sea' },
+    { name: 'tunnel', artifact: 'launch', runs: 60 },
+    { name: 'tunnel-patched', artifact: 'launch', runs: 60, patched: true },
+    { name: 'tunnel-delay25', artifact: 'launch', runs: 60, delayMs: 25 },
+    { name: 'tunnel-delay100', artifact: 'launch', runs: 60, delayMs: 100 },
+    { name: 'tunnel-again', artifact: 'launch', runs: 60 },
+    { name: 'tunnel-sea', artifact: 'sea', runs: 40 },
+    { name: 'tunnel-sea-delay100', artifact: 'sea', runs: 40, delayMs: 100 },
   ];
 
   for (const variant of variants) {
@@ -247,18 +273,24 @@ describe('probe', () => {
       const guardCounts = {};
       const detail = [];
       const times = [];
-      for (let i = 0; i < RUNS; i++) {
+      const runs = Number(process.env.PROBE_RUNS) || variant.runs || RUNS;
+      let patchedRuns = 0;
+      for (let i = 0; i < runs; i++) {
         fs.writeFileSync(recordPath, '');
         trace = [];
         t0 = Date.now();
-        const proxy = variant.direct ? undefined : await startTracedProxy();
+        const proxy = variant.direct
+          ? undefined
+          : await startTracedProxy({ delayMs: variant.delayMs });
         const result = await runCli(variant.artifact, front.port, {
           ...(variant.env ?? {}),
+          ...(variant.patched ? { NODE_OPTIONS: patchedOptions() } : {}),
           ...(proxy
             ? { HTTPS_PROXY: `http://127.0.0.1:${proxy.port}` }
             : {}),
         });
         times.push(result.ms);
+        if (result.output.includes('PRELOAD patched')) patchedRuns++;
         const guards = result.output
           .split('\n')
           .filter((line) => /poisoned|PENDING DATA|READ on FREE|ERROR on FREE|BUFFERED DATA/.test(line));
@@ -285,7 +317,7 @@ describe('probe', () => {
       await front.stop();
       times.sort((a, b) => a - b);
       summaries.push(
-        `variant ${variant.name} node=${process.version} runs=${RUNS} failures=${failures} guardRuns=${guardRuns} guards=${JSON.stringify(guardCounts)} median=${times[times.length >> 1]}ms max=${times[times.length - 1]}ms\n${detail.join('\n---\n')}`
+        `variant ${variant.name} node=${process.version} runs=${runs} patchedRuns=${patchedRuns} failures=${failures} guardRuns=${guardRuns} guards=${JSON.stringify(guardCounts)} median=${times[times.length >> 1]}ms max=${times[times.length - 1]}ms\n${detail.join('\n---\n')}`
       );
       if (failures > 0 || process.env.PROBE_ALWAYS_REPORT) {
         throw new Error(`PROBE ${summaries[summaries.length - 1]}`);
