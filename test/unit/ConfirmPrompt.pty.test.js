@@ -278,6 +278,30 @@ suite('the confirm of a delete, on a real terminal', () => {
   );
 
   test(
+    'the typed text stays in the line that is read after a refusal: one Backspace takes a letter off it and Enter reads what is left',
+    () => {
+      // `yy` is neither yes nor no (it is not the start of either word). If the
+      // refusal threw the text away, the Backspace would have nothing to take
+      // off and Enter would read an empty line, which is the default, no.
+      const result = ask([
+        type('yy'),
+        key('enter'),
+        { type: 'wait_quiet' },
+        { type: 'capture', label: 'refused' },
+        key('backspace'),
+        key('enter'),
+      ]);
+      expect(result.captures.refused.plain).toContain(
+        `${QUESTION} yy\n> You must answer with "Yes" or "No"`
+      );
+      expect(result.plainOutput).toContain(ANSWERED('Yes'));
+      expect(result.exitCode).toBe(0);
+      expect(writes()).toEqual([DELETE_AUDITORS]);
+    },
+    TIMEOUT
+  );
+
+  test(
     'Tab writes the answer the text does not say: Yes for an empty line that defaults to no, then No, then Yes; Enter takes what is written',
     () => {
       const result = ask([
@@ -517,6 +541,102 @@ suite('the confirm of a delete, on a real terminal', () => {
             )
           ).toEqual([]);
         }
+      },
+      TIMEOUT
+    );
+  });
+
+  // Characterization, not a statement of what is right. `journey prune` has no
+  // guard of its own: when standard input is not a terminal, the package alone
+  // decides what happens, and these tests record what it does today, so that a
+  // change below it (a new version of the package or of `@inquirer/core`) shows
+  // up as a difference here. That a piped `y` deletes may or may not be wanted;
+  // it is pinned because it was never written down.
+  describe('where no guard stands in front of the package and standard input is not a terminal (what it does today)', () => {
+    const PRUNE = ['journey', 'prune', '<host>', 'alpha', '--type', 'cloud'];
+    const PRUNE_QUESTION = '? Prune (permanently delete) orphaned nodes? (y/N)';
+    const FORCE_CLOSED = 'User force closed the prompt with 0 null';
+    // the shell starts the command with standard input taken away from the terminal
+    const piped = (stdin) =>
+      run(PRUNE, finish, {
+        program: '/bin/sh',
+        wrap: ['-c', `${stdin} exec "$0" "$@"`, binaryPath],
+      });
+    const closed = () =>
+      run(PRUNE, finish, {
+        program: '/bin/sh',
+        wrap: ['-c', 'exec "$0" "$@" < /dev/null', binaryPath],
+      });
+    const pruned = () => writes().filter((write) => write.startsWith('DELETE'));
+
+    test(
+      'a pipe with a y in it answers the question yes: the orphaned nodes are deleted and the command succeeds',
+      () => {
+        const result = piped('echo y |');
+        expect(result.plainOutput).toContain(PRUNE_QUESTION);
+        expect(result.plainOutput).toContain(
+          '✔ Prune (permanently delete) orphaned nodes? Yes'
+        );
+        expect(result.plainOutput).toContain('Removed 2 orphaned nodes.');
+        expect(pruned()).toHaveLength(2);
+        expect(result.exitCode).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a pipe with an n in it answers the question no: nothing is deleted and the command succeeds',
+      () => {
+        const result = piped('echo n |');
+        expect(result.plainOutput).toContain(
+          '✔ Prune (permanently delete) orphaned nodes? No'
+        );
+        expect(result.plainOutput).not.toContain('Removed');
+        expect(pruned()).toEqual([]);
+        expect(result.exitCode).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    test.each([
+      ['a pipe that is closed at once', () => piped(': |')],
+      ['standard input that is /dev/null', closed],
+    ])(
+      '%s: the prompt is force closed with "0 null" (no signal, no end of input), nothing is deleted and the command fails',
+      (_name, start) => {
+        const result = start();
+        expect(result.plainOutput).toContain(
+          `${PRUNE_QUESTION}\n${FORCE_CLOSED}`
+        );
+        expect(result.plainOutput).not.toContain('✔ Prune');
+        expect(pruned()).toEqual([]);
+        expect(result.exitCode).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'feature install has a guard of its own: without a terminal it refuses with its own text before it asks, and installs nothing',
+      () => {
+        const result = run(
+          ['feature', 'install', '-i', 'widgets', '<host>', '--type', 'cloud'],
+          finish,
+          {
+            program: '/bin/sh',
+            wrap: ['-c', 'exec "$0" "$@" < /dev/null', binaryPath],
+          }
+        );
+        expect(result.plainOutput).toContain(
+          'Refusing to prompt for confirmation without an interactive terminal. Use -y/--yes to proceed non-interactively.'
+        );
+        expect(result.plainOutput).not.toContain('Continue?');
+        expect(result.plainOutput).not.toContain('(y/N)');
+        expect(result.exitCode).toBe(1);
+        expect(
+          readRequests(recordPath).filter(({ url }) =>
+            url.includes('_action=install')
+          )
+        ).toEqual([]);
       },
       TIMEOUT
     );
