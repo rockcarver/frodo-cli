@@ -9404,6 +9404,7 @@ exports[`config pull and push of journeys against a fake tenant pull, --clean: a
   "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
 • Exported 1 of 2 alpha realm journeys.
 journeys 'alpha/ConfigManagerPushInnerTest': a node of the journey could not be read (HTTP 404): 5d969de4-98c8-44ab-9df1-4de9170205eb
+journeys 'alpha': --clean removed nothing from the realm, because a journey of the realm could not be read.
 1 of 2 journeys failed:
   - alpha/ConfigManagerPushInnerTest: a node of the journey could not be read (HTTP 404): 5d969de4-98c8-44ab-9df1-4de9170205eb",
   "stdout": "",
@@ -33846,6 +33847,540 @@ exports[`config pull and push of journeys against a fake tenant pull: the realm 
 }
 `;
 
+exports[`config pull and push of journeys against a fake tenant pull: the realm is given as alpha/: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
+• Exported 3 alpha realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of journeys against a fake tenant pull: the realm is given as alpha/: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "inOrder": [
+    "GET /json/realms/root/realms/alpha/scripts/3d27b6d3-0f41-410a-9975-2e9df43d885e",
+    "GET /json/realms/root/realms/alpha/scripts/9b75654f-2553-4627-9938-b14a5f62ce81",
+    "GET /json/realms/root/realms/alpha/scripts/bd027bdf-002d-42e2-a549-d5fdb0d6605a",
+  ],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AttributeCollectorNode/0a042e10-b22e-4e02-86c4-65e26e775f7a",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/InnerTreeEvaluatorNode/a77ddb64-45af-4f7b-a734-8a8294f53294",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/LoginCountDecisionNode/8afdaec3-275e-4301-bb53-34f03e6a4b29",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/PageNode/a5aecad8-854a-4ed5-b719-ff6c90e858c0",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/PatchObjectNode/423a959a-a1b9-498a-b0f7-596b6b6e775a",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/QueryFilterDecisionNode/a1f45b44-5bf7-4c57-aa3f-75c619c7db8e",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/ScriptedDecisionNode/5d969de4-98c8-44ab-9df1-4de9170205eb",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/ScriptedDecisionNode/af596d89-e0ae-41c9-b1f5-e7318f517e2d",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/ScriptedDecisionNode/fd51424b-2a28-41a9-bc3e-44c2adc61a62",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/ConfigManagerPushInnerTest",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/ConfigManagerPushTest",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/ProgressiveProfile",
+    "GET /json/realms/root/realms/alpha/scripts/3d27b6d3-0f41-410a-9975-2e9df43d885e",
+    "GET /json/realms/root/realms/alpha/scripts/9b75654f-2553-4627-9938-b14a5f62ce81",
+    "GET /json/realms/root/realms/alpha/scripts/bd027bdf-002d-42e2-a549-d5fdb0d6605a",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/journeys/ConfigManagerPushInnerTest/ConfigManagerPushInnerTest.json": "{
+  "_id": "ConfigManagerPushInnerTest",
+  "_rev": "-1762283053",
+  "description": "Inner Test Journey",
+  "enabled": true,
+  "entryNodeId": "5d969de4-98c8-44ab-9df1-4de9170205eb",
+  "identityResource": "managed/user",
+  "innerTreeOnly": true,
+  "mustRun": false,
+  "noSession": false,
+  "nodes": {
+    "5d969de4-98c8-44ab-9df1-4de9170205eb": {
+      "connections": {
+        "outcome": "fd51424b-2a28-41a9-bc3e-44c2adc61a62"
+      },
+      "displayName": "Debug",
+      "nodeType": "ScriptedDecisionNode",
+      "x": 210,
+      "y": 154.5
+    },
+    "af596d89-e0ae-41c9-b1f5-e7318f517e2d": {
+      "connections": {
+        "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+        "true": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0"
+      },
+      "displayName": "Test Next Gen",
+      "nodeType": "ScriptedDecisionNode",
+      "x": 726,
+      "y": 128
+    },
+    "fd51424b-2a28-41a9-bc3e-44c2adc61a62": {
+      "connections": {
+        "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+        "true": "af596d89-e0ae-41c9-b1f5-e7318f517e2d"
+      },
+      "displayName": "Test Groovy",
+      "nodeType": "ScriptedDecisionNode",
+      "x": 468,
+      "y": 128
+    }
+  },
+  "staticNodes": {
+    "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+      "x": 984,
+      "y": 80
+    },
+    "e301438c-0bd0-429c-ab0c-66126501069a": {
+      "x": 984,
+      "y": 230
+    },
+    "startNode": {
+      "x": 70,
+      "y": 155
+    }
+  },
+  "uiConfig": {
+    "categories": "[\\"Test\\",\\"Inner\\"]"
+  }
+}
+",
+    "realms/alpha/journeys/ConfigManagerPushInnerTest/nodes/Debug - 5d969de4-98c8-44ab-9df1-4de9170205eb.json": "{
+  "_id": "5d969de4-98c8-44ab-9df1-4de9170205eb",
+  "_outcomes": [
+    {
+      "displayName": "outcome",
+      "id": "outcome"
+    }
+  ],
+  "_rev": "-1660489373",
+  "_type": {
+    "_id": "ScriptedDecisionNode",
+    "collection": true,
+    "name": "Scripted Decision"
+  },
+  "inputs": [
+    "*"
+  ],
+  "outcomes": [
+    "outcome"
+  ],
+  "outputs": [
+    "*"
+  ],
+  "script": "9b75654f-2553-4627-9938-b14a5f62ce81"
+}
+",
+    "realms/alpha/journeys/ConfigManagerPushInnerTest/nodes/Test Groovy - fd51424b-2a28-41a9-bc3e-44c2adc61a62.json": "{
+  "_id": "fd51424b-2a28-41a9-bc3e-44c2adc61a62",
+  "_outcomes": [
+    {
+      "displayName": "true",
+      "id": "true"
+    },
+    {
+      "displayName": "false",
+      "id": "false"
+    }
+  ],
+  "_rev": "-890383722",
+  "_type": {
+    "_id": "ScriptedDecisionNode",
+    "collection": true,
+    "name": "Scripted Decision"
+  },
+  "inputs": [
+    "*"
+  ],
+  "outcomes": [
+    "true",
+    "false"
+  ],
+  "outputs": [
+    "*"
+  ],
+  "script": "bd027bdf-002d-42e2-a549-d5fdb0d6605a"
+}
+",
+    "realms/alpha/journeys/ConfigManagerPushInnerTest/nodes/Test Next Gen - af596d89-e0ae-41c9-b1f5-e7318f517e2d.json": "{
+  "_id": "af596d89-e0ae-41c9-b1f5-e7318f517e2d",
+  "_outcomes": [
+    {
+      "displayName": "true",
+      "id": "true"
+    },
+    {
+      "displayName": "false",
+      "id": "false"
+    }
+  ],
+  "_rev": "919944373",
+  "_type": {
+    "_id": "ScriptedDecisionNode",
+    "collection": true,
+    "name": "Scripted Decision"
+  },
+  "inputs": [
+    "*"
+  ],
+  "outcomes": [
+    "true",
+    "false"
+  ],
+  "outputs": [
+    "*"
+  ],
+  "script": "3d27b6d3-0f41-410a-9975-2e9df43d885e"
+}
+",
+    "realms/alpha/journeys/ConfigManagerPushTest/ConfigManagerPushTest.json": "{
+  "_id": "ConfigManagerPushTest",
+  "_rev": "2131508795",
+  "description": "Test journey",
+  "enabled": true,
+  "entryNodeId": "a77ddb64-45af-4f7b-a734-8a8294f53294",
+  "identityResource": "managed/user",
+  "innerTreeOnly": false,
+  "mustRun": false,
+  "noSession": false,
+  "nodes": {
+    "a77ddb64-45af-4f7b-a734-8a8294f53294": {
+      "connections": {
+        "error": "e301438c-0bd0-429c-ab0c-66126501069a",
+        "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+        "true": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0"
+      },
+      "displayName": "Inner Test",
+      "nodeType": "InnerTreeEvaluatorNode",
+      "x": 1172,
+      "y": 141.5
+    }
+  },
+  "staticNodes": {
+    "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+      "x": 440,
+      "y": 284
+    },
+    "e301438c-0bd0-429c-ab0c-66126501069a": {
+      "x": 1454,
+      "y": 182
+    },
+    "startNode": {
+      "x": 70,
+      "y": 182
+    }
+  },
+  "uiConfig": {
+    "categories": "[\\"Test\\"]"
+  }
+}
+",
+    "realms/alpha/journeys/ConfigManagerPushTest/nodes/Inner Test - a77ddb64-45af-4f7b-a734-8a8294f53294.json": "{
+  "_id": "a77ddb64-45af-4f7b-a734-8a8294f53294",
+  "_outcomes": [
+    {
+      "displayName": "True",
+      "id": "true"
+    },
+    {
+      "displayName": "False",
+      "id": "false"
+    },
+    {
+      "displayName": "Error",
+      "id": "error"
+    }
+  ],
+  "_rev": "-998861558",
+  "_type": {
+    "_id": "InnerTreeEvaluatorNode",
+    "collection": true,
+    "name": "Inner Tree Evaluator"
+  },
+  "displayErrorOutcome": true,
+  "tree": "ConfigManagerPushInnerTest"
+}
+",
+    "realms/alpha/journeys/ProgressiveProfile/ProgressiveProfile.json": "{
+  "_id": "ProgressiveProfile",
+  "_rev": "2039065517",
+  "description": "Prompt for missing preferences on 3rd login",
+  "enabled": true,
+  "entryNodeId": "8afdaec3-275e-4301-bb53-34f03e6a4b29",
+  "innerTreeOnly": false,
+  "mustRun": false,
+  "noSession": false,
+  "nodes": {
+    "423a959a-a1b9-498a-b0f7-596b6b6e775a": {
+      "connections": {
+        "FAILURE": "e301438c-0bd0-429c-ab0c-66126501069a",
+        "PATCHED": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0"
+      },
+      "displayName": "Patch Object",
+      "nodeType": "PatchObjectNode",
+      "x": 766,
+      "y": 36
+    },
+    "8afdaec3-275e-4301-bb53-34f03e6a4b29": {
+      "connections": {
+        "false": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0",
+        "true": "a1f45b44-5bf7-4c57-aa3f-75c619c7db8e"
+      },
+      "displayName": "Login Count Decision",
+      "nodeType": "LoginCountDecisionNode",
+      "x": 152,
+      "y": 36
+    },
+    "a1f45b44-5bf7-4c57-aa3f-75c619c7db8e": {
+      "connections": {
+        "false": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0",
+        "true": "a5aecad8-854a-4ed5-b719-ff6c90e858c0"
+      },
+      "displayName": "Query Filter Decision",
+      "nodeType": "QueryFilterDecisionNode",
+      "x": 357,
+      "y": 36
+    },
+    "a5aecad8-854a-4ed5-b719-ff6c90e858c0": {
+      "connections": {
+        "outcome": "423a959a-a1b9-498a-b0f7-596b6b6e775a"
+      },
+      "displayName": "Page Node",
+      "nodeType": "PageNode",
+      "x": 555,
+      "y": 20
+    }
+  },
+  "staticNodes": {
+    "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+      "x": 802,
+      "y": 312
+    },
+    "e301438c-0bd0-429c-ab0c-66126501069a": {
+      "x": 919,
+      "y": 171
+    },
+    "startNode": {
+      "x": 50,
+      "y": 58.5
+    }
+  },
+  "uiConfig": {
+    "categories": "[\\"Progressive Profile\\"]"
+  }
+}
+",
+    "realms/alpha/journeys/ProgressiveProfile/nodes/Login Count Decision - 8afdaec3-275e-4301-bb53-34f03e6a4b29.json": "{
+  "_id": "8afdaec3-275e-4301-bb53-34f03e6a4b29",
+  "_outcomes": [
+    {
+      "displayName": "True",
+      "id": "true"
+    },
+    {
+      "displayName": "False",
+      "id": "false"
+    }
+  ],
+  "_rev": "-1679047423",
+  "_type": {
+    "_id": "LoginCountDecisionNode",
+    "collection": true,
+    "name": "Login Count Decision"
+  },
+  "amount": 3,
+  "identityAttribute": "userName",
+  "interval": "AT"
+}
+",
+    "realms/alpha/journeys/ProgressiveProfile/nodes/Page Node - a5aecad8-854a-4ed5-b719-ff6c90e858c0.json": "{
+  "_id": "a5aecad8-854a-4ed5-b719-ff6c90e858c0",
+  "_outcomes": [
+    {
+      "displayName": "Outcome",
+      "id": "outcome"
+    }
+  ],
+  "_rev": "380010937",
+  "_type": {
+    "_id": "PageNode",
+    "collection": true,
+    "name": "Page Node"
+  },
+  "nodes": [
+    {
+      "_id": "0a042e10-b22e-4e02-86c4-65e26e775f7a",
+      "displayName": "Attribute Collector",
+      "nodeType": "AttributeCollectorNode"
+    }
+  ],
+  "pageDescription": {},
+  "pageHeader": {
+    "en": "Please select your preferences"
+  }
+}
+",
+    "realms/alpha/journeys/ProgressiveProfile/nodes/Page Node - a5aecad8-854a-4ed5-b719-ff6c90e858c0/Attribute Collector - 0a042e10-b22e-4e02-86c4-65e26e775f7a.json": "{
+  "_id": "0a042e10-b22e-4e02-86c4-65e26e775f7a",
+  "_outcomes": [
+    {
+      "displayName": "Outcome",
+      "id": "outcome"
+    }
+  ],
+  "_rev": "-1210529544",
+  "_type": {
+    "_id": "AttributeCollectorNode",
+    "collection": true,
+    "name": "Attribute Collector"
+  },
+  "attributesToCollect": [
+    "preferences/updates",
+    "preferences/marketing"
+  ],
+  "identityAttribute": "userName",
+  "required": false,
+  "validateInputs": false
+}
+",
+    "realms/alpha/journeys/ProgressiveProfile/nodes/Patch Object - 423a959a-a1b9-498a-b0f7-596b6b6e775a.json": "{
+  "_id": "423a959a-a1b9-498a-b0f7-596b6b6e775a",
+  "_outcomes": [
+    {
+      "displayName": "Patched",
+      "id": "PATCHED"
+    },
+    {
+      "displayName": "Failed",
+      "id": "FAILURE"
+    }
+  ],
+  "_rev": "1653653564",
+  "_type": {
+    "_id": "PatchObjectNode",
+    "collection": true,
+    "name": "Patch Object"
+  },
+  "identityAttribute": "userName",
+  "identityResource": "managed/user",
+  "ignoredFields": [],
+  "patchAsObject": false
+}
+",
+    "realms/alpha/journeys/ProgressiveProfile/nodes/Query Filter Decision - a1f45b44-5bf7-4c57-aa3f-75c619c7db8e.json": "{
+  "_id": "a1f45b44-5bf7-4c57-aa3f-75c619c7db8e",
+  "_outcomes": [
+    {
+      "displayName": "True",
+      "id": "true"
+    },
+    {
+      "displayName": "False",
+      "id": "false"
+    }
+  ],
+  "_rev": "-1852493841",
+  "_type": {
+    "_id": "QueryFilterDecisionNode",
+    "collection": true,
+    "name": "Query Filter Decision"
+  },
+  "identityAttribute": "userName",
+  "queryFilter": "!(/preferences pr) or /preferences/marketing eq false or /preferences/updates eq false"
+}
+",
+    "realms/alpha/scripts/scripts-config/3d27b6d3-0f41-410a-9975-2e9df43d885e.json": "{
+  "_id": "3d27b6d3-0f41-410a-9975-2e9df43d885e",
+  "context": "SCRIPTED_DECISION_NODE",
+  "createdBy": "id=amadmin,ou=user,ou=am-config",
+  "creationDate": 1784906961115,
+  "default": false,
+  "description": "null",
+  "evaluatorVersion": "2.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "id=amadmin,ou=user,ou=am-config",
+  "lastModifiedDate": 1784906961115,
+  "name": "Test Next Gen",
+  "script": {
+    "file": "scripts-content/SCRIPTED_DECISION_NODE/Test Next Gen.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/9b75654f-2553-4627-9938-b14a5f62ce81.json": "{
+  "_id": "9b75654f-2553-4627-9938-b14a5f62ce81",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "id=amadmin,ou=user,ou=am-config",
+  "creationDate": 1784906960447,
+  "default": false,
+  "description": "Debug script that prints the shared state",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "id=amadmin,ou=user,ou=am-config",
+  "lastModifiedDate": 1784906960447,
+  "name": "Debug",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Debug.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/bd027bdf-002d-42e2-a549-d5fdb0d6605a.json": "{
+  "_id": "bd027bdf-002d-42e2-a549-d5fdb0d6605a",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "id=amadmin,ou=user,ou=am-config",
+  "creationDate": 1784906961100,
+  "default": false,
+  "description": "Test",
+  "evaluatorVersion": "1.0",
+  "language": "GROOVY",
+  "lastModifiedBy": "id=amadmin,ou=user,ou=am-config",
+  "lastModifiedDate": 1784906961100,
+  "name": "Test Groovy Script",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Test Groovy Script.groovy"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Debug.js": "var fr = JavaImporter(
+    org.forgerock.openam.auth.node.api.Action,
+    javax.security.auth.callback.TextOutputCallback,
+);
+
+var scriptOutcomes = {
+    OUTCOME: 'outcome',
+};
+
+function main() {
+    if (callbacks.isEmpty()) {
+        var debugState = {
+            sharedState: sharedState,
+            transientState: transientState
+        };
+        action = fr.Action.send(new fr.TextOutputCallback(0, \`<pre style="text-align: left;">\${JSON.stringify(debugState, null, 2)}</pre>\`)).build();
+        return;
+    }
+    outcome = scriptOutcomes.OUTCOME;
+}
+
+main();
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Test Groovy Script.groovy": "/*
+  - Data made available by nodes that have already executed are available in the sharedState variable.
+  - The script should set outcome to either "true" or "false".
+ */
+
+outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SCRIPTED_DECISION_NODE/Test Next Gen.js": "/*
+  - Data made available by nodes that have already executed are available in the sharedState variable.
+  - The script should set outcome to either "true" or "false".
+ */
+
+outcome = "true";
+",
+  },
+}
+`;
+
 exports[`config pull and push of journeys against a fake tenant pull: the root realm of a Cloud tenant is named, a journey is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
@@ -46756,6 +47291,7 @@ exports[`config pull and push of journeys against a fake tenant push: a journey 
 Error importing journeys
 Error processing alpha/outer
   The journey requires the journey started, but no usable folder of the file set holds it.
+Pull the dependency too, or push with --no-deps.
 1 of 1 journey failed:
   - alpha/outer: The journey requires the journey started, but no usable folder of the file set holds it.",
   "stdout": "",
@@ -46782,6 +47318,7 @@ exports[`config pull and push of journeys against a fake tenant push: a journey 
 Error importing journeys
 Error processing alpha/outer
   The journey requires the journey started, but no usable folder of the file set holds it.
+Pull the dependency too, or push with --no-deps.
 1 of 1 journey failed:
   - alpha/outer: The journey requires the journey started, but no usable folder of the file set holds it.",
   "stdout": "",
@@ -48719,6 +49256,7 @@ Error processing realms/alpha/journeys/inner/inner.json
 Error importing journeys
 Error processing alpha/outer
   The journey requires the journey inner, but no usable folder of the file set holds it.
+Pull the dependency too, or push with --no-deps.
 2 of 2 journeys failed:
   - realms/alpha/journeys/inner/inner.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
   - alpha/outer: The journey requires the journey inner, but no usable folder of the file set holds it.",
@@ -48748,6 +49286,7 @@ exports[`config pull and push of journeys against a fake tenant push: an inner j
 Error importing journeys
 Error processing alpha/outer
   The journey requires the journey elsewhere, but no usable folder of the file set holds it.
+Pull the dependency too, or push with --no-deps.
 1 of 1 journey failed:
   - alpha/outer: The journey requires the journey elsewhere, but no usable folder of the file set holds it.",
   "stdout": "",
@@ -48938,6 +49477,7 @@ exports[`config pull and push of journeys against a fake tenant push: an inner j
 Error importing journeys
 Error processing alpha/outer
   The journey requires the journey inner, but no usable folder of the file set holds it.
+Pull the dependency too, or push with --no-deps.
 1 of 1 journey failed:
   - alpha/outer: The journey requires the journey inner, but no usable folder of the file set holds it.",
   "stdout": "",
@@ -49156,6 +49696,7 @@ exports[`config pull and push of journeys against a fake tenant push: an inner j
 Error importing journeys
 Error processing alpha/outer
   The journey requires the journey inner, but no usable folder of the file set holds it.
+Pull the dependency too, or push with --no-deps.
 1 of 1 journey failed:
   - alpha/outer: The journey requires the journey inner, but no usable folder of the file set holds it.",
   "stdout": "",
@@ -53980,6 +54521,7 @@ exports[`config pull and push of journeys against a fake tenant push: the conten
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -54033,6 +54575,7 @@ exports[`config pull and push of journeys against a fake tenant push: the conten
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -54975,6 +55518,7 @@ exports[`config pull and push of journeys against a fake tenant push: the conten
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -56581,6 +57125,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 9b75654f-2553-4627-9938-b14a5f62ce81, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -56630,6 +57175,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -57043,6 +57589,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script bd027bdf-002d-42e2-a549-d5fdb0d6605a, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 1 of 1 journey failed:
   - alpha/ConfigManagerPushInnerTest: The journey requires the script bd027bdf-002d-42e2-a549-d5fdb0d6605a, but no usable file of the scripts of its realm holds it.",
   "stdout": "",
@@ -57084,6 +57631,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script bd027bdf-002d-42e2-a549-d5fdb0d6605a, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -57394,6 +57942,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 9b75654f-2553-4627-9938-b14a5f62ce81, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -57443,6 +57992,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -57496,6 +58046,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -57545,6 +58096,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -57594,6 +58146,7 @@ exports[`config pull and push of journeys against a fake tenant push: the file o
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
+Pull the dependency too, or push with --no-deps.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -59186,16 +59739,16 @@ exports[`config pull and push of journeys against a fake tenant push: the realm 
 }
 `;
 
-exports[`config pull and push of journeys against a fake tenant push: the realm is given as alpha/: what the command printed 1`] = `
+exports[`config pull and push of journeys against a fake tenant push: the realm is given as alpha//: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
-✔ Resolved all  realm dependencies.
-• Finished importing  realm journeys",
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of journeys against a fake tenant push: the realm is given as alpha/: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of journeys against a fake tenant push: the realm is given as alpha//: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -59220,12 +59773,12 @@ exports[`config pull and push of journeys against a fake tenant push: the realm 
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #d1eca41f45": {
+      "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #39cc9e4d75": {
         "_id": "amsterService",
         "description": "Authentication Tree for Amster utility",
         "enabled": true,
         "entryNodeId": "cfcd2084-95d5-35ef-a6e7-d7f9f98764db",
-        "identityResource": "managed/_user",
+        "identityResource": "managed/alpha_user",
         "innerTreeOnly": false,
         "mustRun": false,
         "noSession": false,
@@ -59266,7 +59819,97 @@ exports[`config pull and push of journeys against a fake tenant push: the realm 
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AmsterJwtDecisionNode/cfcd2084-95d5-35ef-a6e7-d7f9f98764db #fee089034e",
-    "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #d1eca41f45",
+    "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #39cc9e4d75",
+  ],
+  "untouched": [
+    "realms/alpha/journeys/amsterService/amsterService.json",
+    "realms/alpha/journeys/amsterService/nodes/Amster Jwt Decision Node - cfcd2084-95d5-35ef-a6e7-d7f9f98764db.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of journeys against a fake tenant push: the realm is given as alpha/: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of journeys against a fake tenant push: the realm is given as alpha/: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AmsterJwtDecisionNode/cfcd2084-95d5-35ef-a6e7-d7f9f98764db #fee089034e": {
+        "_id": "cfcd2084-95d5-35ef-a6e7-d7f9f98764db",
+        "_outcomes": [
+          {
+            "displayName": "True",
+            "id": "true",
+          },
+          {
+            "displayName": "False",
+            "id": "false",
+          },
+        ],
+        "_type": {
+          "_id": "AmsterJwtDecisionNode",
+          "collection": true,
+          "name": "Amster Jwt Decision Node",
+        },
+        "authorizedKeys": "/var/run/secrets/amster/authorized_keys",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #39cc9e4d75": {
+        "_id": "amsterService",
+        "description": "Authentication Tree for Amster utility",
+        "enabled": true,
+        "entryNodeId": "cfcd2084-95d5-35ef-a6e7-d7f9f98764db",
+        "identityResource": "managed/alpha_user",
+        "innerTreeOnly": false,
+        "mustRun": false,
+        "noSession": false,
+        "nodes": {
+          "cfcd2084-95d5-35ef-a6e7-d7f9f98764db": {
+            "connections": {
+              "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "true": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0",
+            },
+            "displayName": "Amster Jwt Decision Node",
+            "nodeType": "AmsterJwtDecisionNode",
+            "x": 200,
+            "y": 30,
+          },
+        },
+        "staticNodes": {
+          "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+            "x": 500,
+            "y": 30,
+          },
+          "e301438c-0bd0-429c-ab0c-66126501069a": {
+            "x": 500,
+            "y": 130,
+          },
+          "startNode": {
+            "x": 50,
+            "y": 30,
+          },
+        },
+        "uiConfig": {
+          "categories": "["Authentication"]",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AmsterJwtDecisionNode/cfcd2084-95d5-35ef-a6e7-d7f9f98764db #fee089034e",
+    "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #39cc9e4d75",
   ],
   "untouched": [
     "realms/alpha/journeys/amsterService/amsterService.json",

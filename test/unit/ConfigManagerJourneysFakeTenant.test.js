@@ -316,6 +316,11 @@ add(
     world: defaultTenant(),
   },
   {
+    id: 'pull: the realm is given as alpha/',
+    args: ['pull', 'journeys', 'alpha/'],
+    world: defaultTenant(),
+  },
+  {
     id: 'pull: one realm, --no-deps',
     args: ['pull', 'journeys', 'alpha', '--no-deps'],
     world: defaultTenant(),
@@ -2347,6 +2352,12 @@ add(
   {
     id: 'push: the realm is given as alpha/',
     args: ['push', 'journeys', 'alpha/'],
+    files: amster(),
+    world: bare(),
+  },
+  {
+    id: 'push: the realm is given as alpha//',
+    args: ['push', 'journeys', 'alpha//'],
     files: amster(),
     world: bare(),
   },

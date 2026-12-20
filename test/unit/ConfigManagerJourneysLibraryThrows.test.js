@@ -44,11 +44,23 @@ function deepStub() {
   });
 }
 
+/**
+ * The error of the library as its constructor makes it: `originalErrors` is a list that is empty when nothing is wrapped, the
+ * constructor reads the first error that it wraps and so refuses an empty list, and `code` is there only when it is given.
+ */
 class FrodoError extends Error {
-  constructor(message, originalErrors, code) {
+  constructor(message, originalErrors = null, code) {
     super(message);
-    this.originalErrors = originalErrors;
-    this.code = code;
+    this.name = 'FrodoError';
+    this.originalErrors = [];
+    if (code) this.code = code;
+    if (originalErrors) {
+      this.originalErrors = Array.isArray(originalErrors)
+        ? originalErrors
+        : [originalErrors];
+      // a TypeError for an empty list, as in the library
+      this.isHttpError = this.originalErrors[0].name === 'AxiosError';
+    }
   }
 }
 const frodo = deepStub();
@@ -72,13 +84,28 @@ const consoleNames = [
     )
     .matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
 ].map((match) => match[1]);
+/** The messages of an error and of every error that it wraps, one on each line, as the real printing shows the chain. */
+function messagesOf(error, depth = 0) {
+  try {
+    const lines = [String(error?.message ?? error)];
+    if (depth < 10 && Array.isArray(error?.originalErrors)) {
+      for (const inner of error.originalErrors) {
+        lines.push(messagesOf(inner, depth + 1));
+      }
+    }
+    return lines.join('\n');
+  } catch {
+    return '(unreadable)';
+  }
+}
+
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...Object.fromEntries(consoleNames.map((name) => [name, () => {}])),
   printMessage: (message, type) =>
     printed.push({ text: String(message), type }),
   printError: (error, message) =>
     printed.push({
-      text: `${message ?? ''} ${error?.message ?? error}`.trim(),
+      text: `${message ?? ''} ${messagesOf(error)}`.trim(),
       type: 'error',
     }),
 }));
@@ -244,6 +271,42 @@ describe('what the command asks of the library', () => {
       expect(dependencies).toEqual([]);
     }
   );
+
+  test.each([
+    ['alpha', 'alpha'],
+    ['alpha/', 'alpha'],
+    ['alpha//', 'alpha'],
+    ['/alpha/', '/alpha'],
+    ['parent/realms/child/', 'parent/realms/child'],
+    ['/', '/'],
+    ['//', '/'],
+    ['///', '/'],
+  ])(
+    'the realm %j is asked of the library as %j, in a pull and in a push: a slash at the end is no part of the name',
+    async (given, asked) => {
+      pullJourneys.mockResolvedValue(pulled());
+      pushJourneys.mockResolvedValue([]);
+
+      await journeys.configManagerExportJourneys(undefined, given);
+      await journeys.configManagerImportJourneys(undefined, given);
+
+      expect(pullJourneys.mock.calls[0][0]).toBe(asked);
+      expect(pushJourneys.mock.calls[0][1]).toBe(asked);
+    }
+  );
+
+  test('a realm of a very long run of slashes is cut in one pass', async () => {
+    pullJourneys.mockResolvedValue(pulled());
+    const started = Date.now();
+
+    await journeys.configManagerExportJourneys(
+      undefined,
+      `alpha${'/'.repeat(200000)}`
+    );
+
+    expect(pullJourneys.mock.calls[0][0]).toBe('alpha');
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
 
   test('a push: the realm `root` is the root realm, the default realm is no realm, the dependencies are a list, the switch of the validation is passed on', async () => {
     pushJourneys.mockResolvedValue([]);
@@ -446,6 +509,105 @@ describe('what a pull does with the findings that it is given', () => {
 
     expect(words()).toMatch(/1 of 1 journey failed/);
     expect(words()).not.toContain("Journey 'Login' not found.");
+  });
+
+  const NOT_READ = (realm, id) => ({
+    kind: 'unreadable',
+    id: `${realm}/${id}`,
+    message: 'the journey could not be read (HTTP 500)',
+  });
+  const cleanedLines = () =>
+    printed.filter((entry) => entry.text.includes('--clean removed nothing'));
+
+  test('--clean in a realm in which a journey could not be read says so in one line for the realm, however many journeys failed', async () => {
+    // the library owns no folder of journeys for alpha (a journey failed), and owns the one of bravo
+    pullJourneys.mockResolvedValue(
+      pulled(
+        [TREE('Fine'), TREE('Fine', 'bravo')],
+        [NOT_READ('alpha', 'One'), NOT_READ('alpha', 'Two')],
+        ['realms/bravo/journeys']
+      )
+    );
+
+    expect(
+      await journeys.configManagerExportJourneys(
+        undefined,
+        undefined,
+        true,
+        true
+      )
+    ).toBe(false);
+
+    expect(cleanedLines()).toEqual([
+      {
+        text: "journeys 'alpha': --clean removed nothing from the realm, because a journey of the realm could not be read.",
+        type: 'warn',
+      },
+    ]);
+  });
+
+  test('a realm that has no journey that could be read, only failed ones, is said too; a realm in a path of names is named by its path', async () => {
+    pullJourneys.mockResolvedValue(
+      pulled([], [NOT_READ('parent/realms/child', 'One')], [])
+    );
+
+    await journeys.configManagerExportJourneys(undefined, undefined, true, true);
+
+    expect(cleanedLines().map((entry) => entry.text)).toEqual([
+      "journeys 'parent/realms/child': --clean removed nothing from the realm, because a journey of the realm could not be read.",
+    ]);
+  });
+
+  test.each([
+    ['no --clean', [undefined, undefined, true, false]],
+    ['a named journey', ['Login', undefined, true, true]],
+  ])(
+    'there is no such line with %s',
+    async (_what, [name, realm, deps, clean]) => {
+      pullJourneys.mockResolvedValue(
+        pulled([TREE('Fine')], [NOT_READ('alpha', 'One')], [])
+      );
+
+      await journeys.configManagerExportJourneys(name, realm, deps, clean);
+
+      expect(cleanedLines()).toEqual([]);
+    }
+  );
+
+  test('there is no such line when the realm could not be read at all, which is its own failure, or when every journey was read', async () => {
+    pullJourneys.mockResolvedValue(
+      pulled(
+        [TREE('Fine', 'bravo')],
+        [
+          {
+            kind: 'unreadable',
+            id: 'alpha',
+            message: 'the realm could not be read (HTTP 500)',
+          },
+          {
+            kind: 'unreadable',
+            id: 'realms',
+            message: 'the list of realms could not be read (HTTP 403)',
+          },
+        ],
+        ['realms/bravo/journeys']
+      )
+    );
+
+    await journeys.configManagerExportJourneys(undefined, undefined, true, true);
+
+    expect(cleanedLines()).toEqual([]);
+  });
+
+  test('the name of the realm in that line is written out: no control character reaches the terminal', async () => {
+    pullJourneys.mockResolvedValue(
+      pulled([], [NOT_READ('al\u001b[31mpha', 'One')], [])
+    );
+
+    await journeys.configManagerExportJourneys(undefined, undefined, true, true);
+
+    expect(cleanedLines()).toHaveLength(1);
+    expect(cleanedLines()[0].text).not.toContain('\u001b');
   });
 
   test('the notices of a validation are not printed as lines, and the hint at --verbose is printed once, not when the output is verbose', async () => {
@@ -698,32 +860,145 @@ describe('what a push does with the outcomes that it is given', () => {
     expect(words()).toContain('No journey files found to import.');
   });
 
-  test('a journey that needs a file that no folder holds gets the advice, unless the dependencies are off', async () => {
-    const needs = {
-      id: 'alpha/Login',
-      error: new FrodoError(
-        'The journey requires the script abc, but no usable file of the scripts of its realm holds it.',
-        undefined,
-        'MISSING'
-      ),
-    };
-    pushJourneys.mockResolvedValue([needs]);
+  const REQUIRES =
+    'The journey requires the script abc, but no usable file of the scripts of its realm holds it.';
+  // the library wraps the error of every journey that fails in a push: `Error processing <realm>/<id>` holds the cause
+  const wrapped = (id, cause) => ({
+    id,
+    error: new FrodoError(`Error processing ${id}`, [cause]),
+  });
+
+  test('a journey that needs a file that no folder holds gets the advice after the cause, unless the dependencies are off: the error of a journey is wrapped by the library', async () => {
+    const needs = () =>
+      wrapped('alpha/Login', new FrodoError(REQUIRES, undefined, 'MISSING'));
+    pushJourneys.mockResolvedValue([needs()]);
 
     expect(await journeys.configManagerImportJourneys('Login', 'alpha')).toBe(
       false
     );
-    expect(words()).toContain(
-      'Pull the dependency too, or push with --no-deps.'
+    expect(printed.map((entry) => entry.text)).toContain(
+      `Error importing journeys Error processing alpha/Login\n${REQUIRES}\nPull the dependency too, or push with --no-deps.`
     );
     expect(words()).toMatch(/1 of 1 journey failed/);
+    // the summary names the cause, and the advice is no part of it
+    expect(words()).toContain(`  - alpha/Login: ${REQUIRES}\n`.trimEnd());
+    expect(words().split('Pull the dependency too').length - 1).toBe(1);
 
     printed = [];
-    pushJourneys.mockResolvedValue([needs]);
+    pushJourneys.mockResolvedValue([needs()]);
     expect(
       await journeys.configManagerImportJourneys('Login', 'alpha', false)
     ).toBe(false);
+    expect(words()).toContain(REQUIRES);
     expect(words()).not.toContain('Pull the dependency too');
   });
+
+  test('an error that is not wrapped gets the advice too, and the causes that it holds stay', async () => {
+    const cause = new Error('below');
+    pushJourneys.mockResolvedValue([
+      {
+        id: 'alpha/Login',
+        error: new FrodoError(REQUIRES, [cause], 'MISSING'),
+      },
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('Login', 'alpha')).toBe(
+      false
+    );
+
+    expect(words()).toContain(
+      `${REQUIRES}\nPull the dependency too, or push with --no-deps.`
+    );
+    expect(words()).toContain('below');
+  });
+
+  test('a cause that is deep in the chain, or one of several causes, gets the advice; the other causes stay', async () => {
+    const deep = new FrodoError('Error processing alpha/Login', [
+      new FrodoError('Error importing the alpha realm journey Login', [
+        new FrodoError('first'),
+        new FrodoError(REQUIRES),
+      ]),
+    ]);
+    pushJourneys.mockResolvedValue([{ id: 'alpha/Login', error: deep }]);
+
+    expect(await journeys.configManagerImportJourneys('Login', 'alpha')).toBe(
+      false
+    );
+
+    expect(words()).toContain('Pull the dependency too');
+    expect(deep.originalErrors[0].originalErrors).toHaveLength(2);
+  });
+
+  test('a cause that a journey fails with for another reason gets no advice', async () => {
+    pushJourneys.mockResolvedValue([
+      wrapped(
+        'alpha/Login',
+        new FrodoError('the tenant refused it, and the journey requires care')
+      ),
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('Login', 'alpha')).toBe(
+      false
+    );
+    expect(words()).not.toContain('Pull the dependency too');
+  });
+
+  test.each([
+    [
+      'a cause that is a revoked proxy',
+      () => {
+        const { proxy, revoke } = Proxy.revocable({}, {});
+        revoke();
+        const error = new FrodoError('Error processing alpha/Login');
+        error.originalErrors = [proxy];
+        return error;
+      },
+    ],
+    [
+      'a list of causes whose getter throws',
+      () => {
+        const error = new FrodoError('Error processing alpha/Login');
+        Object.defineProperty(error, 'originalErrors', {
+          get() {
+            throw new Error('get');
+          },
+        });
+        return error;
+      },
+    ],
+    [
+      'a cause whose message only the prototype holds',
+      () =>
+        new FrodoError('Error processing alpha/Login', [
+          Object.create({ message: REQUIRES }),
+        ]),
+    ],
+    [
+      'a chain that is deeper than the search goes',
+      () => {
+        let error = new FrodoError(REQUIRES);
+        for (let level = 0; level < 8; level++) {
+          error = new FrodoError(`level ${level}`, [error]);
+        }
+        return error;
+      },
+    ],
+  ])(
+    '%s is printed as it is, with no advice and no exception',
+    async (_what, make) => {
+      pushJourneys.mockResolvedValue([{ id: 'alpha/Login', error: make() }]);
+
+      let result;
+      await expect(
+        (async () => {
+          result = await journeys.configManagerImportJourneys('Login', 'alpha');
+        })()
+      ).resolves.toBeUndefined();
+
+      expect(result).toBe(false);
+      expect(words()).not.toContain('Pull the dependency too');
+    }
+  );
 
   test('an error whose message only the prototype holds, or that is no text, gets no advice and no exception', async () => {
     const odd = [

@@ -47,12 +47,18 @@ const { readJourneys, deleteJourney, deleteJourneys } = frodo.authn.journey;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
 /**
- * The realm that a command names, or undefined for every realm (the default realm key is no name).
+ * The realm that a command names, or undefined for every realm (the default realm key is no name). A slash at the end is no part
+ * of the name of a realm: `alpha/` and `alpha//` are the realm `alpha`, as the old commands took them, and the library would take
+ * the empty text after the last slash for the name of the realm. A name that is only slashes is the root realm, `/`.
  * @param {string | undefined} realm the realm that the command line gives
  * @returns {string | undefined} the realm, or undefined for every realm
  */
-const namedRealm = (realm?: string): string | undefined =>
-  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+const namedRealm = (realm?: string): string | undefined => {
+  if (!realm || realm === DEFAULT_REALM_KEY) return undefined;
+  let end = realm.length;
+  while (end > 0 && realm[end - 1] === '/') end--;
+  return end === 0 ? '/' : realm.slice(0, end);
+};
 
 /**
  * The realm that a push of the journeys means by the name `root`: the root realm (`/`), as the push has always read it, because
@@ -180,6 +186,8 @@ type ShapedJourneysPull = {
   hint: boolean;
   /** True when a realm or the list of realms could not be read: no option forgives it. */
   unforgiven: boolean;
+  /** The realms whose folder of journeys `--clean` left alone, because a journey of the realm could not be read: the command says so, once for each. */
+  cleanSkipped: string[];
 };
 
 /**
@@ -215,7 +223,7 @@ async function shapedJourneysPull(
   const journeys = journeyFoldersOf(files.map((file) => file.path));
   const byPath = new Map(files.map((file) => [file.path, file]));
   const found =
-    name !== undefined &&
+    Boolean(name) &&
     journeys.some((journey) => {
       const tree = byPath.get(journey.treeFile);
       return tree !== undefined && idOfPulledFile(tree) === name;
@@ -229,7 +237,7 @@ async function shapedJourneysPull(
     const id = (finding as { id?: string }).id;
     const message = finding.message;
     if (
-      name !== undefined &&
+      name &&
       type === 'unreadable' &&
       message === NO_JOURNEY_IN_REALM &&
       id?.endsWith(`/${name}`)
@@ -249,8 +257,30 @@ async function shapedJourneysPull(
     }
     findings.push(finding);
   }
+  // with `--clean`, a realm in which a journey could not be read is left alone: the library does not own its folder of journeys then
+  const cleanSkipped: string[] = [];
+  if (clean && !name) {
+    const realmsSeen = new Set(journeys.map((journey) => journey.realmFolder));
+    for (const finding of findings) {
+      const id = (finding as { id?: string }).id;
+      if (
+        finding.kind === 'unreadable' &&
+        id !== undefined &&
+        id !== REALM_LIST &&
+        !finding.message.startsWith(REALM_UNREADABLE) &&
+        id.includes('/')
+      ) {
+        realmsSeen.add(id.slice(0, id.lastIndexOf('/')));
+      }
+    }
+    for (const realmFolder of [...realmsSeen].sort()) {
+      if (!ownedFolders.includes(`realms/${realmFolder}/journeys`)) {
+        cleanSkipped.push(realmFolder);
+      }
+    }
+  }
   const owned = [...ownedFolders];
-  if (clean && name !== undefined) {
+  if (clean && name) {
     for (const journey of journeys) owned.push(`${journey.folder}/nodes`);
   }
   const kept: string[] = [];
@@ -268,6 +298,7 @@ async function shapedJourneysPull(
     notFound: sawNotFound && !found,
     hint,
     unforgiven,
+    cleanSkipped,
   };
 }
 
@@ -318,6 +349,12 @@ export async function configManagerExportJourneys(
       { objectsOf: journeysOfPaths, othersCountWhenFailed: true },
       { clean }
     );
+    for (const realmFolder of shaped.cleanSkipped) {
+      printMessage(
+        `journeys ${shownIdInSingleQuotes(realmFolder)}: --clean removed nothing from the realm, because a journey of the realm could not be read.`,
+        'warn'
+      );
+    }
     if (shaped.hint && !state.getVerbose()) printJourneyFindingsHint();
     // a pull that threw or a set that could not be written is printed, and fails whatever the option says
     if (written === undefined) return false;
@@ -332,6 +369,58 @@ export async function configManagerExportJourneys(
     printError(error as Error, 'Error exporting journeys');
     return false;
   }
+}
+
+/** How many errors deep the search for the cause that a journey needs a file goes, and how many errors of a level it looks at. */
+const ADVICE_DEPTH = 4;
+const ADVICE_BREADTH = 20;
+
+/**
+ * The same error with a line of advice after the cause that says that a journey needs a script or a journey that no file holds.
+ * That cause is the error itself (the error of a realm is not wrapped) or one of the errors that it wraps, a few levels down (the
+ * error of a journey is wrapped by the library: `Error processing <realm>/<id>`, and the cause is what it wraps). The errors on the
+ * way are made again with the same message, the same code and the same causes; only members that the errors hold themselves are
+ * read, and an error that cannot be read is no such cause.
+ * @param {unknown} error the error of an outcome, or one that it wraps
+ * @param {string} advice the line to add
+ * @param {number} depth how deep the error is below the error of the outcome
+ * @returns {FrodoError | undefined} the error with the advice, or undefined when no cause below it says that the journey needs a file
+ */
+function adviseWhatTheJourneyNeeds(
+  error: unknown,
+  advice: string,
+  depth: number
+): FrodoError | undefined {
+  try {
+    const message = ownText(error, 'message');
+    if (message === undefined) return undefined;
+    const originals = ownMember(error, 'originalErrors').value;
+    const code = ownMember(error, 'code').value;
+    const errorCode =
+      typeof code === 'string' ? (code as FrodoError['code']) : undefined;
+    if (message.startsWith(JOURNEY_REQUIRES)) {
+      return new FrodoError(
+        `${message}\n${advice}`,
+        // the library's own error holds an empty list when it wraps nothing, and its constructor refuses an empty list
+        Array.isArray(originals) && originals.length > 0
+          ? originals
+          : undefined,
+        errorCode
+      );
+    }
+    if (depth >= ADVICE_DEPTH || !Array.isArray(originals)) return undefined;
+    for (let at = 0; at < Math.min(originals.length, ADVICE_BREADTH); at++) {
+      const inner = adviseWhatTheJourneyNeeds(originals[at], advice, depth + 1);
+      if (inner !== undefined) {
+        const causes = originals.slice();
+        causes[at] = inner;
+        return new FrodoError(message, causes, errorCode);
+      }
+    }
+  } catch {
+    // an error that cannot be read is printed as it is, without the advice
+  }
+  return undefined;
 }
 
 /**
@@ -368,19 +457,14 @@ function shapedJourneyOutcomes(
       shaped.push(skipped === undefined ? { id } : { id, skipped });
       continue;
     }
-    const message = ownText(error.value, 'message');
-    if (message === NO_FILE_HOLDS_THE_JOURNEY) continue;
-    if (dependencies && message?.startsWith(JOURNEY_REQUIRES)) {
-      const original = ownMember(error.value, 'originalErrors').value;
-      const code = ownMember(error.value, 'code').value;
-      shaped.push({
-        id,
-        error: new FrodoError(
-          `${message}\n${PULL_THE_DEPENDENCY}`,
-          Array.isArray(original) ? original : undefined,
-          typeof code === 'string' ? (code as FrodoError['code']) : undefined
-        ),
-      });
+    if (ownText(error.value, 'message') === NO_FILE_HOLDS_THE_JOURNEY) continue;
+    // the library wraps the error of a journey that fails (`Error processing <realm>/<id>`) and holds the cause in the errors that it
+    // wraps, where it says what the journey needs: the advice goes after that cause
+    const advised = dependencies
+      ? adviseWhatTheJourneyNeeds(error.value, PULL_THE_DEPENDENCY, 0)
+      : undefined;
+    if (advised !== undefined) {
+      shaped.push({ id, error: advised });
       continue;
     }
     shaped.push({ id, error: error.value as FrodoError });
