@@ -215,6 +215,8 @@ describe('no request leaves the machine while the switch is on', () => {
       const result = await runAsync(['-v'], {
         HTTPS_PROXY: proxyUrl,
         HTTP_PROXY: proxyUrl,
+        https_proxy: proxyUrl,
+        http_proxy: proxyUrl,
         NO_PROXY: '',
         no_proxy: '',
       });
@@ -229,6 +231,7 @@ describe('no request leaves the machine while the switch is on', () => {
       const result = await runAsync(['-v'], {
         FRODO_NO_UPDATE_CHECK: '',
         HTTPS_PROXY: proxyUrl,
+        https_proxy: proxyUrl,
         NO_PROXY: '',
         no_proxy: '',
       });
@@ -250,6 +253,10 @@ describe('no request leaves the machine while the switch is on', () => {
           FRODO_NO_UPDATE_CHECK: '',
           HTTPS_PROXY: proxyUrl,
           HTTP_PROXY: proxyUrl,
+          https_proxy: proxyUrl,
+          http_proxy: proxyUrl,
+          NO_PROXY: '',
+          no_proxy: '',
           ...extraEnv,
         });
         expect(result.status).toBe(0);
