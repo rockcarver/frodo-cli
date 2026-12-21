@@ -2,6 +2,7 @@ import { Option } from 'commander';
 import {
   clearDefaultsByPath,
   isConfirmationBypassAttribute,
+  isTenantEffectAttribute,
   readDefaultsStore,
 } from '../../utils/interactive/DefaultsStore';
 import {
@@ -27,7 +28,7 @@ export default function setup() {
 
   program
     .description(
-      "Show or clear per-command defaults saved with --prompt --save-defaults (~/.frodo/Defaults.json). Values apply to future runs whenever the option isn't given explicitly, except the options that answer a confirmation in advance (-y, --yes, --force and -I, --ignore-encrypted-secrets): they are never saved and never applied."
+      "Show or clear per-command defaults saved with --prompt --save-defaults (~/.frodo/Defaults.json). Values apply to future runs whenever the option isn't given explicitly, except the options that answer a confirmation in advance (-y, --yes, --force and -I, --ignore-encrypted-secrets) and the options that change what a run does to a tenant or its connection (-k, --insecure, --allow-insecure, --allow-failures, --allow-unauthenticated, --llt, --clean and --deep): they are never saved and never applied."
     )
     .addOption(
       new Option(
@@ -67,7 +68,9 @@ export default function setup() {
             // is never applied: say so, so that it does not read as active.
             const note = isConfirmationBypassAttribute(name)
               ? ' (ignored: a confirmation bypass is never applied as a default)'
-              : '';
+              : isTenantEffectAttribute(name)
+                ? ' (ignored: an option that changes what a run does to a tenant or its connection is never applied as a default)'
+                : '';
             printMessage(`  ${name} = ${JSON.stringify(value)}${note}`);
           }
         }
