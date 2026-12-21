@@ -10,7 +10,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * relative to, and a value that a file gives as the name of another object of the tree (a script id
  * in a journey node, the id of a circle of trust, the id of a mapping that an application owns, the
  * language and version of terms and conditions) names a file of its own folder. The push commands
- * and the functions that `push applications` shares are run here, one row for each of the 19 places
+ * and the functions that `push applications` shares are run here, one row for each of the places
  * that read such a file, on a real temporary tree with the library a fake that records what it is
  * asked to send. The functions of the library that rewrite a path (`getFilePath` reads `\` as `/` and
  * removes every `C:`) and read a file (`readJsonFile`) are the real ones, so a path that the library
@@ -36,7 +36,9 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * is not there, against the real command. The scripts of a folder of scripts (S10, `push scripts`) are not a row here either: `push scripts` runs through the file-set functions of the library, and the table of ConfigManagerScriptsFakeTenant.test.js runs a reference that leaves the folder, an absolute one, a placeholder, ten spellings of one that goes up (with a file planted where a read of each would land) and one to a file that is not there, against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
  * library reads them, and the CLI refuses a reference that leaves the folder before the library reads it, so the library's push
  * is a fake that reads the folders through the reader it is given, as the real one does (the real library is run in
- * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js).
+ * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js). The script of a journey node (S15), the id of the script of a node (S17) and the name of an inner journey (S18) are not rows here: `push journeys` runs
+ * through the file-set functions of the library, and the table of ConfigManagerJourneysFakeTenant.test.js runs them against the real command (a content file above the folder of scripts, by an absolute path, with a drive letter, a script file that is missing or
+ * not JSON, an inner journey with another folder than its id or in another realm only, and the ids that are not one name).
  */
 
 const printed = [];
@@ -280,8 +282,6 @@ const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { importScriptFromFiles } =
   await import('../../src/configManagerOps/FrConfigScriptOps.ts');
-const { configManagerImportJourneys } =
-  await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
 const { importCircleOfTrustFromFile } =
   await import('../../src/configManagerOps/FrConfigSamlOps.ts');
 const { configManagerImportApplications } =
@@ -421,7 +421,7 @@ const refused = (reference) =>
   `The file reference '${reference}' must stay inside the config folder.`;
 
 /**
- * The 19 places. A row says
+ * The places. A row says
  * - `site`, `what`: the place and what is read there;
  * - `container`: the folder (relative to the working directory) that the reference is joined to;
  * - `tree(ref)`: the files of the tree, with `ref` as the reference or the name;
@@ -540,43 +540,6 @@ const ROW_LIST = [
     missing: { ref: 'not-there.js', result: 'unreadable' },
   },
   {
-    site: 'S15',
-    what: 'the text of the script of a journey node, `push journeys -D`',
-    container: 'realms/alpha/scripts',
-    tree: (ref) => ({
-      'realms/alpha/journeys/j1/j1.json': { _id: 'j1' },
-      'realms/alpha/journeys/j1/nodes/n1.json': {
-        _id: 'n1',
-        _type: { _id: 'ScriptedDecisionNode' },
-        script: 's1',
-      },
-      'realms/alpha/scripts/scripts-config/s1.json': {
-        _id: 's1',
-        script: { file: ref },
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportJourneys(
-        undefined,
-        'alpha',
-        true,
-        true,
-        allowFailures
-      ),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: {
-      ref: 'scripts-content/s1.js',
-      files: ['realms/alpha/scripts/scripts-content/s1.js'],
-    },
-    others: {
-      tree: {
-        'realms/alpha/journeys/j2/j2.json': { _id: 'j2', note: 'OTHER-S15' },
-      },
-      sent: 'OTHER-S15',
-    },
-  },
-  {
     site: 'S16',
     what: 'the text of a script that an application uses, read for the scripts it requires (`push applications`)',
     container: 'realms/alpha/scripts',
@@ -616,81 +579,6 @@ const ROW_LIST = [
       text: 'require("libs"); CONTROL-S16',
       libraryFirst: true,
     },
-  },
-  {
-    site: 'S17',
-    what: 'the id of the script of a journey node, which names a file of the script config, `push journeys -D`',
-    container: 'realms/alpha/scripts/scripts-config',
-    suffix: '.json',
-    tree: (ref) => ({
-      'realms/alpha/journeys/j1/j1.json': { _id: 'j1' },
-      'realms/alpha/journeys/j1/nodes/n1.json': {
-        _id: 'n1',
-        _type: { _id: 'ScriptedDecisionNode' },
-        script: ref,
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportJourneys(
-        undefined,
-        'alpha',
-        true,
-        true,
-        allowFailures
-      ),
-    hostile: [
-      '../decoy-1',
-      '../../decoy-2',
-      '../../../decoy-3',
-      '..C:',
-      '.C:.',
-      'ABC:x',
-    ],
-    decoyContent: JSON.stringify({
-      _id: 'decoy',
-      name: MARKER,
-      script: [MARKER],
-    }),
-    // the file that is looked for is the one the id names, which is no file: the journey needs a script that is not there
-    outcome: false,
-    says: (ref) =>
-      `its file is missing: realms/alpha/scripts/scripts-config/${derived(ref)}.json`,
-    control: {
-      ref: 's1',
-      files: [],
-      extra: {
-        'realms/alpha/scripts/scripts-config/s1.json': {
-          _id: 's1',
-          name: 'CONTROL-S17',
-          script: ['CONTROL-S17'],
-        },
-      },
-      text: 'CONTROL-S17',
-    },
-  },
-  {
-    site: 'S18',
-    what: 'the name of an inner journey, which names a folder of the journeys, `push journeys`',
-    container: 'realms/alpha/journeys',
-    tree: (ref) => ({
-      'realms/alpha/journeys/j1/j1.json': { _id: 'j1' },
-      'realms/alpha/journeys/j1/nodes/n1.json': {
-        _id: 'n1',
-        _type: { _id: 'InnerTreeEvaluatorNode' },
-        tree: ref,
-      },
-      'realms/alpha/journeys/inner/inner.json': {
-        _id: 'inner',
-        note: 'CONTROL-S18',
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportJourneys('j1', 'alpha', true, true, allowFailures),
-    hostile: ['../decoy-1', '../../decoy-2', '..C:', '.C:.', 'ABC:x'],
-    ...folderDecoys('realms/alpha/journeys'),
-    outcome: false,
-    says: (ref) => `${derived(ref)}.json`,
-    control: { ref: 'inner', files: [], text: 'CONTROL-S18' },
   },
   {
     site: 'S19',
@@ -811,25 +699,6 @@ const ROW_LIST = [
 /** A name with a colon that the library does not rewrite: an ordinary name, found as it is (what a pull writes). */
 const COLON_NAME = 'Login:SSO';
 const COLON_CONTROLS = {
-  S17: {
-    ref: COLON_NAME,
-    extra: {
-      'realms/alpha/scripts/scripts-config/Login:SSO.json': {
-        _id: COLON_NAME,
-        name: 'CONTROL-COLON',
-        script: ['CONTROL-COLON'],
-      },
-    },
-  },
-  S18: {
-    ref: COLON_NAME,
-    extra: {
-      'realms/alpha/journeys/Login:SSO/Login:SSO.json': {
-        _id: COLON_NAME,
-        note: 'CONTROL-COLON',
-      },
-    },
-  },
   S19: {
     ref: COLON_NAME,
     extra: {
@@ -872,10 +741,7 @@ const COLON_CONTROLS = {
 
 const TAKE_ALLOW_FAILURES = new Set([
   'S9',
-  'S15',
   'S16',
-  'S17',
-  'S18',
   'S19',
 ]);
 const ROWS = ROW_LIST.map((row) => ({

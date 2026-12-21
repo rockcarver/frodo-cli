@@ -23,8 +23,8 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 34 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
- * each; the ten imports and `config push` apps, journeys and scripts are not in it, because the library checks their
+ * the 35 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * each; the ten imports and `config push` apps and scripts are not in it, because the library checks their
  * script text only. A second table shows the path of `config push oauth2-agents` that the library does not check yet (the
  * OAuth2 clients): their files are written, which its help says.
  *
@@ -758,6 +758,60 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: [['PUT', '/openidm/internal/role/zz-role']],
     },
     {
+      // a journey and its node; the placeholder is in the description of the journey, which no script text carries
+      command: 'journeys',
+      files: {
+        'realms/alpha/journeys/zion-journey/zion-journey.json': {
+          _id: 'zion-journey',
+          description: MISSING_IN('uses'),
+          enabled: true,
+          entryNodeId: 'cfcd2084-95d5-35ef-a6e7-d7f9f98764db',
+          identityResource: 'managed/alpha_user',
+          innerTreeOnly: false,
+          mustRun: false,
+          noSession: false,
+          nodes: {
+            'cfcd2084-95d5-35ef-a6e7-d7f9f98764db': {
+              connections: {
+                false: 'e301438c-0bd0-429c-ab0c-66126501069a',
+                true: '70e691a5-1e33-4ac3-a356-e7b6d60d92e0',
+              },
+              displayName: 'Amster Jwt Decision Node',
+              nodeType: 'AmsterJwtDecisionNode',
+              x: 200,
+              y: 30,
+            },
+          },
+          staticNodes: {
+            '70e691a5-1e33-4ac3-a356-e7b6d60d92e0': { x: 500, y: 30 },
+            'e301438c-0bd0-429c-ab0c-66126501069a': { x: 500, y: 130 },
+            startNode: { x: 50, y: 30 },
+          },
+          uiConfig: { categories: '["Authentication"]' },
+        },
+        'realms/alpha/journeys/zion-journey/nodes/Amster Jwt Decision Node - cfcd2084-95d5-35ef-a6e7-d7f9f98764db.json':
+          {
+            _id: 'cfcd2084-95d5-35ef-a6e7-d7f9f98764db',
+            _outcomes: [
+              { displayName: 'True', id: 'true' },
+              { displayName: 'False', id: 'false' },
+            ],
+            _type: {
+              _id: 'AmsterJwtDecisionNode',
+              collection: true,
+              name: 'Amster Jwt Decision Node',
+            },
+            authorizedKeys: '/var/run/secrets/amster/authorized_keys',
+          },
+      },
+      writes: [
+        [
+          'PUT',
+          `${ALPHA}/realm-config/authentication/authenticationtrees/trees/zion-journey`,
+        ],
+      ],
+    },
+    {
       command: 'kba',
       files: kbaFiles,
       writes: [['PUT', '/openidm/config/selfservice.kba']],
@@ -1046,10 +1100,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 34 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(34);
+    it('the table names 35 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(35);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(34);
+      expect(new Set(names).size).toBe(35);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1213,7 +1267,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
     describe.each(['all-static', 'oauth2-agents'])(
       'the help of config push %s',
       (command) => {
-        it('says what the rows show: the OAuth2 clients are written without this check, and the journeys step of all-static checks script text only', () => {
+        it('says what the rows show: the OAuth2 clients are written without this check, and no step of all-static is', () => {
           const help = cp
             .spawnSync(binaryPath, ['config', 'push', command, '-h'], {
               env: {
@@ -1238,17 +1292,17 @@ suite('the ESV placeholder guard against a fake tenant', () => {
               named: true,
             });
           }
-          // all-static has no step that is written without the check: it says which step checks less
-          expect(help).toContain(
-            command === 'all-static'
-              ? 'the journeys step checks only the script text in a journey'
-              : 'OAuth2 clients are written without this check'
-          );
-          expect(help).not.toContain(
-            command === 'all-static'
-              ? 'without this check'
-              : 'is not made in full'
-          );
+          // all-static has no step that is written without the check, and none that checks less: it says neither
+          if (command === 'all-static') {
+            expect(help).not.toContain('without this check');
+            expect(help).not.toContain('is not made in full');
+            expect(help).not.toContain('checks only the script text');
+          } else {
+            expect(help).toContain(
+              'OAuth2 clients are written without this check'
+            );
+            expect(help).not.toContain('is not made in full');
+          }
         });
       }
     );

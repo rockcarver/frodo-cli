@@ -40,6 +40,8 @@ let currentRealm;
 let deployment;
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  // the module under test names the class for the push of journeys; a delete never makes one
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     ...holders.library,
     authn: {

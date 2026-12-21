@@ -23,6 +23,8 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
+ * The journeys are not a family of this table either: `pull journeys` runs through the file-set functions of the library, which refuse an id or a realm that is not one name, and the rows of ConfigManagerJourneysFakeTenant.test.js (`pull: a journey whose id is a path`, `pull: a journey whose id holds a colon and a backslash`, `pull: a journey whose id holds a percent sign`, `pull: a journey whose id holds a control character`, `pull: a journey whose id is one dot`, `pull: a journey whose id is two dots`, `pull: a journey whose id is empty`, `pull: a journey whose id is a name that Windows reserves`, `pull: a journey whose id is long`, `pull: two journeys whose ids differ only in case`, `pull: one realm named as a path`) run them against the real command, with the real library and the whole tree compared.
+ *
  * The scripts (the name, the context and the id of a script, and the realm) are not a family of this table either: they run through the file-set functions of the library, and the same names are rows of ConfigManagerScriptsFakeTenant.test.js, the section `hostile spellings`, which run the real command.
  *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
@@ -108,7 +110,6 @@ const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
 const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
-const journeys = await ops('FrConfigJourneysOps');
 const remoteProxies = await import('../../src/ops/RemoteProxyOps.ts');
 const applications = await import('../../src/ops/ApplicationConfigOps.ts');
 
@@ -769,26 +770,6 @@ const FAMILIES = [
     rawAs: (value) => value.replaceAll(':', '%3A'),
   },
   {
-    family: 'journeys',
-    under: 'realms/alpha/journeys',
-    arrange: (values) =>
-      facade.authn.journey.exportJourneys.mockImplementation(async () => ({
-        trees: Object.fromEntries(
-          values.map((id) => [
-            id,
-            {
-              tree: { _id: id, nodes: {} },
-              nodes: {},
-              innerNodes: {},
-              scripts: {},
-            },
-          ])
-        ),
-      })),
-    run: () => journeys.configManagerExportJourneys(undefined, 'alpha'),
-    files: (n) => [`realms/alpha/journeys/${n}/${n}.json`],
-  },
-  {
     family: 'remote proxies',
     under: 'remote-proxies',
     arrange: (values) => {
@@ -859,23 +840,6 @@ const REALM_FAMILIES = [
     files: (realm) => [
       `realms/${realm}/realm-config/agents/OAuth2Client/one.json`,
     ],
-  },
-  {
-    family: 'journeys',
-    derives: true,
-    arrange: () =>
-      facade.authn.journey.exportJourneys.mockResolvedValue({
-        trees: {
-          J: {
-            tree: { _id: 'J', nodes: {} },
-            nodes: {},
-            innerNodes: {},
-            scripts: {},
-          },
-        },
-      }),
-    run: () => journeys.configManagerExportJourneys(),
-    files: (realm) => [`realms/${realm}/journeys/J/J.json`],
   },
 ];
 

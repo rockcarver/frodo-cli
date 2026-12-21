@@ -7,24 +7,12 @@ import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 
-/**
- * The sentence in the description of `push all-static` that says which step the ESV check does not cover in full: the library
- * calls of every step but one reach the guard of frodo-lib for the configuration files that they write, and the journeys step
- * checks script text only. `test/unit/UnresolvedEsvOption.test.js` lists every step of the table in `FrConfigAllOps.ts` with
- * its class and fails for a step that it does not know, so a new step has to be classified before this sentence can be true
- * again.
- */
-export const ALL_STATIC_ESV_UNCHECKED_SENTENCE =
-  'The check described below is not made in full on every step: the journeys step checks only the script text in a journey.';
-
 export default function setup() {
   const program = new FrodoCommand('frodo config push all-static');
   program
-    // the list of the group shows the short text, not the sentence below it
+    // the list of the group shows the short text, not the paragraph below it
     .summary('Import all static configuration.')
-    .description(
-      `Import all static configuration.\n\n${ALL_STATIC_ESV_UNCHECKED_SENTENCE}`
-    )
+    .description('Import all static configuration.')
     .addOption(
       new ObjectOption(
         '-M, --metadata <value>',
