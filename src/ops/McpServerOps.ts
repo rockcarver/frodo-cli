@@ -3217,10 +3217,270 @@ export async function resolveFrodoForMcpRequest(
 }
 
 /**
+ * What every context of a request carries besides its credential.
+ */
+type RequestContextBase = Pick<McpRuntimeRequestContext, 'requestId'> & {
+  trace?: McpToolRuntimeTraceHandler;
+};
+
+/**
+ * The context of a request that is served with the service account that the state holds, or `undefined` when it
+ * holds none.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function serviceAccountContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  const serviceAccountId = state.getServiceAccountId();
+  const serviceAccountJwk = state.getServiceAccountJwk();
+  if (host && serviceAccountId && serviceAccountJwk) {
+    return {
+      ...base,
+      auth: {
+        mode: 'service-account',
+        host,
+        serviceAccountId,
+        serviceAccountJwk: JSON.stringify(serviceAccountJwk),
+        realm,
+        deploymentType: state.getDeploymentType(),
+        allowInsecureConnection: state.getAllowInsecureConnection(),
+        debug: state.getDebug(),
+        curlirize: state.getCurlirize(),
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request that is served with the user name and the password that the state holds, or
+ * `undefined` when it holds no pair.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function adminAccountContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  const username = state.getUsername();
+  const password = state.getPassword();
+  if (host && username && password) {
+    return {
+      ...base,
+      auth: {
+        mode: 'admin-account',
+        host,
+        username,
+        password,
+        realm,
+        deploymentType: state.getDeploymentType(),
+        allowInsecureConnection: state.getAllowInsecureConnection(),
+        debug: state.getDebug(),
+        curlirize: state.getCurlirize(),
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request that is served with an interactive login, or `undefined` when the state is not one
+ * of an interactive login.
+ *
+ * The singleton was already authenticated via getTokensInteractive() at startup (see server-start.ts) for the
+ * common case: this context only matters for the rarer per-call realm override that forces a *new* scoped
+ * instance (resolveFrodoForMcpRequest), which still needs a real browser-login auth context (not the
+ * state-config fallback) so the runtime's browserLoginPromptHandler gets used.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function browserContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  if (host && state.getAuthMode() === 'interactive') {
+    return {
+      ...base,
+      auth: {
+        mode: 'browser',
+        host,
+        realm,
+        deploymentType: state.getDeploymentType(),
+        loginClientId: state.getBrowserLoginClientId(),
+        loginScope: state.getBrowserLoginScope(),
+        loginRedirectUri: state.getAdminClientRedirectUri(),
+        useDeviceFlow: getUseDeviceFlow(),
+        allowInsecureConnection: state.getAllowInsecureConnection(),
+        debug: state.getDebug(),
+        curlirize: state.getCurlirize(),
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request that is served with the state itself: the only mode that carries a session that a
+ * process reused (a cached browser login) or an Amster login, which the library resolves from the state.
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext} the context
+ */
+function stateConfigContext(
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext {
+  return {
+    ...base,
+    auth: {
+      mode: 'state-config',
+      config: {
+        ...state.getState(),
+        realm,
+      },
+    },
+  };
+}
+
+/**
+ * The context of a request, from the credentials that the state holds, in the order of their strength as it
+ * always was: a service account, else a user name and a password, else an interactive login, else the state
+ * itself. This is how a process that recorded no login is served.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext} the context
+ */
+function contextOfFirstHeldCredential(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext {
+  return (
+    serviceAccountContext(host, realm, base) ??
+    adminAccountContext(host, realm, base) ??
+    browserContext(host, realm, base) ??
+    stateConfigContext(realm, base)
+  );
+}
+
+/**
+ * The context of a request, from the credential that the library recorded as the one the process logged in
+ * with (see {@link describeCredentialSource} for the words of the sources). `undefined` when that credential is
+ * not held any more, and for a word that is not one of the sources.
+ *
+ * A cached browser session that a process reused and an Amster login have no mode of their own in the runtime
+ * (the session or the key is in the state), so they are served with the state.
+ * @param {string | undefined} word the word of the recorded source
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function contextOfRecordedCredential(
+  word: string | undefined,
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  switch (word) {
+    case 'service-account':
+      return serviceAccountContext(host, realm, base);
+    case 'admin-account':
+      return adminAccountContext(host, realm, base);
+    case 'browser':
+      return (
+        browserContext(host, realm, base) ??
+        (host ? stateConfigContext(realm, base) : undefined)
+      );
+    case 'amster':
+      return host ? stateConfigContext(realm, base) : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The context of a request, from the credential that the process logged in with, or what is wrong with that
+ * credential. `undefined` when the library recorded no login, so the state decides (see
+ * {@link contextOfFirstHeldCredential}). A record that cannot be read, a record that is not one of the sources
+ * and a credential that is not held any more are each a problem, never another credential.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {{ context: McpRuntimeRequestContext } | { problem: string } | undefined} the context, the problem, or `undefined`
+ */
+function contextOfRecordedLogin(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): { context: McpRuntimeRequestContext } | { problem: string } | undefined {
+  let recorded: unknown;
+  try {
+    recorded = state.getActiveCredentialSource();
+  } catch {
+    return {
+      problem:
+        'This server cannot tell which credential it logged in with, so the call was refused instead of being served with a credential that it chose itself.',
+    };
+  }
+  if (recorded === undefined) {
+    return undefined;
+  }
+  const word = describeCredentialSource(recorded as string);
+  const context = contextOfRecordedCredential(word, host, realm, base);
+  if (context) {
+    return { context };
+  }
+  return {
+    problem: word
+      ? `The credential that this server logged in with (${word}) is no longer held, so the call was refused instead of being served with another credential.`
+      : 'This server recorded a credential that it does not know, so the call was refused instead of being served with a credential that it chose itself.',
+  };
+}
+
+/**
  * Builds request-scoped runtime auth context from active frodo state (or,
  * for the OAuth resource-server mode, from a caller-verified `authInfo`).
  * Exported for direct unit coverage of the bearer-token branch, matching
  * `verifyMcpBearerAuthorization`'s own rationale.
+ *
+ * @remarks
+ * A request that carries no verified identity is served with the credential
+ * that the library recorded as the one the process logged in with
+ * (`state.getActiveCredentialSource()`). The library chooses that credential
+ * by rules of its own (a preferred credential, a reused browser session, the
+ * choice of the operator), and a consumer must not choose again: a profile
+ * that holds a service account and a user, where the process logged in as
+ * the user, would otherwise serve a call with a realm of its own with the
+ * service account. Only when no login was recorded does the state decide, by
+ * the order of `contextOfFirstHeldCredential`.
+ *
+ * A credential that was recorded and is not held any more, a record that is
+ * not one of the sources and a record that cannot be read never fall through
+ * to another credential: a call that needs an instance of its own (a realm
+ * other than the one of the process) throws, and nothing is sent. A call that
+ * the instance of the process serves builds nothing from the context, so it
+ * keeps the context of the first credential that the state holds, as
+ * `frodo_discover` has to be able to answer in any state.
+ *
+ * @param realmOverride The realm that the call names, if any.
+ * @param trace The trace handler of the request, if any.
+ * @param authInfo The verified identity of the request, in the resource-server mode.
+ * @returns The context of the request.
+ * @throws {Error} When a call needs an instance of its own and the credential that the process logged in
+ * with cannot be used for it.
  */
 export function buildRequestContext(
   realmOverride?: string,
@@ -3284,79 +3544,20 @@ export function buildRequestContext(
     };
   }
 
-  const serviceAccountId = state.getServiceAccountId();
-  const serviceAccountJwk = state.getServiceAccountJwk();
-  if (host && serviceAccountId && serviceAccountJwk) {
-    return {
-      ...sharedContext,
-      auth: {
-        mode: 'service-account',
-        host,
-        serviceAccountId,
-        serviceAccountJwk: JSON.stringify(serviceAccountJwk),
-        realm,
-        deploymentType: state.getDeploymentType(),
-        allowInsecureConnection: state.getAllowInsecureConnection(),
-        debug: state.getDebug(),
-        curlirize: state.getCurlirize(),
-      },
-    };
+  const login = contextOfRecordedLogin(host, realm, sharedContext);
+  if (login === undefined) {
+    return contextOfFirstHeldCredential(host, realm, sharedContext);
   }
-
-  const username = state.getUsername();
-  const password = state.getPassword();
-  if (host && username && password) {
-    return {
-      ...sharedContext,
-      auth: {
-        mode: 'admin-account',
-        host,
-        username,
-        password,
-        realm,
-        deploymentType: state.getDeploymentType(),
-        allowInsecureConnection: state.getAllowInsecureConnection(),
-        debug: state.getDebug(),
-        curlirize: state.getCurlirize(),
-      },
-    };
+  if ('context' in login) {
+    return login.context;
   }
-
-  // The server's own singleton was already authenticated via
-  // getTokensInteractive() at startup (see server-start.ts) for the common
-  // case — this branch only matters for the rarer per-call realm override
-  // that forces a *new* scoped instance (resolveFrodoForMcpRequest), which
-  // still needs a real browser-login auth context (not the state-config
-  // fallback below) so the runtime's browserLoginPromptHandler gets used.
-  if (host && state.getAuthMode() === 'interactive') {
-    return {
-      ...sharedContext,
-      auth: {
-        mode: 'browser',
-        host,
-        realm,
-        deploymentType: state.getDeploymentType(),
-        loginClientId: state.getBrowserLoginClientId(),
-        loginScope: state.getBrowserLoginScope(),
-        loginRedirectUri: state.getAdminClientRedirectUri(),
-        useDeviceFlow: getUseDeviceFlow(),
-        allowInsecureConnection: state.getAllowInsecureConnection(),
-        debug: state.getDebug(),
-        curlirize: state.getCurlirize(),
-      },
-    };
+  // The same condition as resolveFrodoForMcpRequest's: the call names a realm
+  // other than the one of the process, so an instance is built from this
+  // context and logs in with it.
+  if (realmOverride && realmOverride !== state.getRealm()) {
+    throw new Error(login.problem);
   }
-
-  return {
-    ...sharedContext,
-    auth: {
-      mode: 'state-config',
-      config: {
-        ...state.getState(),
-        realm,
-      },
-    },
-  };
+  return contextOfFirstHeldCredential(host, realm, sharedContext);
 }
 
 function buildTraceHandler(
