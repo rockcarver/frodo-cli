@@ -149,10 +149,11 @@ class) is what makes every other surface treat it as a secret:
 - The same holds for the options that change what a run does to a tenant or to
   its connection: `-k, --insecure` and `--allow-insecure` (TLS verification),
   `--allow-failures` (the exit code), `--allow-unauthenticated`, `--llt`,
-  `--clean` and `--deep` (also the attribute of `--no-deep`), by attribute name
-  (`TENANT_EFFECT_ATTRIBUTES` in `DefaultsStore.ts`). They are decided on the
-  command line of the run, so a person can still pick one in the editor for the
-  run at hand, and `frodo settings defaults` lists a stale entry as ignored.
+  `--clean` and `--deep` (also the attribute of `--no-deep`), by attribute name,
+  in the list of `DefaultsStore.ts` that sits next to the one of the confirmation
+  bypass. They are decided on the command line of the run, so a person can still
+  pick one in the editor for the run at hand, and `frodo settings defaults` lists
+  a stale entry as ignored.
 - Commander gives an optional-value option the next argument that does not
   start with `-`, so `frodo conn set --password nightly` sets the password to
   `nightly`. The host goes first. `conn set` skips the connection step when a
