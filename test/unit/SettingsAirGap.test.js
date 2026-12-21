@@ -26,7 +26,6 @@ beforeEach(() => {
     FRODO_NO_PROMPT: '1',
   };
   delete env.FRODO_AIRGAPPED;
-  delete env.FRODO_NO_UPDATE_CHECK;
   delete env.HTTPS_PROXY;
   delete env.HTTP_PROXY;
   file = path.join(env.FRODO_CONFIG_PATH, 'AirGap.json');
@@ -118,6 +117,16 @@ test('the setting lives in the directory FRODO_CONFIG_PATH names, not in ~/.frod
 });
 
 test('the update check says that air-gapped mode is the reason it is off; its own switches keep their meaning', () => {
+  env.FRODO_NO_UPDATE_CHECK = '';
+  fs.mkdirSync(env.FRODO_CONFIG_PATH, { recursive: true });
+  fs.writeFileSync(
+    path.join(env.FRODO_CONFIG_PATH, 'Versions.json'),
+    JSON.stringify({
+      last_checked: Math.floor(Date.now() / 1000),
+      github: '0.0.0',
+      npm: '0.0.0',
+    })
+  );
   expect(run('settings', 'update-check', 'show')).toContain(
     'Automatic update check is enabled.'
   );
@@ -201,9 +210,28 @@ function runAsync(args, extraEnv) {
 }
 
 describe('no request leaves the machine while the switch is on', () => {
+  test('the inherited test default makes no update request', async () => {
+    await withRecordingProxy(async (proxyUrl, attempts) => {
+      const result = await runAsync(['-v'], {
+        HTTPS_PROXY: proxyUrl,
+        HTTP_PROXY: proxyUrl,
+        NO_PROXY: '',
+        no_proxy: '',
+      });
+      expect(result.status).toBe(0);
+      expect(result.out).toContain('cli: v');
+      expect(attempts).toEqual([]);
+    });
+  });
+
   test('control: with the switch off the update check does reach for GitHub and npm', async () => {
     await withRecordingProxy(async (proxyUrl, attempts) => {
-      const result = await runAsync(['-v'], { HTTPS_PROXY: proxyUrl });
+      const result = await runAsync(['-v'], {
+        FRODO_NO_UPDATE_CHECK: '',
+        HTTPS_PROXY: proxyUrl,
+        NO_PROXY: '',
+        no_proxy: '',
+      });
       expect(result.status).toBe(0);
       expect(attempts.join(' ')).toMatch(/api\.github\.com/);
       expect(attempts.join(' ')).toMatch(/registry\.npmjs\.org/);
@@ -219,6 +247,7 @@ describe('no request leaves the machine while the switch is on', () => {
       if (persist) run('settings', 'airgap', 'enable');
       await withRecordingProxy(async (proxyUrl, attempts) => {
         const result = await runAsync(['-v'], {
+          FRODO_NO_UPDATE_CHECK: '',
           HTTPS_PROXY: proxyUrl,
           HTTP_PROXY: proxyUrl,
           ...extraEnv,
