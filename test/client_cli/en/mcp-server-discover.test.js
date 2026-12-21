@@ -274,6 +274,42 @@ describe('the credential that the process logged in with is the one that frodo_d
       }
     );
   }, 180000);
+
+  test('a call with a realm override of the same process (mixed-classic): it is served with the user too, as authMode says (cli#1681)', async () => {
+    await withServer(
+      {
+        policy: 'read-only',
+        args: (host) => [host, 'admin', PASSWORD, '--type', 'classic'],
+        env: SERVICE_ACCOUNT_ENV,
+      },
+      async (c, requests) => {
+        const { data } = await discover(c);
+        expect(data.authMode).toBe('admin-account');
+
+        // the fake tenant has no journeys to read: the answer is its 404, not a refusal of the credential
+        const answer = await c.callTool({
+          name: 'frodo_dispatch_read_only',
+          arguments: {
+            capabilityId: 'authn.journey.readJourneys',
+            realm: 'bravo',
+          },
+        });
+
+        const text = answer.content[0].text;
+        expect(text).not.toContain('Incomplete or no credentials');
+        expect(text).not.toContain('authentication failed');
+        // the request of the call went to the realm that it named, and the log of the tenant is the truth
+        // about which credential served it
+        expect(requests().some((line) => line.includes('/realms/bravo/'))).toBe(
+          true
+        );
+        expect(loggedInAsServiceAccount(requests)).toBe(false);
+        for (const secret of [PASSWORD, SERVICE_ACCOUNT_ID, SESSION_TOKEN]) {
+          expect(text).not.toContain(secret);
+        }
+      }
+    );
+  }, 180000);
 });
 
 test('the other tools do not carry it, and the instructions say that the credential that this server runs with is the only one that the tools use', async () => {
