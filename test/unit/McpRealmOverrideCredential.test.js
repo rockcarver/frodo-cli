@@ -52,6 +52,12 @@ const SERVICE_ACCOUNT = {
 const USER = { setUsername: SECRETS.user, setPassword: SECRETS.password };
 const BOTH = { ...SERVICE_ACCOUNT, ...USER };
 const AMSTER = { setAmsterPrivateKey: SECRETS.amsterKey };
+// where the token cache of the process is; nothing is read or written there
+const CACHE_PATH = path.join(
+  os.tmpdir(),
+  'frodo-realm-cred-cache',
+  'TokenCache.json'
+);
 
 const reset = () => {
   jest.restoreAllMocks();
@@ -340,6 +346,29 @@ describe('the instance of a call is told which credential it is for, so that not
     expect(context.auth.config.serviceAccountJwk).toBeUndefined();
     expect(instance.state.getPreferredCredential()).toBe('user');
   });
+
+  // The library copies the token cache of the process into an instance only for the two modes that it knows (a service
+  // account and an admin account), so the copy of a user carries the switch and the path itself. Without them every
+  // call with a realm of its own logs in again, and leaves a session behind.
+  test.each([true, false])(
+    'a user: the context carries the deployment type and the token cache of the process (cache on: %s), as the instance has to share them',
+    async (cacheOn) => {
+      logIn({ held: USER, source: 'user', deploymentType: 'cloud' });
+      jest.spyOn(state, 'getUseTokenCache').mockReturnValue(cacheOn);
+      state.setTokenCachePath(CACHE_PATH);
+
+      const { context, instance } = await callWithRealm('bravo');
+
+      expect(context.auth.config).toMatchObject({
+        deploymentType: 'cloud',
+        allowInsecureConnection: true,
+        useTokenCache: cacheOn,
+        tokenCachePath: CACHE_PATH,
+      });
+      expect(instance.state.getDeploymentType()).toBe('cloud');
+      expect(instance.state.getTokenCachePath()).toBe(CACHE_PATH);
+    }
+  );
 
   test.each([
     ['a cached browser session', { held: BOTH, source: 'browser' }, 'browser'],
