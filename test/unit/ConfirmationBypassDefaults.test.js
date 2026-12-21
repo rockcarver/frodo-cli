@@ -14,11 +14,13 @@ import {
   applicableCommandDefaults,
   commandStoreKey,
   getDefaultsPath,
+  isNeverSavedOption,
   readDefaultsStore,
   saveCommandDefaults,
   setDefaultsBaseDirForTests,
   writeDefaultsStore,
 } from '../../src/utils/interactive/DefaultsStore.ts';
+import { isSecretOption } from '../../src/utils/interactive/SecretOptions.ts';
 import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
 
 /**
@@ -41,6 +43,21 @@ import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
  * patterns below) must either carry one of the three names or be listed in
  * NOT_A_BYPASS with a line saying why it answers nothing. What the editor does
  * with them is in SavedConfirmationBypass.pty.test.js.
+ *
+ * Seven more attributes are held to the same rule although they answer no
+ * question: the options that change what a run does to a tenant or to its
+ * connection (https://github.com/rockcarver/frodo-cli/issues/1673). They are
+ * the rows of TENANT_EFFECT below, one row for each, so that a reviewer reads
+ * what a saved one would do and which spellings and commands there are today.
+ * The seven attributes themselves are never suspects: the table is where a
+ * new spelling of one of them is noticed (a spelling that is not in its row
+ * fails the test). The word list finds other options that read like them.
+ *
+ * KNOWN LIMIT of NOT_A_BYPASS: it is by SPELLING, not by spelling and
+ * description. `-a, --all` is declared by 118 commands with 109 different
+ * descriptions today, so a description that reads like a bypass on an
+ * allow-listed spelling is not seen. A reviewer reads the description of a new
+ * command that declares an old spelling; this test cannot.
  */
 
 const unique = (value, index, all) => all.indexOf(value) === index;
@@ -83,6 +100,73 @@ const FORCE_MEANS = {
 /** The attributes of the rule, spelled out here so that dropping one from DefaultsStore.ts fails. */
 const BYPASS = ['yes', 'force', 'ignoreEncryptedSecrets'];
 
+/**
+ * The options that change what a run does to a tenant or to its connection,
+ * one row each: the attribute name (what the store keys by), the spellings
+ * that carry it, what a saved one would do, and the commands that declare it
+ * (`many` = a shared option of the command tree, counted at least `atLeast`
+ * times; a list = exactly these commands). A new command that declares one of
+ * the attributes with a spelling that is not in its row, or outside the list
+ * of its row, fails the test, which is where a reviewer is asked whether the
+ * new command belongs in the rule. They are never saved either way.
+ */
+const TENANT_EFFECT = [
+  {
+    attribute: 'insecure',
+    spellings: ['-k, --insecure'],
+    why: 'turns off the check of the TLS certificate of the tenant for every run of the command',
+    many: { atLeast: 390 },
+  },
+  {
+    attribute: 'allowInsecure',
+    spellings: ['--allow-insecure'],
+    why: 'writes the same switch to a connection profile, so that every later login of the profile skips the check',
+    commands: ['frodo conn set'],
+  },
+  {
+    attribute: 'allowFailures',
+    spellings: ['--allow-failures'],
+    why: 'makes the exit code 0 for operations that failed, so that a script does not see the failure',
+    many: { atLeast: 150 },
+  },
+  {
+    attribute: 'allowUnauthenticated',
+    spellings: ['--allow-unauthenticated'],
+    why: 'binds a non-loopback host without a token, so that anything that reaches the port drives the tenant',
+    commands: ['frodo mcp server start'],
+  },
+  {
+    attribute: 'llt',
+    spellings: ['--llt'],
+    why: 'creates a long-lived token and stores it in a secret',
+    commands: ['frodo admin create-oauth2-client-with-admin-privileges'],
+  },
+  {
+    attribute: 'clean',
+    spellings: ['--clean'],
+    why: 'removes what the command does not write; no question exists in these commands',
+    commands: [
+      'frodo config import',
+      'frodo config pull journeys',
+      'frodo service import',
+    ],
+  },
+  {
+    attribute: 'deep',
+    spellings: ['--deep', '--no-deep'],
+    why: 'changes how much a delete removes: --deep deletes the mappings of a connector or the node artifacts of a journey, and --no-deep (the same attribute) leaves what an application owns behind',
+    commands: [
+      'frodo app delete',
+      'frodo connector delete',
+      'frodo journey delete',
+      'frodo service cors delete',
+    ],
+  },
+];
+const TENANT_EFFECT_ATTRIBUTES = TENANT_EFFECT.map((row) => row.attribute);
+/** Every attribute of the rule, the three confirmations and the seven of the table. */
+const NEVER_SAVED = [...BYPASS, ...TENANT_EFFECT_ATTRIBUTES];
+
 /** The two commands that declare `-I, --ignore-encrypted-secrets`. */
 const IGNORE_ENCRYPTED_SECRETS_COMMANDS = [
   'frodo config promote dry-run',
@@ -99,7 +183,7 @@ const IGNORE_ENCRYPTED_SECRETS_COMMANDS = [
 const DESCRIPTION_WORDS =
   /confirm|prompt|\bask|\bskip|\bignor|\bassum|unattended|non-?interactive/i;
 const FLAG_WORDS =
-  /confirm|prompt|skip|ignor|assum|unattended|non-?interactive|yes/i;
+  /confirm|prompt|skip|ignor|assum|unattended|non-?interactive|yes|force|approve|accept|auto|batch|insecure|failures|unauthenticated|llt|clean|deep/i;
 
 /** The options of `commands` that read like they answer a question, apart from the ones of the rule. */
 function suspects(commands) {
@@ -107,13 +191,24 @@ function suspects(commands) {
     command.options
       .filter(
         (option) =>
-          !BYPASS.includes(option.attributeName()) &&
+          !NEVER_SAVED.includes(option.attributeName()) &&
           (DESCRIPTION_WORDS.test(option.description ?? '') ||
             FLAG_WORDS.test(option.flags) ||
             (option.long ?? '').startsWith('--no-'))
       )
       .map((option) => ({ command, option }))
   );
+}
+
+/**
+ * The suspects of `commands` that NOT_A_BYPASS does not explain, as `command flags`. The one place that
+ * looks the spelling up, for the real tree and for the commands that do not exist: the lookup is by
+ * the WHOLE spelling, so a spelling that only contains an allow-listed one explains nothing.
+ */
+function unexplained(commands) {
+  return suspects(commands)
+    .filter(({ option }) => !Object.hasOwn(NOT_A_BYPASS, option.flags))
+    .map(({ command, option }) => `${fullName(command)} ${option.flags}`);
 }
 
 /**
@@ -141,6 +236,12 @@ const NOT_A_BYPASS = {
   '--no-decode': 'content of an export file',
   '--no-deps': 'dependencies of an export or an import: no question exists',
   '--no-validate': 'validation of a journey import: a check, not a question',
+  '-F, --force-update':
+    'writes an import or an update although nothing changed: no question exists for it, and a bypass of a delete is --force',
+  '--force-login-as-user':
+    'which credential the login uses: it answers no question',
+  '--allow-custom-automatic':
+    'lets a security command use the custom mitigation plans that a catalogue layer declares as automatic; left out of TENANT_EFFECT on purpose, because the security commands that declare it write no tenant object today: it joins the table in the change that adds a command that applies a mitigation',
   '--not-validate':
     'skips a check on a write: no question exists (a risk, listed in the pull request of #1668)',
   '--no-custom-layer-warning': 'a warning of a run, not a question',
@@ -154,12 +255,17 @@ const NOT_A_BYPASS = {
     'sends nothing for any step, and so asks nothing: a dry run answers no question',
   '--no-wait': 'does not wait for the end of an apply',
   '--no-apply': 'does not apply the ESV changes: the safe direction',
+  '--llt-scope <scope>':
+    'a value of --llt: it applies only with --llt, which is never saved',
+  '--llt-esv <esv>':
+    'a value of --llt: it applies only with --llt, which is never saved',
+  '--llt-ttl <ttl>':
+    'a value of --llt: it applies only with --llt, which is never saved',
   '--no-llt-esv': 'where a token goes',
   '--no-log-api': 'what a created client gets',
   '--no-sa': 'what a created client gets',
   '--no-save': 'what a command writes',
   '--no-use-in-placeholders': 'a secret property',
-  '--no-deep': 'narrows a delete: no question exists for it',
   '--full':
     'locks, runs and unlocks in one command; the question about encrypted secrets is still asked',
   '--prune': 'asks first on a terminal; -y is never saved',
@@ -211,7 +317,7 @@ afterEach(() => {
 describe('the options that answer a confirmation in advance, in the command tree', () => {
   it('are found by the walk, so the checks below cannot run over nothing', () => {
     const yes = rows.filter((r) => r.attribute === 'yes');
-    // 65 declare it today (64 as `-y, --yes`, `login setup` as `--yes`)
+    // 67 declare it today (66 as `-y, --yes`, `login setup` as `--yes`)
     expect(yes.length).toBeGreaterThanOrEqual(60);
     expect(
       yes.some((r) => r.id === 'frodo config push connector-mappings -y, --yes')
@@ -260,12 +366,127 @@ describe('the options that answer a confirmation in advance, in the command tree
     }
   });
 
+  describe('the options that change what a run does to a tenant or its connection (the rows of TENANT_EFFECT)', () => {
+    const declaring = (attribute) =>
+      rows.filter((r) => r.attribute === attribute);
+
+    it('has one row for each attribute, with what a saved one would do', () => {
+      expect(TENANT_EFFECT_ATTRIBUTES).toEqual([
+        'insecure',
+        'allowInsecure',
+        'allowFailures',
+        'allowUnauthenticated',
+        'llt',
+        'clean',
+        'deep',
+      ]);
+      expect(new Set(TENANT_EFFECT_ATTRIBUTES).size).toBe(
+        TENANT_EFFECT_ATTRIBUTES.length
+      );
+      for (const row of TENANT_EFFECT) {
+        expect(row.why.length).toBeGreaterThan(20);
+        expect(row.spellings.length).toBeGreaterThan(0);
+        expect(BYPASS).not.toContain(row.attribute);
+        // a row names its commands, or says that the option is shared by many
+        expect(Boolean(row.commands) !== Boolean(row.many)).toBe(true);
+      }
+    });
+
+    it.each(TENANT_EFFECT.map((row) => [row.attribute, row]))(
+      '%s is declared only with the spellings of its row, by the commands of its row',
+      (_attribute, row) => {
+        const found = declaring(row.attribute);
+        // the walk found it, so that the checks of the rule cannot run over nothing
+        expect(found.length).toBeGreaterThan(0);
+        expect(
+          found
+            .filter((r) => !row.spellings.includes(r.option.flags))
+            .map((r) => r.id)
+        ).toEqual([]);
+        // every spelling of the row is declared by somebody
+        for (const spelling of row.spellings) {
+          expect(found.some((r) => r.option.flags === spelling)).toBe(true);
+        }
+        const commands = found.map((r) => fullName(r.command)).filter(unique);
+        if (row.commands) {
+          expect(commands.sort()).toEqual([...row.commands].sort());
+        } else {
+          expect(commands.length).toBeGreaterThanOrEqual(row.many.atLeast);
+        }
+      }
+    );
+
+    it('every option with a long spelling of a row has the attribute of that row, so that no twin escapes by another name', () => {
+      const attributeOf = new Map(
+        TENANT_EFFECT.flatMap((row) =>
+          row.spellings.map((spelling) => [
+            spelling.split(', ').pop(),
+            row.attribute,
+          ])
+        )
+      );
+      const failures = [];
+      for (const { option, attribute, id } of rows) {
+        const expected = attributeOf.get(option.long);
+        if (expected && expected !== attribute) {
+          failures.push(`${id}: ${attribute}, not ${expected}`);
+        }
+      }
+      expect(failures).toEqual([]);
+    });
+
+    it('--insecure is -k on every command that declares it, and is declared by every command that logs in', () => {
+      const insecure = declaring('insecure');
+      expect(insecure.every((r) => r.option.short === '-k')).toBe(true);
+      expect(
+        insecure.some((r) => r.id === 'frodo journey list -k, --insecure')
+      ).toBe(true);
+    });
+
+    it('a saved one never leaves the store as an active default: the editor writes the others of the save', () => {
+      for (const row of TENANT_EFFECT) {
+        const { command, attribute } = declaring(row.attribute)[0];
+        // an ordinary option of the same command: not one of the rule, no secret, not marked as never saved
+        const other = command.options
+          .filter(
+            (option) => !isSecretOption(option) && !isNeverSavedOption(option)
+          )
+          .map((option) => option.attributeName())
+          .find((name) => !NEVER_SAVED.includes(name));
+        fs.rmSync(getDefaultsPath(), { force: true });
+        const written = saveCommandDefaults(command, {
+          [attribute]: true,
+          [other]: true,
+        });
+        expect(written).toEqual([other]);
+        writeDefaultsStore({
+          [commandStoreKey(command)]: { [attribute]: true, [other]: true },
+        });
+        expect(applicableCommandDefaults(command)).toEqual({ [other]: true });
+      }
+    });
+  });
+
   describe('the options that read like one, with another name', () => {
     it('are each listed in NOT_A_BYPASS with why they answer nothing, or carry a name of the rule', () => {
-      const unexplained = suspects(rows.map((r) => r.command).filter(unique))
-        .filter(({ option }) => !(option.flags in NOT_A_BYPASS))
-        .map(({ command, option }) => `${fullName(command)} ${option.flags}`);
-      expect(unexplained).toEqual([]);
+      expect(unexplained(rows.map((r) => r.command).filter(unique))).toEqual(
+        []
+      );
+    });
+
+    it('a spelling that the list holds explains an option, and the new flag words find what they were added for', () => {
+      const found = suspects(rows.map((r) => r.command).filter(unique)).map(
+        ({ option }) => option.flags
+      );
+      // the real tree holds options that match the words force, auto and accept, and the list explains them
+      for (const flags of [
+        '-F, --force-update',
+        '--force-login-as-user',
+        '--allow-custom-automatic',
+      ]) {
+        expect(found).toContain(flags);
+        expect(Object.hasOwn(NOT_A_BYPASS, flags)).toBe(true);
+      }
     });
 
     it('are found by the walk, and the list holds nothing that no command declares any more', () => {
@@ -317,13 +538,66 @@ describe('the options that answer a confirmation in advance, in the command tree
         '--no-checks',
       ]);
     });
+
+    it('the flag words force, approve, accept, auto and batch catch a new option, and none of the commands that do not exist is explained', () => {
+      const fake = new Command('wipe');
+      const flags = [
+        '--assume-yes',
+        '--no-confirm',
+        '--auto-approve',
+        '--approve',
+        '--accept-all',
+        '--batch',
+        '--force-all',
+        '--automatic',
+        '-q, --quick',
+        // each holds a spelling of NOT_A_BYPASS as a part, and is another spelling: a lookup that is by
+        // substring, or by prefix, would explain it
+        '-p, --prompt',
+        '--prompt-everything',
+        '--no-cache-and-skip',
+        '-x, --no-open-and-ask',
+        '--save-defaults-yes',
+        '--force-update-all',
+        '--all-force',
+      ];
+      for (const one of flags) {
+        fake.addOption(
+          new Option(one, one === '-q, --quick' ? 'Skip the question' : 'x')
+        );
+      }
+      expect(suspects([fake]).map(({ option }) => option.flags)).toEqual(flags);
+      expect(unexplained([fake])).toEqual(
+        flags.map((one) => `${fullName(fake)} ${one}`)
+      );
+      // the whole spelling of an allow-listed option is explained, so the lookup is not "nothing is"
+      const listed = new Command('open');
+      listed.addOption(new Option('--prompt', 'Opens the editor'));
+      expect(suspects([listed])).toHaveLength(1);
+      expect(unexplained([listed])).toEqual([]);
+    });
+
+    it('the list holds only spellings, and says why for each', () => {
+      for (const [flags, why] of Object.entries(NOT_A_BYPASS)) {
+        expect(flags).toMatch(/^(-\w, )?--[a-z][a-z-]*( [<[].+[>\]])?$/);
+        expect(why.length).toBeGreaterThan(10);
+      }
+    });
+
+    it('an allow-listed spelling covers commands with different descriptions: the limit of a list by spelling', () => {
+      const all = rows.filter((r) => r.option.flags === '-a, --all');
+      expect(all.length).toBeGreaterThan(100);
+      expect(
+        new Set(all.map((r) => r.option.description)).size
+      ).toBeGreaterThan(100);
+    });
   });
 
   describe('are never saved', () => {
     it('saveCommandDefaults writes none of them, for any command of the tree', () => {
       const failures = [];
       for (const { command, attribute, id } of rows.filter((r) =>
-        BYPASS.includes(r.attribute)
+        NEVER_SAVED.includes(r.attribute)
       )) {
         fs.rmSync(getDefaultsPath(), { force: true });
         const written = saveCommandDefaults(command, {
@@ -355,12 +629,12 @@ describe('the options that answer a confirmation in advance, in the command tree
     it('applicableCommandDefaults returns none of them, for any command of the tree, when the file holds them', () => {
       const failures = [];
       for (const { command, attribute, id } of rows.filter((r) =>
-        BYPASS.includes(r.attribute)
+        NEVER_SAVED.includes(r.attribute)
       )) {
         writeDefaultsStore({
           [commandStoreKey(command)]: { [attribute]: true },
         });
-        if (attribute in applicableCommandDefaults(command)) {
+        if (Object.hasOwn(applicableCommandDefaults(command), attribute)) {
           failures.push(id);
         }
       }
@@ -385,13 +659,23 @@ describe('the options that answer a confirmation in advance, in the command tree
     it('applicableCommandDefaults skips them whatever the stale value is, not only the boolean true', () => {
       const failures = [];
       for (const { command, attribute, id } of rows.filter((r) =>
-        BYPASS.includes(r.attribute)
+        NEVER_SAVED.includes(r.attribute)
       )) {
-        for (const stale of ['true', 1, 'yes', {}, [true]]) {
+        for (const stale of [
+          'true',
+          'false',
+          1,
+          0,
+          'yes',
+          null,
+          {},
+          [true],
+          [],
+        ]) {
           writeDefaultsStore({
             [commandStoreKey(command)]: { [attribute]: stale },
           });
-          if (attribute in applicableCommandDefaults(command)) {
+          if (Object.hasOwn(applicableCommandDefaults(command), attribute)) {
             failures.push(`${id} ${JSON.stringify(stale)}`);
           }
         }

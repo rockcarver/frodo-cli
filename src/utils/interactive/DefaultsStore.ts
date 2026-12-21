@@ -81,6 +81,56 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
   return CONFIRMATION_BYPASS_ATTRIBUTES.includes(attributeName);
 }
 
+/**
+ * The options that are not a confirmation but change what a run does to a
+ * tenant or to the connection it uses, so that a saved one would change every
+ * later run of the command, against every tenant, without a word on the screen
+ * (https://github.com/rockcarver/frodo-cli/issues/1673). Like the bypass list
+ * above they are decided on the command line of the run, never written as a
+ * default and never applied from one, by attribute name, whatever command
+ * declares them and whether or not it marks the option. This is a second
+ * list and not more rows of the first, because none of them answers a
+ * question, and the first list is named for confirmations.
+ *
+ * - `insecure` (`-k, --insecure`, every command that logs in) turns off the
+ *   check of the TLS certificate of the tenant;
+ * - `allowInsecure` (`--allow-insecure` of `conn set`) writes the same switch
+ *   to a connection profile;
+ * - `allowFailures` (`--allow-failures`, every command that runs many
+ *   operations) makes the exit code 0 for operations that failed;
+ * - `allowUnauthenticated` (`--allow-unauthenticated` of `mcp server start`)
+ *   binds a non-loopback host without a token;
+ * - `llt` (`--llt` of `admin create-oauth2-client-with-admin-privileges`)
+ *   creates a long-lived token;
+ * - `clean` (`--clean` of `config import`, `service import` and
+ *   `config pull journeys`) removes what the command does not write;
+ * - `deep` (`--deep` of `connector delete`, `journey delete` and
+ *   `service cors delete`; the attribute of `--no-deep` of `app delete` and
+ *   `journey delete` too) changes how much a delete removes.
+ */
+export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
+  'insecure',
+  'allowInsecure',
+  'allowFailures',
+  'allowUnauthenticated',
+  'llt',
+  'clean',
+  'deep',
+];
+
+/** Whether the attribute name is one of the options that change what a run does to a tenant or its connection. */
+export function isTenantEffectAttribute(attributeName: string): boolean {
+  return TENANT_EFFECT_ATTRIBUTES.includes(attributeName);
+}
+
+/** Whether the attribute name is decided on the command line of the run only (either list). */
+function isDecidedAtTheRunAttribute(attributeName: string): boolean {
+  return (
+    isConfirmationBypassAttribute(attributeName) ||
+    isTenantEffectAttribute(attributeName)
+  );
+}
+
 /** A single command's persisted defaults: attributeName -> value. */
 export type CommandDefaults = Record<string, unknown>;
 
@@ -151,9 +201,10 @@ export function readCommandDefaults(command: Command): CommandDefaults {
 /**
  * Merges `values` into the command's persisted defaults (a partial
  * save: only the options committed this session change). Returns the
- * attribute names that were written: a secret, an option that is never saved
- * and a confirmation bypass (CONFIRMATION_BYPASS_ATTRIBUTES) are left out
- * whatever the editor committed, and nothing is written when none is left.
+ * attribute names that were written: a secret, an option that is never saved,
+ * a confirmation bypass (CONFIRMATION_BYPASS_ATTRIBUTES) and an option with a
+ * tenant effect (TENANT_EFFECT_ATTRIBUTES) are left out whatever the editor
+ * committed, and nothing is written when none is left.
  */
 export function saveCommandDefaults(
   command: Command,
@@ -166,7 +217,7 @@ export function saveCommandDefaults(
   );
   const safe = Object.fromEntries(
     Object.entries(values).filter(
-      ([name]) => !withheld.has(name) && !isConfirmationBypassAttribute(name)
+      ([name]) => !withheld.has(name) && !isDecidedAtTheRunAttribute(name)
     )
   );
   if (Object.keys(safe).length === 0) return [];
@@ -200,8 +251,8 @@ export function clearDefaultsByPath(commandPath: string): void {
  * The persisted values that still make sense for this command: keys the
  * command actually declares as options (the store outlives code -- a
  * removed or renamed option's stale entry is skipped, not applied; neither
- * is a secret, an option that is never saved, or a confirmation bypass).
- * Returns attributeName -> value.
+ * is a secret, an option that is never saved, a confirmation bypass or an
+ * option with a tenant effect). Returns attributeName -> value.
  */
 export function applicableCommandDefaults(command: Command): CommandDefaults {
   const persisted = readCommandDefaults(command);
@@ -212,11 +263,12 @@ export function applicableCommandDefaults(command: Command): CommandDefaults {
       )
       .map((option) => option.attributeName())
   );
-  // A confirmation bypass is skipped on READ as well: one that an earlier
-  // version saved stays in the file, and is never applied.
+  // A confirmation bypass and an option with a tenant effect are skipped on
+  // READ as well: one that an earlier version saved stays in the file, and is
+  // never applied.
   return Object.fromEntries(
     Object.entries(persisted).filter(
-      ([name]) => known.has(name) && !isConfirmationBypassAttribute(name)
+      ([name]) => known.has(name) && !isDecidedAtTheRunAttribute(name)
     )
   );
 }

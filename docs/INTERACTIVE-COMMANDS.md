@@ -36,8 +36,11 @@ hook, before the action body, and fills missing input in order:
    value from flag or env this invocation, written with commander
    source `'cli'`: a saved default is user-authored configuration.
    Precedence: explicit flag > env var > persisted default > built-in.
-   A secret and a confirmation bypass (`-y, --yes`, `--force`,
-   `-I, --ignore-encrypted-secrets`) are never saved and never applied.
+   A secret, a confirmation bypass (`-y, --yes`, `--force`,
+   `-I, --ignore-encrypted-secrets`) and an option that changes what a run
+   does to a tenant or its connection (`-k, --insecure`, `--allow-insecure`,
+   `--allow-failures`, `--allow-unauthenticated`, `--llt`, `--clean`,
+   `--deep`) are never saved and never applied.
 2. **Connection arguments** — missing `host` (dropdown of saved
    profiles, single profile auto-assumed, free-text entry when none),
    then `username`/`password` — only when no saved profile can supply
@@ -143,6 +146,14 @@ class) is what makes every other surface treat it as a secret:
   on every command that declares them) is never written by `--save-defaults` and
   never applied from a saved default; the editor lets a person pick it for the
   run at hand only (`DefaultsStore.ts`).
+- The same holds for the options that change what a run does to a tenant or to
+  its connection: `-k, --insecure` and `--allow-insecure` (TLS verification),
+  `--allow-failures` (the exit code), `--allow-unauthenticated`, `--llt`,
+  `--clean` and `--deep` (also the attribute of `--no-deep`), by attribute name,
+  in the list of `DefaultsStore.ts` that sits next to the one of the confirmation
+  bypass. They are decided on the command line of the run, so a person can still
+  pick one in the editor for the run at hand, and `frodo settings defaults` lists
+  a stale entry as ignored.
 - Commander gives an optional-value option the next argument that does not
   start with `-`, so `frodo conn set --password nightly` sets the password to
   `nightly`. The host goes first. `conn set` skips the connection step when a

@@ -13,12 +13,14 @@ import {
   getDefaultsPath,
   isConfirmationBypassAttribute,
   isNeverSavedOption,
+  isTenantEffectAttribute,
   markNeverSaved,
   optionMissingUserValue,
   readCommandDefaults,
   readDefaultsStore,
   saveCommandDefaults,
   setDefaultsBaseDirForTests,
+  TENANT_EFFECT_ATTRIBUTES,
   writeDefaultsStore,
 } from '../../src/utils/interactive/DefaultsStore';
 import { markSecret } from '../../src/utils/interactive/SecretOptions';
@@ -368,6 +370,279 @@ describe('a confirmation bypass is never saved', () => {
     expect(applicableCommandDefaults(command)).toEqual({
       long: true,
       flat: 'ids',
+    });
+  });
+});
+
+/**
+ * The options that change what a run does to a tenant or to its connection are
+ * decided on the command line of the run as well, and in the same way as the
+ * bypass above: never written, never applied, by attribute name, whatever the
+ * command and whatever the stored value (https://github.com/rockcarver/frodo-cli/issues/1673).
+ * The same holds for every command of the real tree (ConfirmationBypassDefaults.test.js).
+ */
+const TENANT_EFFECT = [
+  'allowFailures',
+  'allowInsecure',
+  'allowUnauthenticated',
+  'clean',
+  'deep',
+  'insecure',
+  'llt',
+];
+
+function makeTenantEffectCommand(): Command {
+  const command = new Command('import');
+  command.addOption(new Option('-k, --insecure', 'Allow insecure TLS'));
+  command.addOption(new Option('--allow-insecure', 'Persist insecure TLS'));
+  command.addOption(new Option('--allow-failures', 'Exit 0 on failures'));
+  command.addOption(
+    new Option('--allow-unauthenticated', 'Bind without a token')
+  );
+  command.addOption(new Option('--llt', 'Create a long-lived token'));
+  command.addOption(new Option('--clean', 'Remove what is not written'));
+  command.addOption(new Option('--deep', 'Delete more').default(false));
+  command.addOption(new Option('--long', 'Long listing').default(false));
+  command.addOption(new Option('--dry-run', 'Plan only'));
+  command.parent = new Command('service');
+  command.parent.name('service');
+  return command;
+}
+
+/** Values of every type that a hand-edited or an older file can hold for an option. */
+const STORED_VALUES = [
+  true,
+  false,
+  'true',
+  'false',
+  'yes',
+  0,
+  1,
+  null,
+  [],
+  [true],
+  {},
+  { value: true },
+];
+
+describe('an option with a tenant effect is never saved', () => {
+  it('names exactly insecure, allowInsecure, allowFailures, allowUnauthenticated, llt, clean and deep', () => {
+    expect([...TENANT_EFFECT_ATTRIBUTES].sort()).toEqual(TENANT_EFFECT);
+    for (const name of TENANT_EFFECT) {
+      expect(isTenantEffectAttribute(name)).toBe(true);
+    }
+  });
+
+  it('keeps the confirmation bypass of the other list apart: no attribute is in both', () => {
+    for (const name of TENANT_EFFECT) {
+      expect(isConfirmationBypassAttribute(name)).toBe(false);
+    }
+    for (const name of CONFIRMATION_BYPASS_ATTRIBUTES) {
+      expect(isTenantEffectAttribute(name)).toBe(false);
+    }
+  });
+
+  it('is by exact attribute name: a name that only looks alike, or an inherited one, is an ordinary option', () => {
+    for (const name of [
+      'insecureHost',
+      'allowedHosts',
+      'allowUnresolvedEsv',
+      'cleanup',
+      'deepClean',
+      'lltTtl',
+      'lltScope',
+      'lltEsv',
+      'Insecure',
+      'DEEP',
+      'all',
+      '',
+      'constructor',
+      'toString',
+      'hasOwnProperty',
+      '__proto__',
+    ]) {
+      expect(isTenantEffectAttribute(name)).toBe(false);
+    }
+  });
+
+  it('saveCommandDefaults leaves out all seven and writes the rest of the same save', () => {
+    isolateHome();
+    const command = makeTenantEffectCommand();
+    const written = saveCommandDefaults(command, {
+      insecure: true,
+      allowInsecure: true,
+      allowFailures: true,
+      allowUnauthenticated: true,
+      llt: true,
+      clean: true,
+      deep: true,
+      long: true,
+      dryRun: true,
+    });
+    expect(written).toEqual(['long', 'dryRun']);
+    expect(readDefaultsStore()).toEqual({
+      'service import': { long: true, dryRun: true },
+    });
+  });
+
+  it.each(TENANT_EFFECT)(
+    'saveCommandDefaults writes nothing, not even an empty entry, when only %s was committed',
+    (name) => {
+      isolateHome();
+      const command = makeTenantEffectCommand();
+      expect(saveCommandDefaults(command, { [name]: true })).toEqual([]);
+      expect(saveCommandDefaults(command, { [name]: false })).toEqual([]);
+      expect(fs.existsSync(getDefaultsPath())).toBe(false);
+    }
+  );
+
+  it.each(TENANT_EFFECT)(
+    'applicableCommandDefaults never returns %s, whatever the stale value is, and still returns the other options of the entry',
+    (name) => {
+      isolateHome();
+      const command = makeTenantEffectCommand();
+      for (const stale of STORED_VALUES) {
+        writeDefaultsStore({
+          'service import': { [name]: stale, long: true, dryRun: true },
+        });
+        expect(applicableCommandDefaults(command)).toEqual({
+          long: true,
+          dryRun: true,
+        });
+      }
+    }
+  );
+
+  it('the three of the other list are unchanged: yes, force and ignoreEncryptedSecrets are still left out next to them', () => {
+    isolateHome();
+    const command = makeTenantEffectCommand();
+    command.addOption(new Option('-y, --yes', 'Do not ask'));
+    command.addOption(new Option('--force', 'Delete although named'));
+    expect(
+      saveCommandDefaults(command, {
+        yes: true,
+        force: true,
+        ignoreEncryptedSecrets: true,
+        insecure: true,
+        long: true,
+      })
+    ).toEqual(['long']);
+    writeDefaultsStore({
+      'service import': {
+        yes: true,
+        force: true,
+        ignoreEncryptedSecrets: true,
+        insecure: true,
+        long: true,
+      },
+    });
+    expect(applicableCommandDefaults(command)).toEqual({ long: true });
+  });
+
+  it('a file that an earlier version wrote stays as it is: a save adds the other options and keeps the stale one in the file', () => {
+    isolateHome();
+    const command = makeTenantEffectCommand();
+    writeDefaultsStore({ 'service import': { insecure: true, long: true } });
+    expect(saveCommandDefaults(command, { dryRun: true })).toEqual(['dryRun']);
+    expect(readDefaultsStore()['service import']).toEqual({
+      insecure: true,
+      long: true,
+      dryRun: true,
+    });
+    expect(applicableCommandDefaults(command)).toEqual({
+      long: true,
+      dryRun: true,
+    });
+  });
+
+  it('an ordinary option still saves and applies', () => {
+    isolateHome();
+    const command = makeTenantEffectCommand();
+    expect(saveCommandDefaults(command, { long: true })).toEqual(['long']);
+    expect(applicableCommandDefaults(command)).toEqual({ long: true });
+  });
+
+  describe('a store file that is hostile', () => {
+    const writeRaw = (text: string): void => {
+      fs.mkdirSync(path.dirname(getDefaultsPath()), { recursive: true });
+      fs.writeFileSync(getDefaultsPath(), text);
+    };
+
+    it('a file that is not JSON reads as an empty store: nothing is applied, and a save writes a valid file without the seven', () => {
+      isolateHome();
+      const command = makeTenantEffectCommand();
+      writeRaw('{ "service import": { "insecure": true, ');
+      expect(applicableCommandDefaults(command)).toEqual({});
+      expect(
+        saveCommandDefaults(command, { insecure: true, long: true })
+      ).toEqual(['long']);
+      expect(JSON.parse(fs.readFileSync(getDefaultsPath(), 'utf8'))).toEqual({
+        'service import': { long: true },
+      });
+    });
+
+    it.each([
+      ['an array', '[]'],
+      ['a string', '"insecure"'],
+      ['a number', '5'],
+      ['null', 'null'],
+      ['an entry that is a string', '{"service import": "insecure"}'],
+      ['an entry that is a number', '{"service import": 5}'],
+      ['an entry that is null', '{"service import": null}'],
+      ['an entry that is an array', '{"service import": ["insecure", "deep"]}'],
+      [
+        'an entry that is a list of objects',
+        '{"service import": [{"clean": true}]}',
+      ],
+    ])(
+      'a file that is %s applies nothing and does not throw',
+      (_name, text) => {
+        isolateHome();
+        writeRaw(text);
+        expect(applicableCommandDefaults(makeTenantEffectCommand())).toEqual(
+          {}
+        );
+      }
+    );
+
+    it('keys that name the prototype are own keys of the file, are never applied, and reach no prototype', () => {
+      isolateHome();
+      const command = makeTenantEffectCommand();
+      writeRaw(
+        '{"__proto__": {"insecure": true, "polluted": true}, "constructor": {"insecure": true}, ' +
+          '"service import": {"__proto__": {"insecure": true, "polluted": true}, "constructor": {"clean": true}, ' +
+          '"toString": true, "insecure": true, "long": true}}'
+      );
+      const applied = applicableCommandDefaults(command);
+      expect(applied).toEqual({ long: true });
+      expect(Object.keys(applied)).toEqual(['long']);
+      expect(Object.getPrototypeOf(applied)).toBe(Object.prototype);
+      // a save keeps what the file holds and writes the other options as own keys
+      expect(saveCommandDefaults(command, { dryRun: true })).toEqual([
+        'dryRun',
+      ]);
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(({} as Record<string, unknown>).insecure).toBeUndefined();
+      expect(applicableCommandDefaults(command)).toEqual({
+        long: true,
+        dryRun: true,
+      });
+      expect(
+        Object.keys(
+          JSON.parse(fs.readFileSync(getDefaultsPath(), 'utf8'))[
+            'service import'
+          ]
+        ).sort()
+      ).toEqual(
+        [
+          '__proto__',
+          'constructor',
+          'dryRun',
+          'insecure',
+          'long',
+          'toString',
+        ].sort()
+      );
     });
   });
 });

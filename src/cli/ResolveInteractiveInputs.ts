@@ -2186,8 +2186,8 @@ async function runInvocationEditor(command: Command): Promise<void> {
       );
     }
     // What the store leaves out (a confirmation bypass such as -y, an option
-    // that is never saved) still holds for this run; the person is told that
-    // it is not kept.
+    // with a tenant effect such as -k, an option that is never saved) still
+    // holds for this run; the person is told that it is not kept.
     const notSaved = Object.keys(committed)
       .filter((attributeName) => !saved.includes(attributeName))
       .map(

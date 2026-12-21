@@ -11,13 +11,15 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * `frodo settings defaults` and a `yes` or `force` that an older version saved
- * (frodo-cli#1668). The entry stays in ~/.frodo/Defaults.json and is never
- * applied (DefaultsStore.test.ts, SavedConfirmationBypass.pty.test.js), so the
- * listing says so instead of printing `yes = true` as if it were active; the
- * other entries print as before, and `--clear` removes the command's entry
- * whole. No tenant, no terminal. Skipped on Windows: the CLI binary shim is a
- * shell script.
+ * `frodo settings defaults` and a `yes`, `force` or `ignoreEncryptedSecrets`
+ * that an older version saved (frodo-cli#1668), or one of the seven attributes
+ * that change what a run does to a tenant or its connection
+ * (https://github.com/rockcarver/frodo-cli/issues/1673). The entry stays in
+ * ~/.frodo/Defaults.json and is never applied (DefaultsStore.test.ts,
+ * SavedConfirmationBypass.pty.test.js), so the listing says so instead of
+ * printing `yes = true` as if it were active; the other entries print as before,
+ * and `--clear` removes the command's entry whole. No tenant, no terminal.
+ * Skipped on Windows: the CLI binary shim is a shell script.
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
@@ -35,6 +37,21 @@ suite('frodo settings defaults lists an entry that is never applied', () => {
       path.join(home, '.frodo', 'Defaults.json'),
       JSON.stringify({
         'frodo saml cot delete': { yes: true, force: true, dryRun: true },
+        'frodo config promote run': {
+          ignoreEncryptedSecrets: true,
+          dryRun: true,
+        },
+        // a value of any type is listed as ignored: the note is by the name of the attribute
+        'frodo config import': {
+          insecure: true,
+          allowInsecure: 'true',
+          allowFailures: 1,
+          allowUnauthenticated: null,
+          llt: false,
+          clean: { value: true },
+          deep: [true],
+          dryRun: true,
+        },
         'frodo journey list': { long: true },
       })
     );
@@ -60,25 +77,69 @@ suite('frodo settings defaults lists an entry that is never applied', () => {
     });
 
   const NOTE = '(ignored: a confirmation bypass is never applied as a default)';
+  const TENANT_NOTE =
+    '(ignored: an option that changes what a run does to a tenant or its connection is never applied as a default)';
 
-  it('marks yes and force as ignored, and prints the other entries as before', () => {
+  it('marks yes, force and ignoreEncryptedSecrets as ignored, and prints the other entries as before', () => {
     const result = frodoDefaults([]);
     const lines = (result.stdout + result.stderr).split('\n');
     expect(result.status).toBe(0);
     expect(lines).toContain(`  yes = true ${NOTE}`);
     expect(lines).toContain(`  force = true ${NOTE}`);
+    expect(lines).toContain(`  ignoreEncryptedSecrets = true ${NOTE}`);
     expect(lines).toContain('  dryRun = true');
     expect(lines).toContain('  long = true');
-    expect(lines.filter((line) => line.includes(NOTE))).toHaveLength(2);
+    expect(lines.filter((line) => line.includes(NOTE))).toHaveLength(3);
   });
 
+  it('marks the seven options with a tenant effect as ignored, with their own note and whatever the value is', () => {
+    const result = frodoDefaults([]);
+    const lines = (result.stdout + result.stderr).split('\n');
+    expect(result.status).toBe(0);
+    for (const entry of [
+      'insecure = true',
+      'allowInsecure = "true"',
+      'allowFailures = 1',
+      'allowUnauthenticated = null',
+      'llt = false',
+      'clean = {"value":true}',
+      'deep = [true]',
+    ]) {
+      expect(lines).toContain(`  ${entry} ${TENANT_NOTE}`);
+    }
+    expect(lines.filter((line) => line.includes(TENANT_NOTE))).toHaveLength(7);
+    // the note of the other list is not on them, and the ordinary entry next to them is not marked
+    expect(lines.filter((line) => line.includes('dryRun = true'))).toEqual([
+      '  dryRun = true',
+      '  dryRun = true',
+      '  dryRun = true',
+    ]);
+  });
+
+  const stored = () =>
+    JSON.parse(
+      fs.readFileSync(path.join(home, '.frodo', 'Defaults.json'), 'utf8')
+    );
+
   it('--clear removes the whole entry of the command and keeps the others', () => {
+    const before = stored();
     const result = frodoDefaults(['--clear', 'frodo saml cot delete']);
     expect(result.status).toBe(0);
-    expect(
-      JSON.parse(
-        fs.readFileSync(path.join(home, '.frodo', 'Defaults.json'), 'utf8')
-      )
-    ).toEqual({ 'frodo journey list': { long: true } });
+    const { 'frodo saml cot delete': cleared, ...others } = before;
+    expect(cleared).toBeDefined();
+    expect(stored()).toEqual(others);
+  });
+
+  it('--clear removes the entry of a command that holds a stale option with a tenant effect, and only that entry', () => {
+    const before = stored();
+    const result = frodoDefaults(['--clear', 'frodo config import']);
+    expect(result.status).toBe(0);
+    const { 'frodo config import': cleared, ...others } = before;
+    expect(cleared).toBeDefined();
+    expect(stored()).toEqual(others);
+    const listing = frodoDefaults([]);
+    const text = listing.stdout + listing.stderr;
+    expect(text).not.toContain(TENANT_NOTE);
+    expect(text).toContain(NOTE);
   });
 });
