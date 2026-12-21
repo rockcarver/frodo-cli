@@ -16,9 +16,10 @@ import ts from 'typescript';
  * that is reached by a computed name, is not seen. A path that holds a value from the tenant (the
  * id of a journey, the realm of an object) is built with the functions of
  * `src/utils/ConfigTreePath.ts`, and the entry of such a place also says which call of them the
- * module has to hold anywhere in it. The behaviour of the two places that remove what the tenant
- * names is in ConfigManagerPullJourneysStayInside.test.js and
- * ApplicationMigrateHostileRealm.test.js.
+ * module has to hold anywhere in it. The behaviour of the place that removes what the tenant
+ * names is in ApplicationMigrateHostileRealm.test.js; the clean of `pull journeys --clean` is the one of the shared
+ * writer of file sets now (`FsFileSetWriter`, its own tests), and its rows with hostile ids are in
+ * ConfigManagerJourneysFakeTenant.test.js.
  *
  * The scan looks at the syntax of the source, not at its text, so a reformatted call, or a call
  * in a comment or a string, is not mistaken for another. The text that an entry holds is compared
@@ -61,16 +62,6 @@ const SHELL_REMOVAL =
  * value from the tenant a name inside the config folder).
  */
 const ALLOWED = [
-  {
-    module: 'src/configManagerOps/FrConfigJourneysOps.ts',
-    call: 'fs.rmSync(getFilePath(pulledFilePath(nodeDir, pulledPaths)), { recursive: true, force: true })',
-    via: [
-      'const journeyDir = objectFolderPath(journeysDir, treeId);',
-      'const nodeDir = `${journeyDir}/nodes`;',
-      '() => realmFolderOf(realmName),',
-    ],
-    why: 'the `nodes` folder of a journey that `pull journeys --clean` pulls: the realm is `realmFolderOf` and the id of the journey is `objectFolderPath`, one name each, and the path passes the gate of a pull',
-  },
   {
     module: 'src/ops/ApplicationMigrateOps.ts',
     call: 'fs.rmSync(path.join(treeDir, pulledFilePath(file)))',

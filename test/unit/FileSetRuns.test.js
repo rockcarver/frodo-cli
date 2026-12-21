@@ -58,8 +58,9 @@ jest.unstable_mockModule('../../src/utils/configtree/FsFileSetReader.ts', () => 
   },
 }));
 
-const { pullToFolder, pushFromFolder } =
+const { pullIntoFolder, pullToFolder, pushFromFolder } =
   await import('../../src/ops/FileSetRuns.ts');
+const { OperationRun } = await import('../../src/utils/OperationRun.ts');
 const { deploymentMapAll, deploymentMapAllStatic } =
   await import('../../src/configManagerOps/FrConfigAllOps.ts');
 const { configManagerExportLocales, configManagerImportLocales } =
@@ -1957,3 +1958,231 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
     }
   }
 );
+
+/**
+ * A type whose objects are not all below one folder (`objectFolder` as a rule, `ObjectsOfPaths`: the journeys of a realm are
+ * below `realms/<realm folder>/journeys/<name>/`, and a realm folder may be a path of names): the rule is made once for the paths
+ * of the whole set, names the object of each path, and `othersCountWhenFailed` keeps the files that belong to no object (the
+ * scripts that a journey needs) out of the count unless one of them failed.
+ */
+describe('pullIntoFolder with a rule that names the object of a path', () => {
+  // the object of a path is the folder `gadgets/<name>` of a file `gadgets/<name>/<name>.json`, or what is below that folder
+  const byTreeFile = {
+    objectsOf: (paths) => {
+      const folders = paths
+        .map((one) => /^(gadgets\/([^/]+))\/\2\.json$/.exec(one)?.[1])
+        .filter((folder) => folder !== undefined)
+        .sort((a, b) => b.length - a.length);
+      return (one) => {
+        const folder = folders.find((name) => one.startsWith(`${name}/`));
+        return folder?.slice('gadgets/'.length);
+      };
+    },
+  };
+  const gadgetSet = (...names) => ({
+    files: [
+      ...names.flatMap((name) => [
+        {
+          path: `gadgets/${name}/${name}.json`,
+          content: `{ "_id": "${name}" }\n`,
+        },
+        { path: `gadgets/${name}/parts/${name}.part.json`, content: '{}\n' },
+      ]),
+      { path: 'helpers/h1.json', content: '{}\n' },
+    ],
+    ownedFolders: [],
+  });
+  const runOf = () =>
+    new OperationRun({ unit: 'gadget', allowFailures: false });
+
+  test('each object is one operation whatever the depth of its files, and a path of no object is one operation of its own', async () => {
+    const run = runOf();
+
+    const outcome = await pullIntoFolder(
+      async () => pulled([], gadgetSet('a', 'b')),
+      'gadgets',
+      run,
+      byTreeFile
+    );
+
+    expect(outcome).toBe(true);
+    // two gadgets and the helper: three operations, none failed
+    expect(run.finish()).toBe(true);
+    expect(messages()).toEqual([]);
+  });
+
+  test('a failed file of a deep folder marks its object once and names it, not the file', async () => {
+    inTheWay('gadgets/b/parts');
+    const run = runOf();
+
+    const outcome = await pullIntoFolder(
+      async () => pulled([], gadgetSet('a', 'b', 'c')),
+      'gadgets',
+      run,
+      byTreeFile
+    );
+
+    expect(outcome).toBe(false);
+    expect(run.finish()).toBe(false);
+    const summary = messages().at(-1)[0];
+    expect(summary).toMatch(/^1 of 4 gadgets failed:\n {2}- b: /);
+  });
+
+  test('with othersCountWhenFailed a path of no object that was written is no operation, and one that failed is named by its path', async () => {
+    const counted = runOf();
+    await pullIntoFolder(
+      async () => pulled([], gadgetSet('a', 'b')),
+      'gadgets',
+      counted,
+      { ...byTreeFile, othersCountWhenFailed: true }
+    );
+    // two gadgets are two operations: a third failure makes "1 of 3"
+    counted.recordFailure('x', 'it failed');
+    counted.finish();
+    expect(messages().at(-1)[0]).toMatch(/^1 of 3 gadgets failed:/);
+
+    printed.length = 0;
+    fs.rmSync(root, { recursive: true, force: true });
+    inTheWay('helpers');
+    const failedOther = runOf();
+    const outcome = await pullIntoFolder(
+      async () => pulled([], gadgetSet('a', 'b')),
+      'gadgets',
+      failedOther,
+      { ...byTreeFile, othersCountWhenFailed: true }
+    );
+    expect(outcome).toBe(false);
+    failedOther.finish();
+    expect(messages().at(-1)[0]).toMatch(
+      /^1 of 3 gadgets failed:\n {2}- helpers\/h1\.json: /
+    );
+  });
+
+  test('a folder that failed (not a file of the set) belongs to the object whose folder starts it, and is named by that object', async () => {
+    const set = {
+      files: [{ path: 'gadgets/a/a.json', content: '{}\n' }],
+      ownedFolders: ['gadgets/a/nodes'],
+    };
+    inTheWay('gadgets/a/nodes');
+    const run = runOf();
+
+    const outcome = await pullIntoFolder(
+      async () => pulled([], set),
+      'gadgets',
+      run,
+      byTreeFile
+    );
+
+    expect(outcome).toBe(false);
+    expect(run.finish()).toBe(false);
+    expect(messages().at(-1)[0]).toMatch(/^1 of 1 gadget failed:\n {2}- a: /);
+  });
+
+  test('the rule is made once with every path of the set', async () => {
+    const objectsOf = jest.fn(byTreeFile.objectsOf);
+
+    await pullIntoFolder(
+      async () => pulled([], gadgetSet('a', 'b')),
+      'gadgets',
+      runOf(),
+      { objectsOf }
+    );
+
+    expect(objectsOf).toHaveBeenCalledTimes(1);
+    expect(objectsOf.mock.calls[0][0].sort()).toEqual(
+      gadgetSet('a', 'b')
+        .files.map((file) => file.path)
+        .sort()
+    );
+  });
+});
+
+describe('pullIntoFolder with clean', () => {
+  const stale = 'tree/stale.json';
+  const SET_WITH_FOLDER = {
+    files: [{ path: 'tree/fresh.json', content: '{}\n' }],
+    ownedFolders: ['tree'],
+  };
+  const put = (relative, text = 'old\n') => {
+    fs.mkdirSync(path.dirname(at(relative)), { recursive: true });
+    fs.writeFileSync(at(relative), text);
+  };
+
+  test('without the option nothing is removed: the file that the set does not list stays', async () => {
+    put(stale);
+
+    const outcome = await pullIntoFolder(
+      async () => pulled([], SET_WITH_FOLDER),
+      'trees'
+    );
+
+    expect(outcome).toBe(true);
+    expect(fs.existsSync(at(stale))).toBe(true);
+    expect(read('tree/fresh.json')).toBe('{}\n');
+  });
+
+  test('clean false is the same as no option', async () => {
+    put(stale);
+
+    await pullIntoFolder(
+      async () => pulled([], SET_WITH_FOLDER),
+      'trees',
+      undefined,
+      undefined,
+      { clean: false }
+    );
+
+    expect(fs.existsSync(at(stale))).toBe(true);
+  });
+
+  test('with clean the file that the set does not list goes, the file of the set is written, and a file outside the owned folder stays', async () => {
+    put(stale);
+    put('outside/sentinel.json');
+
+    const outcome = await pullIntoFolder(
+      async () => pulled([], SET_WITH_FOLDER),
+      'trees',
+      undefined,
+      undefined,
+      { clean: true }
+    );
+
+    expect(outcome).toBe(true);
+    expect(fs.existsSync(at(stale))).toBe(false);
+    expect(read('tree/fresh.json')).toBe('{}\n');
+    expect(read('outside/sentinel.json')).toBe('old\n');
+  });
+
+  test('with clean and a file that cannot be written nothing is removed, and the failure is the failure of the run', async () => {
+    put(stale);
+    // a folder where the file of the set belongs
+    fs.mkdirSync(at('tree/fresh.json'), { recursive: true });
+    const run = new OperationRun({ unit: 'tree' });
+
+    const outcome = await pullIntoFolder(
+      async () => pulled([], SET_WITH_FOLDER),
+      'trees',
+      run,
+      undefined,
+      { clean: true }
+    );
+
+    expect(outcome).toBe(false);
+    expect(fs.existsSync(at(stale))).toBe(true);
+    expect(run.finish()).toBe(false);
+  });
+
+  test('a clean that is not asked for with the value true is not done (a value that is not a boolean does nothing)', async () => {
+    put(stale);
+
+    await pullIntoFolder(
+      async () => pulled([], SET_WITH_FOLDER),
+      'trees',
+      undefined,
+      undefined,
+      { clean: 'yes' }
+    );
+
+    expect(fs.existsSync(at(stale))).toBe(true);
+  });
+});

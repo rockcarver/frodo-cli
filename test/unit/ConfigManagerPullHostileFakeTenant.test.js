@@ -47,7 +47,13 @@ const COMMANDS = [
     // the library's finding names the realm: the services are not pulled because no request is sent for it
     refusal: 'it is not the name of a realm: a request is never sent for it',
   },
-  { command: 'journeys', fakeOptions: { trees: [] }, left: 'journeys' },
+  {
+    command: 'journeys',
+    fakeOptions: { trees: [] },
+    left: 'journeys',
+    // the pull of the journeys runs through the file-set functions of the library, which say it in their own words
+    refusal: 'it is not the name of a realm: a request is never sent for it',
+  },
   {
     command: 'scripts',
     // the fake serves the scripts of the realm that is a name: the file of one is the proof that it was pulled
