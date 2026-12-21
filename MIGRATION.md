@@ -3005,8 +3005,10 @@ user is different: before, a call with a `realm` was served silently with the
 service account or the user that the server holds, which is the widening that
 this entry removes. Now the call is served with a browser login, so it asks for
 a second browser login (a link is printed and the call waits until the login is
-completed) and runs with the delegated trust tier, so a capability that needs
-the full trust tier is refused. When no second browser login is wanted, start the
+completed) and runs with the trust tier of the person who signs in: delegated
+unless the library can tell that the person is an administrator, so a
+capability that needs the full trust tier can be refused. When no second
+browser login is wanted, start the
 server with a service account or a user login. A server that reused a cached
 browser session serves the call with that session instead; when the session is
 gone and cannot be asked for again, the call is refused with the text of the
