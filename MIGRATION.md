@@ -2983,6 +2983,48 @@ tools use and that a local `frodo` command in a shell runs under the login of
 the operator, which can be wider than that credential. A client that ignores the new fields keeps working; none of them
 holds a value of a credential.
 
+**`frodo mcp server`: a call with a `realm` is served with the credential that
+the server logged in with** (the group is experimental): a call that names a
+realm other than the realm of the server is served by an instance that is built
+for that call. It took the first credential that the connection holds (a
+service account, else a user name and a password), whichever one the server had
+logged in with, so a connection that holds both and a server that logged in as
+the user served the call with the service account, which a classic deployment
+cannot use (`authentication failed for request-scoped Frodo instance`). The
+call now uses the credential that the server logged in with, the one that
+`frodo_discover` says as `authMode`, and the instance that serves it is told to
+use no other for its login: a service account in the environment of the server
+(`FRODO_SA_ID` and `FRODO_SA_JWK`), which every instance holds, no longer takes
+the place of the user on a Cloud deployment. When that credential is not held
+any more, the call is refused with an error and nothing is sent; no other
+credential is tried. A call without a `realm`, or with the realm of the server,
+does not change.
+
+A server that logged in with a browser and also holds a service account or a
+user is different: before, a call with a `realm` was served silently with the
+service account or the user that the server holds, which is the widening that
+this entry removes. Now the call is served with a browser login, so it asks for
+a second browser login (a link is printed and the call waits until the login is
+completed) and runs with the trust tier of the person who signs in: delegated
+unless the library can tell that the person is an administrator, so a
+capability that needs the full trust tier can be refused. When no second
+browser login is wanted, start the
+server with a service account or a user login. A server that reused a cached
+browser session serves the call with that session instead; when the session is
+gone and cannot be asked for again, the call is refused with the text of the
+library (`This connection profile prefers browser login, which requires a
+promptHandler to present the login step. Pass one to getTokens(), or call
+getTokensInteractive() directly instead.`) and no other credential is tried.
+
+Two things stay as they were. The login of the server itself still ignores
+`--credential`, `FRODO_CREDENTIAL` and the options that force the login of the
+user
+([the issue](https://github.com/rockcarver/frodo-cli/issues/1765)). And when a
+token of an instance lacks a scope, the privilege escalation of the library can
+still move that instance to a service account that it holds, as it does for the
+server itself (read in the code of frodo-lib 5.0.0-82,
+`buildPrivilegeEscalationHandler`; not run).
+
 **`config-manager pull test`, `push test` and `delete test` are removed**: the
 three commands were `frodo conn test` mounted under each group, the same code
 with the same options. They tested a connection and the login and neither read

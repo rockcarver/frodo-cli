@@ -40,9 +40,10 @@ let fakeAm;
  * @param {string} setup.policy the policy of the server (`--policy`)
  * @param {(host: string) => string[]} setup.args the arguments of `mcp server start` before the options
  * @param {'password' | 'service-account'} setup.journey what the fake tenant offers
+ * @param {object} [setup.fake] more options of the fake tenant (`startFakeAm`)
  * @param {Record<string, string>} [setup.env] more environment of the server
  * @param {(host: string) => Promise<void>} [setup.before] what to run before the server starts
- * @param {(client: Client, requests: () => string[]) => Promise<void>} body what to do with the server
+ * @param {(client: Client, requests: () => string[], records: () => { method: string, url: string, body?: string }[]) => Promise<void>} body what to do with the server
  */
 async function withServer(setup, body) {
   const recordPath = path.join(testDirectory, 'requests.jsonl');
@@ -53,6 +54,7 @@ async function withServer(setup, body) {
     ...(setup.journey === 'service-account' && {
       accessToken: SERVICE_ACCOUNT_TOKEN,
     }),
+    ...setup.fake,
   });
   const host = `http://127.0.0.1:${fakeAm.port}/am`;
   const env = {
@@ -100,20 +102,18 @@ async function withServer(setup, body) {
     cwd: testDirectory,
     stderr: 'pipe',
   });
-  const requests = () =>
+  const records = () =>
     fs.existsSync(recordPath)
       ? fs
           .readFileSync(recordPath, 'utf8')
           .split('\n')
           .filter(Boolean)
-          .map((line) => {
-            const { method, url } = JSON.parse(line);
-            return `${method} ${url}`;
-          })
+          .map((line) => JSON.parse(line))
       : [];
+  const requests = () => records().map(({ method, url }) => `${method} ${url}`);
   try {
     await client.connect(transport);
-    await body(client, requests);
+    await body(client, requests, records);
   } finally {
     await client.close().catch(() => undefined);
     fakeAm.stop();
@@ -268,6 +268,161 @@ describe('the credential that the process logged in with is the one that frodo_d
         expect(loggedInAsUser(requests)).toBe(true);
         expect(loggedInAsServiceAccount(requests)).toBe(false);
         expect(data.authMode).toBe('admin-account');
+        for (const secret of [PASSWORD, SERVICE_ACCOUNT_ID, SESSION_TOKEN]) {
+          expect(text).not.toContain(secret);
+        }
+      }
+    );
+  }, 180000);
+
+  test('a call with a realm override of the same process on a Cloud deployment (mixed-cloud): the process logged in with the service account, and the call is served with it too (cli#1681)', async () => {
+    const isServiceAccountGrant = (record) =>
+      record.method === 'POST' &&
+      record.url.endsWith('/am/oauth2/access_token') &&
+      String(record.body).includes('client_id=service-account');
+    await withServer(
+      {
+        policy: 'read-only',
+        args: (host) => [host, 'admin', PASSWORD, '--type', 'cloud'],
+        journey: 'service-account',
+        env: SERVICE_ACCOUNT_ENV,
+      },
+      async (c, requests, records) => {
+        // the server logs in once, with the credential that its start chose on Cloud (the service account of the
+        // environment comes before a user): that is what authMode says, and the tenant saw no login of a user
+        const { data } = await discover(c);
+        expect(data.authMode).toBe('service-account');
+        const grants = records().filter(isServiceAccountGrant).length;
+        expect(grants).toBe(1);
+
+        const answer = await c.callTool({
+          name: 'frodo_dispatch_read_only',
+          arguments: {
+            capabilityId: 'authn.journey.readJourneys',
+            realm: 'bravo',
+          },
+        });
+
+        // the instance of the call logged in with the same credential (the tenant log is the truth), and the call
+        // went to the realm that it named
+        const text = answer.content[0].text;
+        expect(text).not.toContain('authentication failed');
+        expect(records().filter(isServiceAccountGrant).length).toBeGreaterThan(
+          grants
+        );
+        expect(requests().some((line) => line.includes('/realms/bravo/'))).toBe(
+          true
+        );
+        expect(loggedInAsUser(requests)).toBe(false);
+        for (const secret of [
+          PASSWORD,
+          SERVICE_ACCOUNT_ID,
+          SERVICE_ACCOUNT_TOKEN,
+        ]) {
+          expect(text).not.toContain(secret);
+        }
+      }
+    );
+  }, 180000);
+
+  test('a call with a realm override of the same process on a Cloud deployment (cloud-user): the process logged in as the user that its connection prefers, and the call is served with that user (cli#1681)', async () => {
+    const isServiceAccountGrant = (record) =>
+      record.method === 'POST' &&
+      record.url.endsWith('/am/oauth2/access_token') &&
+      String(record.body).includes('client_id=service-account');
+    await withServer(
+      {
+        policy: 'read-only',
+        args: (host) => [host],
+        // makes the fake tenant finish the login of a user on Cloud (the authorization code and the token)
+        fake: { logApiKeys: [] },
+        before: async (host, env) => {
+          await execFile(
+            process.execPath,
+            [
+              cliPath,
+              'conn',
+              'save',
+              host,
+              'admin',
+              PASSWORD,
+              '--type',
+              'cloud',
+              '--no-sa',
+              '--no-log-api',
+              '--no-validate',
+              '--preferred-credential',
+              'user',
+            ],
+            { env, cwd: testDirectory, timeout: 60000 }
+          );
+        },
+      },
+      async (c, requests, records) => {
+        const { data } = await discover(c);
+        expect(data.authMode).toBe('admin-account');
+        expect(loggedInAsUser(requests)).toBe(true);
+        const loggedIn = records().length;
+
+        const answer = await c.callTool({
+          name: 'frodo_dispatch_read_only',
+          arguments: {
+            capabilityId: 'authn.journey.readJourneys',
+            realm: 'bravo',
+          },
+        });
+
+        // the instance of the call logged in as the user too, and the call went to the realm that it named
+        const text = answer.content[0].text;
+        expect(text).not.toContain('authentication failed');
+        const ofTheCall = records().slice(loggedIn);
+        expect(
+          ofTheCall.some(
+            (record) =>
+              record.method === 'POST' &&
+              record.url.endsWith('/am/json/realms/root/authenticate')
+          )
+        ).toBe(true);
+        expect(
+          ofTheCall.some((record) => record.url.includes('/realms/bravo/'))
+        ).toBe(true);
+        expect(records().some(isServiceAccountGrant)).toBe(false);
+        for (const secret of [PASSWORD, SESSION_TOKEN]) {
+          expect(text).not.toContain(secret);
+        }
+      }
+    );
+  }, 180000);
+
+  test('a call with a realm override of the same process (mixed-classic): it is served with the user too, as authMode says (cli#1681)', async () => {
+    await withServer(
+      {
+        policy: 'read-only',
+        args: (host) => [host, 'admin', PASSWORD, '--type', 'classic'],
+        env: SERVICE_ACCOUNT_ENV,
+      },
+      async (c, requests) => {
+        const { data } = await discover(c);
+        expect(data.authMode).toBe('admin-account');
+
+        // the fake tenant has no journeys to read: the answer is its 404, not a refusal of the credential
+        const answer = await c.callTool({
+          name: 'frodo_dispatch_read_only',
+          arguments: {
+            capabilityId: 'authn.journey.readJourneys',
+            realm: 'bravo',
+          },
+        });
+
+        const text = answer.content[0].text;
+        expect(text).not.toContain('Incomplete or no credentials');
+        expect(text).not.toContain('authentication failed');
+        // the request of the call went to the realm that it named, and the log of the tenant is the truth
+        // about which credential served it
+        expect(requests().some((line) => line.includes('/realms/bravo/'))).toBe(
+          true
+        );
+        expect(loggedInAsServiceAccount(requests)).toBe(false);
         for (const secret of [PASSWORD, SERVICE_ACCOUNT_ID, SESSION_TOKEN]) {
           expect(text).not.toContain(secret);
         }
