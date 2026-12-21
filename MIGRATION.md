@@ -2993,12 +2993,21 @@ the user served the call with the service account, which a classic deployment
 cannot use (`authentication failed for request-scoped Frodo instance`). The
 call now uses the credential that the server logged in with, the one that
 `frodo_discover` says as `authMode`, and the instance that serves it is told to
-use no other: a service account in the environment of the server
+use no other for its login: a service account in the environment of the server
 (`FRODO_SA_ID` and `FRODO_SA_JWK`), which every instance holds, no longer takes
 the place of the user on a Cloud deployment. When that credential is not held
 any more, the call is refused with an error and nothing is sent; no other
 credential is tried. A call without a `realm`, or with the realm of the server,
 does not change.
+
+Two things stay as they were. The login of the server itself still ignores
+`--credential`, `FRODO_CREDENTIAL` and the options that force the login of the
+user
+([the issue](https://github.com/rockcarver/frodo-cli/issues/1765)). And when a
+token of an instance lacks a scope, the privilege escalation of the library can
+still move that instance to a service account that it holds, as it does for the
+server itself (read in the code of frodo-lib 5.0.0-82,
+`buildPrivilegeEscalationHandler`; not run).
 
 **`config-manager pull test`, `push test` and `delete test` are removed**: the
 three commands were `frodo conn test` mounted under each group, the same code
