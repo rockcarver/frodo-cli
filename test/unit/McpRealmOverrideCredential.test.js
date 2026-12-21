@@ -349,12 +349,15 @@ describe('the instance of a call is told which credential it is for, so that not
 
   // The library copies the token cache of the process into an instance only for the two modes that it knows (a service
   // account and an admin account), so the copy of a user carries the switch and the path itself. Without them every
-  // call with a realm of its own logs in again, and leaves a session behind.
+  // call with a realm of its own logs in again, and leaves a session behind. The copy also carries the other
+  // settings of the connection that the instance of an admin account always had (the debug and curl output).
   test.each([true, false])(
-    'a user: the context carries the deployment type and the token cache of the process (cache on: %s), as the instance has to share them',
+    'a user: the context carries the settings of the connection and the token cache of the process (cache on: %s), as the instance has to share them',
     async (cacheOn) => {
       logIn({ held: USER, source: 'user', deploymentType: 'cloud' });
       jest.spyOn(state, 'getUseTokenCache').mockReturnValue(cacheOn);
+      jest.spyOn(state, 'getDebug').mockReturnValue(true);
+      jest.spyOn(state, 'getCurlirize').mockReturnValue(true);
       state.setTokenCachePath(CACHE_PATH);
 
       const { context, instance } = await callWithRealm('bravo');
@@ -362,6 +365,8 @@ describe('the instance of a call is told which credential it is for, so that not
       expect(context.auth.config).toMatchObject({
         deploymentType: 'cloud',
         allowInsecureConnection: true,
+        debug: true,
+        curlirize: true,
         useTokenCache: cacheOn,
         tokenCachePath: CACHE_PATH,
       });
