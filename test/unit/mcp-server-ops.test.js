@@ -40,10 +40,9 @@ let mockNeedsReauthentication = false;
 let mockStateDeploymentType;
 // Overridable per-test; the tests of the text of a tool result set these.
 let mockStateSecrets = {};
-// Overridable per-test; the tests of what frodo_discover says about the credential set these. The mode of the
-// context of a request is the credential that the library recorded as the one it logged in with
-// (`mockActiveCredentialSource`); when nothing was recorded it is chosen by what the state holds: a service
-// account, else a user name and password, else an interactive login, else the state itself.
+// Overridable per-test; the tests of what frodo_discover says about the credential set these. A mode of the
+// context of a request is chosen by what the state holds: a service account, else a user name and password,
+// else an interactive login, else the state itself.
 let mockStateAuth = {};
 // Overridable per-test; the version that the library reports.
 let mockLibVersion = () => '5.0.0-72';
@@ -6760,10 +6759,17 @@ describe('frodo_discover: what it says about the server that answers it', () => 
     };
 
     // [name, what the state holds, the source that the library recorded, the verified identity, the word of the
-    // request context, the word that is said]
+    // request context (what the state holds, first match), the word that is said]
     test.each([
-      // the rows where the context cannot name the credential: a cached browser session and an Amster login
-      // are carried by the state, so the context is the state itself
+      // the rows where the credential that the state holds is not the one that was used
+      [
+        'a service account and a user both held, the library logged in as the user',
+        { ...SA_STATE, ...USER_STATE },
+        'user',
+        undefined,
+        'service-account',
+        'admin-account',
+      ],
       [
         'a cached browser session reused: a user name and no password held',
         { username: MARKERS.user },
@@ -6773,21 +6779,12 @@ describe('frodo_discover: what it says about the server that answers it', () => 
         'browser',
       ],
       ['an Amster login', {}, 'amster', undefined, 'state-config', 'amster'],
-      // the rows that the context names as the credential that the library logged in with, whatever else is held
-      [
-        'a service account and a user both held, the library logged in as the user',
-        { ...SA_STATE, ...USER_STATE },
-        'user',
-        undefined,
-        'admin-account',
-        'admin-account',
-      ],
       [
         'a browser login while the connection also holds a user and a password',
-        { ...USER_STATE, authMode: 'interactive' },
+        USER_STATE,
         'browser',
         undefined,
-        'browser',
+        'admin-account',
         'browser',
       ],
       // the rows where the two agree: a service account (environment), a user (arguments, environment, saved connection)

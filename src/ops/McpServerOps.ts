@@ -3333,13 +3333,20 @@ function browserContext(
 /**
  * The context of a request that is served with the state itself: the only mode that carries a session that a
  * process reused (a cached browser login) or an Amster login, which the library resolves from the state.
+ *
+ * When the credential that the process logged in with is known, the copy names it as the preferred credential of
+ * the instance (`defaultCredential`), so that the library does not choose another one that the instance holds: a
+ * service account that the state holds, or one that the environment of the process holds (every instance holds
+ * that one, `FRODO_SA_ID` and `FRODO_SA_JWK`).
  * @param {string | undefined} realm the realm of the request
  * @param {RequestContextBase} base what every context carries
+ * @param {'browser' | 'amster'} [preferred] the credential that the process logged in with
  * @returns {McpRuntimeRequestContext} the context
  */
 function stateConfigContext(
   realm: string | undefined,
-  base: RequestContextBase
+  base: RequestContextBase,
+  preferred?: 'browser' | 'amster'
 ): McpRuntimeRequestContext {
   return {
     ...base,
@@ -3348,9 +3355,57 @@ function stateConfigContext(
       config: {
         ...state.getState(),
         realm,
+        ...(preferred && { defaultCredential: preferred }),
       },
     },
   };
+}
+
+/**
+ * The context of a request that is served with the user name and the password that the state holds, for a
+ * process that logged in as that user, or `undefined` when the state holds no pair.
+ *
+ * The instance holds the user and nothing else of the state, and names the user as its preferred credential
+ * (`defaultCredential`). The library lets an instance take a service account when it holds one and the
+ * deployment is a Cloud deployment or of unknown type, unless the instance prefers another credential, and every
+ * instance holds the service account of the environment of the process (`FRODO_SA_ID` and `FRODO_SA_JWK`), so
+ * an instance that holds the user alone would log in as that service account. This is the same instance that the
+ * mode of the admin account makes, with that one preference and the token cache of the process (the factory of
+ * the admin account gets the cache from the runtime, which does that for its own two modes only).
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function userLoginContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  const username = state.getUsername();
+  const password = state.getPassword();
+  if (host && username && password) {
+    return {
+      ...base,
+      auth: {
+        mode: 'state-config',
+        config: {
+          host,
+          username,
+          password,
+          realm,
+          deploymentType: state.getDeploymentType(),
+          allowInsecureConnection: state.getAllowInsecureConnection(),
+          debug: state.getDebug(),
+          curlirize: state.getCurlirize(),
+          useTokenCache: state.getUseTokenCache(),
+          tokenCachePath: state.getTokenCachePath(),
+          defaultCredential: 'user',
+        },
+      },
+    };
+  }
+  return undefined;
 }
 
 /**
@@ -3380,8 +3435,12 @@ function contextOfFirstHeldCredential(
  * with (see {@link describeCredentialSource} for the words of the sources). `undefined` when that credential is
  * not held any more, and for a word that is not one of the sources.
  *
- * A cached browser session that a process reused and an Amster login have no mode of their own in the runtime
- * (the session or the key is in the state), so they are served with the state.
+ * Each context makes an instance that takes that credential and no other: a service account is the first
+ * credential that the library takes anyway, a user is made with the preference for the user, and an interactive
+ * login does not go through the choice at all. A cached browser session that a process reused and an Amster
+ * login have no mode of their own in the runtime (the session or the key is in the state), so they are served
+ * with a copy of the state that names them as the preferred credential. An Amster login needs the key: without
+ * it the library would go on to the user.
  * @param {string | undefined} word the word of the recorded source
  * @param {string | undefined} host the host of the connection
  * @param {string | undefined} realm the realm of the request
@@ -3398,14 +3457,16 @@ function contextOfRecordedCredential(
     case 'service-account':
       return serviceAccountContext(host, realm, base);
     case 'admin-account':
-      return adminAccountContext(host, realm, base);
+      return userLoginContext(host, realm, base);
     case 'browser':
       return (
         browserContext(host, realm, base) ??
-        (host ? stateConfigContext(realm, base) : undefined)
+        (host ? stateConfigContext(realm, base, 'browser') : undefined)
       );
     case 'amster':
-      return host ? stateConfigContext(realm, base) : undefined;
+      return host && state.getAmsterPrivateKey()
+        ? stateConfigContext(realm, base, 'amster')
+        : undefined;
     default:
       return undefined;
   }
@@ -3439,9 +3500,16 @@ function contextOfRecordedLogin(
     return undefined;
   }
   const word = describeCredentialSource(recorded as string);
-  const context = contextOfRecordedCredential(word, host, realm, base);
-  if (context) {
-    return { context };
+  try {
+    const context = contextOfRecordedCredential(word, host, realm, base);
+    if (context) {
+      return { context };
+    }
+  } catch {
+    // the text of a getter that failed is not for the client: it can hold what the getter was reading
+    return {
+      problem: `The credential that this server logged in with (${word}) could not be read, so the call was refused instead of being served with another credential.`,
+    };
   }
   return {
     problem: word
@@ -3457,23 +3525,26 @@ function contextOfRecordedLogin(
  * `verifyMcpBearerAuthorization`'s own rationale.
  *
  * @remarks
- * A request that carries no verified identity is served with the credential
- * that the library recorded as the one the process logged in with
- * (`state.getActiveCredentialSource()`). The library chooses that credential
- * by rules of its own (a preferred credential, a reused browser session, the
- * choice of the operator), and a consumer must not choose again: a profile
- * that holds a service account and a user, where the process logged in as
- * the user, would otherwise serve a call with a realm of its own with the
- * service account. Only when no login was recorded does the state decide, by
- * the order of `contextOfFirstHeldCredential`.
+ * A call that names a realm other than the one of the process is served by
+ * an instance that is built from this context, so the context is built with
+ * the credential that the library recorded as the one the process logged in
+ * with (`state.getActiveCredentialSource()`). The library chooses that
+ * credential by rules of its own (a preferred credential, a reused browser
+ * session, the choice of the operator), and a consumer must not choose again:
+ * a profile that holds a service account and a user, where the process logged
+ * in as the user, would otherwise serve such a call with the service account.
+ * Only when no login was recorded does the state decide, by the order of
+ * `contextOfFirstHeldCredential`.
  *
  * A credential that was recorded and is not held any more, a record that is
- * not one of the sources and a record that cannot be read never fall through
- * to another credential: a call that needs an instance of its own (a realm
- * other than the one of the process) throws, and nothing is sent. A call that
- * the instance of the process serves builds nothing from the context, so it
- * keeps the context of the first credential that the state holds, as
- * `frodo_discover` has to be able to answer in any state.
+ * not one of the sources, and a record or a credential that cannot be read
+ * never fall through to another credential: the call throws, and nothing is
+ * sent.
+ *
+ * Every other call is served by the instance of the process, which builds
+ * nothing from the context, so its context is the one of the first credential
+ * that the state holds, as it always was (and `frodo_discover` has to be able
+ * to answer in any state).
  *
  * @param realmOverride The realm that the call names, if any.
  * @param trace The trace handler of the request, if any.
@@ -3544,6 +3615,12 @@ export function buildRequestContext(
     };
   }
 
+  // The same condition as resolveFrodoForMcpRequest's: the call names a realm
+  // other than the one of the process, so an instance is built from this
+  // context and logs in with it.
+  if (!realmOverride || realmOverride === state.getRealm()) {
+    return contextOfFirstHeldCredential(host, realm, sharedContext);
+  }
   const login = contextOfRecordedLogin(host, realm, sharedContext);
   if (login === undefined) {
     return contextOfFirstHeldCredential(host, realm, sharedContext);
@@ -3551,13 +3628,7 @@ export function buildRequestContext(
   if ('context' in login) {
     return login.context;
   }
-  // The same condition as resolveFrodoForMcpRequest's: the call names a realm
-  // other than the one of the process, so an instance is built from this
-  // context and logs in with it.
-  if (realmOverride && realmOverride !== state.getRealm()) {
-    throw new Error(login.problem);
-  }
-  return contextOfFirstHeldCredential(host, realm, sharedContext);
+  throw new Error(login.problem);
 }
 
 function buildTraceHandler(

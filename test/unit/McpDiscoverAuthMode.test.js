@@ -3,10 +3,8 @@
  * (the unit tests of `buildMcpServer` hand it a small state of their own). The word is the credential that the
  * library logged in with, which it records in `state.getActiveCredentialSource()` and chooses by rules of its own
  * (a preferred credential of the connection, a reused browser session, a deployment type), not the first
- * credential that the state holds. The context of a request is built from that same record, so a call that is
- * served by an instance of its own uses the credential that is said (a reused browser session and an Amster login
- * have no mode of their own: they are served with the state, which carries them). These are the states in which
- * the word is the mode of the context, and the states in which it is not.
+ * credential that the state holds. These are the states in which the two differ, and the states in which they
+ * agree.
  */
 import { jest } from '@jest/globals';
 
@@ -109,6 +107,12 @@ async function wordFor({ held, source, interactive, authInfo }) {
 describe('the credential that the library logged in with is the one that frodo_discover says', () => {
   test.each([
     [
+      'a service account and a user both held, the preferred credential is the user',
+      { held: { ...SERVICE_ACCOUNT, ...USER }, source: 'user' },
+      'service-account',
+      'admin-account',
+    ],
+    [
       'a cached browser session reused: a user name held and no password',
       { held: { setUsername: 'operator-subject' }, source: 'browser' },
       'state-config',
@@ -120,15 +124,18 @@ describe('the credential that the library logged in with is the one that frodo_d
       'state-config',
       'amster',
     ],
-  ])(
-    'is the state itself, which carries the session or the key, in the context: %s',
-    async (_name, setup, context, said) => {
-      const answer = await wordFor(setup);
+    [
+      'a browser login while the connection also holds a user and a password',
+      { held: USER, source: 'browser', interactive: true },
+      'admin-account',
+      'browser',
+    ],
+  ])('differs from the state: %s', async (_name, setup, context, said) => {
+    const answer = await wordFor(setup);
 
-      expect(answer.context).toBe(context);
-      expect(answer.said).toBe(said);
-    }
-  );
+    expect(answer.context).toBe(context);
+    expect(answer.said).toBe(said);
+  });
 
   test.each([
     [
@@ -156,26 +163,7 @@ describe('the credential that the library logged in with is the one that frodo_d
       { held: {}, source: 'browser', interactive: true },
       'browser',
     ],
-    [
-      'a service account and a user both held, the preferred credential is the user',
-      { held: { ...SERVICE_ACCOUNT, ...USER }, source: 'user' },
-      'admin-account',
-    ],
-    [
-      'a browser login while the connection also holds a user and a password',
-      { held: USER, source: 'browser', interactive: true },
-      'browser',
-    ],
-    [
-      'a browser login while the connection also holds a service account and a user',
-      {
-        held: { ...SERVICE_ACCOUNT, ...USER },
-        source: 'browser',
-        interactive: true,
-      },
-      'browser',
-    ],
-  ])('is the mode of the context: %s', async (_name, setup, word) => {
+  ])('agrees with the state: %s', async (_name, setup, word) => {
     const answer = await wordFor(setup);
 
     expect(answer.context).toBe(word);
