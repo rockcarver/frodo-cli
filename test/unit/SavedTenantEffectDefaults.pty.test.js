@@ -80,6 +80,13 @@ const ROWS = [
     preview: ' --dry-run',
   },
   {
+    attributes: ['allowInsecure'],
+    words: ['conn', 'set'],
+    args: [],
+    ordinary: { validate: false },
+    preview: ' --no-validate',
+  },
+  {
     attributes: ['llt'],
     words: ['admin', 'create-oauth2-client-with-admin-privileges'],
     args: [],

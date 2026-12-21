@@ -49,8 +49,9 @@ import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
  * connection (https://github.com/rockcarver/frodo-cli/issues/1673). They are
  * the rows of TENANT_EFFECT below, one row for each, so that a reviewer reads
  * what a saved one would do and which spellings and commands there are today.
- * They are suspects of no word list: the table is where a new spelling of one
- * of them is noticed (a spelling that is not in its row fails the test).
+ * The seven attributes themselves are never suspects: the table is where a
+ * new spelling of one of them is noticed (a spelling that is not in its row
+ * fails the test). The word list finds other options that read like them.
  *
  * KNOWN LIMIT of NOT_A_BYPASS: it is by SPELLING, not by spelling and
  * description. `-a, --all` is declared by 118 commands with 109 different
@@ -240,7 +241,7 @@ const NOT_A_BYPASS = {
   '--force-login-as-user':
     'which credential the login uses: it answers no question',
   '--allow-custom-automatic':
-    "lets a security command use the custom mitigation plans that a catalogue layer declares as automatic; it is none of the seven of TENANT_EFFECT, and whether a saved one should be refused is the maintainer's call (named in the pull request)",
+    'lets a security command use the custom mitigation plans that a catalogue layer declares as automatic; left out of TENANT_EFFECT on purpose, because the security commands that declare it write no tenant object today: it joins the table in the change that adds a command that applies a mitigation',
   '--not-validate':
     'skips a check on a write: no question exists (a risk, listed in the pull request of #1668)',
   '--no-custom-layer-warning': 'a warning of a run, not a question',
@@ -316,7 +317,7 @@ afterEach(() => {
 describe('the options that answer a confirmation in advance, in the command tree', () => {
   it('are found by the walk, so the checks below cannot run over nothing', () => {
     const yes = rows.filter((r) => r.attribute === 'yes');
-    // 65 declare it today (64 as `-y, --yes`, `login setup` as `--yes`)
+    // 67 declare it today (66 as `-y, --yes`, `login setup` as `--yes`)
     expect(yes.length).toBeGreaterThanOrEqual(60);
     expect(
       yes.some((r) => r.id === 'frodo config push connector-mappings -y, --yes')
