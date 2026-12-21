@@ -23,6 +23,8 @@ export const LOG_BRANCH = 'record-keeper/log';
 const LOG_REF = `refs/heads/${LOG_BRANCH}`;
 const LOG_LOCAL = 'refs/record-keeper/log';
 const PUSH_ATTEMPTS = 3;
+// How many times a read is made in all (the first time and the times it is asked again), and how long the run waits before the next time: 1000 milliseconds times the attempt that has just failed.
+const ATTEMPTS = 3;
 // A connection that the server closed while the program was computing, and that the program then used again.
 const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
 // What git says when another writer was first (the branch moved, or was made in between), and what it says when a rule or a hook refuses.
@@ -70,13 +72,14 @@ function apiBase(address) {
 const notWhatItNeeds = (context, url) => new CannotRun(`the answer to ${printable(url.slice(context.base.length))} is not what the audit needs`);
 
 /**
- * One request. A redirect is never followed, so the token cannot be sent to another place. A body is sent as JSON. A GET whose connection was
- * reset is made once more; a request that writes is never repeated.
+ * One request. A redirect is never followed, so the token cannot be sent to another place. A body is sent as JSON. A GET is asked again, at most
+ * `ATTEMPTS` times in all, when its connection was reset or GitHub answered it with a status from 500 to 599; the wait before each new attempt is 1000
+ * milliseconds times the number of the attempt that failed. A request that writes is never repeated, because it may have been received.
  */
 async function request(context, method, url, { body, ok = [200] } = {}) {
   const where = printable(url.slice(context.base.length));
-  let response;
-  for (let attempt = 1; response === undefined; attempt++) {
+  for (let attempt = 1; ; attempt++) {
+    let response;
     try {
       response = await context.fetch(url, {
         method,
@@ -92,15 +95,26 @@ async function request(context, method, url, { body, ok = [200] } = {}) {
         signal: AbortSignal.timeout(context.timeout),
       });
     } catch (error) {
-      if (method === 'GET' && attempt === 1 && RESET.has(error.cause?.code)) continue;
+      if (method === 'GET' && attempt < ATTEMPTS && RESET.has(error.cause?.code)) {
+        await context.sleep(1000 * attempt);
+        continue;
+      }
       throw new CannotRun(`${method} ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
     }
-  }
-  if (!ok.includes(response.status)) throw new CannotRun(`${method} ${where} answered ${response.status}`);
-  try {
-    return { body: await response.json(), link: response.headers.get('link'), status: response.status };
-  } catch {
-    throw notWhatItNeeds(context, url);
+    if (!ok.includes(response.status)) {
+      if (method === 'GET' && attempt < ATTEMPTS && response.status >= 500 && response.status <= 599) {
+        // The answer is not read: the connection is let go, and the run asks again.
+        await response.body?.cancel();
+        await context.sleep(1000 * attempt);
+        continue;
+      }
+      throw new CannotRun(`${method} ${where} answered ${response.status}`);
+    }
+    try {
+      return { body: await response.json(), link: response.headers.get('link'), status: response.status };
+    } catch {
+      throw notWhatItNeeds(context, url);
+    }
   }
 }
 
@@ -305,7 +319,7 @@ function refused(result) {
 /**
  * Runs the audit. Returns { code, stdout, stderr } like the command line of record-keeper.mjs.
  * `fetch` is the one of Node, `timeout` the milliseconds for one request, `now` the clock, `maxCommits` the limit of commits with acts, `pause` the
- * milliseconds between two announcements and `sleep` how to wait; the tests replace them.
+ * milliseconds between two announcements and `sleep` how to wait (for the pause and for the wait before a read is asked again); the tests replace them.
  */
 export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now, maxCommits = MAX_COMMITS, pause = ANNOUNCEMENT_PAUSE_MS, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) }) {
   try {
@@ -314,7 +328,7 @@ export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API,
     if (parts.length !== 2 || !parts.every((part) => /^[A-Za-z0-9._-]{1,100}$/.test(part) && part !== '.' && part !== '..')) {
       throw new CannotRun('repository: must be owner/name');
     }
-    const context = { base: apiBase(api), repo, token, fetch, timeout };
+    const context = { base: apiBase(api), repo, token, fetch, timeout, sleep };
     const defaultBranch = await readDefaultBranch(context);
     const history = ['--repo', cwd, '--head', 'HEAD', '--adopted'];
     const listed = run(['audit', ...history, '--json']);
