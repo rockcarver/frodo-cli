@@ -1982,6 +1982,16 @@ add(
     world: bare(),
   },
   {
+    // the realm folder `alphabeta` is another realm than `alpha`, whatever its name starts with
+    id: 'push: a journey by its id, the realm is not named, a file in a realm whose name starts with the name of the realm that holds it is not JSON',
+    args: ['push', 'journeys', '-i', 'amsterService'],
+    files: {
+      ...AMSTER_ALPHA,
+      'realms/alphabeta/journeys/Broken/Broken.json': '{ not json',
+    },
+    world: bare(),
+  },
+  {
     id: 'push: a journey by its id, the realm is not named, the tree of another journey of another realm has no id',
     args: ['push', 'journeys', '-i', 'amsterService'],
     files: edited(everyFile(), INNER_TREE, ({ _id, ...tree }) => tree),

@@ -1028,6 +1028,60 @@ describe('what a push does with the outcomes that it is given', () => {
   });
 
   test.each([
+    ['a realm whose name starts with the name of the realm that holds it', 'alphabeta', 'alpha'],
+    ['a realm whose name ends the same, below a numbered one', 'parent2', 'parent'],
+    ['a realm below the realm that holds the journey', 'parent/realms/child', 'parent'],
+    ['a realm whose name is the other one and a dot', 'alpha.b', 'alpha'],
+  ])(
+    '%s is another realm: the realm of a file is the whole name of a realm folder, never the start of one',
+    async (_what, other, holder) => {
+      pushJourneys.mockResolvedValue([
+        unusable(other, 'Broken'),
+        pushedOk(holder, 'Login'),
+      ]);
+
+      expect(await journeys.configManagerImportJourneys('Login')).toBe(true);
+
+      expect(warnings()).toEqual([
+        `journeys '${fileOf(other, 'Broken')}': ${LEFT_ALONE}`,
+      ]);
+      expect(words()).not.toMatch(SUMMARY);
+    }
+  );
+
+  test('a journey whose id ends with .json: the file of another journey that cannot be used is not taken for the journey that holds it', async () => {
+    // the tree file `realms/alpha/journeys/x/x.json` ends with the id `x.json`, but it is the file of a folder and no journey was pushed
+    pushJourneys.mockResolvedValue([unusable('alpha', 'x'), noFile('bravo')]);
+
+    expect(await journeys.configManagerImportJourneys('x.json')).toBe(false);
+
+    expect(warnings()).toEqual([]);
+    expect(words()).toMatch(SUMMARY);
+  });
+
+  test('a push that names a journey and no realm holds it: the file that cannot be used is the failure, and --allow-failures forgives it', async () => {
+    pushJourneys.mockResolvedValue([
+      unusable('alpha', 'Broken'),
+      noFile('bravo'),
+    ]);
+
+    expect(await journeys.configManagerImportJourneys('Login')).toBe(false);
+    expect(words()).not.toContain('No journey files found to import.');
+    expect(words()).toContain(fileOf('alpha', 'Broken'));
+
+    printed = [];
+    pushJourneys.mockResolvedValue([
+      unusable('alpha', 'Broken'),
+      noFile('bravo'),
+    ]);
+
+    expect(
+      await journeys.configManagerImportJourneys('Login', undefined, true, true, true)
+    ).toBe(true);
+    expect(words()).toMatch(SUMMARY);
+  });
+
+  test.each([
     ['a name with the characters of a pattern', 'a.b(c)+', 'aXbcc'],
     ['a name with a colon', 'Login:SSO', 'Login'],
     ['a name that leaves no file name', '..', 'x'],

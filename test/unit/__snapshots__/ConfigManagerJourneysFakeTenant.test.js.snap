@@ -43466,6 +43466,98 @@ exports[`config pull and push of journeys against a fake tenant push: a journey 
 }
 `;
 
+exports[`config pull and push of journeys against a fake tenant push: a journey by its id, the realm is not named, a file in a realm whose name starts with the name of the realm that holds it is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys
+journeys 'realms/alphabeta/journeys/Broken/Broken.json': the file cannot be used, and the journey that was named is in another realm, so this one is left alone",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of journeys against a fake tenant push: a journey by its id, the realm is not named, a file in a realm whose name starts with the name of the realm that holds it is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AmsterJwtDecisionNode/cfcd2084-95d5-35ef-a6e7-d7f9f98764db #fee089034e": {
+        "_id": "cfcd2084-95d5-35ef-a6e7-d7f9f98764db",
+        "_outcomes": [
+          {
+            "displayName": "True",
+            "id": "true",
+          },
+          {
+            "displayName": "False",
+            "id": "false",
+          },
+        ],
+        "_type": {
+          "_id": "AmsterJwtDecisionNode",
+          "collection": true,
+          "name": "Amster Jwt Decision Node",
+        },
+        "authorizedKeys": "/var/run/secrets/amster/authorized_keys",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #39cc9e4d75": {
+        "_id": "amsterService",
+        "description": "Authentication Tree for Amster utility",
+        "enabled": true,
+        "entryNodeId": "cfcd2084-95d5-35ef-a6e7-d7f9f98764db",
+        "identityResource": "managed/alpha_user",
+        "innerTreeOnly": false,
+        "mustRun": false,
+        "noSession": false,
+        "nodes": {
+          "cfcd2084-95d5-35ef-a6e7-d7f9f98764db": {
+            "connections": {
+              "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "true": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0",
+            },
+            "displayName": "Amster Jwt Decision Node",
+            "nodeType": "AmsterJwtDecisionNode",
+            "x": 200,
+            "y": 30,
+          },
+        },
+        "staticNodes": {
+          "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+            "x": 500,
+            "y": 30,
+          },
+          "e301438c-0bd0-429c-ab0c-66126501069a": {
+            "x": 500,
+            "y": 130,
+          },
+          "startNode": {
+            "x": 50,
+            "y": 30,
+          },
+        },
+        "uiConfig": {
+          "categories": "["Authentication"]",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AmsterJwtDecisionNode/cfcd2084-95d5-35ef-a6e7-d7f9f98764db #fee089034e",
+    "PUT /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService #39cc9e4d75",
+  ],
+  "untouched": [
+    "realms/alpha/journeys/amsterService/amsterService.json",
+    "realms/alpha/journeys/amsterService/nodes/Amster Jwt Decision Node - cfcd2084-95d5-35ef-a6e7-d7f9f98764db.json",
+    "realms/alphabeta/journeys/Broken/Broken.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of journeys against a fake tenant push: a journey by its id, the realm is not named, a file of another realm is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
