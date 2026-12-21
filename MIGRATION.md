@@ -3000,6 +3000,20 @@ any more, the call is refused with an error and nothing is sent; no other
 credential is tried. A call without a `realm`, or with the realm of the server,
 does not change.
 
+A server that logged in with a browser and also holds a service account or a
+user is different: before, a call with a `realm` was served silently with the
+service account or the user that the server holds, which is the widening that
+this entry removes. Now the call is served with a browser login, so it asks for
+a second browser login (a link is printed and the call waits until the login is
+completed) and runs with the delegated trust tier, so a capability that needs
+the full trust tier is refused. When no second browser login is wanted, start the
+server with a service account or a user login. A server that reused a cached
+browser session serves the call with that session instead; when the session is
+gone and cannot be asked for again, the call is refused with the text of the
+library (`This connection profile prefers browser login, which requires a
+promptHandler to present the login step. Pass one to getTokens(), or call
+getTokensInteractive() directly instead.`) and no other credential is tried.
+
 Two things stay as they were. The login of the server itself still ignores
 `--credential`, `FRODO_CREDENTIAL` and the options that force the login of the
 user
