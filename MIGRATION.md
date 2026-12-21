@@ -2983,6 +2983,20 @@ tools use and that a local `frodo` command in a shell runs under the login of
 the operator, which can be wider than that credential. A client that ignores the new fields keeps working; none of them
 holds a value of a credential.
 
+**`frodo mcp server`: a call with a `realm` is served with the credential that
+the server logged in with** (the group is experimental): a call that names a
+realm other than the realm of the server is served by an instance that is built
+for that call. It took the first credential that the connection holds (a
+service account, else a user name and a password), whichever one the server had
+logged in with, so a connection that holds both and a server that logged in as
+the user served the call with the service account, which a classic deployment
+cannot use (`authentication failed for request-scoped Frodo instance`). The
+call now uses the credential that the server logged in with, the one that
+`frodo_discover` says as `authMode`. When that credential is not held any more,
+the call is refused with an error and nothing is sent; no other credential is
+tried. A call without a `realm`, or with the realm of the server, does not
+change.
+
 **`config-manager pull test`, `push test` and `delete test` are removed**: the
 three commands were `frodo conn test` mounted under each group, the same code
 with the same options. They tested a connection and the login and neither read
