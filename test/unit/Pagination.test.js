@@ -104,6 +104,54 @@ describe('a list that exactly fills the page', () => {
   );
 });
 
+describe('a list that is one row longer than the page (page of 5, 6 items: the shortest list that pages)', () => {
+  // The page shows 5 of the 6 rows, never all of them: the pointer walks to the
+  // middle row (row 2) and the list moves under it, as it does for any longer list.
+  const doesNotLoop = [
+    [0, ['*0', '1', '2', '3', '4']],
+    [1, ['0', '*1', '2', '3', '4']],
+    [2, ['0', '1', '*2', '3', '4']], // the middle row
+    [3, ['1', '2', '*3', '4', '5']], // the list moves under the pointer
+    [4, ['1', '2', '3', '*4', '5']], // the end of the list: the pointer walks on
+    [5, ['1', '2', '3', '4', '*5']],
+  ];
+  const loops = [
+    [0, ['*0', '1', '2', '3', '4']],
+    [1, ['0', '*1', '2', '3', '4']],
+    [2, ['0', '1', '*2', '3', '4']], // the middle row
+    [3, ['1', '2', '*3', '4', '5']], // the list moves under the pointer
+    [4, ['2', '3', '*4', '5', '0']], // the list goes round
+    [5, ['3', '4', '*5', '0', '1']],
+    [0, ['4', '5', '*0', '1', '2']], // the pointer stays where it was
+  ];
+  it.each([
+    [false, doesNotLoop],
+    [true, loops],
+  ])(
+    'pages the list, one active item after the other (loop %s)',
+    (loop, walk) => {
+      for (const [active, shown] of walk) {
+        const lines = page({ items: names(6), active, pageSize: 5, loop });
+        expect(lines).toHaveLength(5);
+        expect(rows(lines)).toEqual(shown);
+      }
+    }
+  );
+});
+
+describe('a blank row inside an item', () => {
+  it('is a row of the page like any other: it is not dropped', () => {
+    const lines = page({
+      items: ['a', 'b'],
+      active: 0,
+      pageSize: 6,
+      renderItem: ({ item, isActive }) =>
+        `${isActive ? '>' : ' '}${item}\n\n  more of ${item}`,
+    });
+    expect(lines).toEqual(['>a', '', '  more of a', ' b', '', '  more of b']);
+  });
+});
+
 describe('a list that does not loop (page of 5, 12 items: the pointer walks to row 2, stays, and walks on to row 4)', () => {
   const expected = [
     [0, ['*0', '1', '2', '3', '4']], // the pointer is on row 0

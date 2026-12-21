@@ -11,18 +11,22 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
  * How the pickers that page a long list scroll it, on a real terminal. Three
- * pickers share one paging rule (the `usePagination` hook of `@inquirer/core`):
+ * pickers share one paging rule (the `usePagination` hook of
+ * `src/utils/interactive/Pagination.ts`, our own copy of the hook that
+ * `@inquirer/core` had up to version 12):
  * the single select, the multi-select of the options editor, and the journey
  * debug list. A page is `pageSize` rows. A list that is shorter shows whole;
  * a longer one keeps its pointer on a row of the page and scrolls the list
  * under it: the pointer walks down to the middle row, stays there while the list
  * moves, and walks on to the last row when the list ends. The unit tests of the
  * pickers replace the hook by one that renders every row, so nothing else
- * sees this. These tests record what the pickers do today (the pointer row and
+ * sees this (`test/unit/Pagination.test.js` tests the hook itself, row by row).
+ * These tests record what the pickers do today (the pointer row and
  * the first row of the page after every key, past both ends, filtered, and in a
- * narrow window where rows wrap), so that a change below them, such as moving to
- * the next major version of `@inquirer/core`, which no longer exports the hook,
- * shows up as a difference here and not in a person's terminal. The pickers
+ * narrow window where rows wrap), so that a change below them, such as a change
+ * of our own paging hook or a new version of a package it builds on
+ * (`@inquirer/core`, `fast-wrap-ansi`), shows up as a difference here and not
+ * in a person's terminal. The pickers
  * draw no page counter and no scroll hint: where the pointer sits, and which
  * rows are around it, is the whole of what a person sees of the paging.
  *
