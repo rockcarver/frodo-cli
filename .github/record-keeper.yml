@@ -1,5 +1,5 @@
 # Written by the Record Keeper updater. Do not edit it by hand, except the channel, in a pull request.
 source: gearsnlevers/record-keeper
-version: v1.4.0
-commit: fcb1d81d8d7d2c6f76e7c9cfad540bca93bdadf9
+version: v1.5.0
+commit: 7d2efeb54cf3982f7768741c2103139f0a2add70
 channel: stable
