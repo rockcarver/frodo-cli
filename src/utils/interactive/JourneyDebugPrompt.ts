@@ -30,7 +30,6 @@ import {
   isUpKey,
   useEffect,
   useKeypress,
-  usePagination,
   usePrefix,
   useRef,
   useState,
@@ -54,6 +53,7 @@ import {
   wrapLine,
   type PanelRow,
 } from './NavigationMenu';
+import { usePagination } from './Pagination';
 import { useTerminalWidth } from './TerminalWidth';
 
 /** `stripAnsi` as a single-argument helper for the panelRow discipline: every framed row carries its honest {text, plain} pair. */

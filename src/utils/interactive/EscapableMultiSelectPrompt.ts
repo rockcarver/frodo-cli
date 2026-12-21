@@ -7,7 +7,6 @@ import {
   useEffect,
   useKeypress,
   useMemo,
-  usePagination,
   usePrefix,
   useRef,
   useState,
@@ -30,6 +29,7 @@ import {
   renderNavigationMenu,
   stripAnsi,
 } from './NavigationMenu';
+import { usePagination } from './Pagination';
 import { notePromptRendered } from './PromptGateState';
 import { useTerminalWidth } from './TerminalWidth';
 

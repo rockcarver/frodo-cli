@@ -21,6 +21,10 @@ import { createPromptHarness } from '../utils/PromptHarness.js';
 
 const harness = createPromptHarness();
 jest.unstable_mockModule('@inquirer/core', () => harness.module);
+jest.unstable_mockModule(
+  '../../src/utils/interactive/Pagination',
+  () => harness.pagination
+);
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: Object.fromEntries(
     [

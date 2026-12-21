@@ -952,3 +952,12 @@ none.
   imports, so `src/ops/` (which must not import from
   `utils/interactive/`) and the prompts share one copy; a helper like
   these is never defined inside a prompt file.
+- `src/utils/interactive/Pagination.ts` — the paging hook of the three
+  list prompts (`EscapableSelectPrompt`, `EscapableMultiSelectPrompt`,
+  `JourneyDebugPrompt`) is our own copy of `usePagination` from
+  `@inquirer/core` 12.1.2, which version 13 of the package no longer
+  exports; its header says where it comes from and under which licence.
+  It decides which rows a page shows and where the pointer sits, so it
+  is not changed for taste: `Pagination.test.js` pins the rule row by
+  row and `PickerScroll.pty.test.js` pins the three pickers on a
+  terminal. A new list prompt pages through it too.
