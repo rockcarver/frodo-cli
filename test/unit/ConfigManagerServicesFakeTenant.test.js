@@ -295,6 +295,10 @@ add(
       ],
     },
   },
+  // since frodo-lib 5.0.0-83 (https://github.com/rockcarver/frodo-lib/pull/1391) the library refuses a listed id that is not a
+  // plain id before it sends a request. The entry with the empty `_id` is a service that could not be read (its finding has the
+  // id `alpha/`), no request is sent for it, and the command, which narrows the findings to the service that was named, does
+  // not report it: the named service is pulled and the exit is 0
   {
     id: 'services pull: a service is named, an entry of the answer has no id',
     args: ['pull', 'services', 'alpha', '-i', 'email'],
@@ -420,6 +424,7 @@ add(
       ],
     },
   },
+  // frodo-lib 5.0.0-83: `a/b` and `..` are refused before a request, in the order of the list, as services that could not be read
   {
     id: 'services pull: a service whose id is a path',
     args: ['pull', 'services', 'alpha'],
@@ -1108,6 +1113,7 @@ add(
 // mock tests that held them went with the code that they tested)
 // ---------------------------------------------------------------------------------------------------------------------------
 add(
+  // frodo-lib 5.0.0-83: `a ` (a blank at the end) is refused before a request, so its read of the next descendents is not sent
   {
     id: 'services pull: ids that are device names, end with a dot or a blank, or start with dots',
     args: ['pull', 'services', 'alpha'],
@@ -1134,6 +1140,7 @@ add(
       ],
     },
   },
+  // frodo-lib 5.0.0-83: the empty id is a service that could not be read (`alpha/`) and is no entry of the answer without an id
   {
     id: 'services pull: ids that are one dot, empty, or dots that are percent-encoded',
     args: ['pull', 'services', 'alpha'],

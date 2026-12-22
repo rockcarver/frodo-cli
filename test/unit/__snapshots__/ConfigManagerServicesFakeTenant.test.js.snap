@@ -760,10 +760,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
 
 exports[`config pull and push of services against a fake tenant services pull: a service is named, an entry of the answer has no id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-services: an entry of the answer is not a service that holds the id of its type as a text (in the realm alpha)
-1 of 2 services failed:
-  - (no id): an entry of the answer is not a service that holds the id of its type as a text (in the realm alpha)",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -771,12 +768,10 @@ services: an entry of the answer is not a service that holds the id of its type 
 exports[`config pull and push of services against a fake tenant services pull: a service is named, an entry of the answer has no id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
-    "GET /json/realms/root/realms/alpha/realm-config/services/",
-    "POST /json/realms/root/realms/alpha/realm-config/services/?_action=nextdescendents",
     "GET /json/realms/root/realms/alpha/realm-config/services/email",
     "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
   ],
@@ -1219,11 +1214,11 @@ exports[`config pull and push of services against a fake tenant services pull: a
 exports[`config pull and push of services against a fake tenant services pull: a service whose id is a path: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/a/b': the service could not be read
 services 'alpha/..': the service could not be read
-services 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 2 of 3 services failed:
-  - alpha/..: the service could not be read
-  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+  - alpha/a/b: the service could not be read
+  - alpha/..: the service could not be read",
   "stdout": "",
 }
 `;
@@ -1235,8 +1230,6 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
-    "GET /json/realms/root/realms/alpha/realm-config/services/a/b",
-    "POST /json/realms/root/realms/alpha/realm-config/services/a/b?_action=nextdescendents",
     "GET /json/realms/root/realms/alpha/realm-config/services/ok",
     "POST /json/realms/root/realms/alpha/realm-config/services/ok?_action=nextdescendents",
   ],
@@ -1544,7 +1537,6 @@ exports[`config pull and push of services against a fake tenant services pull: i
     "POST /json/realms/root/realms/alpha/realm-config/services/CON?_action=nextdescendents",
     "GET /json/realms/root/realms/alpha/realm-config/services/a.",
     "POST /json/realms/root/realms/alpha/realm-config/services/a.?_action=nextdescendents",
-    "POST /json/realms/root/realms/alpha/realm-config/services/a ?_action=nextdescendents",
     "GET /json/realms/root/realms/alpha/realm-config/services/..foo",
     "POST /json/realms/root/realms/alpha/realm-config/services/..foo?_action=nextdescendents",
     "GET /json/realms/root/realms/alpha/realm-config/services/.hidden",
@@ -1600,12 +1592,12 @@ exports[`config pull and push of services against a fake tenant services pull: i
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'alpha/.': the service could not be read
+services 'alpha/': the service could not be read
 services 'alpha/%2e%2e': the service could not be read
-services: an entry of the answer is not a service that holds the id of its type as a text (in the realm alpha)
 3 of 4 services failed:
   - alpha/.: the service could not be read
-  - alpha/%2e%2e: the service could not be read
-  - (no id): an entry of the answer is not a service that holds the id of its type as a text (in the realm alpha)",
+  - alpha/: the service could not be read
+  - alpha/%2e%2e: the service could not be read",
   "stdout": "",
 }
 `;
@@ -1617,8 +1609,6 @@ exports[`config pull and push of services against a fake tenant services pull: i
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
-    "GET /json/realms/root/realms/alpha/realm-config/services/",
-    "POST /json/realms/root/realms/alpha/realm-config/services/?_action=nextdescendents",
     "GET /json/realms/root/realms/alpha/realm-config/services/ok",
     "POST /json/realms/root/realms/alpha/realm-config/services/ok?_action=nextdescendents",
   ],

@@ -503,15 +503,24 @@ suite('service delete (fake tenant)', () => {
         expect(output).toContain('4 of 5 services failed:');
         for (const hostile of ['../realms/root', 'a#b', 'a;b', 'x/y']) {
           expect(output).toContain(`- alpha/${hostile}`);
+          expect(output).toContain(`Unable to retrieve data for service '${hostile}'`);
         }
-        // the tenant can read the service with the slash, so it is the plain-name rule that stops it
-        expect(output).toContain(
-          "Service 'x/y' is listed in realm 'alpha' with an id that is not a plain name"
-        );
-        expect(output).toContain('- alpha/x/y: its id is not a plain name');
+        // since frodo-lib 5.0.0-83 (https://github.com/rockcarver/frodo-lib/pull/1391) the library refuses the id while it
+        // reads the services, so the id is a service that could not be read and the command's own check of the id is not
+        // reached: the tenant could read the service with the slash, and is no longer asked for it
+        expect(output).toContain('The service id is not a plain id');
+        expect(output).not.toContain('is listed in realm');
         expect(
           requests().some(({ url }) => url.endsWith('/services/x/y'))
-        ).toBe(true);
+        ).toBe(false);
+        // no request but the list holds an id other than email: nothing is read or deleted for the others
+        expect(
+          serviceRequests().filter(
+            (request) =>
+              !request.includes('/services/email') &&
+              !request.endsWith('/services?_action=nextdescendents')
+          )
+        ).toEqual([]);
       },
       TIMEOUT
     );
@@ -1105,8 +1114,12 @@ ptySuite('service delete, on a real terminal', () => {
     TIMEOUT
   );
 
+  // since frodo-lib 5.0.0-83 (https://github.com/rockcarver/frodo-lib/pull/1391) the library refuses the id while it reads the
+  // services: it is a service that could not be read, so the plan lists the two readable services, the run has a failure,
+  // and the question is not asked. The sentence "Nothing was asked ..." of the command is for the ids that the command
+  // itself finds in the plan (a next descendent that is not a plain name) and is not printed here.
   test(
-    'a plan with an id that is not a plain name stops before the question, and says so: nothing is asked, nothing is deleted, exit 1',
+    'a plan with an id that the library refuses is not followed by the question: nothing is asked, nothing is deleted, exit 1',
     async () => {
       fakeAm.stop();
       fakeAm = await startFakeAm({
@@ -1126,10 +1139,12 @@ ptySuite('service delete, on a real terminal', () => {
       expect(plain).toContain(
         'Plan: 2 services in 1 realm (alpha) would be deleted'
       );
-      // the refused id is named, and the one sentence says what stops the delete and what to do
+      // the refused id is named as a service that could not be read, and the question is not asked
+      expect(plain).toContain("Unable to retrieve data for service 'x/y'");
+      expect(plain).toContain('The service id is not a plain id');
+      expect(plain).toContain('1 of 3 services failed:');
       expect(plain).toContain('alpha/x/y');
-      expect(plain).toContain('Nothing was asked');
-      expect(plain).toContain('nothing was deleted');
+      expect(plain).not.toContain('Nothing was asked');
       expect(plain).not.toContain('Continue?');
       expect(plain).not.toContain('This permanently deletes');
       expect(deletesSent()).toEqual([]);
