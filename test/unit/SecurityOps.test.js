@@ -1699,7 +1699,9 @@ describe('the baseline file of a run', () => {
     const canary = 'CANARYHOSTPASSWORD123';
     const typed = (password, host = 'openam-matrix.example.com') =>
       `https://admin:${password}@${host}/am`;
-    const masked = 'https://***@openam-matrix.example.com/am';
+    // since frodo-lib 5.0.0-83 the library writes the host of a report and of a baseline without its user information, so the
+    // CLI has nothing left to mask there; the host of the current run is still masked by the CLI in its own text (`***@`)
+    const written = 'https://openam-matrix.example.com/am';
     const everythingPrinted = () => `${stdout()}\n${stderr()}`;
     const baselineFile = () =>
       join(baselineFolder(), 'openam-matrix.example.com-am.baseline.json');
@@ -1721,18 +1723,18 @@ describe('the baseline file of a run', () => {
       const text = readFileSync(baselineFile(), 'utf8');
       expect(text).not.toContain(canary);
       expect(text).not.toContain('admin');
-      expect(JSON.parse(text).environment.host).toBe(masked);
+      expect(JSON.parse(text).environment.host).toBe(written);
       clear();
       await expect(scanSecurity(everywhere({ json: true }))).resolves.toBe(0);
       expect(
         JSON.parse(stdout()).map((report) => report.environment.host)
-      ).toEqual([masked, masked]);
+      ).toEqual([written, written]);
       clear();
       await expect(
         scanSecurity(withoutBaselineOption({ json: true }))
       ).resolves.toBe(0);
       const scanned = JSON.parse(stdout());
-      expect(scanned.environment.host).toBe(masked);
+      expect(scanned.environment.host).toBe(written);
       // the id of the finding is read from the scan: how the library makes it is the library's business
       const findingId = scanned.findings[0].id;
       expect(findingId).toEqual(expect.any(String));
@@ -1742,7 +1744,7 @@ describe('the baseline file of a run', () => {
       ).resolves.toBe(0);
       expect(
         JSON.parse(stdout()).map((report) => report.environment.host)
-      ).toEqual([masked, masked]);
+      ).toEqual([written, written]);
       await expect(updateSecurityBaseline(everywhere())).resolves.toBe(true);
       await expect(scanSecurity(everywhere())).resolves.toBe(0);
       await expect(
@@ -1787,7 +1789,7 @@ describe('the baseline file of a run', () => {
       clear();
       await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
       expect(stderr()).toContain(
-        `it was made for ${masked} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `it was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
       );
       clear();
       await expect(
@@ -1799,7 +1801,7 @@ describe('the baseline file of a run', () => {
         )
       ).resolves.toBe(0);
       expect(stderr()).toContain(
-        `was made for ${masked} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
       );
       expect(everythingPrinted()).not.toContain(canary);
       expect(everythingPrinted()).not.toContain('ZIONCANARY789');
