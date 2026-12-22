@@ -1,0 +1,1578 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`config pull and push of the variables against a fake tenant variables pull: --allow-failures names the variables that could not be written and succeeds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 2 variables
+Error saving esvs/variables/esv-zion-url.json
+  EACCES: permission denied, open 'esvs/variables/esv-zion-url.json'
+Error saving esvs/variables/esv-matrix-count.json
+  EACCES: permission denied, open 'esvs/variables/esv-matrix-count.json'
+✖ Some variables could not be exported.
+2 of 2 variables failed:
+  - esv-zion-url: Error saving esvs/variables/esv-zion-url.json
+  - esv-matrix-count: Error saving esvs/variables/esv-matrix-count.json
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: --allow-failures names the variables that could not be written and succeeds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: --dump prints the values quoted for a shell, and the files hold placeholders only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 5 variables
+• 5 variables exported",
+  "stdout": "ESV_A_PLAIN='plain value'
+ESV_B_QUOTE='it'\\''s a '\\''quoted'\\'' word'
+ESV_C_SHELL='$HOME \`id\` $(id) "x"'
+ESV_D_LINES='two
+lines'
+ESV_E_EMPTY=''",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: --dump prints the values quoted for a shell, and the files hold placeholders only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-a-plain.json": "{
+  "_id": "esv-a-plain",
+  "description": "the variable esv-a-plain",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_A_PLAIN}"
+}
+",
+    "esvs/variables/esv-b-quote.json": "{
+  "_id": "esv-b-quote",
+  "description": "the variable esv-b-quote",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_B_QUOTE}"
+}
+",
+    "esvs/variables/esv-c-shell.json": "{
+  "_id": "esv-c-shell",
+  "description": "the variable esv-c-shell",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_C_SHELL}"
+}
+",
+    "esvs/variables/esv-d-lines.json": "{
+  "_id": "esv-d-lines",
+  "description": "the variable esv-d-lines",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_D_LINES}"
+}
+",
+    "esvs/variables/esv-e-empty.json": "{
+  "_id": "esv-e-empty",
+  "description": "the variable esv-e-empty",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_E_EMPTY}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: --dump with -i dumps the one variable: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 1 variables
+• 1 variables exported",
+  "stdout": "ESV_ZION_URL='https://zion.example.com'",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: --dump with -i dumps the one variable: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-zion-url.json": "{
+  "_id": "esv-zion-url",
+  "description": "the variable esv-zion-url",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_ZION_URL}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -i that no variable has fails and writes nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✖ Variable 'esv-nobody' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -i that no variable has fails and writes nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -i writes the one variable, from the one list: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 1 variables
+• 1 variables exported",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -i writes the one variable, from the one list: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-matrix-count.json": "{
+  "_id": "esv-matrix-count",
+  "description": "the variable esv-matrix-count",
+  "expressionType": "int",
+  "valueBase64": "\${ESV_MATRIX_COUNT}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -r and --dump cannot be combined: what the command printed 1`] = `
+{
+  "stderr": "error: option '-r, --report' cannot be used with option '--dump'",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -r and --dump cannot be combined: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -r reports as CSV and writes no file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 3 variables",
+  "stdout": "Name, Description, Type, Value, Last Changed
+esv-zion-url,"one, two and ""three""",string,value of esv-zion-url,2025-01-15 10:30:00
+esv-matrix-count,"two
+lines",int,7,2025-01-15 10:30:00
+esv-no-date,the variable esv-no-date,string,value of esv-no-date,",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -r reports as CSV and writes no file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -r with -i reports the one variable: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 1 variables",
+  "stdout": "Name, Description, Type, Value, Last Changed
+esv-zion-url,the variable esv-zion-url,string,https://zion.example.com,2025-01-15 10:30:00",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: -r with -i reports the one variable: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a description that holds a placeholder is escaped: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 1 variables
+• 1 variables exported",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a description that holds a placeholder is escaped: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-zion-url.json": "{
+  "_id": "esv-zion-url",
+  "description": "uses \\\\\${HOST} and \\\\\\\\\${KEEP} and a \\"quote\\"",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_ZION_URL}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a folder that cannot be written fails every variable: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 2 variables
+Error saving esvs/variables/esv-zion-url.json
+  EACCES: permission denied, open 'esvs/variables/esv-zion-url.json'
+Error saving esvs/variables/esv-matrix-count.json
+  EACCES: permission denied, open 'esvs/variables/esv-matrix-count.json'
+✖ Some variables could not be exported.
+2 of 2 variables failed:
+  - esv-zion-url: Error saving esvs/variables/esv-zion-url.json
+  - esv-matrix-count: Error saving esvs/variables/esv-matrix-count.json",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a folder that cannot be written fails every variable: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a list that cannot be read fails and writes nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✖ Error retrieving variables
+Error reading variables
+  Network error:
+    URL: http://127.0.0.1:<port>/environment/variables
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a list that cannot be read fails and writes nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a long id is shortened, ids that differ in case are a pair: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 3 variables
+The path "esvs/variables/ESV-A.json" is the same as "esvs/variables/esv-a.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+✖ Some variables could not be exported.
+1 of 3 variables failed:
+  - ESV-A: The path "esvs/variables/ESV-A.json" is the same as "esvs/variables/esv-a.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a long id is shortened, ids that differ in case are a pair: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-a.json": "{
+  "_id": "esv-a",
+  "description": "the variable esv-a",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_A}"
+}
+",
+    "esvs/variables/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn~cd5124b3.json": "{
+  "_id": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "description": "the variable nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "expressionType": "string",
+  "valueBase64": "\${NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a tenant without variables writes nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 0 variables
+• 0 variables exported",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a tenant without variables writes nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a variable without a description fails and the others are written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 2 variables
+Cannot read properties of undefined (reading 'replace')
+✖ Some variables could not be exported.
+1 of 2 variables failed:
+  - esv-zion-url: Cannot read properties of undefined (reading 'replace')",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: a variable without a description fails and the others are written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-matrix-count.json": "{
+  "_id": "esv-matrix-count",
+  "description": "the variable esv-matrix-count",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_MATRIX_COUNT}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: an answer without a list is an error and never an empty set: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✖ Error retrieving variables
+Error reading variables
+  Cannot read properties of undefined (reading 'map')",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: an answer without a list is an error and never an empty set: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: ids that hold a path are one file name each: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 5 variables
+• 5 variables exported",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: ids that hold a path are one file name each: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/%2Fetc%2Fx.json": "{
+  "_id": "/etc/x",
+  "description": "the variable /etc/x",
+  "expressionType": "string",
+  "valueBase64": "\${/ETC/X}"
+}
+",
+    "esvs/variables/..%2Fx.json": "{
+  "_id": "../x",
+  "description": "the variable ../x",
+  "expressionType": "string",
+  "valueBase64": "\${../X}"
+}
+",
+    "esvs/variables/a%2Fb.json": "{
+  "_id": "a/b",
+  "description": "the variable a/b",
+  "expressionType": "string",
+  "valueBase64": "\${A/B}"
+}
+",
+    "esvs/variables/a%5Cb.json": "{
+  "_id": "a\\\\b",
+  "description": "the variable a\\\\b",
+  "expressionType": "string",
+  "valueBase64": "\${A\\\\B}"
+}
+",
+    "esvs/variables/esv-ok.json": "{
+  "_id": "esv-ok",
+  "description": "the variable esv-ok",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_OK}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: ids that leave no name fail and the others are written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 4 variables
+'..' does not name an object: an id or a name is not a path
+'.' does not name an object: an id or a name is not a path
+'' does not name an object: an id or a name is not a path
+✖ Some variables could not be exported.
+3 of 4 variables failed:
+  - ..: '..' does not name an object: an id or a name is not a path
+  - .: '.' does not name an object: an id or a name is not a path
+  - : '' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: ids that leave no name fail and the others are written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-ok.json": "{
+  "_id": "esv-ok",
+  "description": "the variable esv-ok",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_OK}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: the placeholder is the id in capitals with dashes turned into underscores: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 4 variables
+• 4 variables exported",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: the placeholder is the id in capitals with dashes turned into underscores: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv a.json": "{
+  "_id": "esv a",
+  "description": "the variable esv a",
+  "expressionType": "string",
+  "valueBase64": "\${ESV A}"
+}
+",
+    "esvs/variables/esv-\${x}.json": "{
+  "_id": "esv-\${x}",
+  "description": "the variable esv-\\\\\${x}",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_\${X}}"
+}
+",
+    "esvs/variables/esv-a.b.json": "{
+  "_id": "esv-a.b",
+  "description": "the variable esv-a.b",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_A.B}"
+}
+",
+    "esvs/variables/esv-line%0Abreak.json": "{
+  "_id": "esv-line\\nbreak",
+  "description": "the variable esv-line\\nbreak",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_LINE\\nBREAK}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: two variables are written and one request is sent: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
+✔ Successfully retrieved 2 variables
+• 2 variables exported",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables pull: two variables are written and one request is sent: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [],
+  "written": {
+    "esvs/variables/esv-matrix-count.json": "{
+  "_id": "esv-matrix-count",
+  "description": "the variable esv-matrix-count",
+  "expressionType": "int",
+  "valueBase64": "\${ESV_MATRIX_COUNT}"
+}
+",
+    "esvs/variables/esv-zion-url.json": "{
+  "_id": "esv-zion-url",
+  "description": "the variable esv-zion-url",
+  "expressionType": "string",
+  "valueBase64": "\${ESV_ZION_URL}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: --allow-failures names the variable that could not be pushed and succeeds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+✖ Error importing variables
+Error importing variables
+  Error importing variable esv-a
+    Error updating variable esv-a
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables/esv-a
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+1 of 2 variables failed:
+  - Error importing variable esv-a: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: --allow-failures names the variable that could not be pushed and succeeds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-a #e161ed5903": {
+        "description": "the variable esv-a",
+        "expressionType": "string",
+        "valueBase64": "b25l",
+      },
+    },
+    {
+      "PUT /environment/variables/esv-b #1c35ed5c0c": {
+        "description": "the variable esv-b",
+        "expressionType": "string",
+        "valueBase64": "dHdv",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-a",
+    "PUT /environment/variables/esv-a #e161ed5903",
+    "GET /environment/variables/esv-b",
+    "PUT /environment/variables/esv-b #1c35ed5c0c",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a.json",
+    "esvs/variables/esv-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -F sends the PUT without reading the variable: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -F sends the PUT without reading the variable: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-zion-url #f97f0609a4": {
+        "description": "the variable esv-zion-url",
+        "expressionType": "string",
+        "valueBase64": "aHR0cHM6Ly96aW9uLmV4YW1wbGUuY29t",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /environment/variables/esv-zion-url #f97f0609a4",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -i pushes the one file that has the id as its name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -i pushes the one file that has the id as its name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-zion-url #52f236daae": {
+        "description": "the variable esv-zion-url",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "PUT /environment/variables/esv-zion-url #52f236daae",
+  ],
+  "untouched": [
+    "esvs/variables/esv-matrix-count.json",
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -i that is a path names no file, and no file above the folder is read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✖ No matching variable found for ../x",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -i that is a path names no file, and no file above the folder is read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+    "esvs/x.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -i that names no file fails and sends nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✖ No matching variable found for esv-nobody",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: -i that names no file fails and sends nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a PUT that fails does not stop the others, and the command fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+✖ Error importing variables
+Error importing variables
+  Error importing variable esv-a
+    Error updating variable esv-a
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables/esv-a
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+1 of 2 variables failed:
+  - Error importing variable esv-a: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a PUT that fails does not stop the others, and the command fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-a #e161ed5903": {
+        "description": "the variable esv-a",
+        "expressionType": "string",
+        "valueBase64": "b25l",
+      },
+    },
+    {
+      "PUT /environment/variables/esv-b #1c35ed5c0c": {
+        "description": "the variable esv-b",
+        "expressionType": "string",
+        "valueBase64": "dHdv",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-a",
+    "PUT /environment/variables/esv-a #e161ed5903",
+    "GET /environment/variables/esv-b",
+    "PUT /environment/variables/esv-b #1c35ed5c0c",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a.json",
+    "esvs/variables/esv-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a changed value is read, then pushed with a PUT: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a changed value is read, then pushed with a PUT: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-zion-url #f97f0609a4": {
+        "description": "the variable esv-zion-url",
+        "expressionType": "string",
+        "valueBase64": "aHR0cHM6Ly96aW9uLmV4YW1wbGUuY29t",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "PUT /environment/variables/esv-zion-url #f97f0609a4",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a description that names an ESV that the tenant does not hold is pushed as it is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a description that names an ESV that the tenant does not hold is pushed as it is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-zion-url #334f6b5c32": {
+        "description": "uses &{esv.not-there}",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "PUT /environment/variables/esv-zion-url #334f6b5c32",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a file that is not JSON fails alone, the extension is read in any case: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+Error parsing JSON from esvs/variables/esv-a.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Variable esv-b updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged
+1 of 2 variables failed:
+  - esv-a.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a file that is not JSON fails alone, the extension is read in any case: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-b #1c35ed5c0c": {
+        "description": "the variable esv-b",
+        "expressionType": "string",
+        "valueBase64": "dHdv",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-b",
+    "PUT /environment/variables/esv-b #1c35ed5c0c",
+    "GET /environment/variables",
+  ],
+  "untouched": [
+    "esvs/variables/ESV-B.JSON",
+    "esvs/variables/esv-a.json",
+    "esvs/variables/notes.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a file without a type is pushed as a string: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a file without a type is pushed as a string: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-zion-url #52f236daae": {
+        "description": "the variable esv-zion-url",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "PUT /environment/variables/esv-zion-url #52f236daae",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a file without an id is pushed as undefined: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable undefined updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a file without an id is pushed as undefined: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/undefined #e15a911aa5": {
+        "description": "no id",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/undefined",
+    "PUT /environment/variables/undefined #e15a911aa5",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a folder without variable files fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✖ No variables found to import",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a folder without variable files fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "esvs/variables/readme.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a new variable is read, then created: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a new variable is read, then created: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-zion-url #f97f0609a4": {
+        "description": "the variable esv-zion-url",
+        "expressionType": "string",
+        "valueBase64": "aHR0cHM6Ly96aW9uLmV4YW1wbGUuY29t",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "PUT /environment/variables/esv-zion-url #f97f0609a4",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a placeholder that only the environment of the process has is filled from it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-a-process updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a placeholder that only the environment of the process has is filled from it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-a-process #9f56fdbf7e": {
+        "description": "the variable esv-a-process",
+        "expressionType": "string",
+        "valueBase64": "ZnJvbS1wcm9jZXNz",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-a-process",
+    "PUT /environment/variables/esv-a-process #9f56fdbf7e",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a-process.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a placeholder without a value fails that file and the others are pushed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+No value found for placeholder "ESV_A_MISSING"
+Variable esv-b-flag updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged
+1 of 2 variables failed:
+  - esv-a-missing.json: No value found for placeholder "ESV_A_MISSING"",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a placeholder without a value fails that file and the others are pushed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-b-flag #ba3bc0924f": {
+        "description": "the variable esv-b-flag",
+        "expressionType": "string",
+        "valueBase64": "ZnJvbS1mbGFn",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-b-flag",
+    "PUT /environment/variables/esv-b-flag #ba3bc0924f",
+    "GET /environment/variables",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a-missing.json",
+    "esvs/variables/esv-b-flag.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a value is encoded as it is, whatever text it holds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+Variable esv-a updated
+Variable esv-b updated
+✔ 2 variables imported.
+Changes made to variables: 2 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a value is encoded as it is, whatever text it holds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-a #91bac5cd0a": {
+        "description": "the variable esv-a",
+        "expressionType": "string",
+        "valueBase64": "w7xuw68gaXQncyB0d28gd29yZHMsIDEwMCUgJEhPTUU=",
+      },
+    },
+    {
+      "PUT /environment/variables/esv-b #b4352dbb35": {
+        "description": "the variable esv-b",
+        "expressionType": "int",
+        "valueBase64": "Nw==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-a",
+    "PUT /environment/variables/esv-a #91bac5cd0a",
+    "GET /environment/variables/esv-b",
+    "PUT /environment/variables/esv-b #b4352dbb35",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a.json",
+    "esvs/variables/esv-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a value with a double quote breaks the file that holds its placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+Error parsing JSON from esvs/variables/esv-a.json
+  The text is not valid JSON at position 110, counted in the text after its placeholders are filled.
+Variable esv-b updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged
+1 of 2 variables failed:
+  - esv-a.json: The text is not valid JSON at position 110, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a value with a double quote breaks the file that holds its placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-b #1c35ed5c0c": {
+        "description": "the variable esv-b",
+        "expressionType": "string",
+        "valueBase64": "dHdv",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-b",
+    "PUT /environment/variables/esv-b #1c35ed5c0c",
+    "GET /environment/variables",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a.json",
+    "esvs/variables/esv-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a variable that the tenant holds as it is sends no PUT: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url unchanged
+⚠ 0 variables imported.
+No changes, (1 variable(s) already up to date)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: a variable that the tenant holds as it is sends no PUT: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "GET /environment/variables",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an empty value and a description sets the description only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url unchanged
+✔ 1 variables imported.
+No changes, (1 variable(s) already up to date)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an empty value and a description sets the description only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /environment/variables/esv-zion-url?_action=setDescription #53d34cd117": {
+        "description": "a new text",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "POST /environment/variables/esv-zion-url?_action=setDescription #53d34cd117",
+    "GET /environment/variables/esv-zion-url",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an empty value and no description sends nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url unchanged
+⚠ 0 variables imported.
+No changes, (1 variable(s) already up to date)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an empty value and no description sends nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an id with a dot segment or a fragment is refused by the library, an id with a slash or a query is sent: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 4 variables.
+✖ Error importing variables
+Error importing variables
+  Error importing variable ../x
+    Error updating variable ../x
+      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+  Error importing variable x#y
+    Error updating variable x#y
+      The request was not sent: the URL holds a fragment ("#").
+2 of 4 variables failed:
+  - Error importing variable ../x: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+  - Error importing variable x#y: The request was not sent: the URL holds a fragment ("#").",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an id with a dot segment or a fragment is refused by the library, an id with a slash or a query is sent: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/a/b #d61c0c6498": {
+        "description": "the variable a/b",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+    {
+      "PUT /environment/variables/x?y=1 #9ce51da614": {
+        "description": "the variable x?y=1",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/a/b",
+    "PUT /environment/variables/a/b #d61c0c6498",
+    "GET /environment/variables/x?y=1",
+    "PUT /environment/variables/x?y=1 #9ce51da614",
+  ],
+  "untouched": [
+    "esvs/variables/p1.json",
+    "esvs/variables/p2.json",
+    "esvs/variables/p3.json",
+    "esvs/variables/p4.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an unchanged variable is listed as unchanged, and a variable of the tenant without a file as pending restart: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-zion-url unchanged
+Variable esv-matrix-count pending restart
+⚠ 0 variables imported.
+No changes, (2 variable(s) already up to date)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: an unchanged variable is listed as unchanged, and a variable of the tenant without a file as pending restart: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-zion-url",
+    "GET /environment/variables",
+  ],
+  "untouched": [
+    "esvs/variables/esv-zion-url.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: no folder esvs/variables fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✖ No variables directory found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: no folder esvs/variables fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: the files are pushed in the order of their names: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 2 variables.
+Variable esv-a-2 updated
+Variable esv-a updated
+✔ 2 variables imported.
+Changes made to variables: 2 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: the files are pushed in the order of their names: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-a-2 #c2fa530c4d": {
+        "description": "the variable esv-a-2",
+        "expressionType": "string",
+        "valueBase64": "dHdv",
+      },
+    },
+    {
+      "PUT /environment/variables/esv-a #e161ed5903": {
+        "description": "the variable esv-a",
+        "expressionType": "string",
+        "valueBase64": "b25l",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-a-2",
+    "PUT /environment/variables/esv-a-2 #c2fa530c4d",
+    "GET /environment/variables/esv-a",
+    "PUT /environment/variables/esv-a #e161ed5903",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a-2.json",
+    "esvs/variables/esv-a.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: the id is the one in the file, never the name of the file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 1 variables.
+Variable esv-the-id updated
+✔ 1 variables imported.
+Changes made to variables: 1 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: the id is the one in the file, never the name of the file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-the-id #6b34e313e3": {
+        "description": "the variable esv-the-id",
+        "expressionType": "string",
+        "valueBase64": "YQ==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-the-id",
+    "PUT /environment/variables/esv-the-id #6b34e313e3",
+  ],
+  "untouched": [
+    "esvs/variables/some-other-name.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: the value of a placeholder comes from -E, then --env-file, then the environment of the process: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
+✔ Successfully read 3 variables.
+Variable esv-a-process updated
+Variable esv-b-flag updated
+Variable esv-c-file updated
+✔ 3 variables imported.
+Changes made to variables: 3 updated, 0 unchanged",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the variables against a fake tenant variables push: the value of a placeholder comes from -E, then --env-file, then the environment of the process: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/variables/esv-a-process #032cd5d73d": {
+        "description": "the variable esv-a-process",
+        "expressionType": "string",
+        "valueBase64": "YS1mcm9tLWZpbGU=",
+      },
+    },
+    {
+      "PUT /environment/variables/esv-b-flag #d812a025b6": {
+        "description": "the variable esv-b-flag",
+        "expressionType": "string",
+        "valueBase64": "Yi1mcm9tLWZsYWc=",
+      },
+    },
+    {
+      "PUT /environment/variables/esv-c-file #2039fe16a4": {
+        "description": "the variable esv-c-file",
+        "expressionType": "string",
+        "valueBase64": "Yy1mcm9tLWZpbGU=",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables/esv-a-process",
+    "PUT /environment/variables/esv-a-process #032cd5d73d",
+    "GET /environment/variables/esv-b-flag",
+    "PUT /environment/variables/esv-b-flag #d812a025b6",
+    "GET /environment/variables/esv-c-file",
+    "PUT /environment/variables/esv-c-file #2039fe16a4",
+  ],
+  "untouched": [
+    "esvs/variables/esv-a-process.json",
+    "esvs/variables/esv-b-flag.json",
+    "esvs/variables/esv-c-file.json",
+    "values.env",
+  ],
+  "written": {},
+}
+`;
