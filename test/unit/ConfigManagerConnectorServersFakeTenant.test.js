@@ -1202,7 +1202,9 @@ suite(
       const placeLine = (place, more = '') =>
         `connector servers '${ID}': The member "${place}" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the connector servers: a secret is never written in the clear.${more}`;
 
-      // the rule goes by the whole name of a member, and an encrypted value is looked at for its shape only
+      // the rule goes by the whole name of a member, and an encrypted value is looked at for its shape only; since
+      // frodo-lib 5.0.0-83 the names are twelve, so `privateKey` and `token` are refused (see the rows of the table below)
+      // and a name that merely starts with one of them (`privateKeyId`, `tokenEndpoint`) is written as the tenant has it
       it(
         'pull: other member names, and what an encrypted value holds beyond its shape, are written as the tenant has them, exit 0',
         async () => {
@@ -1219,8 +1221,8 @@ suite(
                   name: 'matrix-rcs',
                   key: closed,
                   keyAlias: 'alias',
-                  privateKey: 'not-one-of-the-five',
-                  token: 'not-one-of-the-five',
+                  privateKeyId: 'not-a-listed-name',
+                  tokenEndpoint: 'not-a-listed-name',
                 },
               ],
               { keys: [], passwordPolicy: { minLength: 8 } }
@@ -1238,8 +1240,8 @@ suite(
               key: closed,
               keyAlias: 'alias',
               name: 'matrix-rcs',
-              privateKey: 'not-one-of-the-five',
-              token: 'not-one-of-the-five',
+              privateKeyId: 'not-a-listed-name',
+              tokenEndpoint: 'not-a-listed-name',
             },
           ]);
           expect(written.passwordPolicy).toEqual({ minLength: 8 });
@@ -1283,6 +1285,17 @@ suite(
             policy: { password: { minLength: 8 } },
           }),
           'policy.password',
+        ],
+        // the two names that frodo-lib 5.0.0-83 added and that this suite wrote as the tenant has them before
+        [
+          'a privateKey inside a server',
+          entityWith([{ name: 'matrix-rcs', privateKey: MARKER }]),
+          'remoteConnectorServers[0].privateKey',
+        ],
+        [
+          'a token inside a server',
+          entityWith([{ name: 'matrix-rcs', token: MARKER }]),
+          'remoteConnectorServers[0].token',
         ],
       ])(
         'pull: %s is refused, the line tells the place by its path, and no file is written',
