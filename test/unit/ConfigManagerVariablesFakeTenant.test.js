@@ -10,7 +10,9 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * commit of the pull request that added this file). The pull request that moves the type onto the library re-records the rows that
  * change, and says in its message why each changes; the difference between the snapshot of that commit and the one before it is the
  * differential of the move. A comment `changes in the rewire` above a scenario names the rows that are expected to change, with the
- * reason. The other rows must stay as they are, byte for byte.
+ * reason. The requests, the bodies and the files of the other rows must stay as they are, byte for byte; their printed text moves
+ * only where the library says a thing in its own words, and where the push of variables prints a count of the pushed variables
+ * instead of one line for each, so that the printed text of every row that pushes a variable moves too.
  *
  * The tenant is a Cloud tenant whose environment variables the fake holds as a store (`variableStore`): the list, a read of one, a
  * `PUT` (which stores the value and answers the variable with `loaded: false`, as a tenant does for a value that is not applied yet)
@@ -55,6 +57,10 @@ const fileOf = (id, extra = {}) => ({
   valueBase64: `\${${id.toUpperCase().replace(/-/g, '_')}}`,
   ...extra,
 });
+
+/** The id of 300 characters, and the name that a pull gives the file of it (the name that the row of the pull holds). */
+const LONG_ID = 'n'.repeat(300);
+const LONG_NAME = `${'n'.repeat(241)}~cd5124b3`;
 
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
@@ -168,25 +174,23 @@ add(
   },
   {
     // changes in the rewire: an id that is not a name of its own is a finding of the pull (long names follow the checksum rule)
-    id: 'variables pull: ids that hold a path are one file name each',
+    id: 'variables pull: ids that hold a path or leave no name fail and the others are written',
     args: ['pull', 'variables'],
     world: [
       held('../x'),
       held('a/b'),
       held('a\\b'),
       held('/etc/x'),
+      held('..'),
+      held('.'),
+      held(''),
       held('esv-ok'),
     ],
   },
   {
-    id: 'variables pull: ids that leave no name fail and the others are written',
-    args: ['pull', 'variables'],
-    world: [held('..'), held('.'), held(''), held('esv-ok')],
-  },
-  {
     id: 'variables pull: a long id is shortened, ids that differ in case are a pair',
     args: ['pull', 'variables'],
-    world: [held('n'.repeat(300)), held('esv-a'), held('ESV-A')],
+    world: [held(LONG_ID), held('esv-a'), held('ESV-A')],
   },
   {
     // changes in the rewire: an id whose placeholder is not made of letters, digits and underscores is a finding, never a file
@@ -198,6 +202,18 @@ add(
       held('esv-${x}'),
       held('esv-line\nbreak'),
     ],
+  },
+  {
+    id: 'variables pull: a tenant that is not a Cloud tenant is refused before any request',
+    args: ['pull', 'variables'],
+    deploy: 'forgeops',
+    world: [],
+  },
+  {
+    id: 'variables pull: a login that fails fails the command before any request',
+    args: ['pull', 'variables'],
+    world: [],
+    fake: { failRequests: [{ method: 'POST', path: '/oauth2/access_token' }] },
   }
 );
 
@@ -213,7 +229,7 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: the lines unchanged, updated and pending restart go; a count of the pushed variables is printed
+    // changes in the rewire: the lines unchanged, updated and pending restart go, and the read of the variable list with them; a count of the pushed variables is printed
     id: 'variables push: a variable that the tenant holds as it is sends no PUT',
     args: ['push', 'variables', '-E', `ESV_ZION_URL=${ZION_URL}`],
     files: variableFile('esv-zion-url', fileOf('esv-zion-url')),
@@ -232,7 +248,7 @@ add(
     world: [held('esv-zion-url'), held('esv-matrix-count')],
   },
   {
-    // changes in the rewire: the lines unchanged, updated and pending restart go
+    // changes in the rewire: the lines unchanged, updated and pending restart go, and the read of the variable list with them
     id: 'variables push: an unchanged variable is listed as unchanged, and a variable of the tenant without a file as pending restart',
     args: ['push', 'variables', '-E', `ESV_ZION_URL=${ZION_URL}`],
     files: variableFile('esv-zion-url', fileOf('esv-zion-url')),
@@ -280,7 +296,24 @@ add(
     world: [],
   },
   {
-    id: 'variables push: the value of a placeholder comes from -E, then --env-file, then the environment of the process',
+    // may change in the rewire: the library words the error of a file that cannot be read
+    id: 'variables push: -i with a file that cannot be read fails the command with the error of that file',
+    args: ['push', 'variables', '-i', 'esv-a'],
+    files: { 'esvs/variables/esv-a.json': '{ not json' },
+    world: [],
+  },
+  {
+    // changes in the rewire: the library selects the variable by its id, so the file that the pull named after a long id is found
+    id: 'variables push: -i is compared with the name of the file, so the file of a long id is not found',
+    args: ['push', 'variables', '-i', LONG_ID],
+    files: variableFile(
+      LONG_NAME,
+      fileOf(LONG_ID, { description: 'd', valueBase64: 'x' })
+    ),
+    world: [],
+  },
+  {
+    id: 'variables push: the value of a placeholder comes from -E, then --env-file, then the environment of the process (the one that only the process holds is filled from it)',
     args: [
       'push',
       'variables',
@@ -290,23 +323,18 @@ add(
       'ESV_B_FLAG=b-from-flag',
     ],
     files: {
-      ...variableFile('esv-a-process', fileOf('esv-a-process')),
+      ...variableFile('esv-a-both', fileOf('esv-a-both')),
       ...variableFile('esv-b-flag', fileOf('esv-b-flag')),
       ...variableFile('esv-c-file', fileOf('esv-c-file')),
+      ...variableFile('esv-d-process', fileOf('esv-d-process')),
       'values.env':
-        'ESV_A_PROCESS=a-from-file\nESV_B_FLAG=b-from-file\nESV_C_FILE=c-from-file\n',
+        'ESV_A_BOTH=a-from-file\nESV_B_FLAG=b-from-file\nESV_C_FILE=c-from-file\n',
     },
-    env: { ESV_A_PROCESS: 'a-from-process' },
+    env: { ESV_A_BOTH: 'a-from-process', ESV_D_PROCESS: 'd-from-process' },
     world: [],
   },
   {
-    id: 'variables push: a placeholder that only the environment of the process has is filled from it',
-    args: ['push', 'variables'],
-    files: variableFile('esv-a-process', fileOf('esv-a-process')),
-    env: { ESV_A_PROCESS: 'from-process' },
-    world: [],
-  },
-  {
+    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: a placeholder without a value fails that file and the others are pushed',
     args: ['push', 'variables', '-E', 'ESV_B_FLAG=from-flag'],
     files: {
@@ -370,6 +398,7 @@ add(
     world: [],
   },
   {
+    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: a file that is not JSON fails alone, the extension is read in any case',
     args: ['push', 'variables', '-E', 'ESV_B=two'],
     files: {
@@ -380,6 +409,7 @@ add(
     world: [],
   },
   {
+    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: an empty value and no description sends nothing',
     args: ['push', 'variables'],
     files: variableFile(
@@ -434,6 +464,7 @@ add(
   },
   {
     // may change in the rewire: the library fills the placeholders of a file set itself
+    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: a value with a double quote breaks the file that holds its placeholder',
     args: [
       'push',
@@ -467,16 +498,40 @@ add(
     world: [],
   },
   {
+    // changes in the rewire: an id that is not a request-safe name is refused (today nothing is imported, no request is sent and the command succeeds)
+    id: 'variables push: a file whose id is __proto__ imports nothing and the command succeeds',
+    args: ['push', 'variables'],
+    files: variableFile(
+      'esv-a',
+      fileOf('esv-a', { _id: '__proto__', valueBase64: 'x' })
+    ),
+    world: [],
+  },
+  {
     // changes in the rewire: an id that is not a request-safe name is refused before any request (today the library refuses a dot segment and a fragment, and sends a slash and a query)
-    id: 'variables push: an id with a dot segment or a fragment is refused by the library, an id with a slash or a query is sent',
+    id: 'variables push: an id with a dot segment, a fragment or a control character is refused by the library, an id with a slash, a query or the name constructor is sent',
     args: ['push', 'variables', '-E', 'V=a'],
     files: {
       ...variableFile('p1', fileOf('../x', { valueBase64: '${V}' })),
       ...variableFile('p2', fileOf('a/b', { valueBase64: '${V}' })),
       ...variableFile('p3', fileOf('x?y=1', { valueBase64: '${V}' })),
       ...variableFile('p4', fileOf('x#y', { valueBase64: '${V}' })),
+      ...variableFile('p5', fileOf('constructor', { valueBase64: '${V}' })),
+      ...variableFile('p6', fileOf('esv-a\nb', { valueBase64: '${V}' })),
     },
     world: [],
+  },
+  {
+    id: 'variables push: a tenant that is not a Cloud tenant is refused before any request',
+    args: ['push', 'variables'],
+    deploy: 'forgeops',
+    world: [],
+  },
+  {
+    id: 'variables push: a login that fails fails the command before any request',
+    args: ['push', 'variables'],
+    world: [],
+    fake: { failRequests: [{ method: 'POST', path: '/oauth2/access_token' }] },
   }
 );
 

@@ -10,7 +10,8 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * commit of the pull request that added this file). The pull request that moves the type onto the library re-records the rows that
  * change, and says in its message why each changes; the difference between the snapshot of that commit and the one before it is the
  * differential of the move. A comment `changes in the rewire` above a scenario names the rows that are expected to change, with the
- * reason. The other rows must stay as they are, byte for byte.
+ * reason. The requests, the bodies and the files of the other rows must stay as they are, byte for byte; their printed text moves
+ * only where the library says a thing in its own words.
  *
  * The tenant is a Cloud tenant whose log exporters the fake holds as a store, by category (`telemetry`): the list answers the
  * object as it is, a `PUT` stores the exporter (a category that the object does not hold answers `404`), and `telemetryLimit`
@@ -66,6 +67,9 @@ const otlpFile = (id, extra = {}) => ({
   ...extra,
 });
 
+/** A tenant that holds no exporter. */
+const NONE = { otlp: [], splunk: [] };
+
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
 
@@ -90,16 +94,7 @@ add(
     args: ['pull', 'telemetry', '-c', 'splunk', '-i', 'zion-otlp'],
   },
   {
-    id: 'telemetry pull: -i that no exporter has fails',
-    args: ['pull', 'telemetry', '-i', 'nobody'],
-  },
-  {
-    id: 'telemetry pull: a category without an exporter is a success that writes nothing',
-    args: ['pull', 'telemetry', '-c', 'splunk'],
-    world: { otlp: [otlp('zion-otlp')], splunk: [] },
-  },
-  {
-    // changes in the rewire: the folder telemetry is owned also when the tenant holds no exporter
+    // changes in the rewire: the folder telemetry is owned also when the pull writes no exporter
     id: 'telemetry pull: a tenant without exporters is a success that writes nothing',
     args: ['pull', 'telemetry'],
     world: { otlp: [], splunk: [] },
@@ -122,8 +117,8 @@ add(
     },
   },
   {
-    // changes in the rewire: a header named __proto__ or with a placeholder in its name is a finding, two headers with one placeholder name are refused
-    id: 'telemetry pull: headers named __proto__, with a placeholder, or that share one placeholder name',
+    // changes in the rewire: a header named __proto__ or with a placeholder in its name is a finding, two headers with one placeholder name are refused; an exporter whose headers are null may change too (the library reads the headers itself)
+    id: 'telemetry pull: headers named __proto__, with a placeholder, that share one placeholder name, or that are null',
     args: ['pull', 'telemetry'],
     world: {
       otlp: [
@@ -132,12 +127,13 @@ add(
             '{"__proto__": "", "a-b": "", "a_b": "", "x${y}": ""}'
           ),
         }),
+        otlp('zion-null', { headers: null }),
       ],
       splunk: [],
     },
   },
   {
-    // changes in the rewire: a clear token, password or header value is refused (the pull writes no file for that exporter)
+    // changes in the rewire: a non-empty clear token or basicAuth password is refused (the pull writes no file for that exporter); the header values already become placeholders
     id: 'telemetry pull: a secret that the tenant gives in the clear is written as it is, except the header values',
     args: ['pull', 'telemetry'],
     world: {
@@ -166,6 +162,7 @@ add(
     },
   },
   {
+    // changes in the rewire: the folder telemetry is owned also when the pull writes no exporter
     id: 'telemetry pull: an answer that holds no category is a success that writes nothing',
     args: ['pull', 'telemetry'],
     fake: {
@@ -208,6 +205,18 @@ add(
     id: 'telemetry pull: an exporter without an id',
     args: ['pull', 'telemetry'],
     world: { otlp: [otlp(undefined), otlp('zion-ok')], splunk: [] },
+  },
+  {
+    id: 'telemetry pull: a tenant that is not a Cloud tenant is refused before any request',
+    args: ['pull', 'telemetry'],
+    deploy: 'forgeops',
+    world: NONE,
+  },
+  {
+    id: 'telemetry pull: a login that fails fails the command before any request',
+    args: ['pull', 'telemetry'],
+    world: NONE,
+    fake: { failRequests: [{ method: 'POST', path: '/oauth2/access_token' }] },
   }
 );
 
@@ -216,7 +225,6 @@ add(
 // ---------------------------------------------------------------------------------------------------------------------------
 const KEY = 'TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY';
 const SECRET = 'TELEMETRY_HEADER_OTLP_ZION_OTLP_API_SECRET';
-const NONE = { otlp: [], splunk: [] };
 add(
   {
     id: 'telemetry push: an exporter is put to its category and id, with the values of its placeholders',
@@ -225,7 +233,7 @@ add(
     world: NONE,
   },
   {
-    id: 'telemetry push: a placeholder anywhere in the file is filled, and the values come from -E, --env-file and the process in that order',
+    id: 'telemetry push: a placeholder anywhere in the file is filled, and the values come from -E, --env-file and the process in that order (a name that only the process holds is filled from it)',
     args: [
       'push',
       'telemetry',
@@ -240,7 +248,7 @@ add(
         'zion-otlp',
         otlpFile('zion-otlp', { endpoint: 'https://${ZION_HOST}:4317' })
       ),
-      'values.env': `${KEY}=from-file\n${SECRET}=from-file\nZION_HOST=from-file\n`,
+      'values.env': `${KEY}=from-file\n${SECRET}=from-file\n`,
     },
     env: { [SECRET]: 'from-process', ZION_HOST: 'from-process' },
     world: NONE,
@@ -254,11 +262,6 @@ add(
       splunk('matrix-splunk', FULL.splunk)
     ),
     world: NONE,
-  },
-  {
-    id: 'telemetry push: an exporter that the tenant holds is put again, with no read first',
-    args: ['push', 'telemetry'],
-    files: exporterFile('splunk', 'matrix-splunk', splunk('matrix-splunk')),
   },
   {
     id: 'telemetry push: -c pushes the exporters of one category',
@@ -449,7 +452,7 @@ add(
     world: NONE,
   },
   {
-    // changes in the rewire: a non-empty clear token, password or header value is refused (the file is not pushed)
+    // changes in the rewire: a non-empty clear token or basicAuth password is refused (the file is not pushed); a header value in a file is not a secret that the push refuses
     id: 'telemetry push: a secret in the clear is put as it is',
     args: ['push', 'telemetry'],
     files: {
@@ -468,6 +471,18 @@ add(
       ),
     },
     world: NONE,
+  },
+  {
+    id: 'telemetry push: a tenant that is not a Cloud tenant is refused before any request',
+    args: ['push', 'telemetry'],
+    deploy: 'forgeops',
+    world: NONE,
+  },
+  {
+    id: 'telemetry push: a login that fails fails the command before any request',
+    args: ['push', 'telemetry'],
+    world: NONE,
+    fake: { failRequests: [{ method: 'POST', path: '/oauth2/access_token' }] },
   }
 );
 

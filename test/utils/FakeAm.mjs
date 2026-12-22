@@ -147,12 +147,11 @@
  * list answers with variables of those ids (an empty value: none; without it the routes answer 404), a read of one answers its
  * skeleton, and `DELETE /environment/variables/<id>` removes it.
  * FAKE_AM_VARIABLES_FILE=<path> names a JSON array of environment variables as the tenant holds them (`{ _id, description,
- * expressionType, valueBase64, loaded, lastChangedBy, lastChangeDate }`), which the fake serves as a store that a `PUT` or a `DELETE`
+ * expressionType, valueBase64, loaded, lastChangedBy, lastChangeDate }`), which the fake serves as a store that a `PUT`
  * changes: the list (`GET /environment/variables`, in the page shape of the tenant, `remainingPagedResults -1`), a read of one
  * (`GET /environment/variables/<id>`, `404` for an id that it does not hold), a `PUT` (the body is `{ valueBase64, description,
  * expressionType }`; it answers `200` with the variable, `loaded: false` as a tenant does for a value that is not applied yet, the
- * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and a `DELETE` (it answers the
- * variable, `404` for an id that it does not hold) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
+ * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
  * is `{ description }`; it answers `200` with an empty text). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
  * body, so a test sees what a command sent and in which order. A failing request is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
@@ -585,7 +584,7 @@ const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
 const variables = idList(process.env.FAKE_AM_VARIABLES);
-// the stateful store of the environment variables (FAKE_AM_VARIABLES_FILE): a PUT or a DELETE changes it
+// the stateful store of the environment variables (FAKE_AM_VARIABLES_FILE): a PUT changes it
 const variableStore = readJson(process.env.FAKE_AM_VARIABLES_FILE)?.map(
   (variable) => ({ ...variable })
 );
@@ -2232,11 +2231,6 @@ const server = http.createServer((req, res) => {
           if (!held) return send(404, { code: 404, message: 'not found' });
           held.description = JSON.parse(body || '{}').description;
           return send(200, '');
-        }
-        if (req.method === 'DELETE') {
-          if (!held) return send(404, { code: 404, message: 'not found' });
-          variableStore.splice(variableStore.indexOf(held), 1);
-          return send(200, held);
         }
       }
     }
