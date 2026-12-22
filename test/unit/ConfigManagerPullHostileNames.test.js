@@ -27,9 +27,9 @@ import {
  *
  * The scripts (the name, the context and the id of a script, and the realm) are not a family of this table either: they run through the file-set functions of the library, and the same names are rows of ConfigManagerScriptsFakeTenant.test.js, the section `hostile spellings`, which run the real command.
  *
- * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions, the connector mappings and the remote proxies), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -110,7 +110,6 @@ const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
 const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
-const remoteProxies = await import('../../src/ops/RemoteProxyOps.ts');
 const applications = await import('../../src/ops/ApplicationConfigOps.ts');
 
 const CONTEXT = 'AUTHENTICATION_TREE_DECISION_NODE';
@@ -768,26 +767,6 @@ const FAMILIES = [
     },
     nonames: ['nul.txt'],
     rawAs: (value) => value.replaceAll(':', '%3A'),
-  },
-  {
-    family: 'remote proxies',
-    under: 'remote-proxies',
-    arrange: (values) => {
-      facade.idm.remoteProxy.REMOTE_PROXY_TYPE = 'remote';
-      facade.idm.remoteProxy.isValidRemoteProxyName.mockReturnValue(true);
-      facade.idm.remoteProxy.getFixedHostUrls.mockReturnValue([]);
-      facade.idm.remoteProxy.getTenantBoundSecrets.mockReturnValue([]);
-      facade.idm.remoteProxy.readRemoteProxies.mockResolvedValue(
-        values.map((name) => ({
-          _id: `remote/${name}`,
-          authType: 'basic',
-          userName: 'u',
-          password: '${ESV_PASSWORD}',
-        }))
-      );
-    },
-    run: () => remoteProxies.configManagerExportRemoteProxies(),
-    files: (n) => [`remote-proxies/${n}.json`],
   },
 ];
 

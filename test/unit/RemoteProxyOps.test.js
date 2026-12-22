@@ -31,17 +31,9 @@ let exportedProxies = {};
 // where getFilePath puts relative paths; empty keeps them relative to the working directory
 let baseDirectory = '';
 let importFailure;
-// a path fragment: saving a file whose path contains it fails
-let failingSave;
 let testResult;
 let testFailure;
 const tested = [];
-
-/** URLs whose host an ESV supplies: nothing names a tenant. */
-const portableUrls = {
-  instanceUrl: 'https://&{esv.proxy.host}/openidm/',
-  tokenEndpoint: '&{esv.proxy.token}',
-};
 
 const bearer = (name, overrides = {}) => ({
   _id: `external.idm/${name}`,
@@ -63,14 +55,6 @@ const remoteProxy = {
   getTenantBoundSecrets: (proxy) =>
     ['password', 'clientSecret'].filter(
       (property) => proxy[property] && typeof proxy[property] === 'object'
-    ),
-  // the library decides which host is a placeholder; here any placeholder in the URL counts
-  getFixedHostUrls: (proxy) =>
-    ['instanceUrl', 'tokenEndpoint'].filter(
-      (property) =>
-        typeof proxy[property] === 'string' &&
-        proxy[property] !== '' &&
-        !proxy[property].includes('&{')
     ),
   readRemoteProxies: async () => readProxies,
   readRemoteProxy: async (name) => {
@@ -112,14 +96,12 @@ const remoteProxy = {
 const realLib = await import('@rockcarver/frodo-lib');
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
-  FrodoError: class FrodoError extends Error {},
+  // the writer of the working directory reports a file that it cannot write through the error class of the library
+  FrodoError: realLib.FrodoError,
   frodo: {
     utils: {
       getTypedFilename: (name, type) => `${name}.${type}.json`,
       saveJsonToFile: (data, file, includeMeta) => {
-        if (failingSave && file.includes(failingSave)) {
-          throw new Error('could not write the file');
-        }
         saved.push({ data, file, includeMeta });
       },
       getFilePath: (file) => (baseDirectory ? path.join(baseDirectory, file) : file),
@@ -134,8 +116,10 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
-  printError: (error) =>
-    printed.push({ msg: String(error?.message ?? error), type: 'error' }),
+  printError: (error, header) => {
+    if (header) printed.push({ msg: String(header), type: 'error' });
+    printed.push({ msg: String(error?.message ?? error), type: 'error' });
+  },
   createTable: () => {
     const rows = [];
     return {
@@ -185,7 +169,6 @@ beforeEach(() => {
   imported.length = 0;
   baseDirectory = '';
   importFailure = undefined;
-  failingSave = undefined;
   testFailure = undefined;
   tested.length = 0;
   testResult = { ok: true, status: 'ok', httpStatus: 200, authenticationId: 'frodo-proxy', roles: ['internal/role/openidm-admin', 'internal/role/openidm-authorized'], message: 'ok' };
@@ -347,126 +330,139 @@ describe('import', () => {
 });
 
 describe('config-manager export', () => {
-  test('writes one file per proxy under remote-proxies, as IDM returns it and without metadata', async () => {
+  // the library's pull of the remote proxies (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+  // the library turns configuration into file sets): as far as these tests see, it gives a file and a finding for the
+  // proxies of the tenant; the real writer of the working directory is behind it, so what the command writes is what these
+  // tests read
+  const fileOf = (name) => ({
+    path: `remote-proxies/${name}.json`,
+    content: `${JSON.stringify({ _id: `external.idm/${name}`, authType: 'bearer' }, null, 2)}\n`,
+  });
+  const findingOf = (kind, name, message) => ({ kind, id: `external.idm/${name}`, message });
+  const UNADDRESSABLE = findingOf('refused', 'bad name', 'its name is not a name that a remote proxy can have');
+  const pulls = (names, findings = []) => {
+    remoteProxy.pullRemoteProxiesConfig = jest.fn(async () => ({
+      fileSet: { files: names.map(fileOf), ownedFolders: ['remote-proxies'] },
+      findings,
+    }));
+  };
+  const folder = () => path.join(baseDirectory, 'remote-proxies');
+  /** The files of the folder of the proxies, or undefined when the folder is not there. */
+  const written = () => (fs.existsSync(folder()) ? fs.readdirSync(folder()).sort() : undefined);
+  const expectNoOtherRead = () => {
+    expect(remoteProxy.pullRemoteProxiesConfig).toHaveBeenCalledTimes(1);
+    expect(remoteProxy.readRemoteProxy).not.toHaveBeenCalled();
+    expect(remoteProxy.readRemoteProxies).not.toHaveBeenCalled();
+  };
+
+  beforeEach(() => {
+    baseDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'remote-proxy-cm-'));
+    pulls(['alpha', 'alpha-two', 'beta']);
+    jest.spyOn(remoteProxy, 'readRemoteProxy');
+    jest.spyOn(remoteProxy, 'readRemoteProxies');
+  });
+  afterEach(() => {
+    fs.rmSync(baseDirectory, { recursive: true, force: true });
+    delete remoteProxy.pullRemoteProxiesConfig;
+    jest.restoreAllMocks();
+  });
+
+  test('every proxy comes from one pull of the library, and each file is written as the library gives it', async () => {
     expect(await configManagerExportRemoteProxies()).toBe(true);
 
-    expect(saved.map((entry) => entry.file)).toEqual([
-      'remote-proxies/beta.json',
-      'remote-proxies/alpha-two.json',
-    ]);
-    expect(saved.every((entry) => entry.includeMeta === false)).toBe(true);
-    expect(saved[0].data).toEqual(bearer('beta'));
+    expectNoOtherRead();
+    expect(written()).toEqual(['alpha-two.json', 'alpha.json', 'beta.json']);
+    expect(fs.readFileSync(path.join(folder(), 'beta.json'), 'utf8')).toBe(fileOf('beta').content);
+    expect(printed).toEqual([]);
   });
 
-  test('a name that cannot be addressed is left out and said so', async () => {
-    await configManagerExportRemoteProxies();
+  test('one proxy by name keeps the file and the findings of the proxy with exactly that id, with no other read', async () => {
+    pulls(['alpha', 'alpha-two', 'beta'], [findingOf('notice', 'alpha', 'a reference was made for alpha'), findingOf('notice', 'alpha-two', 'a reference was made for alpha-two')]);
 
-    expect(saved.map((entry) => entry.file)).not.toContain('remote-proxies/zzspike/slash.json');
-    expect(messages('warn').join('\n')).toContain('"zzspike/slash"');
+    expect(await configManagerExportRemoteProxies('alpha')).toBe(true);
+
+    expect(written()).toEqual(['alpha.json']);
+    expect(messages('warn')).toEqual(["remote proxies 'external.idm/alpha': a reference was made for alpha"]);
+    expectNoOtherRead();
   });
 
-  test('secrets that only this tenant can decrypt are flagged, an ESV placeholder is not', async () => {
-    await configManagerExportRemoteProxies();
-    const secretWarning = messages('warn').find((msg) => msg.includes('encrypted for this tenant'));
-    expect(secretWarning).toContain('beta (clientSecret)');
-    expect(secretWarning).not.toContain('alpha-two');
+  test('a name that no file and no finding holds is not found, whatever --allow-failures says', async () => {
+    expect(await configManagerExportRemoteProxies('nothing')).toBe(false);
+    expect(await configManagerExportRemoteProxies('nothing', false, true)).toBe(false);
+
+    expect(messages('error')).toEqual(["Remote proxy 'nothing' not found.", "Remote proxy 'nothing' not found."]);
+    expect(written()).toBeUndefined();
 
     printed.length = 0;
-    readProxies = [bearer('alpha-two', { clientSecret: '&{esv.alpha.two}', ...portableUrls })];
-    await configManagerExportRemoteProxies('alpha-two');
-    expect(messages('warn')).toEqual([]);
+    expect(await configManagerExportRemoteProxies('bad\u202ename')).toBe(false);
+
+    expect(messages('error')).toEqual(["Remote proxy 'bad\\u202ename' not found."]);
   });
 
-  test('URLs with a fixed host are flagged once, with the property names, a placeholder host is not', async () => {
-    readProxies = [
-      bearer('beta', { clientSecret: '&{esv.beta}' }),
-      bearer('alpha-two', { clientSecret: '&{esv.alpha.two}', ...portableUrls }),
-      bearer('gamma', { clientSecret: '&{esv.gamma}', instanceUrl: '&{esv.gamma.idm}' }),
-    ];
-
-    await configManagerExportRemoteProxies();
-
-    const warnings = messages('warn');
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('beta (instanceUrl, tokenEndpoint)');
-    expect(warnings[0]).toContain('gamma (tokenEndpoint)');
-    expect(warnings[0]).not.toContain('alpha-two');
-    expect(warnings[0]).toContain('ESV placeholder');
-  });
-
-  test('one proxy by name is checked on its own', async () => {
-    await configManagerExportRemoteProxies('alpha-two');
-
-    expect(messages('warn').join('\n')).toContain('alpha-two (instanceUrl, tokenEndpoint)');
-    expect(messages('warn').join('\n')).not.toContain('beta (');
-  });
-
-  test('the files are written whatever the warning says', async () => {
-    expect(await configManagerExportRemoteProxies()).toBe(true);
-
-    expect(saved.map((entry) => entry.file)).toEqual([
-      'remote-proxies/beta.json',
-      'remote-proxies/alpha-two.json',
-    ]);
-  });
-
-  test('one proxy by name writes only that file', async () => {
-    expect(await configManagerExportRemoteProxies('alpha-two')).toBe(true);
-
-    expect(saved.map((entry) => entry.file)).toEqual(['remote-proxies/alpha-two.json']);
-  });
-
-  test('a proxy that does not exist is an error and writes nothing', async () => {
-    expect(await configManagerExportRemoteProxies('nothing')).toBe(false);
-
-    expect(saved).toEqual([]);
-    expect(messages('error').join('\n')).toContain('no such remote proxy nothing');
-  });
-
-  test('a tenant without remote proxies writes nothing, says so, and succeeds', async () => {
-    readProxies = [];
+  test('a tenant without remote proxies gets no folder and one line, and the step of pull all says nothing', async () => {
+    pulls([]);
 
     expect(await configManagerExportRemoteProxies()).toBe(true);
 
-    expect(saved).toEqual([]);
-    expect(messages('info')).toEqual(['No remote proxies found.']);
-  });
+    expect(written()).toBeUndefined();
+    expect(printed).toEqual([{ msg: 'No remote proxies found.', type: 'info' }]);
 
-  test('quiet (the step of pull all) says nothing when there is no proxy', async () => {
-    readProxies = [];
-
+    printed.length = 0;
     expect(await configManagerExportRemoteProxies(undefined, true)).toBe(true);
 
     expect(printed).toEqual([]);
   });
 
-  test('a proxy that cannot be written does not stop the others, is named in one summary and fails', async () => {
-    failingSave = 'remote-proxies/beta.json';
+  test('a proxy that the library refuses fails the run and the others are written, a notice does not fail it', async () => {
+    pulls(['alpha', 'beta'], [findingOf('notice', 'beta', 'a reference was made')]);
+    expect(await configManagerExportRemoteProxies()).toBe(true);
 
+    printed.length = 0;
+    pulls(['alpha', 'beta'], [UNADDRESSABLE, findingOf('notice', 'beta', 'a reference was made')]);
     expect(await configManagerExportRemoteProxies()).toBe(false);
 
-    expect(saved.map((entry) => entry.file)).toEqual(['remote-proxies/alpha-two.json']);
-    expect(messages('error')).toContain(
-      '1 of 2 remote proxies failed:\n  - beta: could not write the file'
-    );
-    // the warnings are about the proxies that were written
-    expect(messages('warn').join('\n')).not.toContain('beta (');
+    expect(written()).toEqual(['alpha.json', 'beta.json']);
+    expect(messages('error')).toContain("remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have");
+    expect(messages('error')).toContain('1 of 3 remote proxies failed:\n  - external.idm/bad name: its name is not a name that a remote proxy can have');
+
+    // the proxy that is named is the refused one: its finding is the answer, not "not found"
+    printed.length = 0;
+    expect(await configManagerExportRemoteProxies('bad name')).toBe(false);
+
+    expect(everythingPrinted()).toContain('its name is not a name that a remote proxy can have');
+    expect(everythingPrinted()).not.toContain('not found');
   });
 
   test('--allow-failures keeps the command successful and still prints the summary as a warning', async () => {
-    failingSave = 'remote-proxies/beta.json';
+    // a folder where the file of a proxy belongs: the write of that proxy fails
+    fs.mkdirSync(path.join(folder(), 'beta.json'), { recursive: true });
 
     expect(await configManagerExportRemoteProxies(undefined, false, true)).toBe(true);
 
-    expect(messages('warn').join('\n')).toContain('1 of 2 remote proxies failed');
+    expect(messages('warn').join('\n')).toContain('1 of 3 remote proxies failed');
     expect(messages('warn').join('\n')).toContain('The exit code stays 0 because --allow-failures was given.');
-    expect(saved.map((entry) => entry.file)).toEqual(['remote-proxies/alpha-two.json']);
+    expect(fs.statSync(path.join(folder(), 'alpha.json')).isFile()).toBe(true);
+
+    printed.length = 0;
+    // a proxy that cannot be written is no tenant without proxies
+    pulls([], [UNADDRESSABLE]);
+    expect(await configManagerExportRemoteProxies(undefined, false, true)).toBe(true);
+
+    expect(everythingPrinted()).not.toContain('No remote proxies found.');
   });
 
-  test('prints no summary when every proxy is written', async () => {
-    expect(await configManagerExportRemoteProxies()).toBe(true);
+  test('a pull that the library throws is an error that writes nothing, whatever --allow-failures says', async () => {
+    remoteProxy.pullRemoteProxiesConfig = jest.fn(async () => {
+      throw new Error('cannot read the remote proxies');
+    });
 
-    expect(everythingPrinted()).not.toContain('remote proxies failed');
+    expect(await configManagerExportRemoteProxies()).toBe(false);
+    expect(await configManagerExportRemoteProxies('alpha', false, true)).toBe(false);
+
+    expect(messages('error')).toContain('Error exporting remote proxies');
+    expect(messages('error')).toContain('cannot read the remote proxies');
+    expect(everythingPrinted()).not.toContain('not found');
+    expect(written()).toBeUndefined();
   });
 });
 

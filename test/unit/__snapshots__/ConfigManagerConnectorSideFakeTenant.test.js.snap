@@ -8925,12 +8925,81 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name of 300 characters (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+Remote proxy 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name of 300 characters (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
+1 of 1 remote proxy failed:
+  - external.idm/bad name: its name is not a name that a remote proxy can have",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a placeholder is named (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+remote proxies 'external.idm/\${ZION_ID}': its name is not a name that a remote proxy can have
+1 of 1 remote proxy failed:
+  - external.idm/\${ZION_ID}: its name is not a name that a remote proxy can have",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a placeholder is named (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-1 remote proxy has a name that cannot be addressed and is left out: "\${ZION_ID}"
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/\${ZION_ID}': its name is not a name that a remote proxy can have
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+1 of 2 remote proxies failed:
+  - external.idm/\${ZION_ID}: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
@@ -8938,7 +9007,7 @@ These remote proxies address their receiving tenant with a fixed URL, which a pr
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a placeholder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -8950,21 +9019,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -8972,17 +9027,52 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a slash (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+Remote proxy 'a/b' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a slash (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is .. (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+Remote proxy '..' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is .. (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Error exporting remote proxies
-Error reading remote proxy proxy
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/external.idm/proxy
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+Remote proxy 'proxy' not found.",
   "stdout": "",
 }
 `;
@@ -8993,7 +9083,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/external.idm/proxy",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
   ],
   "untouched": [],
   "written": {},
@@ -9003,14 +9093,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Error exporting remote proxies
-Error reading remote proxy zion
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/external.idm/zion
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+Remote proxy 'zion' not found.",
   "stdout": "",
 }
 `;
@@ -9021,7 +9104,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/external.idm/zion",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
   ],
   "untouched": [],
   "written": {},
@@ -9031,9 +9114,11 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name too long for a file name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-1 remote proxy has a name that cannot be addressed and is left out: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': its name is not a name that a remote proxy can have
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+1 of 2 remote proxies failed:
+  - external.idm/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
@@ -9041,7 +9126,7 @@ These remote proxies address their receiving tenant with a fixed URL, which a pr
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name too long for a file name: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -9053,21 +9138,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9078,9 +9149,11 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a proxy that holds a name that IDM cannot read back: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-1 remote proxy has a name that cannot be addressed and is left out: "bad name"
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+1 of 2 remote proxies failed:
+  - external.idm/bad name: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
@@ -9088,7 +9161,7 @@ These remote proxies address their receiving tenant with a fixed URL, which a pr
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a proxy that holds a name that IDM cannot read back: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -9100,21 +9173,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9125,8 +9184,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a proxy that holds an address with a fixed host: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl, tokenEndpoint). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl and tokenEndpoint is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9146,21 +9205,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://openam-zion.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "tokenEndpoint": "https://openam-zion.example.com/oauth2/token",
   "userName": "proxy-user"
 }
@@ -9172,7 +9217,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a secret that the tenant has encrypted, and one in the clear: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/zion-proxy': The value of clientSecret is not written: the file has the reference &{esv.remote.proxy.zion.proxy.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9191,7 +9237,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "_id": "external.idm/zion-proxy",
   "authType": "bearer",
   "clientId": "zion",
-  "clientSecret": "clear-zion-value",
+  "clientSecret": "&{esv.remote.proxy.zion.proxy.clientsecret}",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/"
 }
@@ -9224,9 +9270,11 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-1 remote proxy has a name that cannot be addressed and is left out: ".."
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/..': its name is not a name that a remote proxy can have
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+1 of 2 remote proxies failed:
+  - external.idm/..: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
@@ -9234,7 +9282,7 @@ These remote proxies address their receiving tenant with a fixed URL, which a pr
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object named ..: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -9246,21 +9294,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9271,14 +9305,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object that does not exist (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Error exporting remote proxies
-Error reading remote proxy no-such-object
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/external.idm/no-such-object
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+Remote proxy 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -9289,7 +9316,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/external.idm/no-such-object",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
   ],
   "untouched": [],
   "written": {},
@@ -9299,9 +9326,11 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object whose name holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-1 remote proxy has a name that cannot be addressed and is left out: "a/b"
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/a/b': its name is not a name that a remote proxy can have
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+1 of 2 remote proxies failed:
+  - external.idm/a/b: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
@@ -9309,7 +9338,7 @@ These remote proxies address their receiving tenant with a fixed URL, which a pr
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object whose name holds a slash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -9321,21 +9350,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9346,8 +9361,12 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: every object and --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password), matrix-proxy (password), oracle-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl), matrix-proxy (instanceUrl), oracle-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9367,21 +9386,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://matrix-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtbWF0cml4LXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.matrix.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9390,21 +9395,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://oracle-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.oracle.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9413,21 +9404,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9438,8 +9415,12 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: every object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password), matrix-proxy (password), oracle-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl), matrix-proxy (instanceUrl), oracle-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9459,21 +9440,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://matrix-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtbWF0cml4LXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.matrix.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9482,21 +9449,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://oracle-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.oracle.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9505,21 +9458,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9530,8 +9469,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: one object by name (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: matrix-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9542,7 +9481,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/external.idm/matrix-proxy",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
   ],
   "untouched": [],
   "written": {
@@ -9551,21 +9490,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://matrix-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtbWF0cml4LXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.matrix.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9576,8 +9501,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: text with a placeholder and with an escaped one: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9595,24 +9520,10 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
     "remote-proxies/zion-proxy.json": "{
   "_id": "external.idm/zion-proxy",
   "authType": "basic",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9623,12 +9534,17 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the file of an object is a folder and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Error saving remote-proxies/matrix-proxy.json
-  EISDIR: illegal operation on a directory, open 'remote-proxies/matrix-proxy.json'
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password), oracle-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl), oracle-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
+remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+Error exporting remote proxies
+Error writing remote-proxies/matrix-proxy.json
+  The path 'remote-proxies/matrix-proxy.json' is a folder, not a file.
 1 of 3 remote proxies failed:
-  - matrix-proxy: Error saving remote-proxies/matrix-proxy.json
+  - remote-proxies/matrix-proxy.json: The path 'remote-proxies/matrix-proxy.json' is a folder, not a file.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -9649,21 +9565,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://oracle-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.oracle.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9672,21 +9574,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9697,12 +9585,17 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the file of an object is a folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Error saving remote-proxies/matrix-proxy.json
-  EISDIR: illegal operation on a directory, open 'remote-proxies/matrix-proxy.json'
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password), oracle-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl), oracle-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
+remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+Error exporting remote proxies
+Error writing remote-proxies/matrix-proxy.json
+  The path 'remote-proxies/matrix-proxy.json' is a folder, not a file.
 1 of 3 remote proxies failed:
-  - matrix-proxy: Error saving remote-proxies/matrix-proxy.json",
+  - remote-proxies/matrix-proxy.json: The path 'remote-proxies/matrix-proxy.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -9722,21 +9615,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://oracle-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.oracle.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9745,21 +9624,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9770,8 +9635,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9782,7 +9647,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/external.idm/zion-proxy",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
   ],
   "untouched": [
     "remote-proxies/matrix-proxy.json",
@@ -9793,21 +9658,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9818,8 +9669,12 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the folder of the type already holds a stray file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password), matrix-proxy (password), oracle-proxy (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl), matrix-proxy (instanceUrl), oracle-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
 `;
@@ -9841,21 +9696,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://matrix-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtbWF0cml4LXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.matrix.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9864,21 +9705,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://oracle-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.oracle.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9887,21 +9714,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9941,11 +9754,13 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-The path "remote-proxies/collide.json" is the same as "remote-proxies/Collide.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
-These remote proxies hold secrets that are encrypted for this tenant and cannot be used in another one: zion-proxy (password), Collide (password). Use ESV placeholders such as &{esv.zion.proxy.secret} for a configuration that moves between tenants.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl), Collide (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
+remote proxies 'external.idm/Collide': The value of password is not written: the file has the reference &{esv.remote.proxy.collide.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/Collide': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+remote proxies 'external.idm/collide': another object has the same file name (the name is kept by 'external.idm/Collide')
+remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 1 of 3 remote proxies failed:
-  - collide: The path "remote-proxies/collide.json" is the same as "remote-proxies/Collide.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - external.idm/collide: another object has the same file name",
   "stdout": "",
 }
 `;
@@ -9965,21 +9780,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://Collide.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC1Db2xsaWRl",
-        "iv": "aXYtcGFzc3dvcmQtQ29sbGlkZQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLUNvbGxpZGU=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC1Db2xsaWRl",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.collide.password}",
   "userName": "proxy-user"
 }
 ",
@@ -9988,21 +9789,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
   "authType": "basic",
   "enabled": true,
   "instanceUrl": "https://zion-proxy.example.com/",
-  "password": {
-    "$crypto": {
-      "type": "x-simple-encryption",
-      "value": {
-        "cipher": "AES/CBC/PKCS5Padding",
-        "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-        "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-        "keySize": 16,
-        "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-        "purpose": "idm.config.encryption",
-        "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-        "stableId": "openidm-sym-default"
-      }
-    }
-  },
+  "password": "&{esv.remote.proxy.zion.proxy.password}",
   "userName": "proxy-user"
 }
 ",
