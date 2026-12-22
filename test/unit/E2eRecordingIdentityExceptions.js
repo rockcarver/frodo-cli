@@ -613,13 +613,6 @@ export const RENAMED = [
     why: SELECTORS_RECORD_WHY,
   },
   {
-    file: 'config-manager-pull-remote-proxies.e2e.test.js',
-    cmd: 'frodo config-manager pull remote-proxies -i zz-e2e-proxy -D testDir25',
-    was: 'frodo config-manager pull remote-proxies -n zz-e2e-proxy -D testDir25',
-    pin: '0_n_D',
-    why: SELECTORS_RECORD_WHY,
-  },
-  {
     file: 'config-manager-push-telemetry.e2e.test.js',
     cmd: 'frodo config-manager push telemetry -c otlp -i test-otlp -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=test-value -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=test-value -D test/e2e/exports/fr-config-manager/cloud',
     was: 'frodo config-manager push telemetry -c otlp -n test-otlp -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=test-value -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=test-value -D test/e2e/exports/fr-config-manager/cloud',
