@@ -146,6 +146,15 @@
  * FAKE_AM_VARIABLES=<id,id,...> does the same for the environment variables (`/environment/variables`, a cloud tenant): the
  * list answers with variables of those ids (an empty value: none; without it the routes answer 404), a read of one answers its
  * skeleton, and `DELETE /environment/variables/<id>` removes it.
+ * FAKE_AM_VARIABLES_FILE=<path> names a JSON array of environment variables as the tenant holds them (`{ _id, description,
+ * expressionType, valueBase64, loaded, lastChangedBy, lastChangeDate }`), which the fake serves as a store that a `PUT` or a `DELETE`
+ * changes: the list (`GET /environment/variables`, in the page shape of the tenant, `remainingPagedResults -1`), a read of one
+ * (`GET /environment/variables/<id>`, `404` for an id that it does not hold), a `PUT` (the body is `{ valueBase64, description,
+ * expressionType }`; it answers `200` with the variable, `loaded: false` as a tenant does for a value that is not applied yet, the
+ * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and a `DELETE` (it answers the
+ * variable, `404` for an id that it does not hold) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
+ * is `{ description }`; it answers `200` with an empty text). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
+ * body, so a test sees what a command sent and in which order. A failing request is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
  * a cloud tenant (`GET /openidm/managed/svcacct/<id>`, what saving a connection
  * profile with a service account asks for) answer with an account of that id;
@@ -362,7 +371,11 @@
  * is) and changes: `DELETE /environment/telemetry/<category>/<id>` removes the exporter and answers it (`404` for a category
  * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
  * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
- * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS. `PUT /environment/telemetry/<category>/<id>` (the body is the
+ * exporter) replaces the exporter of that id or adds it and answers `200` with the body; a category that the object does not hold
+ * answers `404`. FAKE_AM_TELEMETRY_LIMIT=<n> makes the tenant hold at most n exporters in all: a `PUT` of an exporter that it does not
+ * hold yet, when it holds n, answers `409` with the message `maximum number of exporters reached` (as the tenant did when a second
+ * exporter was pushed to a tenant that allows one).
  * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
  * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
  * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
@@ -572,6 +585,11 @@ const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
 const variables = idList(process.env.FAKE_AM_VARIABLES);
+// the stateful store of the environment variables (FAKE_AM_VARIABLES_FILE): a PUT or a DELETE changes it
+const variableStore = readJson(process.env.FAKE_AM_VARIABLES_FILE)?.map(
+  (variable) => ({ ...variable })
+);
+const telemetryLimit = Number(process.env.FAKE_AM_TELEMETRY_LIMIT) || 0;
 const services = idList(process.env.FAKE_AM_SERVICES);
 // the stateful store of the services of each realm (FAKE_AM_SERVICES_FILE): a delete changes it
 const realmServices = readJson(process.env.FAKE_AM_SERVICES_FILE);
@@ -2162,6 +2180,66 @@ const server = http.createServer((req, res) => {
       }
       return send(200, {});
     }
+    if (variableStore && /\/environment\/variables(\/|$)/.test(pathname)) {
+      if (pathname.endsWith('/environment/variables')) {
+        if (req.method === 'GET') {
+          return send(200, {
+            result: variableStore,
+            pagedResultsCookie: null,
+            totalPagedResultsPolicy: 'EXACT',
+            totalPagedResults: variableStore.length,
+            remainingPagedResults: -1,
+          });
+        }
+      } else {
+        const _id = decodeURIComponent(
+          pathname.split('/environment/variables/')[1]
+        );
+        const held = variableStore.find((variable) => variable._id === _id);
+        if (req.method === 'GET') {
+          return held
+            ? send(200, held)
+            : send(404, { code: 404, message: 'not found' });
+        }
+        if (req.method === 'PUT') {
+          let posted;
+          try {
+            posted = JSON.parse(body);
+          } catch {
+            return send(400, {
+              code: 400,
+              reason: 'Bad Request',
+              message: 'the fake tenant takes a variable as JSON',
+            });
+          }
+          const stored = held ?? {
+            _id,
+            expressionType: posted.expressionType,
+          };
+          stored.valueBase64 = posted.valueBase64;
+          stored.description = posted.description;
+          stored.loaded = false;
+          stored.lastChangedBy = 'fake-service-account';
+          stored.lastChangeDate = '2020-01-01T00:00:00.000Z';
+          if (!held) variableStore.push(stored);
+          return send(200, stored);
+        }
+        if (
+          req.method === 'POST' &&
+          new URL(req.url, 'http://fake').searchParams.get('_action') ===
+            'setDescription'
+        ) {
+          if (!held) return send(404, { code: 404, message: 'not found' });
+          held.description = JSON.parse(body || '{}').description;
+          return send(200, '');
+        }
+        if (req.method === 'DELETE') {
+          if (!held) return send(404, { code: 404, message: 'not found' });
+          variableStore.splice(variableStore.indexOf(held), 1);
+          return send(200, held);
+        }
+      }
+    }
     if (variables && pathname.endsWith('/environment/variables')) {
       return send(200, {
         result: variables.map((_id) => ({
@@ -2669,6 +2747,38 @@ const server = http.createServer((req, res) => {
         (part) => part && decodeURIComponent(part)
       );
       if (req.method === 'GET' && !category) return send(200, telemetry);
+      if (req.method === 'PUT' && category) {
+        let posted;
+        try {
+          posted = JSON.parse(body);
+        } catch {
+          return send(400, {
+            code: 400,
+            reason: 'Bad Request',
+            message: 'the fake tenant takes an exporter as JSON',
+          });
+        }
+        if (!Object.hasOwn(telemetry, category)) {
+          return send(404, {
+            code: 404,
+            reason: 'Not Found',
+            message: 'Not Found',
+          });
+        }
+        const held = telemetry[category];
+        const index = held.findIndex((exporter) => exporter?.id === id);
+        const total = Object.values(telemetry).flat().length;
+        if (index < 0 && telemetryLimit > 0 && total >= telemetryLimit) {
+          return send(409, {
+            code: 409,
+            reason: 'Conflict',
+            message: 'maximum number of exporters reached',
+          });
+        }
+        if (index >= 0) held[index] = posted;
+        else held.push(posted);
+        return send(200, posted);
+      }
       if (req.method === 'DELETE' && category) {
         const held = Array.isArray(telemetry[category])
           ? telemetry[category]
