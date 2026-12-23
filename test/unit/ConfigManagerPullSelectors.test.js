@@ -134,6 +134,38 @@ const lib = {
       readVariables: jest.fn(async () =>
         world.variables.map((v) => ({ ...v }))
       ),
+      // the pull of the library: one file for each variable, or the one that `{ id }` selects; a selection that no variable has
+      // is a finding, and so is an empty one
+      pullVariablesConfig: jest.fn(async (select) => {
+        if (select && !select.id) {
+          return {
+            fileSet: { files: [], ownedFolders: [] },
+            findings: [{ kind: 'refused', message: 'the selection is empty' }],
+          };
+        }
+        const found = world.variables.filter(
+          (v) => select === undefined || v._id === select.id
+        );
+        return {
+          fileSet: {
+            files: found.map((v) => ({
+              path: `esvs/variables/${v._id}.json`,
+              content: JSON.stringify({ _id: v._id }),
+            })),
+            ownedFolders: select ? [] : ['esvs/variables'],
+          },
+          findings:
+            select && found.length === 0
+              ? [
+                  {
+                    kind: 'unreadable',
+                    id: select.id,
+                    message: 'the list holds no variable with this id',
+                  },
+                ]
+              : [],
+        };
+      }),
     },
   },
 };
@@ -454,7 +486,10 @@ describe('pull variables -i', () => {
     ).toBe(true);
 
     expect(writtenFiles()).toEqual(['esvs/variables/esv-y.json']);
-    expect(lib.cloud.variable.readVariables).toHaveBeenCalledTimes(1);
+    expect(lib.cloud.variable.pullVariablesConfig).toHaveBeenCalledWith({
+      id: 'esv-y',
+    });
+    expect(lib.cloud.variable.readVariables).not.toHaveBeenCalled();
   });
 
   test('reports and dumps only that variable', async () => {

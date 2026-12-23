@@ -56,6 +56,7 @@ const printError = jest.fn((error, message) =>
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {},
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       constants: { CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud' },

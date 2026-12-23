@@ -164,6 +164,8 @@ export interface PullRunOptions extends OperationRunOptions {
 export interface PullWriteOptions {
   /** True to remove what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed). */
   clean?: boolean;
+  /** Told the paths of the files that were written, for a caller that prints something about them. */
+  onWritten?: (paths: readonly string[]) => void;
 }
 
 /**
@@ -254,7 +256,7 @@ function countWritten(
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: an object (or, without `objectFolder`, a file) that was written is one operation that succeeded, a failing finding and an object or a file that failed are failures. Without it nothing is counted and the answer says what happened
  * @param {string | ObjectsOfPaths} objectFolder the folder of the file set below which each object has a folder of its own, or the rule that names the object of a path: with it the run counts one operation for each object and not for each file
- * @param {PullWriteOptions} writeOptions how the set is written: `clean` removes what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed)
+ * @param {PullWriteOptions} writeOptions how the set is written: `clean` removes what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed); `onWritten` is told the paths of the files that were written
  * @returns {Promise<boolean | undefined>} `undefined` when the pull threw or the set could not be written at all (it is printed, and the caller fails whatever the run says); otherwise true if the pull read the tenant, every file was written and no finding fails the run
  */
 export async function pullIntoFolder(
@@ -284,6 +286,7 @@ export async function pullIntoFolder(
     const result = await fsFileSetWriter(
       frodo.utils.getWorkingDirectory()
     ).write(fileSet, { clean: writeOptions.clean === true });
+    writeOptions.onWritten?.(result.written);
     if (result.failed.length > 0) {
       printMessage(header, 'error');
       for (const { error } of result.failed) {
