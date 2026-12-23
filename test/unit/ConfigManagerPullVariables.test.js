@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process';
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import setupPullVariables from '../../src/cli/config-manager/config-manager-pull/config-manager-pull-variables.ts';
 import { formatEnvAssignment } from '../../src/configManagerOps/FrConfigVariableOps.ts';
 

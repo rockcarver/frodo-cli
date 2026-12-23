@@ -784,6 +784,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: an _id whose placeholder has no value fails that file and the others are pushed',
     args: ['push', 'variables', '-E', 'V=one', '-E', 'ESV_A=two'],
     files: {
