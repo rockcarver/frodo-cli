@@ -31,8 +31,8 @@ const packageJson = JSON.parse(
 
 /**
  * The runtime version a test gives the library when the whole catalogue must load. The nine journey checks of
- * https://github.com/rockcarver/frodo-lib/pull/1298 need frodo-lib 5.0.0-72, so a runtime of 5.0.0-71 loads only
- * the older thirteen and leaves the others as not loaded.
+ * https://github.com/rockcarver/frodo-lib/pull/1298 and the one of https://github.com/rockcarver/frodo-lib/pull/1420
+ * need frodo-lib 5.0.0-72, so a runtime of 5.0.0-71 loads only the older thirteen and leaves the others as not loaded.
  */
 const RUNTIME_LIB = '5.0.0-72';
 
@@ -3236,7 +3236,7 @@ describe('the local verbs', () => {
     ).resolves.toBe(true);
     expect(stdout()).toMatch(/Catalogue: /);
     expect(stdout()).toContain(`"lib":"${RUNTIME_LIB}"`);
-    expect(stdout()).toMatch(/\(frodo\): 22\/22 checks; sha256 [0-9a-f]{64}/);
+    expect(stdout()).toMatch(/\(frodo\): 23\/23 checks; sha256 [0-9a-f]{64}/);
   });
 
   test('a folder of layers holds only the files that end in .json', async () => {
@@ -3801,7 +3801,7 @@ describe('a --checks or --families value that no check has', () => {
     const old = { lib: '5.0.0-71' };
     const loaded = frodo.security.checks.load({ versions: old });
     expect(loaded.checks).toHaveLength(13);
-    expect(loaded.notLoaded).toHaveLength(9);
+    expect(loaded.notLoaded).toHaveLength(10);
     expect(
       loaded.notLoaded.every(
         (entry) => entry.reason === 'needs frodo-lib >= 5.0.0-72'
