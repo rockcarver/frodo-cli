@@ -473,6 +473,64 @@ for (const spec of Object.values(SPECS)) {
             spec.tenant('bad name', { _id: 'external.idm/bad name' }),
           ])
         ),
+      },
+      {
+        id: `${k} pull: a name that is .. (-i)`,
+        args: ['pull', k, ...spec.pullSelect('..')],
+      },
+      {
+        id: `${k} pull: a name that holds a slash (-i)`,
+        args: ['pull', k, ...spec.pullSelect('a/b')],
+      },
+      {
+        // the name is compared as it is typed with the ids of the tenant, and no placeholder of it is filled in
+        id: `${k} pull: a name that holds a placeholder is named (-i)`,
+        args: ['pull', k, ...spec.pullSelect('${ZION_ID}')],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('x', { _id: spec.idOf('${ZION_ID}') }),
+          ])
+        ),
+      },
+      {
+        id: `${k} pull: a name of 300 characters (-i)`,
+        args: ['pull', k, ...spec.pullSelect('x'.repeat(300))],
+      },
+      {
+        // the proxy that is named is there and cannot be written: the answer is its finding, not "not found"
+        id: `${k} pull: a name that IDM cannot read back is named (-i)`,
+        args: ['pull', k, ...spec.pullSelect('bad name')],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('bad name', { _id: 'external.idm/bad name' }),
+          ])
+        ),
+      },
+      {
+        // the finding of the proxy that is named is a failure like any other: it can be allowed
+        id: `${k} pull: a name that IDM cannot read back is named and failures are allowed (-i)`,
+        args: ['pull', k, ...spec.pullSelect('bad name'), '--allow-failures'],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('bad name', { _id: 'external.idm/bad name' }),
+          ])
+        ),
+      },
+      {
+        // `Collide` is first by id and keeps the file name: naming the other one writes nothing
+        id: `${k} pull: the second of two names that differ only in case is named (-i)`,
+        args: ['pull', k, ...spec.pullSelect('collide')],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('Collide'),
+            spec.tenant('collide'),
+          ])
+        ),
+      },
+      {
+        // the id that is named is compared as it is typed, its case included
+        id: `${k} pull: a name in another case than the name of an object (-i)`,
+        args: ['pull', k, ...spec.pullSelect('Matrix-proxy')],
       }
     );
   }

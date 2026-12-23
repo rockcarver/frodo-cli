@@ -7,11 +7,7 @@ import {
   type RemoteProxyExportInterface,
   type RemoteProxySkeleton,
 } from '@rockcarver/frodo-lib';
-import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -26,8 +22,13 @@ import {
   succeedSpinner,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
-import { pushIntoFolder } from './FileSetRuns';
-import { nothingSeenOfFiles, readerOfFiles } from './FlatFileNarrowing';
+import { pullToFolder, pushIntoFolder } from './FileSetRuns';
+import {
+  narrowedFilePull,
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+} from './FlatFileNarrowing';
 import { leftAloneWords } from './ObjectFolderNarrowing';
 
 const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
@@ -200,30 +201,6 @@ function warnForeignSecrets(importData: RemoteProxyExportInterface): void {
       `These remote proxies carry secrets that were encrypted for ${origin ? `another tenant (${origin})` : 'an unknown tenant'}, so this tenant may be unable to use them: ${bound
         .map(({ name, properties }) => `${name} (${properties.join(', ')})`)
         .join(', ')}. Use ESV placeholders instead.`,
-      'warn'
-    );
-  }
-}
-
-/**
- * Warn about remote proxies that address their receiving tenant with a fixed
- * URL: a promotion carries the address to the next environment unchanged.
- * @param {Record<string, RemoteProxySkeleton>} proxies the proxies by name
- */
-function warnFixedHostUrls(proxies: Record<string, RemoteProxySkeleton>): void {
-  const fixed = Object.entries(proxies)
-    .map(([name, proxy]) => ({
-      name,
-      properties: remoteProxy.getFixedHostUrls(proxy),
-    }))
-    .filter(({ properties }) => properties.length > 0);
-  if (fixed.length > 0) {
-    printMessage(
-      `These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: ${fixed
-        .map(({ name, properties }) => `${name} (${properties.join(', ')})`)
-        .join(
-          ', '
-        )}. Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.`,
       'warn'
     );
   }
@@ -1013,13 +990,14 @@ export async function deleteRemoteProxies(
 
 /**
  * Export the remote proxies in fr-config-manager style: one file per proxy,
- * `remote-proxies/<name>.json`, holding the proxy as IDM returns it. Secrets
- * that only this tenant can decrypt are flagged; a tenant without remote proxies
- * writes nothing.
- * Every remote proxy is one operation of an {@link OperationRun}: a proxy whose file cannot be
- * written is printed and named in one summary, and the others are still written. A failure to read
- * the remote proxies, or a named proxy that does not exist, ends the command whatever
- * `--allow-failures` says.
+ * `remote-proxies/<name>.json`. The library's file-set pull (`pullRemoteProxiesConfig`, run through `pullToFolder`) reads the
+ * remote proxies of the tenant with one request, writes every secret as a reference to an ESV and gives a notice for each
+ * reference and for a proxy with a fixed host; a tenant without remote proxies writes nothing.
+ * Every remote proxy is one operation of an {@link OperationRun}: a proxy that cannot be written is printed and named in one
+ * summary, and the others are still written. A failure to read the remote proxies, or a named proxy that does not exist, ends
+ * the command whatever `--allow-failures` says.
+ * The library takes no name for this type, so `src/ops/FlatFileNarrowing.ts` keeps the file and the findings of the proxy that
+ * was named, by the `_id` that the file holds; that goes when the library takes the name itself.
  * @param {string} name optional name: export only that remote proxy
  * @param {boolean} quiet true to say nothing when there is no remote proxy (the step of `pull all`)
  * @param {boolean} allowFailures true to report proxies that could not be exported but still succeed. Default: false
@@ -1030,44 +1008,27 @@ export async function configManagerExportRemoteProxies(
   quiet: boolean = false,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'remote proxy', allowFailures });
-  try {
-    const proxies = name
-      ? [await remoteProxy.readRemoteProxy(name)]
-      : keepAddressable(await remoteProxy.readRemoteProxies());
-    const written: Record<string, RemoteProxySkeleton> = {};
-    const pulledPaths = new PulledPaths();
-    for (const proxy of proxies) {
-      const proxyName = getName(proxy);
-      await run.run(proxyName, () => {
-        // the tenant names the remote proxy: its name is the name of its file here, never a path
-        pulledPaths.owner = proxyName;
-        saveJsonToFile(
-          proxy,
-          getFilePath(
-            pulledFilePath(
-              `${CONFIG_MANAGER_DIRECTORY}/${nameInFolder(proxyName)}.json`,
-              pulledPaths
-            ),
-            true
-          ),
-          false,
-          true
-        );
-        written[proxyName] = proxy;
-      });
-    }
-    if (proxies.length === 0 && !quiet) {
-      printMessage('No remote proxies found.', 'info');
-    }
-    warnTenantBoundSecrets(written);
-    warnFixedHostUrls(written);
-    return run.finish();
-  } catch (error) {
-    printError(error, 'Error exporting remote proxies');
-    if (run.hasFailures) run.finish();
+  // whether the library gave a file or a finding, of any proxy or of the one that was named
+  let found = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      let pulled = await remoteProxy.pullRemoteProxiesConfig();
+      if (name) {
+        const wantedId = `${REMOTE_PROXY_ID_PREFIX}${name}`;
+        pulled = narrowedFilePull(pulled, wantedId);
+      }
+      found = pulled.fileSet.files.length + pulled.findings.length > 0;
+      return withoutEmptyFolders(pulled);
+    },
+    'remote proxies',
+    { unit: 'remote proxy', allowFailures }
+  );
+  if (name && !found) {
+    printMessage(`Remote proxy '${printable(name)}' not found.`, 'error');
+    return false;
   }
-  return false;
+  if (!found && !quiet) printMessage('No remote proxies found.', 'info');
+  return succeeded;
 }
 
 /**
