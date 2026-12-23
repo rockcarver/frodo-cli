@@ -9,7 +9,8 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * The scenarios were first recorded on the code that existed before the library's file-set functions of this type were used. The
  * commit that moved the type onto the library re-recorded the rows that changed, so that the difference between the two snapshots
  * is the differential of the move. A comment `changes in the rewire` above a scenario names a row that the move changed, with
- * the reason (each is in MIGRATION.md). The requests, the bodies and the files of the other rows are the ones of the old code,
+ * the reason (each is in MIGRATION.md); where it says `(the printed words only)`, the requests, the bodies, the files and the
+ * exit code are the old ones. The requests, the bodies and the files of the other rows are the ones of the old code,
  * byte for byte; their printed text moved only where the library says a thing in its own words, and where the command no longer
  * reads the files itself (the line that counted the exporters that it had read is gone).
  *
@@ -52,6 +53,62 @@ const defaultWorld = () => ({
   splunk: [splunk('matrix-splunk', FULL.splunk)],
 });
 
+/** Ids that are not one name of a request path; `../x`, `a/b`, `..` and the empty id have a row of their own. */
+const REFUSED_IDS = [
+  '.',
+  '../../x',
+  'a\\b',
+  '..\\..\\x',
+  '/etc/x',
+  'C:\\x',
+  '..C:/x',
+  'a\u0000b',
+  'a\nb',
+  'a\tb',
+  'a ',
+  ' a',
+  'a;b',
+  'a?b',
+  'a#b',
+  'a%b',
+  '%2e%2e',
+  `/${'*'.repeat(200)}${'n'.repeat(100)}`,
+  '\ud800',
+  '${x}',
+];
+
+/** Ids that are unusual and are file names; the last two are one name on a file system that ignores the Unicode form. */
+const NAMES_THAT_ARE_FILE_NAMES = [
+  'CON',
+  'nul.txt',
+  'a.',
+  '..foo',
+  '.hidden',
+  '-x',
+  'a b',
+  'a:b',
+  'n'.repeat(255),
+  '\u00e9',
+  'e\u0301',
+];
+
+/** Names of a category that are not `otlp` or `splunk`. */
+const OTHER_CATEGORIES = [
+  '../x',
+  'a/b',
+  'a\\b',
+  '..',
+  '.',
+  '',
+  'OTLP',
+  'splunk ',
+  'CON',
+  '__proto__',
+  'constructor',
+  'toString',
+  'a\u0000b',
+];
+
 /** The file of an exporter in the tree of a push: `telemetry/<category>/<name>.json`. */
 const exporterFile = (category, name, file) => ({
   [`telemetry/${category}/${name}.json`]: json(file),
@@ -69,6 +126,20 @@ const otlpFile = (id, extra = {}) => ({
 
 /** A tenant that holds no exporter. */
 const NONE = { otlp: [], splunk: [] };
+
+/** Two files of one category that hold one id; the copy sorts before the file that is named after the id. */
+const TWO_FILES_OF_ONE_ID = {
+  ...exporterFile(
+    'otlp',
+    'zion-a',
+    otlp('zion-a', { endpoint: 'https://named.zion.example.com' })
+  ),
+  ...exporterFile(
+    'otlp',
+    'copy-of-zion-a',
+    otlp('zion-a', { endpoint: 'https://copy.zion.example.com' })
+  ),
+};
 
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
@@ -105,6 +176,23 @@ add(
     // changes in the rewire: the exporter is a finding, a failure that --allow-failures forgives, and not an exporter that is not there
     id: 'telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives',
     args: ['pull', 'telemetry', '-i', 'matrix-splunk', '--allow-failures'],
+    world: {
+      otlp: [],
+      splunk: [splunk('matrix-splunk', { token: 'sample-token-value' })],
+    },
+  },
+  {
+    // changes in the rewire: the exporter is a finding of its own, not an exporter that is not there
+    id: 'telemetry pull: -c and -i of an exporter that cannot be written name its reason, which --allow-failures forgives',
+    args: [
+      'pull',
+      'telemetry',
+      '-c',
+      'splunk',
+      '-i',
+      'matrix-splunk',
+      '--allow-failures',
+    ],
     world: {
       otlp: [],
       splunk: [splunk('matrix-splunk', { token: 'sample-token-value' })],
@@ -186,7 +274,7 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/environment/telemetry' }] },
   },
   {
-    // changes in the rewire: the answer is refused in the words of the library
+    // changes in the rewire (the printed words only): the answer is refused in the words of the library
     id: 'telemetry pull: an answer that is null fails',
     args: ['pull', 'telemetry'],
     fake: {
@@ -211,9 +299,48 @@ add(
     world: { otlp: [otlp('zion-otlp')], splunk: [], zeta: [{ id: 'one' }] },
   },
   {
-    id: 'telemetry pull: a category whose name is a path is a notice, and nothing is written for it',
+    // changes in the rewire: a category that is not otlp or splunk is a notice and gets no folder; before, the whole pull failed
+    id: 'telemetry pull: categories with other names are notices, and nothing is written for them',
     args: ['pull', 'telemetry'],
-    world: { otlp: [otlp('zion-otlp')], splunk: [], '../x': [otlp('zion-x')] },
+    world: {
+      otlp: [otlp('zion-otlp')],
+      splunk: [],
+      ...Object.fromEntries(
+        OTHER_CATEGORIES.map((category) => [category, [otlp('zion-x')]])
+      ),
+    },
+  },
+  {
+    // changes in the rewire: an id that is not one name of a request path is a finding; before, each was written under a name made of it
+    id: 'telemetry pull: the other spellings of an id that is not one name of a request path get no file',
+    args: ['pull', 'telemetry'],
+    world: {
+      otlp: [...REFUSED_IDS, 'zion-ok'].map((id) => otlp(id)),
+      splunk: [],
+    },
+  },
+  {
+    // changes in the rewire: of two Unicode forms of one name the first in the order of the ids is written (before: the first of the answer)
+    id: 'telemetry pull: ids that are file names are written as they are, and two Unicode forms of one name are a pair',
+    args: ['pull', 'telemetry'],
+    world: {
+      otlp: NAMES_THAT_ARE_FILE_NAMES.map((id) => otlp(id)),
+      splunk: [],
+    },
+  },
+  {
+    // changes in the rewire: a file that is a link is replaced; before, the pull wrote through it and overwrote the file at its end
+    id: 'telemetry pull: the file of an exporter that is a link out of the tree is replaced, not written through',
+    args: ['pull', 'telemetry'],
+    outside: { 'outside.json': json({ untouched: true }) },
+    links: { 'telemetry/otlp/zion-otlp.json': 'outside.json' },
+  },
+  {
+    // changes in the rewire: a folder that is a link out of the tree fails its exporters; before, the pull wrote into it
+    id: 'telemetry pull: the folder of a category that is a link out of the tree fails its exporter',
+    args: ['pull', 'telemetry'],
+    outside: { 'out/keep.json': json({ untouched: true }) },
+    links: { 'telemetry/otlp': 'out' },
   },
   {
     id: 'telemetry pull: a list that cannot be read fails although --allow-failures is given',
@@ -322,7 +449,7 @@ add(
     world: NONE,
   },
   {
-    // changes in the rewire: -i matches the id that the file holds and no longer the name of the file; this file is named after its id, so the request stays
+    // changes in the rewire (the printed words only): -i matches the id that the file holds and no longer the name of the file; this file is named after its id, so the request stays
     id: 'telemetry push: -c and -i push the one exporter that has the id',
     args: ['push', 'telemetry', '-c', 'otlp', '-i', 'zion-otlp'],
     files: {
@@ -357,7 +484,7 @@ add(
     world: NONE,
   },
   {
-    // changes in the rewire: every file is read, so a file of another exporter that cannot be used is a warning
+    // changes in the rewire (the printed words only): every file is read, so a file of another exporter that cannot be used is a warning
     id: 'telemetry push: -i leaves a file of another exporter that cannot be used alone with a warning',
     args: ['push', 'telemetry', '-c', 'otlp', '-i', 'zion-otlp'],
     files: {
@@ -367,7 +494,7 @@ add(
     world: NONE,
   },
   {
-    // changes in the rewire: every file is read, so a file that cannot be used may be the one that holds the id: its error is the failure
+    // changes in the rewire (the printed words only): every file is read, so a file that cannot be used may be the one that holds the id: its error is the failure
     id: 'telemetry push: -i that no usable file holds fails with the error of the file that cannot be used',
     args: ['push', 'telemetry', '-c', 'otlp', '-i', 'nobody'],
     files: {
@@ -377,7 +504,7 @@ add(
     world: NONE,
   },
   {
-    // changes in the rewire: a telemetry that is a file is refused with the words of the reader
+    // changes in the rewire (the printed words only): a telemetry that is a file is refused with the words of the reader
     id: 'telemetry push: a telemetry that is a file fails although --allow-failures is given',
     args: ['push', 'telemetry', '--allow-failures'],
     files: { telemetry: 'not a folder' },
@@ -390,6 +517,45 @@ add(
       'telemetry/otlp/zion-a.json': '{ not json',
       'telemetry/splunk/matrix-b.json': '{ not json',
     },
+    world: NONE,
+  },
+  {
+    // changes in the rewire: the first file by name is sent and the other fails; before, -i sent the file named after the id
+    id: 'telemetry push: -i of an id that two files hold sends the first file by name and fails the other',
+    args: ['push', 'telemetry', '-c', 'otlp', '-i', 'zion-a'],
+    files: TWO_FILES_OF_ONE_ID,
+    world: NONE,
+  },
+  {
+    // changes in the rewire: the first file by name is sent and the other fails; before, both were sent and the command succeeded
+    id: 'telemetry push: two files with one id send the first by name and fail the other',
+    args: ['push', 'telemetry'],
+    files: TWO_FILES_OF_ONE_ID,
+    world: NONE,
+  },
+  {
+    // changes in the rewire: a file that is a link out of the tree fails; before, it was read and sent
+    id: 'telemetry push: a file that is a link out of the tree fails and the others are sent',
+    args: ['push', 'telemetry'],
+    files: exporterFile('otlp', 'zion-otlp', otlp('zion-otlp')),
+    outside: { 'outside.json': json(otlp('zion-outside')) },
+    links: { 'telemetry/otlp/zion-outside.json': 'outside.json' },
+    world: NONE,
+  },
+  {
+    // changes in the rewire: a folder telemetry that is a link out of the tree fails; before, its files were read and sent
+    id: 'telemetry push: a folder telemetry that is a link out of the tree fails',
+    args: ['push', 'telemetry'],
+    outside: { 'out/otlp/zion-out.json': json(otlp('zion-out')) },
+    links: { telemetry: 'out' },
+    world: NONE,
+  },
+  {
+    id: 'telemetry push: the folder of a category that is a link out of the tree is left out',
+    args: ['push', 'telemetry'],
+    files: exporterFile('splunk', 'matrix-splunk', splunk('matrix-splunk')),
+    outside: { 'out/zion-out.json': json(otlp('zion-out')) },
+    links: { 'telemetry/otlp': 'out' },
     world: NONE,
   },
   {
