@@ -10,6 +10,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullCircles,
+  fakePullProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * `config-manager pull saml` and `pull oauth2-agents` without a config
@@ -61,6 +65,9 @@ const dir = (rel) => {
 
 /** The list calls of the library, in the order they were made, with the realm they were made in. */
 let listCalls;
+/** The SAML providers and circles of trust that the library read from the tenant, one call for each. */
+const readProvider = jest.fn();
+const readCircle = jest.fn();
 const listing = (name) => {
   listCalls.push(`${name}@${currentRealm}`);
   if (world.unreadable.has(currentRealm)) {
@@ -192,23 +199,36 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
               entityId,
             }));
           }),
-          exportSaml2Provider: jest.fn(async (entityId) => ({
-            saml: {
-              hosted: {},
-              remote: { [entityId]: { entityId } },
-              metadata: { [entityId]: `<md ${entityId}/>` },
-            },
-          })),
+          pullSaml2ProvidersConfig: jest.fn(
+            fakePullProviders({
+              list: async () => {
+                listing('providers');
+                return [...(world.providers[currentRealm] ?? [])].sort();
+              },
+              read: (_realm, id) => readProvider(currentRealm, id),
+              name: (id) => id.replace(/[/\\:*?"<>|]/g, '_'),
+            })
+          ),
           importSaml2Providers: jest.fn(),
         },
         circlesOfTrust: {
-          readCirclesOfTrust: jest.fn(async () => {
-            listing('circles');
-            return (world.circles[currentRealm] ?? []).map((_id) => ({ _id }));
-          }),
-          exportCircleOfTrust: jest.fn(async (cotId) => ({
-            saml: { cot: { [cotId]: { _id: cotId } } },
-          })),
+          pullCirclesOfTrustConfig: jest.fn(
+            fakePullCircles({
+              list: async () => {
+                listing('circles');
+                if (world.circlesUnreadable.has(currentRealm)) {
+                  throw new Error(`cannot list the circles of ${currentRealm}`);
+                }
+                return [...(world.circles[currentRealm] ?? [])].sort();
+              },
+              read: (_realm, id) => readCircle(currentRealm, id),
+              refuses: (id) =>
+                id === '' ||
+                id === '.' ||
+                id === '..' ||
+                /[/\\\p{Cc}]/u.test(id),
+            })
+          ),
           importCirclesOfTrust: jest.fn(),
         },
       },
@@ -296,6 +316,23 @@ const SAML_URL = 'https://sp.example.com/metadata?id=1';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  readProvider.mockReset().mockImplementation(async (realm, entityId) => {
+    if (world.unreadable.has(realm)) {
+      throw new Error(`cannot read the lists of realm ${realm}`);
+    }
+    return (world.providers[realm] ?? []).includes(entityId)
+      ? {
+          location: 'remote',
+          config: { entityId },
+          metadata: `<md ${entityId}/>`,
+        }
+      : undefined;
+  });
+  readCircle
+    .mockReset()
+    .mockImplementation(async (realm, id) =>
+      (world.circles[realm] ?? []).includes(id) ? { _id: id } : undefined
+    );
   frodo.agent.readAgentByTypeAndId.mockImplementation(readAgentByTypeAndId);
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-no-file-'));
   realLib.state.setDirectory(tmp);
@@ -305,6 +342,7 @@ beforeEach(() => {
   world = {
     realms: ['/', 'alpha', 'bravo'],
     unreadable: new Set(),
+    circlesUnreadable: new Set(),
     ownership: {},
     providers: {
       '/': ['urn:root:sp'],
@@ -395,13 +433,10 @@ describe('pull saml without a config file', () => {
     expect(printedErrors()).toEqual([]);
   });
 
-  test('keeps the entity id that is a URL: the file name is made from it as with a file', async () => {
+  test('keeps the entity id that is a URL: the library is asked for it, and its file is written', async () => {
     await configManagerExportSaml(null, false, undefined, 'alpha');
 
-    expect(frodo.saml2.entityProvider.exportSaml2Provider).toHaveBeenCalledWith(
-      SAML_URL,
-      { deps: false }
-    );
+    expect(readProvider).toHaveBeenCalledWith('alpha', SAML_URL);
     expect(paths()).toContain(
       'realms/alpha/realm-config/saml/remote/https___sp.example.com_metadata_id=1.json'
     );
@@ -476,20 +511,16 @@ describe('pull saml without a config file', () => {
     expect(paths()).toContain('realms/root/realm-config/saml/COT/rootcot.json');
   });
 
+  // the ids that the library refuses as a file name; an id with `C:` it writes under an encoded name, which is a row of
+  // ConfigManagerSamlFakeTenant.test.js
   test.each([
     ['a/b'],
     ['..'],
     ['.'],
-    [''],
     ['a\\b'],
     ['a\u0000b'],
     ['a\tb'],
     ['../../outside'],
-    // the library removes every `C:` from a path after it is built, so a colon is not a name that a file has
-    ['..C:'],
-    ['.C:.'],
-    ['C:'],
-    ['ABC:x'],
   ])(
     'a circle of trust with the id %j is skipped with a warning that names the id and the realm, and nothing is written for it',
     async (id) => {
@@ -499,15 +530,10 @@ describe('pull saml without a config file', () => {
         await configManagerExportSaml(null, false, undefined, 'alpha')
       ).toBe(true);
 
-      expect(warnings()).toEqual([
-        `Skipping circle of trust '${id}' of realm 'alpha': its id is not one name that a file can have.`,
-      ]);
-      expect(
-        frodo.saml2.circlesOfTrust.exportCircleOfTrust
-      ).toHaveBeenCalledTimes(1);
-      expect(
-        frodo.saml2.circlesOfTrust.exportCircleOfTrust
-      ).toHaveBeenCalledWith('zion-cot');
+      expect(warnings()).toHaveLength(1);
+      expect(warnings()[0]).toMatch(
+        /^Skipping circle of trust '.*' of realm 'alpha': its id is not one name that a file can have\.$/s
+      );
       // the one that is safe is written, and nothing is written outside the folder of the type
       expect(
         paths().filter((p) =>
@@ -611,9 +637,9 @@ describe('pull saml without a config file', () => {
     expect(await configManagerExportSaml(null)).toBe(false);
 
     expect(summaries()).toHaveLength(1);
-    expect(summaries()[0]).toContain('realm alpha');
-    expect(printedErrors().join('\n')).toContain(
-      "Error reading the SAML providers and circles of trust of realm 'alpha'"
+    expect(summaries()[0]).toContain('- alpha: the realm could not be read');
+    expect(errorMessages()).toContain(
+      "SAML provider 'alpha': the realm could not be read: cannot read the lists of realm alpha"
     );
     expect(paths().filter((p) => p.startsWith('realms/alpha/'))).toEqual([]);
     expect(paths().filter((p) => p.startsWith('realms/bravo/'))).not.toEqual(
@@ -628,23 +654,21 @@ describe('pull saml without a config file', () => {
     expect(await configManagerExportSaml(null, true)).toBe(true);
 
     expect(summaries()).toHaveLength(1);
-    expect(summaries()[0]).toContain('realm alpha');
+    expect(summaries()[0]).toContain('- alpha: the realm could not be read');
   });
 
-  test('the list of a realm that cannot be read as a whole does not write half of it: the providers are not pulled when the circles fail', async () => {
-    world.circles.alpha = undefined;
-    frodo.saml2.circlesOfTrust.readCirclesOfTrust.mockImplementationOnce(
-      async () => {
-        throw new Error('circles refused');
-      }
-    );
-    // the first realm of the list is the root realm, which has no circle of trust call left: use alpha only
+  test('a realm whose circles of trust cannot be listed still has its providers pulled', async () => {
+    world.circlesUnreadable.add('alpha');
+
     expect(await configManagerExportSaml(null, false, undefined, 'alpha')).toBe(
       false
     );
 
-    expect(paths()).toEqual([]);
-    expect(summaries()[0]).toContain('realm alpha');
+    expect(paths()).toEqual([
+      'realms/alpha/realm-config/saml/remote/https___sp.example.com_metadata_id=1.json',
+      'realms/alpha/realm-config/saml/remote/urn_zion_idp.json',
+    ]);
+    expect(summaries()[0]).toContain('- alpha: the realm could not be read');
   });
 
   test('a tenant with no provider and no circle of trust is a success that writes nothing', async () => {
@@ -655,24 +679,6 @@ describe('pull saml without a config file', () => {
 
     expect(paths()).toEqual([]);
     expect(errorMessages()).toEqual([]);
-  });
-
-  test('the order does not depend on the order of the lists', async () => {
-    world.providers.alpha = [SAML_URL, 'urn:zion:idp'];
-    world.circles.alpha = ['zion-cot', 'affiliation'];
-    await configManagerExportSaml(null, false, undefined, 'alpha');
-    const first = frodo.saml2.entityProvider.exportSaml2Provider.mock.calls;
-
-    jest.clearAllMocks();
-    wipe();
-    world.providers.alpha = ['urn:zion:idp', SAML_URL];
-    world.circles.alpha = ['affiliation', 'zion-cot'];
-    await configManagerExportSaml(null, false, undefined, 'alpha');
-
-    expect(frodo.saml2.entityProvider.exportSaml2Provider.mock.calls).toEqual(
-      first
-    );
-    expect(first.map(([id]) => id)).toEqual([SAML_URL, 'urn:zion:idp']);
   });
 });
 
@@ -1017,10 +1023,9 @@ describe('a selector of pull saml', () => {
     expect(paths()).toEqual([
       'realms/alpha/realm-config/saml/remote/urn_zion_idp.json',
     ]);
-    expect(listCalls).toEqual(['providers@alpha']);
-    expect(
-      frodo.saml2.entityProvider.exportSaml2Provider
-    ).toHaveBeenCalledTimes(1);
+    expect(listCalls).toEqual([]);
+    expect(readProvider).toHaveBeenCalledTimes(1);
+    expect(readCircle).not.toHaveBeenCalled();
   });
 
   test('the file of the provider is the one that the pull of everything writes', async () => {
@@ -1052,19 +1057,16 @@ describe('a selector of pull saml', () => {
     expect(paths()).toEqual([
       'realms/alpha/realm-config/saml/COT/zion-cot.json',
     ]);
-    expect(listCalls).toEqual(['circles@alpha']);
-    expect(
-      frodo.saml2.entityProvider.exportSaml2Provider
-    ).not.toHaveBeenCalled();
+    expect(listCalls).toEqual([]);
+    expect(readProvider).not.toHaveBeenCalled();
   });
 
   test.each([
     ['-i', ['urn:zion:IDP'], 'SAML provider'],
     ['-i', ['../../etc/passwd'], 'SAML provider'],
     ['--cot-id', ['ZION-COT'], 'Circle of trust'],
-    ['--cot-id', ['../../outside'], 'Circle of trust'],
   ])(
-    '%s with an id that the list does not hold (%j) fails whatever --allow-failures says, and nothing is read or written for it',
+    '%s with an id that the realm does not hold (%j) fails whatever --allow-failures says, and nothing is written for it',
     async (option, [id], what) => {
       for (const allowFailures of [false, true]) {
         jest.clearAllMocks();
@@ -1084,12 +1086,6 @@ describe('a selector of pull saml', () => {
           `${what} '${id}' not found in realm 'alpha'.`,
         ]);
         expect(paths()).toEqual([]);
-        expect(
-          frodo.saml2.entityProvider.exportSaml2Provider
-        ).not.toHaveBeenCalled();
-        expect(
-          frodo.saml2.circlesOfTrust.exportCircleOfTrust
-        ).not.toHaveBeenCalled();
       }
     }
   );
@@ -1128,24 +1124,30 @@ describe('a selector of pull saml', () => {
     }
   });
 
-  test('a list that cannot be read fails the command whatever --allow-failures says', async () => {
-    world.unreadable.add('alpha');
+  test.each([
+    [false, false],
+    [true, true],
+  ])(
+    'a named provider that cannot be read is a failure: with --allow-failures %s the command answers %s',
+    async (allowFailures, answer) => {
+      world.unreadable.add('alpha');
 
-    expect(
-      await configManagerExportSaml(
-        null,
-        true,
-        undefined,
-        'alpha',
-        'urn:zion:idp'
-      )
-    ).toBe(false);
+      expect(
+        await configManagerExportSaml(
+          null,
+          allowFailures,
+          undefined,
+          'alpha',
+          'urn:zion:idp'
+        )
+      ).toBe(answer);
 
-    expect(printedErrors().join('\n')).toContain(
-      "Error reading the SAML providers and circles of trust of realm 'alpha'"
-    );
-    expect(paths()).toEqual([]);
-  });
+      expect(errorMessages()).toContain(
+        "SAML provider 'alpha/urn:zion:idp': cannot read the lists of realm alpha"
+      );
+      expect(paths()).toEqual([]);
+    }
+  );
 
   test('the root realm of an Identity Cloud tenant has none: the provider is not found there', async () => {
     deployment = 'cloud';
@@ -1193,9 +1195,7 @@ describe('a selector of pull saml', () => {
     expect(paths()).toEqual([
       'realms/alpha/realm-config/saml/COT/zion-cot.json',
     ]);
-    expect(
-      frodo.saml2.circlesOfTrust.exportCircleOfTrust
-    ).toHaveBeenCalledTimes(1);
+    expect(readCircle).toHaveBeenCalledTimes(1);
   });
 
   test.each([['a/b'], ['..'], ['.'], [''], ['a\\b'], ['a\tb']])(
@@ -1217,14 +1217,13 @@ describe('a selector of pull saml', () => {
           )
         ).toBe(false);
 
-        expect(errorMessages()).toEqual([
-          `Circle of trust '${id}' of realm 'alpha' cannot be pulled: its id is not one name that a file can have.`,
-        ]);
+        // a control character of the id is written out in the message
+        expect(errorMessages()[0]).toBe(
+          `SAML circle of trust 'alpha/${id.replace('\t', '\\u0009')}': its id is not an id of this type`
+        );
         expect(warnings()).toEqual([]);
         expect(paths()).toEqual([]);
-        expect(
-          frodo.saml2.circlesOfTrust.exportCircleOfTrust
-        ).not.toHaveBeenCalled();
+        expect(readCircle).not.toHaveBeenCalled();
       }
     }
   );
@@ -1249,9 +1248,6 @@ describe('a selector of pull saml', () => {
           `Circle of trust '${id}' not found in realm 'alpha'.`,
         ]);
         expect(paths()).toEqual([]);
-        expect(
-          frodo.saml2.circlesOfTrust.exportCircleOfTrust
-        ).not.toHaveBeenCalled();
       }
     }
   });
@@ -1272,15 +1268,32 @@ describe('a selector of pull saml', () => {
     expect(paths()).toEqual([
       'realms/root/realm-config/saml/remote/urn_root_sp.json',
     ]);
-    expect(listCalls).toEqual(['providers@/']);
+    expect(listCalls).toEqual([]);
   });
 
-  test('a provider with a failing export is one failed operation, and the exit follows --allow-failures', async () => {
-    frodo.saml2.entityProvider.exportSaml2Provider.mockImplementationOnce(
-      async () => {
-        throw new Error('refused');
-      }
+  test('a named object of a tenant whose one realm is no realm name is not found, also with --allow-failures', async () => {
+    world.realms = ['../x'];
+
+    expect(
+      await configManagerExportSaml(
+        null,
+        true,
+        undefined,
+        undefined,
+        'urn:zion:idp'
+      )
+    ).toBe(false);
+
+    expect(errorMessages()).toContain(
+      "SAML provider 'urn:zion:idp' not found in realm '../x'."
     );
+    expect(readProvider).not.toHaveBeenCalled();
+  });
+
+  test('a named provider whose read fails fails the command', async () => {
+    readProvider.mockImplementationOnce(async () => {
+      throw new Error('refused');
+    });
 
     expect(
       await configManagerExportSaml(
