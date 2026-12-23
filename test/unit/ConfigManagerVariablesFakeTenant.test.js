@@ -6,13 +6,11 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * one run of one command: its snapshot holds the exit code, the requests that reached the tenant in the order in which they
  * arrived (login left out), the bodies of the writes, the files that the run wrote, and what the command printed.
  *
- * The scenarios were recorded on the code that existed before the library's file-set functions of this type were used (the base
- * commit of the pull request that added this file). The pull request that moves the type onto the library re-records the rows that
- * change, and says in its message why each changes; the difference between the snapshot of that commit and the one before it is the
- * differential of the move. A comment `changes in the rewire` above a scenario names the rows that are expected to change, with the
- * reason. The requests, the bodies and the files of the other rows must stay as they are, byte for byte; their printed text moves
- * only where the library says a thing in its own words, and where the push of variables prints a count of the pushed variables
- * instead of one line for each, so that the printed text of every row that pushes a variable moves too.
+ * The scenarios were recorded on the code that existed before the library's file-set functions of this type were used, and the
+ * rows that changed when the commands moved onto them were recorded again: the difference between the two snapshots is the
+ * differential of the move. A comment `changed in the move` above a scenario gives the reason. The requests, the bodies and the
+ * files of the other rows are those of the old code, byte for byte; their printed text moved only where the library says a thing
+ * in its own words, and where the push of variables prints a count of the pushed variables instead of one line for each.
  *
  * The tenant is a Cloud tenant whose environment variables the fake holds as a store (`variableStore`): the list, a read of one, a
  * `PUT` (which stores the value and answers the variable with `loaded: false`, as a tenant does for a value that is not applied yet)
@@ -83,8 +81,8 @@ add(
     ],
   },
   {
-    // changes in the rewire: a variable without a description gets a file (the old code throws on it)
-    id: 'variables pull: a variable without a description fails and the others are written',
+    // changed in the move: a variable without a description gets a file (the old code threw on it)
+    id: 'variables pull: a variable without a description is written like the others',
     args: ['pull', 'variables'],
     world: [
       held('esv-matrix-count'),
@@ -92,7 +90,7 @@ add(
     ],
   },
   {
-    // changes in the rewire: the folder esvs/variables is owned also when the tenant holds no variable
+    // changed in the move: the folder esvs/variables is owned also when the tenant holds no variable
     id: 'variables pull: a tenant without variables writes nothing',
     args: ['pull', 'variables'],
     world: [],
@@ -123,7 +121,7 @@ add(
     args: ['pull', 'variables', '-r', '-i', 'esv-zion-url'],
   },
   {
-    // changes in the rewire: the dump reads the list a second time (the pull holds no value), so two reads of the list
+    // changed in the move: the dump reads the values (`readVariables`) apart from the pull, which holds none, so two reads of the list
     id: 'variables pull: --dump prints the values quoted for a shell, and the files hold placeholders only',
     args: ['pull', 'variables', '--dump'],
     world: [
@@ -135,7 +133,13 @@ add(
     ],
   },
   {
-    // changes in the rewire: the dump reads the list a second time
+    // changed in the move: the dump holds the variables whose file was written and no other
+    id: 'variables pull: --dump prints no value of a variable that is not written',
+    args: ['pull', 'variables', '--dump'],
+    world: [held('esv-a'), held('esv-b.c'), held('esv-d', { _id: '../x' })],
+  },
+  {
+    // changed in the move: the dump reads the list a second time
     id: 'variables pull: --dump with -i dumps the one variable',
     args: ['pull', 'variables', '--dump', '-i', 'esv-zion-url'],
   },
@@ -151,7 +155,7 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/environment/variables' }] },
   },
   {
-    // changes in the rewire: the answer is refused in the words of the library
+    // changed in the move: the answer is refused in the words of the library
     id: 'variables pull: an answer without a list is an error and never an empty set',
     args: ['pull', 'variables'],
     fake: {
@@ -159,6 +163,11 @@ add(
         { method: 'GET', path: '/environment/variables', body: {} },
       ],
     },
+  },
+  {
+    id: 'variables pull: a list that cannot be read fails whatever --allow-failures says',
+    args: ['pull', 'variables', '--allow-failures'],
+    fake: { failRequests: [{ method: 'GET', path: '/environment/variables' }] },
   },
   {
     id: 'variables pull: a folder that cannot be written fails every variable',
@@ -173,7 +182,7 @@ add(
     chmod: { 'esvs/variables': 0o555 },
   },
   {
-    // changes in the rewire: an id that is not a name of its own is a finding of the pull (long names follow the checksum rule)
+    // changed in the move: an id that is not a name of its own is a finding of the pull (long names follow the checksum rule)
     id: 'variables pull: ids that hold a path or leave no name fail and the others are written',
     args: ['pull', 'variables'],
     world: [
@@ -188,13 +197,15 @@ add(
     ],
   },
   {
+    // changed in the move: two ids that differ in case have one placeholder, and the one that sorts first keeps it, in whatever
+    // order the tenant answered (the old code kept the first of the answer)
     id: 'variables pull: a long id is shortened, ids that differ in case are a pair',
     args: ['pull', 'variables'],
     world: [held(LONG_ID), held('esv-a'), held('ESV-A')],
   },
   {
-    // changes in the rewire: an id whose placeholder is not made of letters, digits and underscores is a finding, never a file
-    id: 'variables pull: the placeholder is the id in capitals with dashes turned into underscores',
+    // changed in the move: an id whose placeholder is not made of letters, digits and underscores is a finding, never a file
+    id: 'variables pull: an id whose placeholder cannot be filled is a finding, never a file',
     args: ['pull', 'variables'],
     world: [
       held('esv-a.b'),
@@ -229,7 +240,7 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: the lines unchanged, updated and pending restart go, and the read of the variable list with them; a count of the pushed variables is printed
+    // changed in the move: the lines unchanged, updated and pending restart go, and the read of the variable list with them; a count of the pushed variables is printed
     id: 'variables push: a variable that the tenant holds as it is sends no PUT',
     args: ['push', 'variables', '-E', `ESV_ZION_URL=${ZION_URL}`],
     files: variableFile('esv-zion-url', fileOf('esv-zion-url')),
@@ -241,15 +252,15 @@ add(
     ],
   },
   {
-    // changes in the rewire: the lines unchanged, updated and pending restart go; a count of the pushed variables is printed
+    // changed in the move: the lines unchanged, updated and pending restart go; a count of the pushed variables is printed
     id: 'variables push: a changed value is read, then pushed with a PUT',
     args: ['push', 'variables', '-E', `ESV_ZION_URL=${ZION_URL}`],
     files: variableFile('esv-zion-url', fileOf('esv-zion-url')),
     world: [held('esv-zion-url'), held('esv-matrix-count')],
   },
   {
-    // changes in the rewire: the lines unchanged, updated and pending restart go, and the read of the variable list with them
-    id: 'variables push: an unchanged variable is listed as unchanged, and a variable of the tenant without a file as pending restart',
+    // changed in the move: the lines unchanged, updated and pending restart go, and the read of the variable list with them
+    id: 'variables push: a variable of the tenant without a file is neither read nor listed',
     args: ['push', 'variables', '-E', `ESV_ZION_URL=${ZION_URL}`],
     files: variableFile('esv-zion-url', fileOf('esv-zion-url')),
     world: [
@@ -296,20 +307,71 @@ add(
     world: [],
   },
   {
-    // may change in the rewire: the library words the error of a file that cannot be read
+    // the library words the error of a file that cannot be read
     id: 'variables push: -i with a file that cannot be read fails the command with the error of that file',
     args: ['push', 'variables', '-i', 'esv-a'],
     files: { 'esvs/variables/esv-a.json': '{ not json' },
     world: [],
   },
   {
-    // changes in the rewire: the library selects the variable by its id, so the file that the pull named after a long id is found
-    id: 'variables push: -i is compared with the name of the file, so the file of a long id is not found',
+    // changed in the move: the library selects the variable by its id, so the file that the pull named after a long id is found
+    id: 'variables push: -i is compared with the id that a file holds, so the file of a long id is found',
     args: ['push', 'variables', '-i', LONG_ID],
     files: variableFile(
       LONG_NAME,
       fileOf(LONG_ID, { description: 'd', valueBase64: 'x' })
     ),
+    world: [],
+  },
+  {
+    // a selection that no file holds, when every file can be used
+    id: 'variables push: -i that no file holds says so and fails, whatever --allow-failures says',
+    args: [
+      'push',
+      'variables',
+      '--allow-failures',
+      '-i',
+      'esv-nobody',
+      '-E',
+      'ESV_ZION_URL=a',
+    ],
+    files: variableFile('esv-zion-url', fileOf('esv-zion-url')),
+    world: [],
+  },
+  {
+    id: 'variables push: -i with a variable that cannot be written succeeds with --allow-failures',
+    args: [
+      'push',
+      'variables',
+      '--allow-failures',
+      '-i',
+      'esv-a',
+      '-E',
+      'ESV_A=one',
+    ],
+    files: variableFile('esv-a', fileOf('esv-a')),
+    world: [],
+    fake: {
+      failRequests: [{ method: 'PUT', path: '/environment/variables/esv-a' }],
+    },
+  },
+  {
+    id: 'variables push: -i with a file that cannot be used fails the command whatever --allow-failures says',
+    args: ['push', 'variables', '--allow-failures', '-i', 'esv-a'],
+    files: variableFile('esv-a', fileOf('esv-a', { expressionType: 7 })),
+    world: [],
+  },
+  {
+    id: 'variables push: a folder whose only file ends with .JSON is pushed',
+    args: ['push', 'variables', '-E', 'ESV_A=one'],
+    files: { 'esvs/variables/ESV-A.JSON': json(fileOf('esv-a')) },
+    world: [],
+  },
+  {
+    id: 'variables push: a folder with the name of a variable file fails, and the others are pushed',
+    args: ['push', 'variables', '-E', 'ESV_A=one'],
+    files: variableFile('esv-a', fileOf('esv-a')),
+    dirs: ['esvs/variables/esv-b.json'],
     world: [],
   },
   {
@@ -334,7 +396,7 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
+    // changed in the move: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: a placeholder without a value fails that file and the others are pushed',
     args: ['push', 'variables', '-E', 'ESV_B_FLAG=from-flag'],
     files: {
@@ -344,8 +406,8 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: the ids are pushed in id order, esv-a before esv-a-2 (today: the order of the file names)
-    id: 'variables push: the files are pushed in the order of their names',
+    // changed in the move: the variables are pushed in the order of their ids, esv-a before esv-a-2 (the old code: the order of the file names)
+    id: 'variables push: the variables are pushed in the order of their ids',
     args: ['push', 'variables', '-E', 'ESV_A=one', '-E', 'ESV_A_2=two'],
     files: {
       ...variableFile('esv-a', fileOf('esv-a')),
@@ -398,7 +460,27 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
+    id: 'variables push: no folder esvs/variables fails whatever --allow-failures says',
+    args: ['push', 'variables', '--allow-failures'],
+    world: [],
+  },
+  {
+    id: 'variables push: a folder without variable files fails whatever --allow-failures says',
+    args: ['push', 'variables', '--allow-failures'],
+    dirs: ['esvs/variables'],
+    world: [],
+  },
+  {
+    id: 'variables push: --allow-failures keeps the command successful when a file cannot be read',
+    args: ['push', 'variables', '--allow-failures', '-E', 'ESV_B=two'],
+    files: {
+      'esvs/variables/esv-a.json': '{ not json',
+      ...variableFile('esv-b', fileOf('esv-b')),
+    },
+    world: [],
+  },
+  {
+    // changed in the move: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: a file that is not JSON fails alone, the extension is read in any case',
     args: ['push', 'variables', '-E', 'ESV_B=two'],
     files: {
@@ -409,7 +491,7 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
+    // changed in the move: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
     id: 'variables push: an empty value and no description sends nothing',
     args: ['push', 'variables'],
     files: variableFile(
@@ -428,14 +510,44 @@ add(
     world: [held('esv-zion-url')],
   },
   {
-    // changes in the rewire: the guard of the placeholders of ESVs reads the variables of the tenant first and refuses a file that names an ESV that the tenant does not hold, unless --allow-unresolved-esv is given
-    id: 'variables push: a description that names an ESV that the tenant does not hold is pushed as it is',
+    // changed in the move: the guard of the placeholders of ESVs reads the ESVs of the tenant first and refuses a variable that names one that the tenant does not hold, unless --allow-unresolved-esv is given
+    id: 'variables push: a description that names an ESV that the tenant does not hold is refused',
     args: ['push', 'variables', '-E', 'ESV_ZION_URL=a'],
     files: variableFile(
       'esv-zion-url',
       fileOf('esv-zion-url', { description: 'uses &{esv.not-there}' })
     ),
     world: [],
+    fake: { secrets: [] },
+  },
+  {
+    id: 'variables push: --allow-unresolved-esv writes a description that names an ESV that the tenant does not hold',
+    args: [
+      'push',
+      'variables',
+      '--allow-unresolved-esv',
+      '-E',
+      'ESV_ZION_URL=a',
+    ],
+    files: variableFile(
+      'esv-zion-url',
+      fileOf('esv-zion-url', { description: 'uses &{esv.not-there}' })
+    ),
+    world: [],
+    fake: { secrets: [] },
+  },
+  {
+    id: 'variables push: a description may name a variable that is new in the same files',
+    args: ['push', 'variables', '-E', 'ESV_A=one', '-E', 'ESV_B=two'],
+    files: {
+      ...variableFile(
+        'esv-a',
+        fileOf('esv-a', { description: 'see &{esv.b}' })
+      ),
+      ...variableFile('esv-b', fileOf('esv-b')),
+    },
+    world: [],
+    fake: { secrets: [] },
   },
   {
     id: 'variables push: a file without a type is pushed as a string',
@@ -463,9 +575,8 @@ add(
     world: [],
   },
   {
-    // may change in the rewire: the library fills the placeholders of a file set itself
-    // changes in the rewire: the read of the variable list, that only the lines unchanged and pending restart use, goes (the push prints a count)
-    id: 'variables push: a value with a double quote breaks the file that holds its placeholder',
+    // changed in the move: the library fills a placeholder inside a string as the text of that string, so the value arrives as it is (the old code broke the file)
+    id: 'variables push: a value with a double quote is pushed as it is',
     args: [
       'push',
       'variables',
@@ -487,8 +598,8 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: a file without an id is refused (today it is pushed to a variable named undefined)
-    id: 'variables push: a file without an id is pushed as undefined',
+    // changed in the move: a file without an id is refused (the old code pushed it to a variable named undefined)
+    id: 'variables push: a file without an id is refused',
     args: ['push', 'variables', '-E', 'ESV_A=a'],
     files: variableFile('esv-a', {
       description: 'no id',
@@ -498,8 +609,8 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: an id that is not a request-safe name is refused (today nothing is imported, no request is sent and the command succeeds)
-    id: 'variables push: a file whose id is __proto__ imports nothing and the command succeeds',
+    // changed in the move: the old code dropped the variable without a message and succeeded; the library takes the id for an ordinary text and sends it
+    id: 'variables push: a file whose id is __proto__ is pushed like any other id',
     args: ['push', 'variables'],
     files: variableFile(
       'esv-a',
@@ -508,8 +619,8 @@ add(
     world: [],
   },
   {
-    // changes in the rewire: an id that is not a request-safe name is refused before any request (today the library refuses a dot segment and a fragment, and sends a slash and a query)
-    id: 'variables push: an id with a dot segment, a fragment or a control character is refused by the library, an id with a slash, a query or the name constructor is sent',
+    // changed in the move: an id that is not one name of a request path is refused before any request (the old code let the request refuse a dot segment, a fragment and a control character, and sent a slash and a query)
+    id: 'variables push: an id that is not one name is refused before any request, and the name constructor is sent',
     args: ['push', 'variables', '-E', 'V=a'],
     files: {
       ...variableFile('p1', fileOf('../x', { valueBase64: '${V}' })),

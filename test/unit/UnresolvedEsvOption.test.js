@@ -10,11 +10,11 @@ import {
   ESV_PLACEHOLDER_RECOVERY_DOC,
 } from '../../src/utils/advice/EsvPlaceholderHint.ts';
 import { isNeverSavedOption } from '../../src/utils/interactive/DefaultsStore.ts';
-import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
   ALLOW_UNRESOLVED_ESV_SERVER_HELP,
   esvPlaceholderTexts,
 } from '../../src/utils/operation/UnresolvedEsvOption.ts';
+import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
   fullName,
   loadCommandTree,
@@ -104,6 +104,7 @@ const FILE_SET_COMMANDS = [
   'frodo config push terms-and-conditions',
   'frodo config push themes',
   'frodo config push ui-config',
+  'frodo config push variables',
 ];
 
 /** Every command that has the option for a person who writes, by their full names. */
@@ -136,7 +137,7 @@ const SCRIPT_TEXT_ONLY_COMMANDS = SCRIPT_TEXT_COMMANDS.filter(
 
 /**
  * The class of a command, which decides its texts: whether the library also refuses the configuration files that it
- * pushes (the 35 that push a file set), and whether it runs several items (it has `--allow-failures`).
+ * pushes (the 36 that push a file set), and whether it runs several items (it has `--allow-failures`).
  */
 const classOf = (name) => ({
   files: FILE_SET_COMMANDS.includes(name),
@@ -167,7 +168,7 @@ const allowFailuresOf = (leaf) =>
 
 /**
  * The commands that pushed a file set with no usage example before they got the option: the examples of these are
- * new, and so is the mention of them in MIGRATION.md. (The 32 less these have had examples of their own, to which
+ * new, and so is the mention of them in MIGRATION.md. (The 33 less these have had examples of their own, to which
  * the example of the option was added.)
  */
 const LEGACY_WITHOUT_EXAMPLES = [
@@ -195,6 +196,7 @@ const LEGACY_WITHOUT_EXAMPLES = [
   'frodo config push terms-and-conditions',
   'frodo config push themes',
   'frodo config push ui-config',
+  'frodo config push variables',
 ];
 
 /**
@@ -222,8 +224,6 @@ const PUSH_COMMANDS_WITHOUT_THE_OPTION = {
     'writes the values of secrets, which are not a configuration object that names a placeholder',
   'frodo config push service-objects': NOT_COVERED,
   'frodo config push telemetry': NOT_COVERED,
-  'frodo config push variables':
-    'writes the values of ESVs, which are what a placeholder names',
 };
 
 /** The command that has the option for the person who starts it. */
@@ -282,9 +282,9 @@ describe('which commands have --allow-unresolved-esv', () => {
       .sort();
     const without = Object.keys(PUSH_COMMANDS_WITHOUT_THE_OPTION);
     const have = pushes.filter((name) => optionOf(byName.get(name)));
-    // 37 with the option: the 35 that push a file set, and apps and scripts, which write script text only
-    expect(have).toHaveLength(37);
-    expect(without).toHaveLength(11);
+    // 38 with the option: the 36 that push a file set, and apps and scripts, which write script text only
+    expect(have).toHaveLength(38);
+    expect(without).toHaveLength(10);
     expect(pushes).toHaveLength(48);
     // each command is in exactly one place: a command that is new is in neither and the test says its name
     expect({
@@ -297,11 +297,11 @@ describe('which commands have --allow-unresolved-esv', () => {
     for (const reason of Object.values(PUSH_COMMANDS_WITHOUT_THE_OPTION)) {
       expect(reason.length).toBeGreaterThan(20);
     }
-    // the 35 are config push commands, and all of them have the option
+    // the 36 are config push commands, and all of them have the option
     for (const name of FILE_SET_COMMANDS) {
       expect({ name, has: have.includes(name) }).toEqual({ name, has: true });
     }
-    expect(FILE_SET_COMMANDS).toHaveLength(35);
+    expect(FILE_SET_COMMANDS).toHaveLength(36);
   });
 
   it('is on a command with --allow-failures, except the eleven that push one object: a refused script or file is a failed item of a run', () => {
@@ -445,7 +445,7 @@ describe('how --allow-unresolved-esv is declared', () => {
   });
 
   it('the help of a command that pushes a file set says script text or configuration file, in the option, the paragraph and --allow-failures', () => {
-    expect(FILE_SET_COMMANDS).toHaveLength(35);
+    expect(FILE_SET_COMMANDS).toHaveLength(36);
     for (const name of FILE_SET_COMMANDS) {
       const leaf = byName.get(name);
       const said = {
@@ -805,6 +805,7 @@ const LISTED_AS = {
   'frodo config push terms-and-conditions': 'Import terms and conditions.',
   'frodo config push themes': 'Import themes.',
   'frodo config push ui-config': 'Import UI configuration.',
+  'frodo config push variables': 'Import variables.',
   'frodo idp import': 'Import (social) identity providers.',
   'frodo journey import': 'Import journey/tree.',
   'frodo node import': 'Import custom nodes.',
@@ -1289,7 +1290,7 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     return line;
   };
 
-  it('comes after the entry for script text and names the commands that got the option now: the 35 that push a file set, less the three that had it', () => {
+  it('comes after the entry for script text and names the commands that got the option now: the 36 that push a file set, less the three that had it', () => {
     expect(start).toBeGreaterThan(
       migration.indexOf(
         '**Added: script text that names an ESV that does not exist is refused'
@@ -1306,9 +1307,9 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     const NEW = FILE_SET_COMMANDS.filter(
       (name) => !SCRIPT_TEXT_COMMANDS.includes(name)
     );
-    expect(NEW).toHaveLength(32);
+    expect(NEW).toHaveLength(33);
     expect(listed.sort()).toEqual([...NEW].sort());
-    expect(line).toContain('the 32 commands that push a file set');
+    expect(line).toContain('the 33 commands that push a file set');
     // the three that had it for script text are named as such, and the number of the others is the real one
     for (const name of FILE_SET_COMMANDS.filter((n) =>
       SCRIPT_TEXT_COMMANDS.includes(n)
@@ -1329,11 +1330,11 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     );
   });
 
-  it('says that the help of each command says what the library does on it: the 12 of script text only keep their help, the 35 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
+  it('says that the help of each command says what the library does on it: the 12 of script text only keep their help, the 36 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
     const line = bullet(
       '- **The help says what the library does on each command, and no more**'
     );
-    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(47);
+    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(48);
     expect(SCRIPT_TEXT_ONLY_COMMANDS).toHaveLength(12);
     // the 12 are named, so that a reader finds the command that they run
     for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
@@ -1357,14 +1358,14 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
       `The ${WITHOUT_ALLOW_FAILURES.length} that push one object have no \`--allow-failures\``
     );
     expect(line).toContain(
-      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 32 that had no usage examples`
+      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 33 that had no usage examples`
     );
     // the one that checks some of its paths only says which: oauth2-agents its clients
     expect(line).toContain(
-      'One of the 35 checks only some of what it pushes, and its description says which: `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
+      'One of the 36 checks only some of what it pushes, and its description says which: `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
     );
     expect(line).toContain(
-      'The other 34 reach the check on every path they take'
+      'The other 35 reach the check on every path they take'
     );
   });
 
@@ -1544,14 +1545,28 @@ const FILE_SET_FILES = {
   ],
   'src/configManagerOps/FrConfigThemeOps.ts': ['frodo config push themes'],
   'src/configManagerOps/FrConfigServiceOps.ts': ['frodo config push services'],
-  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': ['frodo config push email-templates'],
-  'src/configManagerOps/FrConfigSecretMappingsOps.ts': ['frodo config push secretstore-mappings'],
-  'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': ['frodo config push org-privileges'],
-  'src/configManagerOps/FrConfigPasswordPolicyOps.ts': ['frodo config push password-policy'],
-  'src/configManagerOps/FrConfigAuthenticationOps.ts': ['frodo config push authn'],
+  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': [
+    'frodo config push email-templates',
+  ],
+  'src/configManagerOps/FrConfigSecretMappingsOps.ts': [
+    'frodo config push secretstore-mappings',
+  ],
+  'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': [
+    'frodo config push org-privileges',
+  ],
+  'src/configManagerOps/FrConfigPasswordPolicyOps.ts': [
+    'frodo config push password-policy',
+  ],
+  'src/configManagerOps/FrConfigAuthenticationOps.ts': [
+    'frodo config push authn',
+  ],
   'src/ops/RemoteProxyOps.ts': ['frodo config push remote-proxies'],
-  'src/configManagerOps/FrConfigConnectorMappingOps.ts': ['frodo config push connector-mappings'],
-  'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
+  'src/configManagerOps/FrConfigConnectorMappingOps.ts': [
+    'frodo config push connector-mappings',
+  ],
+  'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': [
+    'frodo config push connectors',
+  ],
   'src/cli/config-manager/config-manager-push/config-manager-push-access-config.ts':
     ['frodo config push access-config'],
   'src/cli/config-manager/config-manager-push/config-manager-push-audit.ts': [
@@ -1579,9 +1594,7 @@ const FILE_SET_FILES = {
   'src/configManagerOps/FrConfigInternalRolesOps.ts': [
     'frodo config push internal-roles',
   ],
-  'src/configManagerOps/FrConfigJourneysOps.ts': [
-    'frodo config push journeys',
-  ],
+  'src/configManagerOps/FrConfigJourneysOps.ts': ['frodo config push journeys'],
   'src/configManagerOps/FrConfigLocalesOps.ts': ['frodo config push locales'],
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': [
     'frodo config push agents',
@@ -1593,6 +1606,9 @@ const FILE_SET_FILES = {
   ],
   'src/configManagerOps/FrConfigTermsAndConditionsOps.ts': [
     'frodo config push terms-and-conditions',
+  ],
+  'src/configManagerOps/FrConfigVariableOps.ts': [
+    'frodo config push variables',
   ],
   'src/ops/AiAgentConfigOps.ts': ['frodo config push aiagents'],
   'src/ops/CIMDProfileConfigOps.ts': ['frodo config push oauth-cimd-profiles'],
@@ -1638,7 +1654,7 @@ describe('the routes to the library functions that push a file set', () => {
     expect(found).toEqual(Object.keys(FILE_SET_FILES).sort());
   });
 
-  it('the commands of these files are the 35 that push a file set, each of them reached by at least one file', () => {
+  it('the commands of these files are the 36 that push a file set, each of them reached by at least one file', () => {
     const reached = [...new Set(Object.values(FILE_SET_FILES).flat())].sort();
     expect(reached).toEqual([...FILE_SET_COMMANDS].sort());
   });

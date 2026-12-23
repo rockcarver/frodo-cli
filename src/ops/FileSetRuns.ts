@@ -164,6 +164,8 @@ export interface PullRunOptions extends OperationRunOptions {
 export interface PullWriteOptions {
   /** True to remove what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed). */
   clean?: boolean;
+  /** Told the paths of the files that were written, for a caller that prints something about them. */
+  onWritten?: (paths: readonly string[]) => void;
 }
 
 /**
@@ -284,6 +286,7 @@ export async function pullIntoFolder(
     const result = await fsFileSetWriter(
       frodo.utils.getWorkingDirectory()
     ).write(fileSet, { clean: writeOptions.clean === true });
+    writeOptions.onWritten?.(result.written);
     if (result.failed.length > 0) {
       printMessage(header, 'error');
       for (const { error } of result.failed) {

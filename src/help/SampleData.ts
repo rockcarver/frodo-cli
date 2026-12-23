@@ -44,6 +44,9 @@ export const remoteProxyTokenEndpoint =
   'https://openam-zion.id.forgerock.io/am/oauth2/realms/root/realms/alpha/access_token';
 export const remoteProxyClientId = 'frodo-proxy';
 export const remoteProxySecretPlaceholder = '&{esv.zion.proxy.secret}';
+export const esvVariableId = 'esv-zion-url';
+export const esvVariableSetting = 'ESV_ZION_URL=https://zion.example.com';
+export const esvVariablesEnvFile = './zion-variables.env';
 export const applicationName = 'ZionDirectory';
 export const connectorId = 'ZionDirectory';
 export const mappingId = 'managedAlpha_user_systemZionDirectory';

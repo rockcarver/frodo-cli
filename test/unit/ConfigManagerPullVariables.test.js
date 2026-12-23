@@ -1,7 +1,10 @@
 import { execFileSync } from 'child_process';
-import { describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 import setupPullVariables from '../../src/cli/config-manager/config-manager-pull/config-manager-pull-variables.ts';
-import { formatEnvAssignment } from '../../src/configManagerOps/FrConfigVariableOps.ts';
+import {
+  formatEnvAssignment,
+  readerOfVariableFiles,
+} from '../../src/configManagerOps/FrConfigVariableOps.ts';
 
 /**
  * `frodo config-manager pull variables --dump` prints `NAME='value'` lines that
@@ -76,5 +79,86 @@ describe('frodo config-manager pull variables options', () => {
     expect(report.conflictsWith).toContain('dump');
     expect(dump.description).toContain('Cannot be used with -r');
     expect(report.description).toContain('Cannot be used with --dump');
+  });
+});
+
+/**
+ * The reader of `push variables` hands the library every file that the command has always taken for a variable file: any letter
+ * case of the ending `.json` (the library takes the lower case only), and a folder with such a name.
+ */
+describe('readerOfVariableFiles', () => {
+  const file = (name, isDirectory = false) => ({ name, isDirectory });
+  const reads = [];
+  const reader = (entries) => ({
+    listDirectory: async (path) =>
+      path === 'esvs/variables' ? entries : [file('X.JSON')],
+    readFile: async (path) => {
+      reads.push(path);
+      return path;
+    },
+  });
+  const listed = async (entries) =>
+    (
+      await readerOfVariableFiles(reader(entries)).listDirectory(
+        'esvs/variables'
+      )
+    ).map(({ name, isDirectory }) => [name, isDirectory]);
+
+  beforeEach(() => {
+    reads.length = 0;
+  });
+
+  it('lists every ending of .json in the lower case and reads the file under its own name', async () => {
+    const wrapped = readerOfVariableFiles(
+      reader([file('a.JSON'), file('b.Json'), file('c.json'), file('d.txt')])
+    );
+
+    expect(
+      (await wrapped.listDirectory('esvs/variables')).map(({ name }) => name)
+    ).toEqual(['a.json', 'b.json', 'c.json', 'd.txt']);
+    await wrapped.readFile('esvs/variables/a.json');
+    await wrapped.readFile('esvs/variables/c.json');
+    expect(reads).toEqual(['esvs/variables/a.JSON', 'esvs/variables/c.json']);
+  });
+
+  it('hides neither of two names that differ in the case of the ending only', async () => {
+    const wrapped = readerOfVariableFiles(
+      reader([file('a.JSON'), file('a.json')])
+    );
+
+    expect(
+      (await wrapped.listDirectory('esvs/variables')).map(({ name }) => name)
+    ).toEqual(['a.JSON.json', 'a.json']);
+    await wrapped.readFile('esvs/variables/a.JSON.json');
+    await wrapped.readFile('esvs/variables/a.json');
+    expect(reads).toEqual(['esvs/variables/a.JSON', 'esvs/variables/a.json']);
+  });
+
+  it('lists a folder with such a name as a file, so that reading it fails it', async () => {
+    expect(
+      await listed([
+        file('a.json', true),
+        file('b.JSON', true),
+        file('c', true),
+      ])
+    ).toEqual([
+      ['a.json', false],
+      ['b.json', false],
+      ['c', true],
+    ]);
+  });
+
+  it('leaves another folder as the reader lists it', async () => {
+    expect(
+      await readerOfVariableFiles(reader([])).listDirectory('esvs/secrets')
+    ).toEqual([file('X.JSON')]);
+  });
+
+  it('is nothing for a folder that is not there', async () => {
+    expect(
+      await readerOfVariableFiles(reader(undefined)).listDirectory(
+        'esvs/variables'
+      )
+    ).toBeUndefined();
   });
 });

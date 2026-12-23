@@ -1,19 +1,19 @@
 import fs from 'fs';
-import { frodo, type VariableSkeleton } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  type FileSetReader,
+  type PullResult,
+  type PushOutcome,
+  type VariableSkeleton,
+} from '@rockcarver/frodo-lib';
+import { pullIntoFolder, pushIntoFolder } from '../ops/FileSetRuns';
 import { causeOf } from '../utils/advice/ErrorCause';
 import {
   csvEscape,
-  escapePlaceholders,
   esvToEnv,
   friendlyTimestamp,
 } from '../utils/configtree/FrConfig';
-import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
 import { refuseListedId } from '../utils/ListedId';
-import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import {
@@ -21,11 +21,15 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-  updateProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
-const { readVariables, importVariables, deleteVariable } = frodo.cloud.variable;
+const { getFilePath } = frodo.utils;
+const {
+  readVariables,
+  deleteVariable,
+  pullVariablesConfig,
+  pushVariablesConfig,
+} = frodo.cloud.variable;
 
 /**
  * Format a variable as a shell assignment, `NAME='value'`, that can be sourced.
@@ -40,16 +44,73 @@ export function formatEnvAssignment(name: string, value: unknown): string {
   return `${name}='${String(value ?? '').replace(/'/g, `'\\''`)}'`;
 }
 
+/** The folder of the variables in the tree that `pull variables` writes and `push variables` reads. */
+const VARIABLES_FOLDER = 'esvs/variables';
+
+// The words of the library that the push reads: the library gives the outcome of a push a message and an id and no code, and the
+// words are not a promise of the library (the functions are experimental), so a row of `ConfigManagerVariablesFakeTenant.test.js`
+// that runs the real library pins them: a reworded message turns that row red.
+/** The error of the outcome of a push that was given an id, found no file that holds it, and found no file that failed. */
+const NO_FILE_HOLDS_THE_VARIABLE =
+  'No file of the folder esvs/variables holds the variable that was selected.';
+
 /**
- * Export all variables to individual files in fr-config-manager format
- * Every variable is one operation of an {@link OperationRun}: a variable whose file cannot be
- * written is printed and named in one summary, and the others are still written. A failure to read
- * the variables ends the command whatever `--allow-failures` says, and so does the report, which
- * is one operation.
+ * The reader of a push, with the files that the command has always taken for variable files: every name that ends with `.json`
+ * in any letter case (the library takes the lower case only, so another spelling is listed under it), and a folder with such a
+ * name, which the read then fails.
+ * @param {FileSetReader} reader the reader of the file set
+ * @returns {FileSetReader} the reader to hand to the library
+ */
+export function readerOfVariableFiles(reader: FileSetReader): FileSetReader {
+  // the path of a file on disk, by the path under which it is listed, for a name that is listed under another one
+  const onDisk = new Map<string, string>();
+  return {
+    async listDirectory(setPath) {
+      const entries = await reader.listDirectory(setPath);
+      if (entries === undefined || setPath !== VARIABLES_FOLDER) return entries;
+      const names = new Set(entries.map((entry) => entry.name));
+      return entries.map((entry) => {
+        if (!/\.json$/i.test(entry.name)) return entry;
+        const lower = `${entry.name.slice(0, -'.json'.length)}.json`;
+        if (lower === entry.name) return { ...entry, isDirectory: false };
+        // two names that differ in the case of the ending only: neither hides the other
+        const listed = names.has(lower) ? `${entry.name}.json` : lower;
+        onDisk.set(`${setPath}/${listed}`, `${setPath}/${entry.name}`);
+        return { name: listed, isDirectory: false };
+      });
+    },
+    readFile: (setPath) => reader.readFile(onDisk.get(setPath) ?? setPath),
+  };
+}
+
+/**
+ * Whether the pull of one variable found that the tenant has no variable with the id.
+ * @param {PullResult} pulled what the library gave for the selection
+ * @param {string} id the id that was selected
+ * @returns {boolean} true when the list of the tenant holds no variable with the id
+ */
+function isMissingFrom(pulled: PullResult, id: string): boolean {
+  return (
+    pulled.fileSet.files.length === 0 &&
+    pulled.findings.some(
+      (finding) => finding.kind === 'unreadable' && finding.id === id
+    )
+  );
+}
+
+/**
+ * Export all variables to individual files in fr-config-manager format: the library's pull of the variables
+ * (`pullVariablesConfig`), run through `pullIntoFolder` of `src/ops/FileSetRuns.ts` as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). A file holds a placeholder for the value of its variable and never the value;
+ * the report and the dump, which print values, read them with `readVariables`.
+ * Every variable is one operation of an {@link OperationRun}: a variable that cannot be written is printed and named in one
+ * summary, and the others are still written. A failure to read the variables ends the command whatever `--allow-failures` says,
+ * and so does the report, which is one operation.
  * @param {boolean} report true to report in csv format
  * @param {boolean} dump true to dump variable values to the console
  * @param {boolean} allowFailures true to report variables that could not be exported but still succeed. Default: false
- * @param {string} id optional id of the one variable to export, report or dump (the report and the dump hold that variable only). The id is looked for in the list of all variables that the export reads, so no other request is made. An empty id selects nothing (the command refuses an empty value before it connects); an id that no variable has fails the command.
+ * @param {string} id optional id of the one variable to export, report or dump (the report and the dump hold that variable only). The id is looked for in the list of all variables that the export reads. An empty id selects nothing (the command refuses an empty value before it connects); an id that no variable has fails the command.
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerExportVariables(
@@ -59,24 +120,39 @@ export async function configManagerExportVariables(
   id?: string
 ): Promise<boolean> {
   let spinnerId: string;
-  let variableList: VariableSkeleton[];
+  // the variables with their values, which only the report and the dump read
+  let variableList: VariableSkeleton[] = [];
+  let pulled: PullResult;
   try {
     spinnerId = createProgressIndicator(
       'indeterminate',
       0,
       `Retrieving variables...`
     );
-    variableList = await readVariables();
-    if (id !== undefined) {
-      variableList = variableList.filter((variable) => variable._id === id);
-      if (variableList.length === 0) {
-        stopProgressIndicator(spinnerId, `Variable '${id}' not found.`, 'fail');
-        return false;
+    let missing = false;
+    if (report || dump) {
+      variableList = await readVariables();
+      if (id !== undefined) {
+        variableList = variableList.filter((variable) => variable._id === id);
+        missing = variableList.length === 0;
       }
     }
+    if (!report && !missing) {
+      pulled = await pullVariablesConfig(id === undefined ? undefined : { id });
+      missing = id !== undefined && isMissingFrom(pulled, id);
+    }
+    if (missing) {
+      stopProgressIndicator(spinnerId, `Variable '${id}' not found.`, 'fail');
+      return false;
+    }
+    // the variables that the list held: the files of the pull and the variables that it could not put into one
+    const retrieved = report
+      ? variableList.length
+      : pulled.fileSet.files.length +
+        pulled.findings.filter((finding) => finding.id !== undefined).length;
     stopProgressIndicator(
       spinnerId,
-      `Successfully retrieved ${variableList.length} variables`,
+      `Successfully retrieved ${retrieved} variables`,
       'success'
     );
   } catch (error) {
@@ -103,71 +179,68 @@ export async function configManagerExportVariables(
   }
 
   const run = new OperationRun({ unit: 'variable', allowFailures });
-  let indicatorId: string;
-  try {
-    indicatorId = createProgressIndicator(
-      'determinate',
-      variableList.length,
-      'Exporting variables'
-    );
-    const pulledPaths = new PulledPaths();
-    for (const variable of variableList) {
-      await run.run(variable._id, () => {
-        // the tenant names the variable: its id is the name of its file here, never a path
-        pulledPaths.owner = variable._id;
-        const variableFile = pulledFilePath(
-          `esvs/variables/${nameInFolder(variable._id)}.json`,
-          pulledPaths
-        );
-        const envVariable = esvToEnv(variable._id);
-
-        const variableObject = {
-          _id: variable._id,
-          expressionType: variable.expressionType,
-          description: escapePlaceholders(variable.description),
-          valueBase64: '${' + envVariable + '}',
-        };
-
-        saveJsonToFile(variableObject, getFilePath(variableFile, true), false);
-
-        if (dump) {
-          printMessage(
-            formatEnvAssignment(envVariable, variable.value),
-            'data'
-          );
-        }
-      });
-
-      updateProgressIndicator(indicatorId, `Writing variable ${variable._id}`);
+  // the summary and the dump name a variable by its id, not by the path of its file
+  const idByPath = new Map<string, string>(
+    pulled.fileSet.files.map((file) => [
+      file.path,
+      JSON.parse(file.content)._id,
+    ])
+  );
+  const writtenIds = new Set<string>();
+  const indicatorId = createProgressIndicator(
+    'indeterminate',
+    0,
+    'Exporting variables'
+  );
+  const done = await pullIntoFolder(
+    async () => pulled,
+    'variables',
+    run,
+    { objectsOf: () => (path) => idByPath.get(path) },
+    {
+      onWritten: (paths) => {
+        for (const path of paths) writtenIds.add(idByPath.get(path));
+      },
     }
-    if (run.hasFailures) {
-      stopProgressIndicator(
-        indicatorId,
-        'Some variables could not be exported.',
-        'fail'
-      );
-    } else {
-      stopProgressIndicator(
-        indicatorId,
-        `${variableList.length} variables exported`
-      );
-    }
-    return run.finish();
-  } catch (error) {
-    stopProgressIndicator(indicatorId, `Error exporting variables`);
-    printError(error);
-    if (run.hasFailures) run.finish();
+  );
+  if (done === undefined) {
+    stopProgressIndicator(indicatorId, `Error exporting variables`, 'fail');
+    return false;
   }
-  return false;
+  if (dump) {
+    // only the variables whose file was written, in the order in which the tenant listed them
+    for (const variable of variableList) {
+      if (!writtenIds.has(variable._id)) continue;
+      printMessage(
+        formatEnvAssignment(esvToEnv(variable._id), variable.value),
+        'data'
+      );
+    }
+  }
+  if (run.hasFailures) {
+    stopProgressIndicator(
+      indicatorId,
+      'Some variables could not be exported.',
+      'fail'
+    );
+  } else {
+    stopProgressIndicator(
+      indicatorId,
+      `${pulled.fileSet.files.length} variables exported`
+    );
+  }
+  return run.finish();
 }
 
 /**
- * Import variables to tenant
- * Every file is read on its own: a file that cannot be read is printed and named in the one
- * summary, and the variables of the other files are still imported. The variables that the library
- * cannot import are named in the summary too. A missing folder, a folder without variable files and
- * a named variable without a file end the command whatever `--allow-failures` says.
- * @param { string } variableName name of the variable to import
+ * Import variables to the tenant: the library's push of the variables (`pushVariablesConfig`), run through `pushIntoFolder` of
+ * `src/ops/FileSetRuns.ts`. The library reads every `.json` file of the folder, fills its placeholders and writes each variable
+ * (a variable is read first and written only when it differs), and a variable that names an ESV that the tenant does not hold
+ * is refused unless `--allow-unresolved-esv` is given. A file that cannot be used and a variable that cannot be written are
+ * printed and named in the one summary, and the others are still written; at the end the command says how many it pushed.
+ * A missing folder, a folder without variable files and a named variable that no usable file holds end the command whatever
+ * `--allow-failures` says.
+ * @param { string } variableName id of the variable to import (the `_id` that its file holds, never the name of the file)
  * @param {boolean} allowFailures true to report variables that could not be imported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -175,135 +248,86 @@ export async function configManagerImportVariables(
   variableName?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'variable', allowFailures });
-  let indicatorId: string;
-  const spinnerId = createProgressIndicator(
+  const indicatorId = createProgressIndicator(
     'indeterminate',
     0,
-    `Reading variables...`
+    `Pushing variables...`
   );
+  const noVariableFile = variableName
+    ? `No matching variable found for ${variableName}`
+    : 'No variables found to import';
 
   try {
-    const variablesDir = getFilePath(`esvs/variables`);
+    const variablesDir = getFilePath(VARIABLES_FOLDER);
     if (!fs.existsSync(variablesDir)) {
-      stopProgressIndicator(spinnerId, `No variables directory found`, 'fail');
-      return false;
-    }
-
-    const fileNames = fs
-      .readdirSync(variablesDir)
-      .filter((name) => name.toLowerCase().endsWith('.json'))
-      .filter((name) => !variableName || name === `${variableName}.json`);
-
-    if (fileNames.length === 0) {
-      stopProgressIndicator(
-        spinnerId,
-        variableName
-          ? `No matching variable found for ${variableName}`
-          : 'No variables found to import',
-        'fail'
-      );
-      return false;
-    }
-
-    stopProgressIndicator(
-      spinnerId,
-      `Successfully read ${fileNames.length} variables.`,
-      'success'
-    );
-
-    indicatorId = createProgressIndicator(
-      'determinate',
-      fileNames.length,
-      'Importing variables'
-    );
-
-    const importData = { variable: {} as Record<string, VariableSkeleton> };
-    for (const fileName of fileNames) {
-      try {
-        const variable = readJsonFile(
-          `${variablesDir}/${fileName}`
-        ) as VariableSkeleton;
-        // valueBase64 will not be encoded by this point, so set value so it encodes on import
-        variable.value = variable.valueBase64;
-        importData.variable[variable._id] = variable;
-      } catch (error) {
-        // the file that the command line names is read whatever the flag says
-        if (variableName) throw error;
-        printError(error);
-        run.recordFailure(fileName, causeOf(error));
-      }
-    }
-
-    if (countItems(importData, 'variable') === 0) {
-      // every file failed to read: the summary names them
       stopProgressIndicator(
         indicatorId,
-        'No variable could be read, nothing is imported.',
+        `No variables directory found`,
         'fail'
       );
-      return run.finish();
+      return false;
+    }
+    const hasFiles = fs
+      .readdirSync(variablesDir)
+      .some((name) => name.toLowerCase().endsWith('.json'));
+    if (!hasFiles) {
+      stopProgressIndicator(indicatorId, noVariableFile, 'fail');
+      return false;
     }
 
-    const { result: imported, error: importError } = await recordImportOfFile({
-      run,
-      itemCount: countItems(importData, 'variable'),
-      fileName: variablesDir,
-      importItems: () => importVariables(importData),
-    });
-    if (importError) {
+    const run = new OperationRun({ unit: 'variable', allowFailures });
+    let outcomes: PushOutcome[] = [];
+    // the variable that `-i` names is in no file that can be used
+    let missing = false;
+    const done = await pushIntoFolder(
+      async (reader) => {
+        const all = await pushVariablesConfig(
+          readerOfVariableFiles(reader),
+          variableName ? { id: variableName } : undefined
+        );
+        // a file that a selection leaves alone (the named variable is in another file) is not part of the run, and the
+        // library's sentence for no file is said in the command's own words
+        outcomes = all.filter(
+          (outcome) =>
+            outcome.skipped === undefined &&
+            outcome.error?.message !== NO_FILE_HOLDS_THE_VARIABLE
+        );
+        missing =
+          !!variableName &&
+          !outcomes.some((outcome) => outcome.id === variableName);
+        return outcomes;
+      },
+      'variables',
+      run
+    );
+    if (done === undefined) {
       stopProgressIndicator(indicatorId, `Error importing variables`, 'fail');
-      printError(importError);
-      return run.finish();
+      return false;
     }
-
-    let unchanged = 0;
-    let updated = 0;
-
-    for (const v of imported) {
-      if (v.loaded) {
-        printMessage(`Variable ${v._id} unchanged`);
-        unchanged++;
-      } else {
-        printMessage(`Variable ${v._id} updated`);
-        updated++;
-      }
-    }
-
-    if (imported.length !== fileNames.length) {
-      const unchangedVariables = (await readVariables()).filter((remoteVar) =>
-        imported.every((importedVar) => remoteVar._id !== importedVar._id)
+    if (missing) {
+      // the file that `-i` most likely meant has said why it cannot be used; say for any other that no variable was found
+      const fileOfName =
+        `${VARIABLES_FOLDER}/${variableName}.json`.toLowerCase();
+      const said = outcomes.some(
+        (outcome) => outcome.id.toLowerCase() === fileOfName
       );
-      unchanged += unchangedVariables.length;
-
-      for (const v of unchangedVariables) {
-        const status = v.loaded ? 'unchanged' : 'pending restart';
-        printMessage(`Variable ${v._id} ${status}`);
-      }
+      stopProgressIndicator(
+        indicatorId,
+        said ? `Error importing variables` : noVariableFile,
+        'fail'
+      );
+      return false;
     }
-
+    const pushed = outcomes.filter((outcome) => !outcome.error).length;
     stopProgressIndicator(
       indicatorId,
-      `${imported.length} variables imported.`,
-      imported.length ? 'success' : 'warn'
+      `${pushed} variables pushed.`,
+      pushed ? 'success' : 'warn'
     );
-
-    if (updated > 0) {
-      printMessage(
-        `Changes made to variables: ${updated} updated, ${unchanged} unchanged`,
-        'success'
-      );
-    } else {
-      printMessage(
-        `No changes, (${unchanged} variable(s) already up to date)`,
-        'warn'
-      );
-    }
     return run.finish();
   } catch (error) {
     stopProgressIndicator(indicatorId, `Error importing variables`, 'fail');
     printError(error);
-    if (run.hasFailures) run.finish();
     return false;
   }
 }
