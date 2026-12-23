@@ -2,43 +2,52 @@ import fs from 'fs';
 import {
   frodo,
   state,
-  type PolicySetExportInterface,
-  type PolicySetSkeleton,
   type PolicySkeleton,
-  type ResourceTypeSkeleton,
+  type PullFinding,
+  type PullResult,
+  type PushOutcome,
+  type VirtualFile,
 } from '@rockcarver/frodo-lib';
-import { causeOf } from '../utils/advice/ErrorCause';
 import {
-  clearOperationalAttributes,
-  realmList,
-} from '../utils/configtree/FrConfig';
-import {
-  isOneSafeSegment,
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-} from '../utils/ConfigTreePath';
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
+import { realmList } from '../utils/configtree/FrConfig';
+import { realmFolderOf } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-  updateProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { getFilePath, saveJsonToFile, getWorkingDirectory, readJsonFile } =
-  frodo.utils;
-const { importPolicySets, readPolicySet, readPolicySets } =
-  frodo.authz.policySet;
-const { readPoliciesByPolicySet, readPolicies, importPolicies } =
-  frodo.authz.policy;
-const { readResourceType, importResourceTypes } = frodo.authz.resourceType;
+/**
+ * Pull and push of the authorization policies (policy sets, policies, resource types): the file-set functions of the library,
+ * run through `src/ops/FileSetRuns.ts`
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The library cannot name one policy, so for `-i` the CLI pulls the set of
+ * the policy and keeps the files of that policy.
+ */
+
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const { getWorkingDirectory, readJsonFile } = frodo.utils;
+const { pullPolicySetsConfig, pushPolicySetsConfig } = frodo.authz.policySet;
+const { readPolicies } = frodo.authz.policy;
+
+/** What the authorization configuration is called in the messages of a pull and a push. */
+const WHAT = 'authorization policies';
 
 /**
- * The realm of a pull that selects one object, which needs a single realm: the realm that was given,
- * or the only realm of the tenant.
+ * The folders of a push whose entries are folders that the library visits: the realms, and the policy sets of a realm. A link
+ * that cannot be followed among them is listed as a folder, so that it fails and is not left out without a word.
+ */
+const FOLDERS_OF_FOLDERS = /^realms(\/[^/]+\/authorization\/policy-sets)?$/;
+
+/**
+ * The realm of a pull that selects one object: the realm that was given, or the only realm of the tenant.
  * @param {string} what what the selector names, for the message
  * @param {string} onlyRealm the realm that was given
  * @returns {Promise<string | undefined>} the realm; undefined, after the reason was printed, when there is not exactly one
@@ -48,7 +57,7 @@ async function singleRealm(
   onlyRealm?: string
 ): Promise<string | undefined> {
   const realms =
-    onlyRealm && onlyRealm !== frodo.utils.constants.DEFAULT_REALM_KEY
+    onlyRealm && onlyRealm !== DEFAULT_REALM_KEY
       ? [onlyRealm]
       : await realmList();
   if (realms.length !== 1) {
@@ -59,108 +68,114 @@ async function singleRealm(
 }
 
 /**
- * What a config file for `configManagerExportAuthzPolicySets` would hold if it listed every
- * policy set of the realms: for each realm, the names of its policy sets, read from the tenant. The
- * realms are the one that was given, or every realm of the tenant (the root realm of an Identity
- * Cloud tenant included). A realm whose policy sets cannot be read is one failed operation of the
- * run and has no entry. A policy set whose name is not one name that a file can have (empty, `.`,
- * `..`, or a name with `/`, `\` or a control character) is skipped with a warning that names the
- * name and the realm, and so is a realm whose name is not a name or a path of names; a skip is not
- * an operation.
- *
- * With the name of a policy set the list is filtered: the policy set whose listed name is exactly
- * the one given is what the content holds. That needs a single realm. The listed name is used, never
- * the selector itself. A name that the list does not hold, a name that is not one name that a file
- * can have (the policy set exists, but is not skipped quietly), a list that cannot be read and a
- * name that needs a single realm fail the command: there is nothing for `--allow-failures` to allow.
- * @param {OperationRun} run the run of the command, which records the realms that cannot be read
- * @param {string} onlyRealm the realm to read; default: every realm
- * @param {string} setId pull only the policy set with this name
- * @returns {Promise<Record<string, string[]> | undefined>} the content of the file: the policy set names of each realm; undefined when the command cannot go on (the reason is printed)
+ * Whether a pull of every realm got nothing but the finding that the realms could not be listed.
+ * @param {PullResult} pulled what the library gave for every realm
+ * @returns {boolean} true if the realms could not be listed
  */
-async function everythingOfAuthz(
-  run: OperationRun,
-  onlyRealm?: string,
-  setId?: string
-): Promise<Record<string, string[]> | undefined> {
-  const everything: Record<string, string[]> = {};
-  const realms =
-    onlyRealm && onlyRealm !== frodo.utils.constants.DEFAULT_REALM_KEY
-      ? [onlyRealm]
-      : await realmList();
-  if (setId !== undefined && realms.length !== 1) {
-    printMessage(
-      'Error: for a named policy set, specify a single realm',
-      'error'
-    );
-    return undefined;
-  }
-  let found = false;
-  for (const currentRealm of realms) {
-    // the tenant names the realm: it is the name of a folder here, never a path
-    const realmDir = run.deriveOrFail(
-      `realm ${currentRealm}`,
-      () => realmFolderOf(currentRealm),
-      'Its policy sets are not pulled.'
-    );
-    if (realmDir === undefined) continue;
-    state.setRealm(currentRealm);
-    try {
-      const names: string[] = [];
-      for (const name of (await readPolicySets())
-        .map((policySet) => policySet.name)
-        .filter((listed) => setId === undefined || listed === setId)
-        .sort()) {
-        found = true;
-        if (isOneSafeSegment(name)) {
-          names.push(name);
-        } else if (setId !== undefined) {
-          // the one policy set that was asked for: nothing for the flag to allow
-          printMessage(
-            `Policy set '${name}' of realm '${currentRealm}' cannot be pulled: its name is not one name that a file can have.`,
-            'error'
-          );
-          return undefined;
-        } else {
-          printMessage(
-            `Skipping policy set '${name}' of realm '${currentRealm}': its name is not one name that a file can have.`,
-            'warn'
-          );
-        }
-      }
-      everything[currentRealm] = names;
-    } catch (error) {
-      printError(
-        error,
-        `Error reading the policy sets of realm '${currentRealm}'`
-      );
-      // the one policy set that was asked for: nothing for the flag to allow
-      if (setId !== undefined) return undefined;
-      run.recordFailure(`realm ${realmDir}`, causeOf(error));
-    }
-  }
-  if (setId !== undefined && !found) {
-    printMessage(
-      `Policy set '${setId}' not found in realm '${realms[0]}'.`,
-      'error'
-    );
-    return undefined;
-  }
-  return everything;
+function realmsNotListed(pulled: PullResult): boolean {
+  return (
+    pulled.fileSet.files.length === 0 &&
+    pulled.findings.length === 1 &&
+    pulled.findings[0].id === 'realms'
+  );
 }
 
 /**
- * Export one policy: the policy, the resource type that it uses and the definition of the policy
- * set that it is in, nothing else, with the same files as `configManagerExportAuthzPolicySets`
- * writes for a policy set. The policy is looked up by its id in the list of the realm (which needs
- * a single realm) and the listed policy is what is written, so its policy set comes from the policy
- * itself. A policy that the list does not hold, a policy whose policy set does not have a name that
- * a file can have, a list that cannot be read and a missing single realm fail the command whatever
- * `allowFailures` says; a policy or a resource type that cannot be written is one failed operation.
- * @param {boolean} allowFailures True to succeed although the policy could not be exported (the failure is still summarised)
+ * Whether a pull of one named set got nothing only because a read failed, which `--allow-failures` allows. A set that the
+ * tenant does not have (a read that answered 404) and a name that the library refuses are not that.
+ * @param {PullFinding[]} findings what the library said about the named set
+ * @returns {boolean} true if every finding is a failed read of a set that may be there
+ */
+function onlyReadsFailed(findings: PullFinding[]): boolean {
+  return (
+    findings.length > 0 &&
+    findings.every(
+      (finding) =>
+        finding.message.startsWith('it could not be read from the tenant') &&
+        !finding.message.endsWith('(HTTP 404)')
+    )
+  );
+}
+
+/**
+ * What a pull gave without the folders that its file set owns, which would be made even when nothing is written into them.
+ * @param {PullResult} pulled what the library gave
+ * @returns {PullResult} the same findings and files
+ */
+function withoutOwnedFolders(pulled: PullResult): PullResult {
+  return {
+    fileSet: { files: pulled.fileSet.files, ownedFolders: [] },
+    findings: pulled.findings,
+  };
+}
+
+/**
+ * The member of a file of the file set, as its JSON holds it.
+ * @param {VirtualFile} file the file
+ * @param {string} member the name of the member
+ * @returns {unknown} the value
+ */
+function memberOfFile(file: VirtualFile, member: string): unknown {
+  return (JSON.parse(file.content as string) as Record<string, unknown>)[
+    member
+  ];
+}
+
+/**
+ * What a pull of the set of one policy gave, cut down to the policy, its set and its resource type, and to the findings about
+ * them and the realm. Without a file for the policy nothing is written.
+ * @param {PullResult} pulled what the library gave for the policy set
+ * @param {string} realmFolder the folder of the realm of the set
+ * @param {string} setName the name of the policy set
+ * @param {PolicySkeleton} policy the policy, as the list of the realm holds it
+ * @returns {PullResult} the files and the findings of that policy
+ */
+function onePolicyOf(
+  pulled: PullResult,
+  realmFolder: string,
+  setName: string,
+  policy: PolicySkeleton
+): PullResult {
+  const authorization = `realms/${realmFolder}/authorization/`;
+  const below = (pattern: RegExp) =>
+    pulled.fileSet.files.filter(
+      (file) =>
+        file.path.startsWith(authorization) &&
+        pattern.test(file.path.slice(authorization.length))
+    );
+  const policyFile = below(/^policy-sets\/[^/]+\/policies\/[^/]+$/).find(
+    (file) => memberOfFile(file, '_id') === policy._id
+  );
+  const files = policyFile
+    ? [
+        ...below(/^policy-sets\/[^/]+\/[^/]+$/),
+        policyFile,
+        ...below(/^resource-types\/[^/]+$/).filter(
+          (file) => memberOfFile(file, 'uuid') === policy.resourceTypeUuid
+        ),
+      ]
+    : [];
+  const ofThePolicy = [
+    realmFolder,
+    `${realmFolder}/policy-sets/${setName}`,
+    `${realmFolder}/policies/${policy.name}`,
+    `${realmFolder}/resource-types/${policy.resourceTypeUuid}`,
+  ];
+  const findings: PullFinding[] = pulled.findings.filter(
+    (finding) => finding.id === undefined || ofThePolicy.includes(finding.id)
+  );
+  return { fileSet: { files, ownedFolders: [] }, findings };
+}
+
+/**
+ * Export one policy, the resource type that it uses and the definition of its policy set, looked up by its id in the list of
+ * the realm. A policy that is not there or names no set, a set that the library refuses to read, a list that cannot be read
+ * and a missing single realm fail whatever `allowFailures` says; anything else that cannot be read or written is one failed
+ * object.
+ * @param {boolean} allowFailures True to succeed although something of the policy could not be exported
  * @param {string} onlyRealm the realm of the policy
  * @param {string} policyId the id of the policy
- * @returns {Promise<boolean>} false if the policy is not found, its policy set has no name that a file can have, or the policy cannot be exported (unless failures are allowed), true otherwise
+ * @returns {Promise<boolean>} false if the command failed
  */
 async function exportOnePolicy(
   allowFailures: boolean,
@@ -170,9 +185,9 @@ async function exportOnePolicy(
   try {
     const realm = await singleRealm('policy', onlyRealm);
     if (realm === undefined) return false;
-    let realmDir: string;
+    let realmFolder: string;
     try {
-      realmDir = realmFolderOf(realm);
+      realmFolder = realmFolderOf(realm);
     } catch {
       printMessage(
         `The realm '${realm}' is not '/', a name or a path of names.`,
@@ -186,71 +201,41 @@ async function exportOnePolicy(
     );
     if (!policy) {
       printMessage(
-        `Policy '${policyId}' not found in realm '${realm}'.`,
+        `Policy '${printable(policyId)}' not found in realm '${realm}'.`,
         'error'
       );
       return false;
     }
     const setName = policy.applicationName;
-    if (!isOneSafeSegment(setName)) {
-      // the one policy that was asked for: nothing for the flag to allow
+    if (typeof setName !== 'string' || setName === '') {
       printMessage(
-        `Policy '${policyId}' of realm '${realm}' cannot be pulled: the name of its policy set, '${setName}', is not one name that a file can have.`,
+        `Policy '${printable(policyId)}' of realm '${realm}' cannot be pulled: it names no policy set.`,
         'error'
       );
       return false;
     }
-    const run = new OperationRun({ unit: 'policy', allowFailures });
-    const pulledPaths = new PulledPaths();
-    await run.run(`${realmDir}/${policyId}`, async () => {
-      const policySet = await readPolicySet(setName);
-      policySet._id = policySet.name;
-      const resourceType = await readResourceType(policy.resourceTypeUuid);
-      resourceType._id = resourceType.uuid;
-      const authzDir = `realms/${realmDir}/authorization`;
-      pulledPaths.owner = policySet.name;
-      saveJsonToFile(
-        policySet,
-        getFilePath(
-          pulledFilePath(
-            `${authzDir}/policy-sets/${nameInFolder(policySet.name)}/${nameInFolder(policySet.name)}.json`,
-            pulledPaths
-          ),
-          true
-        ),
-        false,
-        true,
-        true
-      );
-      pulledPaths.owner = `${policySet.name}/${policy.name}`;
-      saveJsonToFile(
-        policy,
-        getFilePath(
-          pulledFilePath(
-            `${authzDir}/policy-sets/${nameInFolder(policySet.name)}/policies/${nameInFolder(policy.name)}.json`,
-            pulledPaths
-          ),
-          true
-        ),
-        false,
-        true,
-        true
-      );
-      pulledPaths.owner = resourceType.name;
-      saveJsonToFile(
-        resourceType,
-        getFilePath(
-          pulledFilePath(
-            `${authzDir}/resource-types/${nameInFolder(resourceType.name)}.json`,
-            pulledPaths
-          ),
-          true
-        ),
-        false,
-        true,
-        true
-      );
-    });
+    const run = new OperationRun({ unit: 'object', allowFailures });
+    // a policy set that is refused (its name is not one name) is never read: there is nothing for the flag to allow
+    let refused = false;
+    const succeeded = await pullIntoFolder(
+      async () => {
+        const pulled = onePolicyOf(
+          await pullPolicySetsConfig(undefined, { [realm]: [setName] }),
+          realmFolder,
+          setName,
+          policy
+        );
+        refused = pulled.findings.some(
+          (finding) =>
+            finding.kind === 'refused' &&
+            finding.id === `${realmFolder}/policy-sets/${setName}`
+        );
+        return pulled;
+      },
+      WHAT,
+      run
+    );
+    if (succeeded === undefined || refused) return false;
     return run.finish();
   } catch (error) {
     printError(error, 'Error exporting the policy');
@@ -259,17 +244,16 @@ async function exportOnePolicy(
 }
 
 /**
- * Export policy sets. Without a config file (`null`) every policy set of the realm that was given,
- * or of every realm of the tenant, is exported (see {@link everythingOfAuthz}); the name of a policy
- * set narrows that to the one policy set, and the id of a policy to the one policy (see
- * {@link exportOnePolicy}), both in a single realm. With a file, the file selects what is exported
- * and the realm is not used.
+ * Export policy sets: every set of the realm that was given or of every realm, the sets that a config file lists, one set by
+ * its name or one policy by its id (both in a single realm). Every object that is written is one operation, and so is every
+ * finding of the library. A named set that the realm does not have or that is refused, a selection of a file that the library
+ * refuses and a list of realms that cannot be read fail whatever `allowFailures` says.
  * @param {string | null} configFile reference file for what sets to export; null to export every policy set
- * @param {boolean} allowFailures True to succeed although some policy sets could not be exported (the failures are still summarised)
+ * @param {boolean} allowFailures True to succeed although some objects could not be exported
  * @param {string} onlyRealm Without a file: the realm to export; default: every realm
- * @param {string} policyId Without a file: export only the policy with this id (needs a single realm)
- * @param {string} setId Without a file: export only the policy set with this name (needs a single realm)
- * @returns {Promise<boolean>} false if the config file cannot be read or a policy set cannot be exported (unless failures are allowed), true otherwise
+ * @param {string} policyId Without a file: export only the policy with this id
+ * @param {string} setId Without a file: export only the policy set with this name
+ * @returns {Promise<boolean>} false if the command failed
  */
 export async function configManagerExportAuthzPolicySets(
   configFile: string | null,
@@ -281,97 +265,63 @@ export async function configManagerExportAuthzPolicySets(
   if (configFile === null && policyId !== undefined) {
     return exportOnePolicy(allowFailures, onlyRealm, policyId);
   }
-  let indicatorId;
+  let indicatorId: string | undefined;
   try {
-    const run = new OperationRun({ unit: 'policy set', allowFailures });
-    const policySets =
-      configFile === null
-        ? await everythingOfAuthz(run, onlyRealm, setId)
-        : readJsonFile(configFile, false);
-    if (!policySets) return false;
+    let realm: string | undefined =
+      onlyRealm && onlyRealm !== DEFAULT_REALM_KEY ? onlyRealm : undefined;
+    let select: Record<string, string[]> | undefined;
+    if (configFile !== null) {
+      select = readJsonFile(configFile, false) as
+        Record<string, string[]> | undefined;
+      if (!select) return false;
+      realm = undefined;
+    } else if (setId !== undefined) {
+      const single = await singleRealm('policy set', onlyRealm);
+      if (single === undefined) return false;
+      select = { [single]: [setId] };
+      realm = undefined;
+    }
     indicatorId = createProgressIndicator(
-      'determinate',
-      Object.values(policySets as Record<string, object[]>).reduce(
-        (total, arr) => total + arr.length,
-        0
-      ),
+      'indeterminate',
+      0,
       'Exporting policy sets...'
     );
-    const pulledPaths = new PulledPaths();
-    for (const realm of Object.keys(policySets)) {
-      for (const setName of policySets[realm]) {
-        await run.run(
-          `${realm === '/' ? 'root' : realm}/${setName}`,
-          async () => {
-            state.setRealm(realm);
-            const policySet = await readPolicySet(setName);
-            policySet._id = policySet.name;
-            // the tenant, or the file, names the realm: it is the name of a folder here, never a path
-            const authzDir = `realms/${realmFolderOf(realm)}/authorization`;
-            pulledPaths.owner = policySet.name;
-            saveJsonToFile(
-              policySet,
-              getFilePath(
-                pulledFilePath(
-                  `${authzDir}/policy-sets/${nameInFolder(policySet.name)}/${nameInFolder(policySet.name)}.json`,
-                  pulledPaths
-                ),
-                true
-              ),
-              false,
-              true,
-              true
-            );
-            const policies = await readPoliciesByPolicySet(policySet.name);
-            for (const policy of policies) {
-              pulledPaths.owner = `${policySet.name}/${policy.name}`;
-              saveJsonToFile(
-                policy,
-                getFilePath(
-                  pulledFilePath(
-                    `${authzDir}/policy-sets/${nameInFolder(policySet.name)}/policies/${nameInFolder(policy.name)}.json`,
-                    pulledPaths
-                  ),
-                  true
-                ),
-                false,
-                true,
-                true
-              );
-              const resourceType = await readResourceType(
-                policy.resourceTypeUuid
-              );
-              resourceType._id = resourceType.uuid;
-              pulledPaths.owner = resourceType.name;
-              saveJsonToFile(
-                resourceType,
-                getFilePath(
-                  pulledFilePath(
-                    `${authzDir}/resource-types/${nameInFolder(resourceType.name)}.json`,
-                    pulledPaths
-                  ),
-                  true
-                ),
-                false,
-                true,
-                true
-              );
-            }
-            updateProgressIndicator(
-              indicatorId,
-              `Exported policy set ${setName}`
-            );
-          }
+    const run = new OperationRun({ unit: 'object', allowFailures });
+    // there is nothing for the flag to allow when the one set that was asked for, the selection of the file or the list of
+    // the realms cannot be used
+    let fatal = false;
+    const succeeded = await pullIntoFolder(
+      async () => {
+        const pulled = withoutOwnedFolders(
+          await pullPolicySetsConfig(realm, select)
         );
-      }
-    }
+        fatal =
+          (configFile !== null &&
+            pulled.findings.some(
+              (finding) =>
+                finding.kind === 'refused' && finding.id === undefined
+            )) ||
+          (configFile === null &&
+            setId !== undefined &&
+            pulled.fileSet.files.length === 0 &&
+            !onlyReadsFailed(pulled.findings)) ||
+          (select === undefined &&
+            realm === undefined &&
+            realmsNotListed(pulled));
+        return pulled;
+      },
+      WHAT,
+      run
+    );
+    const failed = succeeded === undefined || fatal || run.hasFailures;
     stopProgressIndicator(
       indicatorId,
-      run.hasFailures
+      failed
         ? 'Finished exporting policy sets with errors.'
         : 'Finished exporting policy sets.',
-      run.hasFailures ? 'fail' : 'success'
+      failed ? 'fail' : 'success'
     );
+    if (succeeded === undefined || fatal) return false;
     return run.finish();
   } catch (error) {
     if (indicatorId) {
@@ -386,10 +336,29 @@ export async function configManagerExportAuthzPolicySets(
   }
 }
 
+/** How many objects of each sort a push wrote or found unchanged: the ids of the outcomes name the folder of the sort. */
+function pushedOf(outcomes: PushOutcome[]): {
+  sets: number;
+  policies: number;
+  types: number;
+} {
+  const pushed = outcomes.filter(
+    (outcome) => !outcome.error && outcome.skipped === undefined
+  );
+  const ofSort = (folder: string) =>
+    pushed.filter((outcome) => outcome.id.split('/').at(-2) === folder).length;
+  return {
+    sets: ofSort('policy-sets'),
+    policies: ofSort('policies'),
+    types: ofSort('resource-types'),
+  };
+}
+
 /**
- * Import authz policy sets
- * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
- * @returns {Promise<boolean>} false if the realms folder is missing or a realm cannot be imported (unless failures are allowed), true otherwise
+ * Import the resource types, policy sets and policies of every realm folder of the working directory, in that order. Every
+ * file is one operation; when one of the three steps of a realm fails, the later ones of that realm are not tried.
+ * @param {boolean} allowFailures True to succeed although some objects could not be imported
+ * @returns {Promise<boolean>} false if the command failed
  */
 export async function configManagerImportAuthzPolicies(
   allowFailures: boolean = false
@@ -413,93 +382,33 @@ export async function configManagerImportAuthzPolicies(
       );
       return false;
     }
-    const realmDirs = fs
-      .readdirSync(realmsDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
-
-    let totalSets = 0;
-    let totalPolicies = 0;
-    let totalTypes = 0;
-
-    const run = new OperationRun({ unit: 'realm', allowFailures });
-    for (const realmDir of realmDirs) {
-      // the three imports of a realm depend on each other: when one fails, the
-      // later ones are not tried for that realm, and the other realms still are
-      await run.run(realmDir === 'root' ? '/' : realmDir, async () => {
-        state.setRealm(realmDir === 'root' ? '/' : realmDir);
-        const authzDir = `${realmsDir}/${realmDir}/authorization`;
-        const importData: PolicySetExportInterface = {
-          script: {},
-          resourcetype: {},
-          policy: {},
-          policyset: {},
-        };
-
-        const resourceTypesDir = `${authzDir}/resource-types`;
-        const rtDir = fs.existsSync(resourceTypesDir)
-          ? fs.readdirSync(resourceTypesDir)
-          : [];
-        for (const file of rtDir) {
-          if (!file.endsWith('.json')) continue;
-          const rtData = readJsonFile(
-            `${resourceTypesDir}/${file}`
-          ) as ResourceTypeSkeleton;
-          clearOperationalAttributes(rtData);
-          importData.resourcetype[rtData.uuid] = rtData;
-        }
-
-        const policySetsDir = `${authzDir}/policy-sets`;
-        const psDirs = fs.existsSync(policySetsDir)
-          ? fs.readdirSync(policySetsDir)
-          : [];
-        for (const psDir of psDirs) {
-          const psData = readJsonFile(
-            `${policySetsDir}/${psDir}/${psDir}.json`
-          ) as PolicySetSkeleton;
-          clearOperationalAttributes(psData);
-          importData.policyset[psData.name] = psData;
-
-          const policiesDir = `${policySetsDir}/${psDir}/policies`;
-          const pDir = fs.existsSync(policiesDir)
-            ? fs.readdirSync(policiesDir)
-            : [];
-          for (const file of pDir) {
-            if (!file.endsWith('.json')) continue;
-            const pData = readJsonFile(
-              `${policiesDir}/${file}`
-            ) as PolicySkeleton;
-            clearOperationalAttributes(pData);
-            // importPolicies requires the id to be specified
-            pData._id = pData.name;
-            importData.policy[pData.name] = pData;
-          }
-        }
-
-        // Resource types must be imported before policy sets and policies,
-        // since both reference resource types by uuid (resourceTypeUuids /
-        // resourceTypeUuid) and the server rejects a policy set or policy
-        // whose referenced resource type doesn't exist yet.
-        const importedTypes = await importResourceTypes(importData);
-        totalTypes += importedTypes.length;
-        const importedSets = await importPolicySets(importData, {
-          deps: false,
-          prereqs: false,
-        });
-        totalSets += importedSets.length;
-        const importedPolicies = await importPolicies(importData, {
-          deps: false,
-          prereqs: false,
-        });
-        totalPolicies += importedPolicies.length;
-      });
+    const run = new OperationRun({ unit: 'object', allowFailures });
+    let pushed = { sets: 0, policies: 0, types: 0 };
+    const succeeded = await pushIntoFolder(
+      async (reader) => {
+        const outcomes = await pushPolicySetsConfig(
+          namingLinkedFolders(reader, FOLDERS_OF_FOLDERS)
+        );
+        pushed = pushedOf(outcomes);
+        return outcomes;
+      },
+      WHAT,
+      run
+    );
+    if (succeeded === undefined) {
+      stopProgressIndicator(
+        indicatorId,
+        'Error importing policy sets.',
+        'fail'
+      );
+      return false;
     }
     stopProgressIndicator(
       indicatorId,
-      `Imported ${totalSets} policy sets, ${totalPolicies} policies, and ${totalTypes} resource types.`,
+      `Imported ${pushed.sets} policy sets, ${pushed.policies} policies, and ${pushed.types} resource types.`,
       run.hasFailures
         ? 'fail'
-        : totalSets + totalPolicies + totalTypes > 0
+        : pushed.sets + pushed.policies + pushed.types > 0
           ? 'success'
           : 'warn'
     );

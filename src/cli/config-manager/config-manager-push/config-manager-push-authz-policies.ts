@@ -1,11 +1,29 @@
 import { configManagerImportAuthzPolicies } from '../../../configManagerOps/FrConfigAuthzPoliciesOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import c from '../../../utils/terminal/ColorTheme';
 import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 export default function setup() {
   const program = new FrodoCommand('frodo config push authz-policies');
-  program.description('Import authorization policies.').multiOp();
+  program
+    .description('Import authorization policies.')
+    .multiOp()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the authorization policies of every realm folder of ./config:\n` +
+        c.command(
+          `  $ frodo config push authz-policies -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push authz-policies -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    );
 
   program.action(async (host, realm, user, password, options, command) => {
     command.handleDefaultArgsAndOpts(
