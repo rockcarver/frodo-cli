@@ -1,7 +1,10 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { configManagerImportIgaWorkflows } from '../../../configManagerOps/FrConfigIgaWorkflowsOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import c from '../../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -35,6 +38,19 @@ export default function setup() {
       new Option('--draft', 'Push as draft version instead of publishing.')
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the IGA workflows of ./config:\n` +
+        c.command(
+          `  $ frodo config push iga-workflows -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push iga-workflows -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

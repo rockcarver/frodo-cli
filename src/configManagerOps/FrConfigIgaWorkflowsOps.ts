@@ -1,25 +1,132 @@
-import fs from 'fs';
-import path from 'path';
-import { frodo, type ScriptTask } from '@rockcarver/frodo-lib';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { extractFrConfigDataToFile } from '../utils/Config';
 import {
-  encodedName,
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+  frodo,
+  FrodoError,
+  type FileSetReader,
+  type ObjectSelector,
+  type PullResult,
+  type PushOutcome,
+} from '@rockcarver/frodo-lib';
+import {
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
+import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { printError, printMessage } from '../utils/terminal/Console';
 
-const { saveJsonToFile, getFilePath, readJsonFile, getWorkingDirectory } =
-  frodo.utils;
-const { readWorkflows, updateWorkflow } = frodo.cloud.iga.workflow;
+/**
+ * Pull and push of the IGA workflows: the file-set functions of the library, run through `src/ops/FileSetRuns.ts`
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The library lists, splits, reads and writes; the CLI chooses the workflow
+ * that `-i` or `-n` names, gives the words for a name that holds nothing, and keeps a folder that the library would not see
+ * from being left out without a word.
+ */
+
+const { getWorkingDirectory } = frodo.utils;
+const { pullIgaWorkflowsConfig, pushIgaWorkflowsConfig } =
+  frodo.cloud.iga.workflow;
+
+/** What the workflows are called in the messages of a pull and a push. */
+const WHAT = 'IGA workflows';
+
+/** The folder of the workflows in a file set, which is also the folder below the working directory. */
+const WORKFLOWS_FOLDER = 'iga/workflows';
+
+/**
+ * The folders of a push whose entries are folders that the library visits: the workflows, and the steps of a workflow. A link
+ * that cannot be followed among them is listed as a folder, so that it fails and is not left out without a word: a workflow
+ * whose step is left out would be written without it.
+ */
+const FOLDERS_OF_FOLDERS = /^iga\/workflows(\/[^/]+\/steps)?$/;
+
+/** The folder of the steps of a workflow, whose path names the folder of the workflow. */
+const STEPS_FOLDER = /^(iga\/workflows\/[^/]+)\/(steps)$/;
+
+/** The file of a workflow: `iga/workflows/<folder>/<folder>.json`. */
+const WORKFLOW_FILE = /^iga\/workflows\/([^/]+)\/\1\.json$/;
+
+/**
+ * The selection of the one workflow that `-i` or `-n` names. An empty name selects nothing and so does no name at all: every
+ * workflow is taken.
+ * @param {string} name the name of the workflow
+ * @param {string} id the id of the workflow
+ * @returns {ObjectSelector | undefined} the selection, or undefined for every workflow
+ */
+function selectionOf(name?: string, id?: string): ObjectSelector | undefined {
+  if (id !== undefined) return { id };
+  return name ? { name } : undefined;
+}
+
+/**
+ * The reader of a push, with one difference: a folder of steps that is spelled in another case (`Steps`) is an error of its
+ * workflow. The library takes only `steps` for the folder of the steps, so a workflow with such a folder would be written
+ * without any step.
+ * @param {FileSetReader} reader the reader of the file set
+ * @returns {FileSetReader} the reader to hand to the library
+ */
+function refusingOtherSpellingOfSteps(reader: FileSetReader): FileSetReader {
+  return {
+    async listDirectory(setPath) {
+      const listed = await reader.listDirectory(setPath);
+      const steps = setPath.match(STEPS_FOLDER);
+      if (listed !== undefined || !steps) return listed;
+      const other = (await reader.listDirectory(steps[1]))?.find(
+        (entry) => entry.name.toLowerCase() === steps[2]
+      );
+      if (!other) return undefined;
+      throw new FrodoError(
+        `The folder ${printable(`${steps[1]}/${other.name}`)} is not the folder of the steps, which is spelled '${steps[2]}'.`
+      );
+    },
+    readFile: (setPath) => reader.readFile(setPath),
+  };
+}
+
+/**
+ * The reader of a push that names one workflow, which also notes whether a file of a workflow holds the one that was named,
+ * with its placeholders filled as the push fills them. The library leaves no outcome that says so when another folder cannot
+ * be used, and a workflow that no file holds fails the command whatever `--allow-failures` says.
+ * @param {FileSetReader} reader the reader of the file set
+ * @param {ObjectSelector} select the workflow that was named
+ * @param {() => void} held called when a file holds it
+ * @returns {FileSetReader} the reader to hand to the library
+ */
+function lookingFor(
+  reader: FileSetReader,
+  select: ObjectSelector,
+  held: () => void
+): FileSetReader {
+  return {
+    listDirectory: (setPath) => reader.listDirectory(setPath),
+    async readFile(setPath) {
+      const text = await reader.readFile(setPath);
+      if (text !== undefined && WORKFLOW_FILE.test(setPath)) {
+        try {
+          const workflow = JSON.parse(
+            frodo.utils.fillFileSetPlaceholders(text)
+          ) as { id?: unknown; name?: unknown } | null;
+          if (
+            select.id !== undefined
+              ? workflow?.id === select.id
+              : workflow?.name === select.name
+          ) {
+            held();
+          }
+        } catch {
+          // the push says why the file cannot be used
+        }
+      }
+      return text;
+    },
+  };
+}
 
 /**
  * Export IGA workflows in fr-config-manager format.
- * @param {string} name optional workflow name to filter by
+ * @param {string} name optional workflow name to filter by (of the version that would be written: the published one when there is a draft too)
  * @param {boolean} includeImmutable if true, also export immutable workflows
  * @param {boolean} allowFailures true to succeed although some workflows could not be exported (the failures are still summarised)
  * @param {string} id optional workflow id (the `id` of the workflow) to filter by. An empty id selects nothing, so it is not found (the command refuses an empty value before it connects).
@@ -31,96 +138,56 @@ export async function configManagerExportIgaWorkflows(
   allowFailures: boolean = false,
   id?: string
 ): Promise<boolean> {
-  try {
-    const workflows = (await readWorkflows()).filter(
-      (w) =>
-        (id !== undefined ? w.id === id : !name || w.name === name) &&
-        (includeImmutable || w.mutable)
+  const notFound = () => {
+    printMessage(
+      id !== undefined
+        ? `Workflow with id ${printable(id)} not found`
+        : `Workflow ${printable(name as string)} not found`,
+      'error'
     );
-    if ((id !== undefined || name) && workflows.length === 0) {
-      printMessage(
-        id !== undefined
-          ? `Workflow with id ${id} not found`
-          : `Workflow ${name} not found`,
-        'error'
-      );
-      return false;
-    }
-    if (workflows.length === 0) {
+    return false;
+  };
+  try {
+    if (id === '') return notFound();
+    const select = selectionOf(name, id);
+    const run = new OperationRun({ unit: 'workflow', allowFailures });
+    // what a pull that found nothing means: a named workflow that is not there, or a tenant with nothing to export
+    let missing = false;
+    let nothing = false;
+    const succeeded = await pullIntoFolder(
+      async () => {
+        const pulled: PullResult = await pullIgaWorkflowsConfig(
+          includeImmutable,
+          select
+        );
+        const { files } = pulled.fileSet;
+        // the one finding of a selection that the list does not hold names what was selected
+        const [finding] = pulled.findings;
+        missing =
+          select !== undefined &&
+          files.length === 0 &&
+          pulled.findings.length === 1 &&
+          finding.kind === 'unreadable' &&
+          (finding.id ?? finding.name) === (id ?? name);
+        nothing =
+          select === undefined &&
+          files.length === 0 &&
+          pulled.findings.length === 0;
+        return {
+          // the folder that the set owns is not made: a pull that writes nothing leaves the tree as it was
+          fileSet: { files, ownedFolders: [] },
+          findings: missing ? [] : pulled.findings,
+        };
+      },
+      WHAT,
+      run,
+      WORKFLOWS_FOLDER
+    );
+    if (succeeded === undefined) return false;
+    if (missing) return notFound();
+    if (nothing) {
       printMessage('No workflows found to export.');
       return true;
-    }
-    const run = new OperationRun({ unit: 'workflow', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const workflow of workflows) {
-      try {
-        // the tenant names the workflow and its steps: each is one name here, never a path
-        const workflowName = encodedName(workflow.name);
-        const workflowPath = `iga/workflows/${workflowName}`;
-        const uniqueIds = workflow.steps.map((step) =>
-          encodedName(`${step.displayName} - ${step.name}`)
-        );
-        // every file is checked before the first one is written
-        const ownerOfStep = (index: number) =>
-          `${workflow.name}/${workflow.steps[index].displayName} - ${workflow.steps[index].name}`;
-        pulledPaths.owner = workflow.name;
-        pulledFilePath(`${workflowPath}/${workflowName}.json`, pulledPaths);
-        for (const [index, uniqueId] of uniqueIds.entries()) {
-          pulledPaths.owner = ownerOfStep(index);
-          pulledFilePath(
-            `${workflowPath}/steps/${uniqueId}/${uniqueId}.json`,
-            pulledPaths
-          );
-        }
-
-        const stepsPath = `${workflowPath}/steps`;
-        workflow.steps.forEach((step, index) => {
-          const uniqueId = uniqueIds[index];
-          const stepPath = `${stepsPath}/${uniqueId}`;
-          pulledPaths.owner = ownerOfStep(index);
-          if (
-            step.type === 'scriptTask' &&
-            step.scriptTask &&
-            (step.scriptTask as ScriptTask).script
-          ) {
-            const scriptFilename = `${uniqueId}.js`;
-            extractFrConfigDataToFile(
-              (step.scriptTask as ScriptTask).script,
-              scriptFilename,
-              stepPath,
-              pulledPaths
-            );
-            (step.scriptTask as any).script = {
-              file: scriptFilename,
-            };
-          }
-          saveJsonToFile(
-            step,
-            getFilePath(
-              pulledFilePath(`${stepPath}/${uniqueId}.json`, pulledPaths),
-              true
-            ),
-            false,
-            true
-          );
-        });
-        delete workflow.steps;
-
-        pulledPaths.owner = workflow.name;
-        saveJsonToFile(
-          workflow,
-          getFilePath(
-            pulledFilePath(`${workflowPath}/${workflowName}.json`, pulledPaths),
-            true
-          ),
-          false,
-          true
-        );
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error exporting workflow ${workflow.name}`);
-        run.recordFailure(workflow.name, causeOf(error));
-      }
     }
     return run.finish();
   } catch (error) {
@@ -143,87 +210,60 @@ export async function configManagerImportIgaWorkflows(
   allowFailures: boolean = false,
   id?: string
 ): Promise<boolean> {
+  const notFound = () => {
+    printMessage(
+      id !== undefined
+        ? `Requested workflow with id ${printable(id)} not found`
+        : `Requested workflow ${printable(name as string)} not found`,
+      'error'
+    );
+    return false;
+  };
   try {
     // `.` and `..` name no workflow: the words of a pull
     if (name) nameInFolder(name);
-    const workflowsDir = `${getWorkingDirectory()}/iga/workflows`;
-    if (!fs.existsSync(workflowsDir)) {
+    if (id === '') return notFound();
+    const workflowsDir = `${getWorkingDirectory()}/${WORKFLOWS_FOLDER}`;
+    // asked of the reader of the push, which does not take a folder spelled in another case for the folder
+    const folder = await fsFileSetReader(getWorkingDirectory()).listDirectory(
+      WORKFLOWS_FOLDER
+    );
+    if (folder === undefined) {
       printMessage(`IGA workflows folder not found: ${workflowsDir}`, 'error');
       return false;
     }
-    const workflowDirs = fs
-      .readdirSync(workflowsDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((dirent) => `${workflowsDir}/${dirent.name}`);
-
-    const status = draft ? 'draft' : 'published';
+    const select = selectionOf(name, id);
     const run = new OperationRun({ unit: 'workflow', allowFailures });
-    let workflowFound = false;
-    for (const workflowDir of workflowDirs) {
-      const workflowName = path.parse(workflowDir).base;
-      try {
-        const workflowFile = path.join(workflowDir, `${workflowName}.json`);
-        const workflow = readJsonFile(workflowFile) as any;
-        if (
-          id !== undefined ? workflow.id !== id : name && name !== workflow.name
-        )
-          continue;
-        workflowFound = true;
-        if (!workflow.mutable) {
-          printMessage(`Skipping immutable workflow ${workflow.name}`);
-          continue;
-        }
-        const stepsDir = path.join(workflowDir, 'steps');
-        // A workflow without steps has no steps directory: import it as it is
-        if (fs.existsSync(stepsDir)) {
-          const stepDirs = fs
-            .readdirSync(stepsDir, { withFileTypes: true })
-            .filter((d) => d.isDirectory())
-            .map((dirent) => path.join(stepsDir, dirent.name));
-          const steps = [];
-          for (const stepDir of stepDirs) {
-            const stepName = path.parse(stepDir).base;
-            const stepFile = path.join(stepDir, `${stepName}.json`);
-            const step = readJsonFile(stepFile) as any;
-            if (
-              step.type === 'scriptTask' &&
-              step.scriptTask &&
-              (step.scriptTask as ScriptTask).script &&
-              (step.scriptTask as any).script.file
-            ) {
-              const filePath = referencedFilePath(
-                stepDir,
-                (step.scriptTask as any).script.file
-              );
-              if (fs.existsSync(filePath)) {
-                (step.scriptTask as ScriptTask).script = fs.readFileSync(
-                  filePath,
-                  'utf8'
-                );
-              }
-            }
-            steps.push(step);
-          }
-          workflow.steps = steps;
-        }
-        workflow.status = status;
-        await updateWorkflow(workflow.id, workflow);
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error importing workflow ${workflowName}`);
-        run.recordFailure(workflowName, causeOf(error));
-      }
-    }
-    if ((id !== undefined || name) && !workflowFound) {
-      printMessage(
-        id !== undefined
-          ? `Requested workflow with id ${id} not found`
-          : `Requested workflow ${name} not found`,
-        'error'
-      );
-      return false;
-    }
-    if (workflowDirs.length === 0) {
+    let held = false;
+    let empty = false;
+    const succeeded = await pushIntoFolder(
+      async (reader) => {
+        const folders = refusingOtherSpellingOfSteps(
+          namingLinkedFolders(reader, FOLDERS_OF_FOLDERS)
+        );
+        const outcomes: PushOutcome[] = await pushIgaWorkflowsConfig(
+          select
+            ? lookingFor(folders, select, () => {
+                held = true;
+              })
+            : folders,
+          draft,
+          select
+        );
+        empty = select === undefined && outcomes.length === 0;
+        // when no file holds the workflow, the outcome that says so in the library's words gives way to the command's own
+        return select === undefined || held
+          ? outcomes
+          : outcomes.filter(
+              (outcome) => outcome.id !== id && outcome.id !== WORKFLOWS_FOLDER
+            );
+      },
+      WHAT,
+      run
+    );
+    if (succeeded === undefined) return false;
+    if (select !== undefined && !held) return notFound();
+    if (empty) {
       printMessage(`No workflows found to import in ${workflowsDir}`);
       return true;
     }

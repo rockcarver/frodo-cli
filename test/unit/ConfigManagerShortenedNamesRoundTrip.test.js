@@ -34,7 +34,9 @@ import {
  * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file; the table of ConfigManagerAuthzPoliciesFakeTenant.test.js
  * does the same for the authorization policies: a long name of a policy set and of a policy, pulled and pushed; the table of
  * ConfigManagerTelemetryFakeTenant.test.js runs the telemetry exporters: `a long id is shortened, ids that differ in case are a pair`
- * and `the id is the one in the file, never the name of the file`).
+ * and `the id is the one in the file, never the name of the file`; the table of
+ * ConfigManagerIgaWorkflowsFakeTenant.test.js runs the IGA workflows: a long name of a workflow and of a step is written under a
+ * shortened name, and `the id and the name are those of the file, whatever the folder is called`).
  */
 
 const realLib = await import('@rockcarver/frodo-lib');
@@ -92,7 +94,6 @@ const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
 const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
-const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 
 let root;
 let tree;
@@ -198,42 +199,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
   const pushedAgents = [];
 
   const FAMILIES = [
-    {
-      family: 'iga workflows',
-      arrange: (id = LONG) =>
-        facade.cloud.iga.workflow.readWorkflows.mockResolvedValue([
-          {
-            id: 'w-1',
-            name: id,
-            mutable: true,
-            steps: [{ displayName: id, name: 'step1', type: 'approvalTask' }],
-          },
-          { id: 'w-2', name: 'Plain', mutable: true, steps: [] },
-        ]),
-      pull: () => igaWorkflows.configManagerExportIgaWorkflows(),
-      push: (name) => igaWorkflows.configManagerImportIgaWorkflows(name),
-      sent: () =>
-        facade.cloud.iga.workflow.updateWorkflow.mock.calls
-          .map(([id, workflow]) =>
-            JSON.stringify([
-              id,
-              workflow.name,
-              (workflow.steps ?? []).map((step) => step.displayName),
-            ])
-          )
-          .sort(),
-      // the folder of a step and of a workflow have the name of the file in them
-      rename: () => {
-        for (const workflow of listed('iga/workflows')) {
-          if (
-            fs.existsSync(path.join(tree, `iga/workflows/${workflow}/steps`))
-          ) {
-            renameFolders(`iga/workflows/${workflow}/steps`);
-          }
-        }
-        renameFolders('iga/workflows');
-      },
-    },
     {
       family: 'oauth2 agents',
       arrange: (id = LONG) => {
@@ -376,7 +341,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
     facade.script.updateScript.mockResolvedValue({});
-    facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
     facade.agent.importAgent.mockResolvedValue({});
     // the agents of every other type are the library's push: this tree holds none

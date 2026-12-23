@@ -29,6 +29,8 @@ import {
  *
  * The authorization policies (the realm, the policy set, the policy and the resource type) are not families of this table either: they run through the file-set functions of the library, and the names are rows of ConfigManagerAuthzPoliciesFakeTenant.test.js, which run the real command.
  *
+ * The IGA workflows (the name of a workflow and of a step) are not families of this table either: they run through the file-set functions of the library, and the same names are rows of ConfigManagerIgaWorkflowsFakeTenant.test.js (`hostile names of workflows`, `hostile names of steps` and `names that are one folder name ...`, among them `a*b` and `ab`), which run the real command.
+ *
  * The telemetry exporters are not a family of this table either: `pull telemetry` runs through the file-set functions of the library, and the ids and the categories that are not names are rows of ConfigManagerTelemetryFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id is shortened, ids that differ in case are a pair`, `a category that the tenant adds is a notice`, `a category whose name is a path`), which run the real command.
  *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies and the terms and conditions (a version, a language) are not families of this
@@ -108,7 +110,6 @@ const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
 const raw = await ops('FrConfigRawOps');
-const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
@@ -519,24 +520,6 @@ const FAMILIES = [
     files: (n) => [`raw/${n}.json`],
   },
   {
-    family: 'iga workflows',
-    under: 'iga/workflows',
-    arrange: (values) =>
-      facade.cloud.iga.workflow.readWorkflows.mockResolvedValue(
-        values.map((name) => ({
-          id: `id-${name}`,
-          name,
-          mutable: true,
-          steps: [{ displayName: 'Step', name: 'step1', type: 'approvalTask' }],
-        }))
-      ),
-    run: () => igaWorkflows.configManagerExportIgaWorkflows(),
-    files: (n) => [`iga/workflows/${n}/${n}.json`],
-    rawAs: (value) =>
-      ({ 'a.': 'a', 'a ': 'a%20' })[value] ?? value.replaceAll(':', '%3A'),
-    nonames: ['CON', 'nul.txt'],
-  },
-  {
     family: 'secrets',
     under: 'esvs/secrets',
     arrange: (values) => {
@@ -649,41 +632,7 @@ const FAMILIES = [
     files: (n) => [`realms/alpha/realm-config/saml/COT/${n}.json`],
     others: ['realms/alpha/applications/App/application.json'],
   },
-  {
-    family: 'iga workflows (the name of a step)',
-    under: 'iga/workflows',
-    objectsAreKeys: true,
-    arrange: (values) =>
-      facade.cloud.iga.workflow.readWorkflows.mockResolvedValue([
-        {
-          id: 'w1',
-          name: 'W',
-          mutable: true,
-          steps: values.map((displayName, index) => ({
-            displayName,
-            name: 's1',
-            type: 'approvalTask',
-            index,
-          })),
-        },
-        { id: 'w2', name: 'Other', mutable: true, steps: [] },
-      ]),
-    run: () => igaWorkflows.configManagerExportIgaWorkflows(),
-    files: (n) => [`iga/workflows/W/steps/${n} - s1/${n} - s1.json`],
-    // the folder of a step is named after `<name> - <step name>`: that text is shortened as a whole
-    fixedEnd: ' - s1',
-    shortenedFiles: (name) => [`iga/workflows/W/steps/${name}/${name}.json`],
-    others: ['iga/workflows/Other/Other.json'],
-    // a step is called `<name> - <name of the step>`: a name that is only dots is a name with the suffix, and a
-    // device name of Windows with a suffix is not (the whole text is reserved)
-    override: {
-      'dot dot': { how: 'raw', as: '..' },
-      dot: { how: 'raw', as: '.' },
-      empty: { how: 'raw', as: '' },
-    },
-    nonames: ['nul.txt'],
-    rawAs: (value) => value.replaceAll(':', '%3A'),
-  },
+
 ];
 
 /** The realm slot: the realms of the tenant, with an object that each family writes below the realm. */
@@ -1000,26 +949,5 @@ describe('a link of the file system inside the config folder', () => {
   // is the one place where it attaches (a pull of everything, about eighty writes, pass it).
   test.todo(
     'a pull does not write through a folder of the tree that is a link to a folder outside it'
-  );
-});
-
-describe('two names that the file name function makes one', () => {
-  test.each(['iga workflows'])(
-    'pull %s: `a*b` and `ab` are the file `ab`: the later fails, naming both',
-    async (family) => {
-      const row = FAMILIES.find((candidate) => candidate.family === family);
-      row.arrange(['a*b', 'ab']);
-
-      expect(await row.run()).toBe(false);
-
-      expect(printed.join('\n')).toContain(
-        'two names that become one file name'
-      );
-      expect(
-        filesInside().some(
-          (file) => file.endsWith('/ab.js') || file.endsWith('/ab.json')
-        )
-      ).toBe(true);
-    }
   );
 });

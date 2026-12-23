@@ -36,7 +36,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * is not there, against the real command. The scripts of a folder of scripts (S10, `push scripts`) are not a row here either: `push scripts` runs through the file-set functions of the library, and the table of ConfigManagerScriptsFakeTenant.test.js runs a reference that leaves the folder, an absolute one, a placeholder, ten spellings of one that goes up (with a file planted where a read of each would land) and one to a file that is not there, against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
  * library reads them, and the CLI refuses a reference that leaves the folder before the library reads it, so the library's push
  * is a fake that reads the folders through the reader it is given, as the real one does (the real library is run in
- * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js). The script of a journey node (S15), the id of the script of a node (S17) and the name of an inner journey (S18) are not rows here: `push journeys` runs
+ * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js). The script of a step of a workflow (S9) is not a row here either: `push iga-workflows` runs through the file-set functions of the library, and the table of ConfigManagerIgaWorkflowsFakeTenant.test.js runs the references of S9 against the real command (ones that go up, with a slash and with a backslash, the ones with a drive letter, an absolute one, a placeholder, one to a file that is not there, a link out of the folder, and one that stays). The script of a journey node (S15), the id of the script of a node (S17) and the name of an inner journey (S18) are not rows here: `push journeys` runs
  * through the file-set functions of the library, and the table of ConfigManagerJourneysFakeTenant.test.js runs them against the real command (a content file above the folder of scripts, by an absolute path, with a drive letter, a script file that is missing or
  * not JSON, an inner journey with another folder than its id or in another realm only, and the ids that are not one name).
  */
@@ -281,8 +281,6 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 
 const { configManagerImportMappings, readMappingFromDirectory } =
   await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
-const { configManagerImportIgaWorkflows } =
-  await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { importScriptFromFiles } =
   await import('../../src/configManagerOps/FrConfigScriptOps.ts');
 const { importCircleOfTrustFromFile } =
@@ -490,35 +488,6 @@ const ROW_LIST = [
     outcome: false,
     // the library reads no `file` of the mapping itself: a reference that stays inside the folder is sent as it is
     control: { ref: 'm2.js', files: [], text: 'm2.js' },
-  },
-  {
-    site: 'S9',
-    what: 'the script of a step of a workflow, `push iga-workflows`',
-    container: 'iga/workflows/w1/steps/s1',
-    tree: (ref) => ({
-      'iga/workflows/w1/w1.json': { id: 'w1', name: 'w1', mutable: true },
-      'iga/workflows/w1/steps/s1/s1.json': {
-        type: 'scriptTask',
-        scriptTask: { script: { file: ref } },
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportIgaWorkflows(undefined, false, allowFailures),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: { ref: 's1.js', files: ['iga/workflows/w1/steps/s1/s1.js'] },
-    missing: { ref: 'not-there.js', result: 'skipped' },
-    others: {
-      tree: {
-        'iga/workflows/w2/w2.json': { id: 'w2', name: 'w2', mutable: true },
-        'iga/workflows/w2/steps/s1/s1.json': {
-          type: 'scriptTask',
-          scriptTask: { script: { file: 's1.js' } },
-        },
-        'iga/workflows/w2/steps/s1/s1.js': 'OTHER-S9',
-      },
-      sent: 'OTHER-S9',
-    },
   },
   {
     site: 'S11',
@@ -743,7 +712,6 @@ const COLON_CONTROLS = {
 };
 
 const TAKE_ALLOW_FAILURES = new Set([
-  'S9',
   'S16',
   'S19',
 ]);

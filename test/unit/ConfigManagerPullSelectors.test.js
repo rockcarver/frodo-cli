@@ -90,11 +90,37 @@ const lib = {
   },
   cloud: {
     iga: {
-      // the export takes the steps out of what it reads: every read is a copy
+      // the library lists, chooses and splits: a file for each workflow that the selection and the read only rule keep
       workflow: {
-        readWorkflows: jest.fn(async () =>
-          JSON.parse(JSON.stringify(world.workflows))
-        ),
+        pullIgaWorkflowsConfig: jest.fn(async (includeReadOnly, select) => {
+          const chosen = world.workflows.filter(
+            (workflow) =>
+              (includeReadOnly || workflow.mutable) &&
+              (!select ||
+                (select.id !== undefined
+                  ? workflow.id === select.id
+                  : workflow.name === select.name))
+          );
+          return {
+            fileSet: {
+              files: chosen.map(({ name }) => ({
+                path: `iga/workflows/${name}/${name}.json`,
+                content: '{}\n',
+              })),
+              ownedFolders: [],
+            },
+            findings:
+              select && chosen.length === 0
+                ? [
+                    {
+                      kind: 'unreadable',
+                      ...select,
+                      message: 'no workflow has it',
+                    },
+                  ]
+                : [],
+          };
+        }),
       },
     },
     secret: {
@@ -341,6 +367,24 @@ describe('pull iga-workflows -i', () => {
     ).toBe(false);
 
     expect(written).toEqual([]);
+    expect(
+      lib.cloud.iga.workflow.pullIgaWorkflowsConfig
+    ).not.toHaveBeenCalled();
+  });
+
+  test('gives the library the selector and the choice of the read only workflows', async () => {
+    const pull = lib.cloud.iga.workflow.pullIgaWorkflowsConfig;
+    pull.mockClear();
+
+    await configManagerExportIgaWorkflows(undefined, false, false, 'wf-2');
+    await configManagerExportIgaWorkflows('Grant', true, false);
+    await configManagerExportIgaWorkflows('', false, false);
+
+    expect(pull.mock.calls).toEqual([
+      [false, { id: 'wf-2' }],
+      [true, { name: 'Grant' }],
+      [false, undefined],
+    ]);
   });
 
   test('a name still selects by name, and no selector pulls every mutable workflow', async () => {

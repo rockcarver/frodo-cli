@@ -48,6 +48,7 @@ const deep = (impl = {}) =>
 let tmp;
 /** The custom nodes that the push of the library read, as the push reads them: folder by folder. */
 const pushedNodes = [];
+const pushedWorkflows = [];
 let deployment = 'forgeops';
 let currentRealm;
 
@@ -78,7 +79,35 @@ const lib = {
     },
   },
   cloud: {
-    iga: { workflow: { updateWorkflow: jest.fn(async () => undefined) } },
+    // the library reads the folders through the reader that it is given, keeps what the selection names and writes it
+    iga: {
+      workflow: {
+        pushIgaWorkflowsConfig: jest.fn(async (reader, draft, select) => {
+          const outcomes = [];
+          for (const { name } of await reader.listDirectory('iga/workflows')) {
+            const workflow = JSON.parse(
+              await reader.readFile(`iga/workflows/${name}/${name}.json`)
+            );
+            if (
+              !select ||
+              (select.id !== undefined
+                ? workflow.id === select.id
+                : workflow.name === select.name)
+            ) {
+              pushedWorkflows.push(workflow.id);
+              outcomes.push({ id: workflow.id });
+            }
+          }
+          if (select && outcomes.length === 0) {
+            outcomes.push({
+              id: select.id ?? 'iga/workflows',
+              error: new Error('no folder holds it'),
+            });
+          }
+          return outcomes;
+        }),
+      },
+    },
   },
 };
 
@@ -143,13 +172,13 @@ function writeWorkflow(id, name, mutable = true) {
 }
 
 const importedNodes = () => pushedNodes.map((node) => node._id).sort();
-const updatedWorkflows = () =>
-  lib.cloud.iga.workflow.updateWorkflow.mock.calls.map(([id]) => id).sort();
+const updatedWorkflows = () => [...pushedWorkflows].sort();
 
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-push-selectors-'));
   printed.length = 0;
   pushedNodes.length = 0;
+  pushedWorkflows.length = 0;
   deployment = 'forgeops';
   currentRealm = undefined;
   jest.clearAllMocks();
@@ -274,13 +303,32 @@ describe('push iga-workflows -i', () => {
     ).toBe(false);
 
     expect(updatedWorkflows()).toEqual([]);
+    expect(
+      lib.cloud.iga.workflow.pushIgaWorkflowsConfig
+    ).not.toHaveBeenCalled();
+  });
+
+  test('gives the library the selector and the choice of a draft', async () => {
+    const push = lib.cloud.iga.workflow.pushIgaWorkflowsConfig;
+
+    await configManagerImportIgaWorkflows(undefined, false, false, 'wf-2');
+    await configManagerImportIgaWorkflows('Grant', true, false);
+    await configManagerImportIgaWorkflows('', false, false);
+
+    expect(push.mock.calls.map(([, draft, select]) => [draft, select])).toEqual(
+      [
+        [false, { id: 'wf-2' }],
+        [true, { name: 'Grant' }],
+        [false, undefined],
+      ]
+    );
   });
 
   test('a name still selects by name, and no selector pushes every workflow', async () => {
     await configManagerImportIgaWorkflows('wf-1');
     expect(updatedWorkflows()).toEqual(['wf-9']);
 
-    lib.cloud.iga.workflow.updateWorkflow.mockClear();
+    pushedWorkflows.length = 0;
     await configManagerImportIgaWorkflows();
     expect(updatedWorkflows()).toEqual(['wf-1', 'wf-2', 'wf-20', 'wf-9']);
   });
