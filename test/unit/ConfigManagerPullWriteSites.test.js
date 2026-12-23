@@ -538,7 +538,8 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(55);
+    // a floor that says the scan finds writes: each move onto the file sets of the library takes some away
+    expect(writes).toBeGreaterThan(40);
   });
 
   test.each(MODULES)(
@@ -778,12 +779,11 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
  * has them. A module that is not in the table has none.
  */
 const GATE_CALLS = {
-  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
-  'src/configManagerOps/FrConfigSamlOps.ts': 2,
+  'src/configManagerOps/FrConfigSamlOps.ts': 3,
   'src/configManagerOps/FrConfigScriptOps.ts': 2,
   'src/configManagerOps/FrConfigSecretOps.ts': 1,
   'src/configManagerOps/FrConfigServiceObjectsOps.ts': 1,

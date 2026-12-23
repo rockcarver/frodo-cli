@@ -9,6 +9,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullCircles,
+  fakePullProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * What a tenant names is one name in the config folder, never a path
@@ -27,6 +31,8 @@ import {
  *
  * The scripts (the name, the context and the id of a script, and the realm) are not a family of this table either: they run through the file-set functions of the library, and the same names are rows of ConfigManagerScriptsFakeTenant.test.js, the section `hostile spellings`, which run the real command.
  *
+ * The authorization policies (the realm, the policy set, the policy and the resource type) are not families of this table either: they run through the file-set functions of the library, and the names are rows of ConfigManagerAuthzPoliciesFakeTenant.test.js, which run the real command.
+ *
  * The telemetry exporters are not a family of this table either: `pull telemetry` runs through the file-set functions of the library, and the ids and the categories that are not names are rows of ConfigManagerTelemetryFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id is shortened, ids that differ in case are a pair`, `a category that the tenant adds is a notice`, `a category whose name is a path`), which run the real command.
  *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies, the variables and the terms and conditions (a version, a language) are not families of this
@@ -34,6 +40,10 @@ import {
  * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions, the connector mappings and the remote proxies), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`), of
  * ConfigManagerVariablesFakeTenant.test.js (the variables: the ids that hold a path or leave no name, a long id, ids that differ in case and ids whose placeholder cannot be filled) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
+ *
+ * The files of the SAML circles of trust are named by the library's file-set function too: their hostile ids are rows of
+ * ConfigManagerSamlFakeTenant.test.js. What is the command's own for SAML stays here: the `fileName` of a provider of a
+ * config file, and the realm.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
@@ -104,7 +114,6 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const authz = await ops('FrConfigAuthzPoliciesOps');
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
 const raw = await ops('FrConfigRawOps');
@@ -441,94 +450,17 @@ const json = (file, content) => {
  */
 const FAMILIES = [
   {
-    family: 'authz policy sets',
-    under: 'realms/alpha/authorization',
-    arrange: (values) => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue(
-        values.map((name, index) => ({ name: `set${index}` }))
-      );
-      facade.authz.policySet.readPolicySet.mockImplementation(
-        async (listed) => ({
-          name: values[Number(listed.slice(3))],
-        })
-      );
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([]);
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-    files: (n) => [`realms/alpha/authorization/policy-sets/${n}/${n}.json`],
-  },
-  {
-    family: 'authz policies',
-    under: 'realms/alpha/authorization',
-    arrange: (values) => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue([{ name: 'ps' }]);
-      facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue(
-        values.map((name) => ({
-          _id: `id-${name}`,
-          name,
-          applicationName: 'ps',
-          resourceTypeUuid: 'rt',
-        }))
-      );
-      facade.authz.resourceType.readResourceType.mockResolvedValue({
-        uuid: 'rt',
-        name: 'type',
-      });
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-    files: (n) => [
-      `realms/alpha/authorization/policy-sets/ps/policies/${n}.json`,
-    ],
-    others: ['realms/alpha/authorization/policy-sets/ps/ps.json'],
-  },
-  {
-    family: 'authz resource types',
-    under: 'realms/alpha/authorization',
-    arrange: (values) => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue([{ name: 'ps' }]);
-      facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue(
-        values.map((name, index) => ({
-          _id: `p${index}`,
-          name: `policy${index}`,
-          applicationName: 'ps',
-          resourceTypeUuid: `rt${index}`,
-        }))
-      );
-      facade.authz.resourceType.readResourceType.mockImplementation(
-        async (uuid) => ({ uuid, name: values[Number(uuid.slice(2))] })
-      );
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-    files: (n) => [`realms/alpha/authorization/resource-types/${n}.json`],
-    others: ['realms/alpha/authorization/policy-sets/ps/ps.json'],
-  },
-  {
-    family: 'saml (a circle of trust)',
-    under: 'realms/alpha/realm-config/saml',
-    arrange: (values) => {
-      facade.saml2.circlesOfTrust.exportCircleOfTrust.mockImplementation(
-        async (cot) => ({ saml: { cot: { [cot]: { _id: cot } } } })
-      );
-      ctx.saml = json('saml.json', {
-        alpha: { samlProviders: [], circlesOfTrust: values },
-      });
-    },
-    run: () => saml.configManagerExportSaml(ctx.saml),
-    files: (n) => [`realms/alpha/realm-config/saml/COT/${n}.json`],
-  },
-  {
     family: 'saml (a file name of a provider)',
     under: 'realms/alpha/realm-config/saml',
     arrange: (values) => {
-      facade.saml2.entityProvider.exportSaml2Provider.mockImplementation(
-        async (entityId) => ({
-          saml: {
-            hosted: {},
-            remote: { [entityId]: { entityId } },
-            metadata: { [entityId]: '<md/>' },
-          },
+      facade.saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+        fakePullProviders({
+          list: async () => [],
+          read: async (_realm, entityId) => ({
+            location: 'remote',
+            config: { entityId },
+            metadata: '<md/>',
+          }),
         })
       );
       ctx.saml = json('saml.json', {
@@ -737,27 +669,18 @@ const FAMILIES = [
 /** The realm slot: the realms of the tenant, with an object that each family writes below the realm. */
 const REALM_FAMILIES = [
   {
-    family: 'authz policy sets',
-    derives: true,
-    arrange: () => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue([{ name: 'ps' }]);
-      facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([]);
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null),
-    files: (realm) => [`realms/${realm}/authorization/policy-sets/ps/ps.json`],
-  },
-  {
     family: 'saml',
     derives: true,
     arrange: () => {
-      facade.saml2.entityProvider.readSaml2ProviderStubs.mockResolvedValue([]);
-      facade.saml2.circlesOfTrust.readCirclesOfTrust.mockResolvedValue([
-        { _id: 'cot' },
-      ]);
-      facade.saml2.circlesOfTrust.exportCircleOfTrust.mockResolvedValue({
-        saml: { cot: { cot: { _id: 'cot' } } },
-      });
+      facade.saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+        fakePullProviders({ list: async () => [], read: async () => undefined })
+      );
+      facade.saml2.circlesOfTrust.pullCirclesOfTrustConfig.mockImplementation(
+        fakePullCircles({
+          list: async () => ['cot'],
+          read: async (_realm, id) => ({ _id: id }),
+        })
+      );
     },
     run: () => saml.configManagerExportSaml(null),
     files: (realm) => [`realms/${realm}/realm-config/saml/COT/cot.json`],
