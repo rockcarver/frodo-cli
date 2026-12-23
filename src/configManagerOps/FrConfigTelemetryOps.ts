@@ -2,15 +2,11 @@ import fs from 'fs';
 import {
   frodo,
   type LogExporterSkeleton,
+  type PushOutcome,
   type TelemetryExporterCategory,
-  type TelemetryExportInterface,
 } from '@rockcarver/frodo-lib';
+import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
 import { causeOf } from '../utils/advice/ErrorCause';
-import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
@@ -21,14 +17,29 @@ import {
   stopProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
-const { exportTelemetry, importTelemetry, readTelemetry, deleteTelemetry } =
-  frodo.cloud.telemetry;
+const { getFilePath } = frodo.utils;
+const { readTelemetry, deleteTelemetry } = frodo.cloud.telemetry;
 
 /**
- * Exports telemetry configuration in config manager format
+ * The words with which the library says that no exporter has the id that was selected, in the finding of a pull and in the
+ * error of the outcome of a push. The command says it in its own words and fails for it whatever `--allow-failures` says.
+ */
+const NOT_ON_THE_TENANT = 'no exporter has this id';
+const NOT_IN_THE_FILES =
+  'No file of the folder telemetry holds the exporter that was selected.';
+
+/** Names the exporter of a file of a pull as the findings of the library name it, `<category>/<name>`, for the summary. */
+const EXPORTERS_OF_PATHS = {
+  objectsOf: () => (path: string) =>
+    /^telemetry\/([^/]+\/[^/]+)\.json$/.exec(path)?.[1],
+};
+
+/**
+ * Exports telemetry configuration in config manager format: the library's pull of the log exporters
+ * (`pullTelemetryConfig`), one file for each exporter, `telemetry/<category>/<name>.json`, written through `pullToFolder`.
+ * The pull owns the folder of each category whose exporters were all written; nothing is removed from it.
  * @param {TelemetryExporterCategory} category optional parameter to export telemetry by category.
- * @param {string} name optional parameter to export telemetry config by name.
+ * @param {string} name optional id of the one exporter to export.
  * @param {boolean} allowFailures true to succeed although some exporters could not be exported (the failures are still summarised)
  * @returns { Promise<boolean> } returns false if a named exporter does not exist, the telemetry cannot be read, or an exporter cannot be exported (unless failures are allowed). No exporters when none was named is a success.
  */
@@ -37,58 +48,44 @@ export async function configManagerExportTelemetry(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const exporters = await exportTelemetry(name, category);
-    const items = Object.entries(exporters.telemetry).flatMap(
-      ([cat, providers]) => providers.map((provider) => ({ cat, provider }))
-    );
-    if (name && items.length === 0) {
-      printMessage(`Telemetry exporter '${name}' not found.`, 'error');
-      return false;
-    }
-    if (items.length === 0) {
-      printMessage('No telemetry exporters found to export.');
-      return true;
-    }
-    const run = new OperationRun({ unit: 'telemetry exporter', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const { cat, provider } of items) {
-      try {
-        // the tenant names the category and the exporter: each is one name here, never a path
-        pulledPaths.owner = `${cat}/${provider.id}`;
-        const exporterFile = pulledFilePath(
-          `telemetry/${nameInFolder(cat)}/${nameInFolder(provider.id)}.json`,
-          pulledPaths
-        );
-        const exportProvider = provider as any;
-        if (exportProvider.headers) {
-          const placeholders: Record<string, string> = {};
-          Object.keys(exportProvider.headers).forEach((headerName) => {
-            placeholders[headerName] =
-              `\${TELEMETRY_HEADER_${cat}_${provider.id}_${headerName}}`
-                .replaceAll('-', '_')
-                .toUpperCase();
-          });
-          exportProvider.headers = placeholders;
-        }
-        saveJsonToFile(exportProvider, getFilePath(exporterFile, true), false);
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error exporting telemetry exporter ${provider.id}`);
-        run.recordFailure(`${cat}/${provider.id}`, causeOf(error));
+  let notFound = false;
+  const succeeded = await pullToFolder(
+    async () => {
+      const pulled = await frodo.cloud.telemetry.pullTelemetryConfig(
+        category || undefined,
+        name ? { id: name } : undefined
+      );
+      const wanted = category ? `${category}/${name}` : name;
+      const findings = pulled.findings.filter(
+        ({ id, message }) =>
+          !(name && id === wanted && message === NOT_ON_THE_TENANT)
+      );
+      notFound = findings.length !== pulled.findings.length;
+      if (!name && pulled.fileSet.files.length + findings.length === 0) {
+        printMessage('No telemetry exporters found to export.');
       }
+      return { fileSet: pulled.fileSet, findings };
+    },
+    'telemetry exporters',
+    {
+      unit: 'telemetry exporter',
+      allowFailures,
+      objectFolder: EXPORTERS_OF_PATHS,
     }
-    return run.finish();
-  } catch (e) {
-    printError(e);
+  );
+  if (notFound) {
+    printMessage(`Telemetry exporter '${name}' not found.`, 'error');
+    return false;
   }
-  return false;
+  return succeeded;
 }
 
 /**
- * Imports telemetry configuration in config manager format
+ * Imports telemetry configuration in config manager format: the library's push of the log exporters
+ * (`pushTelemetryConfig`) from the folders `telemetry/<category>`, run through `pushIntoFolder`. Every exporter is tried,
+ * and the id of an exporter is the one that its file holds, never the name of the file.
  * @param {TelemetryExporterCategory} category optional parameter to import telemetry by category.
- * @param {string} name optional parameter to import telemetry config by name.
+ * @param {string} name optional id of the one exporter to import.
  * @param {boolean} allowFailures true to succeed although some exporters could not be imported (the failures are still summarised)
  * @returns { Promise<boolean> } returns false if the telemetry folder or a named exporter does not exist, or an exporter cannot be read or imported (unless failures are allowed). No exporters when none was named is a success.
  */
@@ -97,15 +94,14 @@ export async function configManagerImportTelemetry(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  let indicatorId = createProgressIndicator(
+  const indicatorId = createProgressIndicator(
     'indeterminate',
     0,
-    `Reading telemetry exporters...`
+    'Importing telemetry exporters...'
   );
-
   try {
+    // the library takes a folder that is not there for nothing to push
     const telemetryDir = getFilePath('telemetry');
-
     if (!fs.existsSync(telemetryDir)) {
       stopProgressIndicator(
         indicatorId,
@@ -115,96 +111,53 @@ export async function configManagerImportTelemetry(
       return false;
     }
 
-    const categories = fs
-      .readdirSync(telemetryDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name as TelemetryExporterCategory)
-      .filter((cat) => !category || cat === category);
-
     const run = new OperationRun({ unit: 'telemetry exporter', allowFailures });
-    const exporters: {
-      cat: TelemetryExporterCategory;
-      id: string;
-      provider: LogExporterSkeleton;
-    }[] = [];
-
-    for (const cat of categories) {
-      const catDir = getFilePath(`telemetry/${cat}`);
-      if (!fs.existsSync(catDir)) {
-        continue;
-      }
-      const files = fs
-        .readdirSync(catDir)
-        .filter((f) => f.toLowerCase().endsWith('.json'))
-        // the file of an exporter has the name that a pull made of its id
-        .filter((f) => !name || f === `${nameInFolder(name)}.json`);
-      for (const file of files) {
-        const filePath = `${catDir}/${file}`;
-        try {
-          const provider = readJsonFile(filePath) as LogExporterSkeleton;
-          exporters.push({
-            cat,
-            id: `${cat}/${provider.id ?? file}`,
-            provider,
-          });
-        } catch (error) {
-          // a file that cannot be read or parsed is a failed exporter
-          printError(error, `Error reading telemetry exporter ${cat}/${file}`);
-          run.recordFailure(`${cat}/${file}`, causeOf(error));
-        }
-      }
-    }
-    if (exporters.length === 0 && !run.hasFailures) {
-      if (name) {
-        stopProgressIndicator(
-          indicatorId,
-          `No matching telemetry exporter found for ${name}`,
-          'fail'
+    let outcomes: PushOutcome[] = [];
+    let notFound = false;
+    const pushed = await pushIntoFolder(
+      async (reader) => {
+        const all = await frodo.cloud.telemetry.pushTelemetryConfig(
+          reader,
+          category || undefined,
+          name ? { id: name } : undefined
         );
-        return false;
-      }
+        const wanted = category ? `${category}/${name}` : name;
+        notFound =
+          Boolean(name) &&
+          all.some(
+            ({ id, error }) =>
+              id === wanted && error?.message === NOT_IN_THE_FILES
+          );
+        outcomes = notFound ? [] : all;
+        return outcomes;
+      },
+      'telemetry exporters',
+      run
+    );
+    if (pushed === undefined) {
+      stopProgressIndicator(indicatorId, `Failed to import Telemetry.`, 'fail');
+      return false;
+    }
+    if (notFound) {
       stopProgressIndicator(
         indicatorId,
-        'No telemetry exporters found to import',
-        'success'
+        `No matching telemetry exporter found for ${name}`,
+        'fail'
       );
-      return true;
+      return false;
     }
-
-    stopProgressIndicator(
-      indicatorId,
-      `Successfully read ${exporters.length} telemetry exporter(s).`,
-      'success'
-    );
-
-    indicatorId = createProgressIndicator(
-      'indeterminate',
-      0,
-      'Importing telemetry exporters...'
-    );
-
-    // The library stops at the first exporter it cannot import: one call per
-    // exporter tries every one of them.
-    for (const { cat, id, provider } of exporters) {
-      try {
-        await importTelemetry({
-          telemetry: { [cat]: [provider] },
-        } as TelemetryExportInterface);
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error importing telemetry exporter ${id}`);
-        run.recordFailure(id, causeOf(error));
-      }
-    }
-
+    const imported = outcomes.filter(
+      ({ error, skipped }) => !error && skipped === undefined
+    ).length;
     stopProgressIndicator(
       indicatorId,
       run.hasFailures
         ? 'Telemetry import completed with failures.'
-        : `Successfully imported ${exporters.length} telemetry exporter(s).`,
+        : outcomes.length === 0
+          ? 'No telemetry exporters found to import'
+          : `Successfully imported ${imported} telemetry exporter(s).`,
       run.hasFailures ? 'fail' : 'success'
     );
-
     return run.finish();
   } catch (error) {
     stopProgressIndicator(indicatorId, `Failed to import Telemetry.`, 'fail');
