@@ -9,6 +9,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullProviders,
+  fakePushProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * A pull names the file of an object after its id, and a name that does not fit in a file name is written as its shortened
@@ -91,7 +95,8 @@ const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
-const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
+const { fileNameOf, nameInFolder } =
+  await import('../../src/utils/ConfigTreePath.ts');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 
 let root;
@@ -263,14 +268,25 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     {
       family: 'saml',
       arrange: (id = LONG) => {
-        facade.saml2.entityProvider.exportSaml2Provider.mockImplementation(
-          async (entityId) => ({
-            saml: {
-              hosted: {},
-              remote: { [entityId]: { entityId } },
-              metadata: { [entityId]: '<md/>' },
-            },
+        // the library names the files of a pull and reads the files of a push; the stand-ins name a file as the
+        // library does, and hand what a push read to the import that the row records
+        facade.saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+          fakePullProviders({
+            list: async () => [],
+            read: async (_realm, entityId) => ({
+              location: 'remote',
+              config: { entityId },
+              metadata: '<md/>',
+            }),
+            name: (entityId) => nameInFolder(entityId),
           })
+        );
+        facade.saml2.entityProvider.pushSaml2ProvidersConfig.mockImplementation(
+          fakePushProviders(({ location, entityId, file }) =>
+            facade.saml2.entityProvider.importSaml2Providers({
+              saml: { [location]: { [entityId]: file.config } },
+            })
+          )
         );
         fs.writeFileSync(
           path.join(root, 'saml.json'),
@@ -285,6 +301,9 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         facade.saml2.entityProvider.importSaml2Providers.mock.calls
           .map(([data]) => JSON.stringify(Object.keys(data.saml.remote)))
           .sort(),
+      // an id that is not text is refused by the library before any request for it (a row of
+      // ConfigManagerSamlFakeTenant.test.js)
+      onlyIds: ['252 bytes', '300 bytes'],
       rename: () => renameFiles('realms/alpha/realm-config/saml/remote'),
     },
     {

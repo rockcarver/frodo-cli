@@ -13,6 +13,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePushCircles,
+  fakePushProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * The standalone push kinds (`oauth2-agents`, `saml`, `connector-definitions`,
@@ -79,6 +83,29 @@ const realLib = await import('@rockcarver/frodo-lib');
 
 // the agents of every type but the OAuth2 client are the library's push: as far as these tests see, one importAgent for each file
 const importAgent = jest.fn();
+// the SAML providers and circles of trust are the library's push: as far as these tests see, one importSaml2Providers for each
+// provider file that the reader lists and one importCirclesOfTrust for each circle of trust
+const importSaml2Providers = jest.fn();
+const importCirclesOfTrust = jest.fn();
+const pushSaml2ProvidersConfig = jest.fn(
+  fakePushProviders(({ location, entityId, file }) =>
+    importSaml2Providers(
+      {
+        script: {},
+        saml: {
+          hosted: {},
+          remote: {},
+          metadata: {},
+          [location]: { [entityId]: file.config },
+        },
+      },
+      { deps: false }
+    )
+  )
+);
+const pushCirclesOfTrustConfig = jest.fn(
+  fakePushCircles((circle) => importCirclesOfTrust(circle))
+);
 // the connector definitions are the library's push: as far as these tests see, one importConnectors for each file of sync/connectors
 const importConnectors = jest.fn();
 const pushConnectorDefinitionsConfig = jest.fn(async (reader) => {
@@ -242,8 +269,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
       },
       agent: { importAgent, pushAgentsConfig },
       saml2: {
-        entityProvider: { importSaml2Providers: jest.fn() },
-        circlesOfTrust: { importCirclesOfTrust: jest.fn() },
+        entityProvider: { importSaml2Providers, pushSaml2ProvidersConfig },
+        circlesOfTrust: { importCirclesOfTrust, pushCirclesOfTrustConfig },
       },
       idm: {
         connector: { importConnectors, pushConnectorDefinitionsConfig },
