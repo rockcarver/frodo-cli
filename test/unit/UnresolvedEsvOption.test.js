@@ -102,6 +102,7 @@ const FILE_SET_COMMANDS = [
   'frodo config push schedules',
   'frodo config push secretstore-mappings',
   'frodo config push services',
+  'frodo config push telemetry',
   'frodo config push terms-and-conditions',
   'frodo config push themes',
   'frodo config push ui-config',
@@ -137,7 +138,7 @@ const SCRIPT_TEXT_ONLY_COMMANDS = SCRIPT_TEXT_COMMANDS.filter(
 
 /**
  * The class of a command, which decides its texts: whether the library also refuses the configuration files that it
- * pushes (the 35 that push a file set), and whether it runs several items (it has `--allow-failures`).
+ * pushes (the 37 that push a file set), and whether it runs several items (it has `--allow-failures`).
  */
 const classOf = (name) => ({
   files: FILE_SET_COMMANDS.includes(name),
@@ -194,6 +195,7 @@ const LEGACY_WITHOUT_EXAMPLES = [
   'frodo config push schedules',
   'frodo config push secretstore-mappings',
   'frodo config push services',
+  'frodo config push telemetry',
   'frodo config push terms-and-conditions',
   'frodo config push themes',
   'frodo config push ui-config',
@@ -221,7 +223,6 @@ const PUSH_COMMANDS_WITHOUT_THE_OPTION = {
   'frodo config push secrets':
     'writes the values of secrets, which are not a configuration object that names a placeholder',
   'frodo config push service-objects': NOT_COVERED,
-  'frodo config push telemetry': NOT_COVERED,
   'frodo config push variables':
     'writes the values of ESVs, which are what a placeholder names',
 };
@@ -278,9 +279,9 @@ describe('which commands have --allow-unresolved-esv', () => {
       .sort();
     const without = Object.keys(PUSH_COMMANDS_WITHOUT_THE_OPTION);
     const have = pushes.filter((name) => optionOf(byName.get(name)));
-    // 38 with the option: the 36 that push a file set, and apps and scripts, which write script text only
-    expect(have).toHaveLength(38);
-    expect(without).toHaveLength(10);
+    // 39 with the option: the 37 that push a file set, and apps and scripts, which write script text only
+    expect(have).toHaveLength(39);
+    expect(without).toHaveLength(9);
     expect(pushes).toHaveLength(48);
     // each command is in exactly one place: a command that is new is in neither and the test says its name
     expect({
@@ -293,11 +294,11 @@ describe('which commands have --allow-unresolved-esv', () => {
     for (const reason of Object.values(PUSH_COMMANDS_WITHOUT_THE_OPTION)) {
       expect(reason.length).toBeGreaterThan(20);
     }
-    // the 36 are config push commands, and all of them have the option
+    // the 37 are config push commands, and all of them have the option
     for (const name of FILE_SET_COMMANDS) {
       expect({ name, has: have.includes(name) }).toEqual({ name, has: true });
     }
-    expect(FILE_SET_COMMANDS).toHaveLength(36);
+    expect(FILE_SET_COMMANDS).toHaveLength(37);
   });
 
   it('is on a command with --allow-failures, except the eleven that push one object: a refused script or file is a failed item of a run', () => {
@@ -441,7 +442,7 @@ describe('how --allow-unresolved-esv is declared', () => {
   });
 
   it('the help of a command that pushes a file set says script text or configuration file, in the option, the paragraph and --allow-failures', () => {
-    expect(FILE_SET_COMMANDS).toHaveLength(36);
+    expect(FILE_SET_COMMANDS).toHaveLength(37);
     for (const name of FILE_SET_COMMANDS) {
       const leaf = byName.get(name);
       const said = {
@@ -799,6 +800,7 @@ const LISTED_AS = {
   'frodo config push schedules': 'Import schedules.',
   'frodo config push scripts': 'Import scripts.',
   'frodo config push services': 'Import AM authentication services.',
+  'frodo config push telemetry': 'Import telemetry exporters.',
   'frodo config push terms-and-conditions': 'Import terms and conditions.',
   'frodo config push themes': 'Import themes.',
   'frodo config push ui-config': 'Import UI configuration.',
@@ -1049,7 +1051,7 @@ describe('the command that pushes a file set and checks some of its paths only s
     expect(leaf.summary()).toBe(own);
   });
 
-  it('no command but push oauth2-agents says that it writes something without this check: the other 34 that push a file set reach the guard on every path they take', () => {
+  it('no command but push oauth2-agents says that it writes something without this check: the other 36 that push a file set reach the guard on every path they take', () => {
     for (const name of COMMANDS_WITH_THE_OPTION) {
       const text = byName.get(name).description();
       expect({
@@ -1283,7 +1285,7 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     return line;
   };
 
-  it('comes after the entry for script text and names the commands that got the option now: the 36 that push a file set, less the three that had it', () => {
+  it('comes after the entry for script text and names the commands that got the option now: the 37 that push a file set, less the three that had it', () => {
     expect(start).toBeGreaterThan(
       migration.indexOf(
         '**Added: script text that names an ESV that does not exist is refused'
@@ -1300,9 +1302,9 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     const NEW = FILE_SET_COMMANDS.filter(
       (name) => !SCRIPT_TEXT_COMMANDS.includes(name)
     );
-    expect(NEW).toHaveLength(33);
+    expect(NEW).toHaveLength(34);
     expect(listed.sort()).toEqual([...NEW].sort());
-    expect(line).toContain('the 33 commands that push a file set');
+    expect(line).toContain('the 34 commands that push a file set');
     // the three that had it for script text are named as such, and the number of the others is the real one
     for (const name of FILE_SET_COMMANDS.filter((n) =>
       SCRIPT_TEXT_COMMANDS.includes(n)
@@ -1323,11 +1325,11 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     );
   });
 
-  it('says that the help of each command says what the library does on it: the 12 of script text only keep their help, the 36 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
+  it('says that the help of each command says what the library does on it: the 12 of script text only keep their help, the 37 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
     const line = bullet(
       '- **The help says what the library does on each command, and no more**'
     );
-    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(48);
+    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(49);
     expect(SCRIPT_TEXT_ONLY_COMMANDS).toHaveLength(12);
     // the 12 are named, so that a reader finds the command that they run
     for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
@@ -1351,14 +1353,14 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
       `The ${WITHOUT_ALLOW_FAILURES.length} that push one object have no \`--allow-failures\``
     );
     expect(line).toContain(
-      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 33 that had no usage examples`
+      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 34 that had no usage examples`
     );
     // the one that checks some of its paths only says which: oauth2-agents its clients
     expect(line).toContain(
-      'One of the 36 checks only some of what it pushes, and its description says which: `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
+      'One of the 37 checks only some of what it pushes, and its description says which: `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
     );
     expect(line).toContain(
-      'The other 35 reach the check on every path they take'
+      'The other 36 reach the check on every path they take'
     );
   });
 
@@ -1536,6 +1538,7 @@ const FILE_SET_FILES = {
   ],
   'src/configManagerOps/FrConfigThemeOps.ts': ['frodo config push themes'],
   'src/configManagerOps/FrConfigServiceOps.ts': ['frodo config push services'],
+  'src/configManagerOps/FrConfigTelemetryOps.ts': ['frodo config push telemetry'],
   'src/configManagerOps/FrConfigEmailTemplatesOps.ts': ['frodo config push email-templates'],
   'src/configManagerOps/FrConfigSecretMappingsOps.ts': ['frodo config push secretstore-mappings'],
   'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': ['frodo config push org-privileges'],
@@ -1633,7 +1636,7 @@ describe('the routes to the library functions that push a file set', () => {
     expect(found).toEqual(Object.keys(FILE_SET_FILES).sort());
   });
 
-  it('the commands of these files are the 36 that push a file set, each of them reached by at least one file', () => {
+  it('the commands of these files are the 37 that push a file set, each of them reached by at least one file', () => {
     const reached = [...new Set(Object.values(FILE_SET_FILES).flat())].sort();
     expect(reached).toEqual([...FILE_SET_COMMANDS].sort());
   });

@@ -29,6 +29,8 @@ import {
  *
  * The authorization policies (the realm, the policy set, the policy and the resource type) are not families of this table either: they run through the file-set functions of the library, and the names are rows of ConfigManagerAuthzPoliciesFakeTenant.test.js, which run the real command.
  *
+ * The telemetry exporters are not a family of this table either: `pull telemetry` runs through the file-set functions of the library, and the ids and the categories that are not names are rows of ConfigManagerTelemetryFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id is shortened, ids that differ in case are a pair`, `a category that the tenant adds is a notice`, `a category whose name is a path`), which run the real command.
+ *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
  * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions, the connector mappings and the remote proxies), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
@@ -109,7 +111,6 @@ const raw = await ops('FrConfigRawOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
-const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const applications = await import('../../src/ops/ApplicationConfigOps.ts');
 
@@ -561,28 +562,6 @@ const FAMILIES = [
       ),
     run: () => variables.configManagerExportVariables(),
     files: (n) => [`esvs/variables/${n}.json`],
-  },
-  {
-    family: 'telemetry',
-    under: 'telemetry',
-    arrange: (values) =>
-      facade.cloud.telemetry.exportTelemetry.mockResolvedValue({
-        telemetry: { otlp: values.map((id) => ({ id })) },
-      }),
-    run: () => telemetry.configManagerExportTelemetry(),
-    files: (n) => [`telemetry/otlp/${n}.json`],
-  },
-  {
-    family: 'telemetry (a category)',
-    under: 'telemetry',
-    arrange: (values) =>
-      facade.cloud.telemetry.exportTelemetry.mockResolvedValue({
-        telemetry: Object.fromEntries(
-          values.map((cat) => [cat, [{ id: 'one' }]])
-        ),
-      }),
-    run: () => telemetry.configManagerExportTelemetry(),
-    files: (n) => [`telemetry/${n}/one.json`],
   },
   {
     family: 'service objects',

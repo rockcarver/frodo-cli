@@ -32,7 +32,9 @@ import {
  * authentication settings, the password policy, the organization privileges and the secret mappings: a realm with a very long name;
  * the table of ConfigManagerManagedObjectsFakeTenant.test.js does the same for the managed objects and their schema files, and
  * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file; the table of ConfigManagerAuthzPoliciesFakeTenant.test.js
- * does the same for the authorization policies: a long name of a policy set and of a policy, pulled and pushed).
+ * does the same for the authorization policies: a long name of a policy set and of a policy, pulled and pushed; the table of
+ * ConfigManagerTelemetryFakeTenant.test.js runs the telemetry exporters: `a long id is shortened, ids that differ in case are a pair`
+ * and `the id is the one in the file, never the name of the file`).
  */
 
 const realLib = await import('@rockcarver/frodo-lib');
@@ -85,7 +87,6 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
@@ -234,23 +235,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       },
     },
     {
-      family: 'telemetry',
-      arrange: (id = LONG) =>
-        facade.cloud.telemetry.exportTelemetry.mockResolvedValue({
-          telemetry: { otlp: [{ id }] },
-        }),
-      pull: () => telemetry.configManagerExportTelemetry(),
-      push: (name) => telemetry.configManagerImportTelemetry(undefined, name),
-      sent: () =>
-        facade.cloud.telemetry.importTelemetry.mock.calls
-          .flatMap(([data]) => data.telemetry.otlp)
-          .map((exporter) => JSON.stringify(exporter))
-          .sort(),
-      rename: () => renameFiles('telemetry/otlp'),
-      // an exporter that is named on the command line is looked for by the name that its id has
-      byNameAfterRename: false,
-    },
-    {
       family: 'oauth2 agents',
       arrange: (id = LONG) => {
         facade.agent.readAgentByTypeAndId.mockImplementation(
@@ -394,7 +378,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.script.updateScript.mockResolvedValue({});
     facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
-    facade.cloud.telemetry.importTelemetry.mockResolvedValue(undefined);
     facade.agent.importAgent.mockResolvedValue({});
     // the agents of every other type are the library's push: this tree holds none
     facade.agent.pushAgentsConfig.mockResolvedValue([]);
@@ -520,7 +503,7 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     'raw: a raw path is a path by design, and a name of more than 255 bytes in it fails that item'
   );
   test.todo(
-    'realm folders, the type of a service object and the category of telemetry: a realm and a type are names of the server, not ids of objects (a realm folder is written as typed, so the password policy has the row of a realm of 252 bytes only; the organization privileges have no realm folder and have all three rows)'
+    'realm folders and the type of a service object: a realm and a type are names of the server, not ids of objects (a realm folder is written as typed, so the password policy has the row of a realm of 252 bytes only; the organization privileges have no realm folder and have all three rows)'
   );
   test.todo(
     'push apps: the lookup of an owned mapping derives its folder with `.json` and misses a mapping whose name was shortened for a longer ending; the push of the other owned objects reads fixed names (the follow-up on the lookups by name)'
