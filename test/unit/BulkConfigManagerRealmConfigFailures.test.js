@@ -13,13 +13,14 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `push` of
- * `authz-policies` and `oauth2-agents`. When one item fails, the
+ * `oauth2-agents`. When one item fails, the
  * others still run, one summary names the failed one, and the command fails,
  * unless --allow-failures was given. A failure to read what there is to export
  * or the files to import fails the command whatever the flag says. The
  * authentication settings and the organization privileges are the library's
  * file-set functions now: their rows are in
- * ConfigManagerStaticTypesFakeTenant.test.js. So are the journeys: the rows of
+ * ConfigManagerStaticTypesFakeTenant.test.js. So are the authorization policies: the rows of
+ * ConfigManagerAuthzPoliciesFakeTenant.test.js run their failures, with and without --allow-failures. So are the journeys: the rows of
  * ConfigManagerJourneysFakeTenant.test.js run the failures of `pull journeys` and `push journeys`
  * (`pull: the tree of one journey cannot be read`,
  * `pull: the folder of the journeys is a file`, `push: one journey of three cannot be read, the others are pushed, nothing is
@@ -127,60 +128,6 @@ function arrangeCommon() {
  * the summary calls them and `summaryName(id)` how it names the failed one.
  */
 const CASES = [
-  {
-    name: 'config-manager pull authz-policies',
-    file: 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts',
-    summaryName: (id) => `alpha/${id}`,
-    unit: 'policy set',
-    arrange({ failing, attempted }) {
-      write('authz-policies.json', { alpha: IDS });
-      frodo.authz.policySet.readPolicySet
-        .mockReset()
-        .mockImplementation(async (setName) => {
-          attempted.push(setName);
-          if (failing.has(setName)) throw boom(setName);
-          return { name: setName };
-        });
-      frodo.authz.policy.readPoliciesByPolicySet
-        .mockReset()
-        .mockResolvedValue([]);
-    },
-    empty: () => write('authz-policies.json', {}),
-    failToRead: () => fs.rmSync(path.join(folder, 'authz-policies.json')),
-    run: (m, allowFailures) =>
-      m.configManagerExportAuthzPolicySets(
-        path.join(folder, 'authz-policies.json'),
-        allowFailures
-      ),
-  },
-  {
-    name: 'config-manager push authz-policies',
-    file: 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts',
-    summaryName: nameOf,
-    unit: 'realm',
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        fs.mkdirSync(path.join(folder, 'realms', id, 'authorization'), {
-          recursive: true,
-        });
-      }
-      frodo.authz.resourceType.importResourceTypes
-        .mockReset()
-        .mockImplementation(async () => {
-          attempted.push(currentRealm);
-          if (failing.has(currentRealm)) throw boom(currentRealm);
-          return [];
-        });
-      frodo.authz.policySet.importPolicySets.mockReset().mockResolvedValue([]);
-      frodo.authz.policy.importPolicies.mockReset().mockResolvedValue([]);
-    },
-    empty: () => emptyFolder('realms'),
-    failMessage: /No realms folder found to import policy sets from/,
-    failToRead: () =>
-      fs.rmSync(path.join(folder, 'realms'), { recursive: true }),
-    run: (m, allowFailures) =>
-      m.configManagerImportAuthzPolicies(allowFailures),
-  },
   {
     name: 'config-manager pull oauth2-agents',
     file: 'src/configManagerOps/FrConfigOauth2AgentOps.ts',
@@ -408,55 +355,6 @@ describe.each(CASES)('$name', (c) => {
       expect(summaries()).toHaveLength(0);
     });
   }
-});
-
-describe('config-manager push authz-policies', () => {
-  const file = 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts';
-  let order;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    arrangeCommon();
-    order = [];
-    for (const id of IDS) {
-      fs.mkdirSync(path.join(folder, 'realms', id, 'authorization'), {
-        recursive: true,
-      });
-    }
-    frodo.authz.resourceType.importResourceTypes
-      .mockReset()
-      .mockImplementation(async () => {
-        order.push(`${currentRealm}:types`);
-        if (currentRealm === 'b') throw boom('b');
-        return [];
-      });
-    frodo.authz.policySet.importPolicySets
-      .mockReset()
-      .mockImplementation(async () => {
-        order.push(`${currentRealm}:sets`);
-        return [];
-      });
-    frodo.authz.policy.importPolicies
-      .mockReset()
-      .mockImplementation(async () => {
-        order.push(`${currentRealm}:policies`);
-        return [];
-      });
-  });
-
-  test('a realm whose resource types failed does not import its policy sets or policies, and the other realms still do', async () => {
-    expect(await modules[file].configManagerImportAuthzPolicies()).toBe(false);
-
-    expect(order).toEqual([
-      'a:types',
-      'a:sets',
-      'a:policies',
-      'b:types',
-      'c:types',
-      'c:sets',
-      'c:policies',
-    ]);
-  });
 });
 
 describe('config-manager push oauth2-agents on a Cloud tenant', () => {

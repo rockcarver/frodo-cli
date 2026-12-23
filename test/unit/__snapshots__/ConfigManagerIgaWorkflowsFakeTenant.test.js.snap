@@ -77,6 +77,27 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 }
 `;
 
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a name that no workflow has is not found and fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Workflow nobody not found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a name that no workflow has is not found and fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of the name that only the draft of a workflow has writes the draft: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
@@ -729,6 +750,27 @@ Error importing iga-workflows
 `;
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n .. fails with the error of a name that names no object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n that no file holds fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Requested workflow nobody not found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n that no file holds fails: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
