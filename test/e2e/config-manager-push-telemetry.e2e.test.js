@@ -3,7 +3,7 @@
 /*
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_c_env_env_D frodo config-manager push telemetry -c otlp --env TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=test-value --env TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=test-value -D test/e2e/exports/fr-config-manager/cloud
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_c_n_E_E_D frodo config-manager push telemetry -c otlp -i test-otlp -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=test-value -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=test-value -D test/e2e/exports/fr-config-manager/cloud
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_c_name_D frodo config-manager push telemetry -c splunk --exporter-id test -D test/e2e/exports/fr-config-manager/cloud
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_c_name_D frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D test/e2e/exports/fr-config-manager/cloud
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_c_D frodo config-manager push telemetry -c splunk -D test/e2e/exports/fr-config-manager/cloud
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_E_E_D frodo config-manager push telemetry -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=all-test -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=all-secret -D test/e2e/exports/fr-config-manager/cloud
 */
@@ -43,8 +43,10 @@ describe('frodo config-manager push telemetry', () => {
     await testSuccess(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_c_n_E_E_D' } });
   });
 
-  test(`"frodo config-manager push telemetry -c splunk --name test -D ${telemetryDir}": should import splunk telemetry by name`, async () => {
-    const CMD = `frodo config-manager push telemetry -c splunk --exporter-id test -D ${telemetryDir}`;
+  // -i is the id that the file holds (splunk/test.json holds frodo-test-splunk-1), never the name of the file. The recording of
+  // this test was made when the name of the file was given: its one write is the same, and it waits to be recorded again.
+  test(`"frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D ${telemetryDir}": should import splunk telemetry by id`, async () => {
+    const CMD = `frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D ${telemetryDir}`;
     await testSuccess(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_c_name_D' } });
   });
 

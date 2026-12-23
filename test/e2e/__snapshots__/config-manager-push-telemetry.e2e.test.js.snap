@@ -37,12 +37,11 @@ Experimental feature in use: 'frodo config push telemetry'. This feature may cha
 "
 `;
 
-exports[`frodo config-manager push telemetry "frodo config-manager push telemetry -c splunk --name test -D test/e2e/exports/fr-config-manager/cloud": should import splunk telemetry by name 1`] = `""`;
+exports[`frodo config-manager push telemetry "frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D test/e2e/exports/fr-config-manager/cloud": should import splunk telemetry by id 1`] = `""`;
 
-exports[`frodo config-manager push telemetry "frodo config-manager push telemetry -c splunk --name test -D test/e2e/exports/fr-config-manager/cloud": should import splunk telemetry by name 2`] = `
+exports[`frodo config-manager push telemetry "frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D test/e2e/exports/fr-config-manager/cloud": should import splunk telemetry by id 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).
 "
 `;
