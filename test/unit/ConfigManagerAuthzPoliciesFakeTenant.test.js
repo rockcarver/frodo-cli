@@ -365,6 +365,63 @@ add(
     world: {},
   },
   {
+    id: 'authz pull: --set-id of a set that the realm does not hold fails also with --allow-failures',
+    args: [
+      'pull',
+      'authz-policies',
+      'alpha',
+      '--set-id',
+      'nobody-set',
+      '--allow-failures',
+    ],
+    world: { alpha: realmOf() },
+  },
+  {
+    id: 'authz pull: --set-id of a set whose policies cannot be listed is a failure that --allow-failures allows',
+    args: [
+      'pull',
+      'authz-policies',
+      'alpha',
+      '--set-id',
+      'a-set',
+      '--allow-failures',
+    ],
+    world: { alpha: { policySets: [set('a-set')] } },
+    fake: { failRequests: [{ method: 'GET', path: '%22a-set%22' }] },
+  },
+  {
+    id: 'authz pull: -i of a policy whose set name cannot name a folder fails also with --allow-failures',
+    args: [
+      'pull',
+      'authz-policies',
+      'alpha',
+      '-i',
+      'allow',
+      '--allow-failures',
+    ],
+    world: { alpha: { policies: [policy('allow', 'a/b')] } },
+  },
+  {
+    id: 'authz pull: -i whose resource type cannot be read is a failure that --allow-failures allows',
+    args: [
+      'pull',
+      'authz-policies',
+      'alpha',
+      '-i',
+      'zion-allow',
+      '--allow-failures',
+    ],
+    world: { alpha: { ...realmOf(), resourceTypes: [] } },
+  },
+  {
+    id: 'authz pull: a list of realms that cannot be read fails the command also with --allow-failures',
+    args: ['pull', 'authz-policies', '--allow-failures'],
+    world: { alpha: realmOf() },
+    fake: {
+      failRequests: [{ method: 'GET', path: '/global-config/realms/' }],
+    },
+  },
+  {
     id: 'authz pull: a login that fails fails the command before any request',
     args: ['pull', 'authz-policies'],
     world: {},
@@ -611,6 +668,7 @@ add(
       ),
       ...setFile('alpha', set('zion-set')),
     },
+    fake: { variables: [], secrets: [] },
   },
   {
     // may change in the rewire: the words of the refusal
@@ -618,6 +676,48 @@ add(
     args: ['push', 'authz-policies'],
     world: {},
     files: typeFile('a%2fb', type()),
+  },
+  {
+    // changes in the rewire: the library refuses a name that is not one name of a request path before any request for it
+    id: 'authz push: a policy set name with a ? goes into the request path',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: setFile('alpha', set('zion-set?x')),
+  },
+  {
+    // changes in the rewire: the library refuses a uuid that is not one name of a request path before any request for it
+    id: 'authz push: a resource type uuid with a slash goes into the request path',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: typeFile('alpha', type('a/b', 'Slash'), 'slash'),
+  },
+  {
+    // changes in the rewire: the library reads the ESVs of the tenant first
+    id: 'authz push: a policy that names an ESV that the tenant holds is written',
+    args: ['push', 'authz-policies'],
+    world: { alpha: { policySets: [set('zion-set')] } },
+    files: {
+      ...policyFile(
+        'alpha',
+        'zion-set',
+        policy('allow', 'zion-set', {
+          resources: ['https://&{esv.zion.host}/*'],
+        })
+      ),
+      ...setFile('alpha', set('zion-set')),
+    },
+    fake: { variables: ['esv-zion-host'], secrets: [] },
+  },
+  {
+    // changes in the rewire: a realm folder that is a link out of the working directory is a failure; it was left out without a word
+    id: 'authz push: a realm folder that is a link out of the working directory is left out without a word',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: typeFile('alpha', type()),
+    outside: {
+      'elsewhere/authorization/resource-types/URL.json': json(type()),
+    },
+    links: { 'realms/bravo': 'elsewhere' },
   },
   {
     id: 'authz push: a login that fails fails the command before any request',

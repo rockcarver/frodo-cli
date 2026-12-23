@@ -114,6 +114,12 @@ add(
   },
   {
     // may change in the rewire: the words for a workflow that the pull does not find
+    id: 'iga pull: -n of a name that no workflow has is not found and fails',
+    args: ['pull', 'iga-workflows', '-n', 'nobody'],
+    world: [flow('zion-grant')],
+  },
+  {
+    // may change in the rewire: the words for a workflow that the pull does not find
     id: 'iga pull: -i of a read only workflow without --include-immutable is not found and fails',
     args: ['pull', 'iga-workflows', '-i', 'matrix-old'],
     world: [flow('matrix-old', { mutable: false })],
@@ -260,6 +266,13 @@ add(
     // may change in the rewire: the words for a selection that no folder holds
     id: 'iga push: -i that no file holds fails',
     args: ['push', 'iga-workflows', '-i', 'nobody'],
+    world: [],
+    files: flowFile('zion-grant', header('zion-grant')),
+  },
+  {
+    // may change in the rewire: the words for a selection that no folder holds
+    id: 'iga push: -n that no file holds fails',
+    args: ['push', 'iga-workflows', '-n', 'nobody'],
     world: [],
     files: flowFile('zion-grant', header('zion-grant')),
   },
