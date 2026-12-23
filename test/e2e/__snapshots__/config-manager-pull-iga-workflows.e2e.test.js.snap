@@ -16,6 +16,7 @@ exports[`frodo config-manager pull iga-workflows "frodo config-manager pull iga-
 exports[`frodo config-manager pull iga-workflows "frodo config-manager pull iga-workflows -D igaTestDir01": should export the iga workflows in fr-config-manager style" 3`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+IGA workflows 'phhNewUserCreate': the workflow has a draft and a published version: the published one is written and the draft is left out
 "
 `;
 
@@ -15727,6 +15728,8 @@ exports[`frodo config-manager pull iga-workflows "frodo config-manager pull iga-
 exports[`frodo config-manager pull iga-workflows "frodo config-manager pull iga-workflows -i -D igaTestDir03": should export all worfklows including immutable ones in fr-config-manager style" 3`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+IGA workflows 'BasicApplicationRemove': the workflow has a draft and a published version: the published one is written and the draft is left out
+IGA workflows 'phhNewUserCreate': the workflow has a draft and a published version: the published one is written and the draft is left out
 "
 `;
 

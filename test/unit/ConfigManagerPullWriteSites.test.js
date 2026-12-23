@@ -780,7 +780,6 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
  */
 const GATE_CALLS = {
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
-  'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
   'src/configManagerOps/FrConfigSamlOps.ts': 3,
