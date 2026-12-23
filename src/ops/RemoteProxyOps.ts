@@ -22,7 +22,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
-import { pullToFolder, pushIntoFolder } from './FileSetRuns';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from './FileSetRuns';
 import {
   narrowedFilePull,
   nothingSeenOfFiles,
@@ -1073,7 +1073,7 @@ export async function configManagerImportRemoteProxies(
               }
             : undefined,
           seen,
-          frodo.state,
+          pushSurroundings().fill,
           { named: name !== undefined }
         )
       ),

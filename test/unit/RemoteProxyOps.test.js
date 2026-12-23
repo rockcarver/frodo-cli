@@ -108,6 +108,9 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       readJsonFile: (file) => JSON.parse(fs.readFileSync(file, 'utf8')),
       getWorkingDirectory: () => baseDirectory || '.',
       assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+      // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+      fillFileSetPlaceholders: (content) =>
+        realLib.frodo.utils.fillFileSetPlaceholders(content),
     },
     idm: { remoteProxy },
   },

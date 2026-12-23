@@ -362,7 +362,7 @@ async function mappingsInFolder(): Promise<{
       reader,
       entry,
       `${MAPPINGS_FOLDER}/${entry.name}/${entry.name}.json`,
-      frodo.state
+      pushSurroundings().fill
     );
     const name = scanned.object?.name;
     if (typeof name === 'string' && name !== '') names.push(name);

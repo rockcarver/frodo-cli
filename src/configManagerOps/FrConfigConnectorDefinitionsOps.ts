@@ -9,7 +9,11 @@ import {
   OwnedObjects,
   skipsOwnedObjects,
 } from '../ops/ApplicationOwnedObjects';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
 import {
   idOfPulledFile,
   narrowedFilePull,
@@ -236,7 +240,7 @@ export async function configManagerImportConnectors(
               }
             : undefined,
           seen,
-          frodo.state,
+          pushSurroundings().fill,
           { named: name !== undefined }
         )
       ),

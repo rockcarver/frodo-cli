@@ -100,6 +100,9 @@ const lib = {
       realLib.frodo.utils.getFilePath(file, mkdirs),
     getWorkingDirectory: () => realLib.frodo.utils.getWorkingDirectory(),
     readJsonFile: (file) => realLib.frodo.utils.readJsonFile(file),
+    // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+    fillFileSetPlaceholders: (content) =>
+      realLib.frodo.utils.fillFileSetPlaceholders(content),
     // the reader of the file set (what the library's push of the mappings reads through) checks every path it is given
     assertFileSetPath: (setPath) => realLib.frodo.utils.assertFileSetPath(setPath),
     saveJsonToFile: (data, file) => {
