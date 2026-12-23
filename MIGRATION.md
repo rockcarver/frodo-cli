@@ -3432,8 +3432,9 @@ after any failure, except in the cases named below. These things differ:
   ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md)).
   The whole entity is looked at, at any depth and not only the entries of
   `remoteConnectorServers`: a member named `key`, `secret`, `password`,
-  `sharedKey` or `clientSecret` (in any case, with or without `_` and `-`:
-  `Client_Secret` is one) may be absent, a reference to a secret (`&{name}`, a
+  `sharedKey`, `clientSecret`, `apiKey`, `accessToken`, `bindPassword`,
+  `keyStorePassword`, `ldapPassword`, `privateKey` or `token` (in any case, with
+  or without `_` and `-`: `Client_Secret` is one) may be absent, a reference to a secret (`&{name}`, a
   name of ASCII letters, digits, `.`, `-` and `_`), or an encrypted value in the shape
   that IDM writes (`{ "$crypto": { "type": ..., "value": { "data": ..., ... } } }`:
   `$crypto` is the only member, it holds exactly a `type` that is a name of ASCII
@@ -3447,8 +3448,8 @@ after any failure, except in the cases named below. These things differ:
   Anything else (a text, an empty text, a number, `true`, `null`, a list, a
   reference with a default such as `&{name|x}`, the stock text with another
   default, another name or another case, a reference with a blank or other text
-  around it, any other object, an object or a list that merely has one of the
-  five names, such as a `password` that holds a password policy) makes the pull
+  around it, any other object, an object or a list that merely has one of these
+  names, such as a `password` that holds a password policy) makes the pull
   write no file for that type and make no folder (`sync` and `sync/rcs`, or
   `idm-authentication-config`). The four lists of the connector servers
   (`remoteConnectorServers`, `remoteConnectorClients` and the two lists of
@@ -3475,8 +3476,8 @@ after any failure, except in the cases named below. These things differ:
   earlier pull is left as it is, and may hold a secret: the old command wrote
   it.** Look at `sync/rcs` and `idm-authentication-config` of a folder that an
   earlier pull wrote, and replace the secrets with references. Not looked at:
-  every other member name (`privateKey`, `token`, `keyAlias`) and what an
-  encrypted value holds beyond its shape. A push does not look at secrets: it
+  every other member name (`passphrase`, `privateKeyId`, `keyAlias`,
+  `tokenEndpoint`) and what an encrypted value holds beyond its shape. A push does not look at secrets: it
   sends the file as it is, so that a file written by hand can set one.
 - **The `_id` of the file must be the id of its entity**, spelled exactly:
   `provisioner.openicf.connectorinfoprovider` and `authentication`. A push of a
