@@ -424,10 +424,18 @@ add(
     world: [],
   },
   {
-    // changed in the move: the list of the variables is not read after the push
-    id: 'variables push: a folder with the name of a variable file fails, and the others are pushed',
+    // changed in the move: the library passes over a folder, whatever its name (the old code reported it as a file that it
+    // could not read), and the list of the variables is not read after the push
+    id: 'variables push: a folder with the name of a variable file is passed over, and the others are pushed',
     args: ['push', 'variables', '-E', 'ESV_A=one'],
     files: variableFile('esv-a', fileOf('esv-a')),
+    dirs: ['esvs/variables/esv-b.json'],
+    world: [],
+  },
+  {
+    // changed in the move: with nothing else in the folder this pushes nothing and succeeds (the old code failed)
+    id: 'variables push: a folder whose only entry ending with .json is a folder pushes nothing',
+    args: ['push', 'variables'],
     dirs: ['esvs/variables/esv-b.json'],
     world: [],
   },
@@ -833,6 +841,48 @@ add(
       ),
     },
     world: [],
+  },
+  {
+    // a file that holds a placeholder for a whole value is written by hand, so it is not made with `json()`
+    id: 'variables push: a value without quotes that is one JSON value is taken for that value',
+    args: [
+      'push',
+      'variables',
+      '-E',
+      'DESC="a text of the environment"',
+      '-E',
+      'ESV_A="one"',
+    ],
+    files: {
+      'esvs/variables/esv-a.json':
+        '{\n  "_id": "esv-a",\n  "description": ${DESC},\n  "expressionType": "string",\n  "valueBase64": ${ESV_A}\n}\n',
+    },
+    world: [],
+  },
+  {
+    // changed in the move: a value cannot add, remove or replace a member of its file, and a member is written once (the old
+    // code put the text into the file and kept the later member without a word)
+    id: 'variables push: a value that adds a member, a placeholder in a member name and a member written twice are refused',
+    args: [
+      'push',
+      'variables',
+      '-E',
+      'REST="x", "_id": "esv-evil"',
+      '-E',
+      'NAME=description',
+      '-E',
+      'ESV_D=four',
+    ],
+    files: {
+      'esvs/variables/p1.json': '{ "_id": "esv-a", "valueBase64": ${REST} }\n',
+      'esvs/variables/p2.json':
+        '{ "_id": "esv-b", "${NAME}": "x", "valueBase64": "x" }\n',
+      'esvs/variables/p3.json':
+        '{ "_id": "esv-c", "valueBase64": "x", "_id": "esv-evil" }\n',
+      ...variableFile('esv-d', fileOf('esv-d')),
+    },
+    world: [],
+    never: ['esv-evil', 'esv-a', 'esv-b', 'esv-c'],
   },
   {
     id: 'variables push: a login that fails fails the command before any request',

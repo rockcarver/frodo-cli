@@ -1,7 +1,6 @@
 import fs from 'fs';
 import {
   frodo,
-  type FileSetReader,
   type PullResult,
   type PushOutcome,
   type VariableSkeleton,
@@ -53,64 +52,6 @@ const VARIABLES_FOLDER = 'esvs/variables';
 /** The error of the outcome of a push that was given an id, found no file that holds it, and found no file that failed. */
 const NO_FILE_HOLDS_THE_VARIABLE =
   'No file of the folder esvs/variables holds the variable that was selected.';
-
-/**
- * The text of a variable file with the placeholders of its `_id` filled. An id can be made of a value of the environment
- * (`esv-${ENV}-url`), as the command has always read it, and the library refuses an id that is written with a placeholder, so
- * this one member is filled here, with the library's own fill; the library then checks the filled id as it checks any other.
- * A text that is not a JSON object whose `_id` holds a placeholder is given as it is.
- * @param {string} text the text of the file, as it is written
- * @returns {string} the text to hand to the library
- * @throws {FrodoError} if a placeholder of the `_id` has no value
- */
-function withFilledId(text: string): string {
-  let file: { _id?: unknown } | null;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    return text;
-  }
-  if (typeof file?._id !== 'string' || !file._id.includes('${')) return text;
-  const filled = frodo.utils.fillFileSetPlaceholders(
-    JSON.stringify({ _id: file._id })
-  );
-  file._id = JSON.parse(filled)._id;
-  return JSON.stringify(file);
-}
-
-/**
- * The reader of a push, with the files that the command has always taken for variable files: every name that ends with `.json`
- * in any letter case (the library takes the lower case only, so another spelling is listed under it), and a folder with such a
- * name, which the read then fails. The text of a file has the placeholders of its `_id` filled ({@link withFilledId}).
- * @param {FileSetReader} reader the reader of the file set
- * @returns {FileSetReader} the reader to hand to the library
- */
-export function readerOfVariableFiles(reader: FileSetReader): FileSetReader {
-  // the path of a file on disk, by the path under which it is listed, for a name that is listed under another one
-  const onDisk = new Map<string, string>();
-  return {
-    async listDirectory(setPath) {
-      const entries = await reader.listDirectory(setPath);
-      if (entries === undefined || setPath !== VARIABLES_FOLDER) return entries;
-      const names = new Set(entries.map((entry) => entry.name));
-      return entries.map((entry) => {
-        if (!/\.json$/i.test(entry.name)) return entry;
-        const lower = `${entry.name.slice(0, -'.json'.length)}.json`;
-        if (lower === entry.name) return { ...entry, isDirectory: false };
-        // two names that differ in the case of the ending only: neither hides the other
-        const listed = names.has(lower) ? `${entry.name}.json` : lower;
-        onDisk.set(`${setPath}/${listed}`, `${setPath}/${entry.name}`);
-        return { name: listed, isDirectory: false };
-      });
-    },
-    async readFile(setPath) {
-      const content = await reader.readFile(onDisk.get(setPath) ?? setPath);
-      return content === undefined
-        ? undefined
-        : withFilledId(content as string);
-    },
-  };
-}
 
 /**
  * Whether the pull of one variable found that the tenant has no variable with the id.
@@ -265,7 +206,7 @@ export async function configManagerExportVariables(
 
 /**
  * Import variables to the tenant: the library's push of the variables (`pushVariablesConfig`), run through `pushIntoFolder` of
- * `src/ops/FileSetRuns.ts`. The library reads every `.json` file of the folder, fills its placeholders and writes each variable
+ * `src/ops/FileSetRuns.ts`. The library reads every `.json` file of the folder (in any letter case), fills its placeholders and writes each variable
  * (a variable is read first and written only when it differs), and a variable that names an ESV that the tenant does not hold
  * is refused unless `--allow-unresolved-esv` is given. A file that cannot be used and a variable that cannot be written are
  * printed and named in the one summary, and the others are still written; at the end the command says how many it pushed.
@@ -313,7 +254,7 @@ export async function configManagerImportVariables(
     const done = await pushIntoFolder(
       async (reader) => {
         const all = await pushVariablesConfig(
-          readerOfVariableFiles(reader),
+          reader,
           variableName ? { id: variableName } : undefined
         );
         // a file that a selection leaves alone (the named variable is in another file) is not part of the run, and the
