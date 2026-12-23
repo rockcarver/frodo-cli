@@ -106,7 +106,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo config push config-metadata',
   'frodo config push raw',
   'frodo config push restart',
-  'frodo config push variables',
   'frodo conn alias add',
   'frodo conn alias delete',
   'frodo conn delete',
