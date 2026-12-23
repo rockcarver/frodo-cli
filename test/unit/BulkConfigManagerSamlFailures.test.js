@@ -202,10 +202,10 @@ describe('config-manager pull saml', () => {
     ]);
     // the failures themselves are shown too, not only counted
     expect(messages()).toContain(
-      "SAML provider 'alpha/p2': could not export p2"
+      "SAML providers 'alpha/p2': could not export p2"
     );
     expect(messages()).toContain(
-      "circle of trust 'alpha/c1': could not export c1"
+      "SAML circles of trust 'alpha/c1': could not export c1"
     );
     expect(summaries()).toHaveLength(1);
     expect(level()).toBe('error');
@@ -241,7 +241,11 @@ describe('config-manager pull saml', () => {
         samlProviders: [
           {
             entityId: 'r1',
-            replacements: [{ search: '"a"', replacement: '"${ZION}"' }],
+            replacements: [
+              { search: '"a"', replacement: '"${ZION}"' },
+              // the metadata holds this text: the replacements leave the metadata alone
+              { search: 'meta', replacement: 'changed' },
+            ],
           },
         ],
         circlesOfTrust: [],
@@ -253,6 +257,23 @@ describe('config-manager pull saml', () => {
     const object = read(`${samlDir()}/remote/r1.json`);
     expect(object.config).toEqual({ entityId: 'r1', note: '${ZION}' });
     expect(object.metadata).toBe('meta-r1');
+  });
+
+  test('two providers of a config file that ask for one file name: the second fails, the first is not written over', async () => {
+    failing = new Set();
+    put('saml.json', {
+      alpha: {
+        samlProviders: [
+          { entityId: 'p1', fileName: 'same' },
+          { entityId: 'p2', fileName: 'same' },
+        ],
+      },
+    });
+
+    expect(await run()).toBe(false);
+    expect(written()).toEqual([`${samlDir()}/hosted/same.json`]);
+    expect(read(`${samlDir()}/hosted/same.json`).config.entityId).toBe('p1');
+    expect(summary()).toMatch(/^1 of 2 items failed:\n {2}- provider p2 /);
   });
 
   test('a replacement that makes no JSON fails that provider alone', async () => {

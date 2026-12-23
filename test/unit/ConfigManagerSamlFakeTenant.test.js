@@ -93,6 +93,14 @@ const small = () => ({
   },
 });
 
+/** The answer of a tenant for a part that it does not offer. */
+const NOT_OFFERED = {
+  code: 403,
+  reason: 'Forbidden',
+  message:
+    'This operation is not available in PingOne Advanced Identity Cloud.',
+};
+
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
 
@@ -210,6 +218,14 @@ add(
         ],
       },
     },
+  },
+  {
+    // as before the move: the id of the finding is below the folder of the realm, which is `root` for `/`
+    id: 'saml pull: a circle id that is no name is skipped in the root realm of ForgeOps too',
+    args: ['pull', 'saml', '/'],
+    deploy: 'forgeops',
+    realms: ['/', 'alpha'],
+    world: { '/': { circles: [cot('zion/cot', []), cot('zion-cot', [])] } },
   },
   {
     // unchanged by the move: a config file is still read realm by realm, a provider at a time
@@ -455,12 +471,101 @@ add(
     },
   },
   {
-    // changed by the move: the query for the entity id fails instead of the list, with the words of the library
-    id: 'saml pull: -i fails the command when the providers cannot be read, also with --allow-failures',
+    // changed by the move: the query for the entity id fails instead of the list, and a named provider that cannot be read is a
+    // failure that --allow-failures forgives (a list that failed was not forgiven)
+    id: 'saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp', '--allow-failures'],
     world: small(),
     fake: {
       failRequests: [{ method: 'GET', path: '/realm-config/saml2?' }],
+    },
+  },
+  {
+    id: 'saml pull: -i of a provider that cannot be read fails',
+    args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp'],
+    world: small(),
+    fake: { failRequests: [{ method: 'GET', path: '/saml2/hosted/' }] },
+  },
+  {
+    id: 'saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives',
+    args: ['pull', 'saml', 'alpha', '--cot-id', 'zion-cot', '--allow-failures'],
+    world: small(),
+    fake: {
+      failRequests: [{ method: 'GET', path: '/circlesoftrust/zion-cot' }],
+    },
+  },
+  {
+    // what the command line names must exist: the flag is for failures, not for a name that is not there
+    id: 'saml pull: -i of an id that the realm does not hold fails, also with --allow-failures',
+    args: [
+      'pull',
+      'saml',
+      'alpha',
+      '-i',
+      'urn:zion:nobody',
+      '--allow-failures',
+    ],
+    world: small(),
+  },
+  {
+    id: 'saml pull: --cot-id of a circle that the realm does not hold fails, also with --allow-failures',
+    args: [
+      'pull',
+      'saml',
+      'alpha',
+      '--cot-id',
+      'nobody-cot',
+      '--allow-failures',
+    ],
+    world: small(),
+  },
+  {
+    id: 'saml pull: -i in a realm that is not there fails, also with --allow-failures',
+    args: ['pull', 'saml', 'nobody', '-i', 'urn:zion:idp', '--allow-failures'],
+    world: small(),
+    fake: {
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '/realms/nobody/realm-config/saml2',
+          status: 404,
+          body: { code: 404, reason: 'Not Found', message: 'Realm not found' },
+        },
+      ],
+    },
+  },
+  {
+    id: 'saml pull: --cot-id that cannot be the name of a file fails, also with --allow-failures',
+    args: ['pull', 'saml', 'alpha', '--cot-id', 'zion/cot', '--allow-failures'],
+    world: { alpha: { circles: [cot('zion/cot', [])] } },
+  },
+  {
+    // changed by the move: a realm that says it does not offer SAML is a warning and no failure, as for the other types that run
+    // on the library (before: a failed item and exit code 1)
+    id: 'saml pull: a realm that the tenant says it does not offer is a warning and no failure',
+    args: ['pull', 'saml', 'alpha'],
+    world: small(),
+    fake: {
+      answerRequests: ['/realm-config/saml2?', '/circlesoftrust'].map(
+        (path) => ({ method: 'GET', path, status: 403, body: NOT_OFFERED })
+      ),
+    },
+  },
+  {
+    // changed by the move: as the row before (before: a failed item and exit code 1)
+    id: 'saml push: a realm that the tenant says it does not offer gets no circle of trust, with a warning',
+    args: ['push', 'saml', 'alpha'],
+    world: {},
+    files: cotFile('alpha', 'zion-cot', cot('zion-cot', [])),
+    fake: {
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '/realm-config/saml2?',
+          status: 403,
+          body: NOT_OFFERED,
+        },
+      ],
     },
   },
   {
@@ -990,6 +1095,18 @@ add(
     args: ['push', 'saml'],
     world: {},
     files: providerFile('a%2fb', 'hosted', 'sp', 'urn:zion:sp'),
+  },
+  {
+    // as before the move (the library alone would leave such a folder out)
+    id: 'saml push: a folder that is named like a file fails, the others are pushed',
+    args: ['push', 'saml', 'alpha'],
+    world: {},
+    files: {
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      'realms/alpha/realm-config/saml/hosted/x.json/notes': 'not read',
+      ...cotFile('alpha', 'zion-cot', cot('zion-cot', [])),
+      'realms/alpha/realm-config/saml/COT/y.json/notes': 'not read',
+    },
   },
   {
     id: 'saml push: a login that fails fails the command before any request',

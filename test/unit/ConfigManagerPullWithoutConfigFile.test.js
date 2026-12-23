@@ -706,7 +706,7 @@ describe('pull saml without a config file', () => {
     expect(summaries()).toHaveLength(1);
     expect(summaries()[0]).toContain('- alpha: the realm could not be read');
     expect(errorMessages()).toContain(
-      "SAML provider 'alpha': the realm could not be read: cannot read the lists of realm alpha"
+      "SAML providers 'alpha': the realm could not be read: cannot read the lists of realm alpha"
     );
     expect(paths().filter((p) => p.startsWith('realms/alpha/'))).toEqual([]);
     expect(paths().filter((p) => p.startsWith('realms/bravo/'))).not.toEqual(
@@ -1415,24 +1415,30 @@ describe('a selector of pull saml', () => {
     }
   });
 
-  test('a named provider that cannot be read fails the command whatever --allow-failures says', async () => {
-    world.unreadable.add('alpha');
+  test.each([
+    [false, false],
+    [true, true],
+  ])(
+    'a named provider that cannot be read is a failure: with --allow-failures %s the command answers %s',
+    async (allowFailures, answer) => {
+      world.unreadable.add('alpha');
 
-    expect(
-      await configManagerExportSaml(
-        null,
-        true,
-        undefined,
-        'alpha',
-        'urn:zion:idp'
-      )
-    ).toBe(false);
+      expect(
+        await configManagerExportSaml(
+          null,
+          allowFailures,
+          undefined,
+          'alpha',
+          'urn:zion:idp'
+        )
+      ).toBe(answer);
 
-    expect(errorMessages()).toContain(
-      "SAML provider 'alpha/urn:zion:idp': cannot read the lists of realm alpha"
-    );
-    expect(paths()).toEqual([]);
-  });
+      expect(errorMessages()).toContain(
+        "SAML providers 'alpha/urn:zion:idp': cannot read the lists of realm alpha"
+      );
+      expect(paths()).toEqual([]);
+    }
+  );
 
   test('the root realm of an Identity Cloud tenant has none: the provider is not found there', async () => {
     deployment = 'cloud';
@@ -1504,7 +1510,7 @@ describe('a selector of pull saml', () => {
 
         // a control character of the id is written out in the message
         expect(errorMessages()[0]).toBe(
-          `circle of trust 'alpha/${id.replace('\t', '\\u0009')}': its id is not an id of this type`
+          `SAML circles of trust 'alpha/${id.replace('\t', '\\u0009')}': its id is not an id of this type`
         );
         expect(warnings()).toEqual([]);
         expect(paths()).toEqual([]);
@@ -1554,6 +1560,25 @@ describe('a selector of pull saml', () => {
       'realms/root/realm-config/saml/remote/urn_root_sp.json',
     ]);
     expect(listCalls).toEqual([]);
+  });
+
+  test('a named object of a tenant whose one realm is no realm name is not found, also with --allow-failures', async () => {
+    world.realms = ['../x'];
+
+    expect(
+      await configManagerExportSaml(
+        null,
+        true,
+        undefined,
+        undefined,
+        'urn:zion:idp'
+      )
+    ).toBe(false);
+
+    expect(errorMessages()).toContain(
+      "SAML provider 'urn:zion:idp' not found in realm '../x'."
+    );
+    expect(readProvider).not.toHaveBeenCalled();
   });
 
   test('a named provider whose read fails fails the command', async () => {

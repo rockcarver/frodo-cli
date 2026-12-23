@@ -120,11 +120,14 @@ export async function readSamlProviderForFile(entityId: string): Promise<{
 }
 
 /**
- * What the library says of a named provider, or circle of trust, that a realm does not hold: the
- * command says it in its own words.
+ * What the library says of a named object that is not there: of a provider that the realm does not
+ * hold, and of a read that the tenant answers with 404 (a circle of trust that it does not hold, a
+ * realm that is not there). The command says it in its own words.
  */
-const PROVIDER_NOT_FOUND = 'the realm has no object with this id';
-const CIRCLE_NOT_FOUND = 'it could not be read from the tenant (HTTP 404)';
+const NOT_THERE = [
+  'the realm has no object with this id',
+  'it could not be read from the tenant (HTTP 404)',
+];
 
 /** One provider of a config file: its entity id, the name of its file and what to replace in it. */
 interface ProviderEntry {
@@ -144,7 +147,7 @@ interface ProvidersToPull {
 
 /**
  * The providers of the current realm that this command pulls: in a tree that uses the application
- * layout (decision record 0042) a provider that an application owns is named and left out, which is
+ * layout ([one folder per application](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md)) a provider that an application owns is named and left out, which is
  * not a failure. A realm whose applications, or providers, cannot be read is one failed operation.
  * @param {OperationRun} run the run of the command
  * @param {string} realm the realm, which is the current one of the state
@@ -228,7 +231,8 @@ async function pullProviders(
         if (entry?.fileName) {
           path = `${path.slice(0, path.lastIndexOf('/'))}/${nameInFolder(entry.fileName)}.json`;
         }
-        pulledPaths.owner = entry && (entry.fileName || entry.entityId);
+        // two providers that ask for one file name: the second is refused, not written over the first
+        pulledPaths.owner = entry?.entityId;
         files.set(pulledFilePath(path, pulledPaths), { path, content });
       } catch (error) {
         const of = entry ? `'${entry.entityId}' ` : '';
@@ -310,13 +314,13 @@ async function pullCircles(
  * tenant has no SAML configuration and is left out); an entity id or the id of a circle of trust
  * narrows that to the one object, in a single realm. With a file, the file selects what is exported
  * and the realm is not used.
- * In a tree that uses the application layout (decision record 0042) a provider that an
+ * In a tree that uses the application layout ([one folder per application](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md)) a provider that an
  * application owns is not exported here: `pull apps` writes it into the folder of the
  * application. It is named and skipped, which is not a failure, and the config file is not
  * changed. The circles of trust are shared and are always exported. A realm whose applications
  * cannot be read is one failed operation, and its providers are not exported.
  * @param {string | null} file File that determines what SAML config is exported; null to export everything
- * @param {boolean} allowFailures True to succeed although some providers or circles of trust could not be exported (the failures are still summarised); ignored for a named object
+ * @param {boolean} allowFailures True to succeed although some providers or circles of trust could not be exported (the failures are still summarised). A named object that cannot be read is one of them; one that is not there, or whose id cannot be the name of a file, fails the command all the same
  * @param {ApplicationLayoutDecision} layout The layout of the tree, when `pull all` has decided it before its first step; default: read from the marker of the tree
  * @param {string} onlyRealm Without a file: the realm to export; default: every realm
  * @param {string} entityId Without a file: export only the provider with this entity id (needs a single realm)
@@ -338,11 +342,7 @@ export async function configManagerExportSaml(
     }
     const selecting =
       file === null && (entityId !== undefined || cotId !== undefined);
-    // a named object is one: there is nothing for --allow-failures to allow
-    const run = new OperationRun({
-      unit: 'item',
-      allowFailures: allowFailures && !selecting,
-    });
+    const run = new OperationRun({ unit: 'item', allowFailures });
     const objects =
       file === null ? undefined : JSON.parse(fs.readFileSync(file, 'utf8'));
     if (file !== null && !objects) return false;
@@ -375,22 +375,22 @@ export async function configManagerExportSaml(
     if (selecting && isCloudRoot(realms[0])) return notFound();
     const owned = skipsOwnedObjects(layout) ? new OwnedObjects() : undefined;
     const pulledPaths = new PulledPaths();
+    // what the command line names must exist, and an id that cannot be the name of a file is not a
+    // failed read: --allow-failures is for neither
     let missing = false;
+    let refused = false;
     let pullThrew = false;
-    const write = async (
-      what: string,
-      notFoundMessage: string,
-      pull: () => Promise<PullResult>
-    ) => {
+    const write = async (what: string, pull: () => Promise<PullResult>) => {
       const done = await pullIntoFolder(
         async () => {
           const pulled = await pull();
-          const absent = pulled.findings.some(
-            (finding) => finding.message === notFoundMessage
-          );
-          if (!selecting || !absent) return pulled;
-          missing = true;
-          return { fileSet: { files: [], ownedFolders: [] }, findings: [] };
+          if (!selecting) return pulled;
+          if (pulled.findings.some((f) => NOT_THERE.includes(f.message))) {
+            missing = true;
+            return { fileSet: { files: [], ownedFolders: [] }, findings: [] };
+          }
+          refused ||= pulled.findings.some((f) => f.kind === 'refused');
+          return pulled;
         },
         what,
         run
@@ -405,7 +405,11 @@ export async function configManagerExportSaml(
         () => realmFolderOf(realm),
         'Its SAML providers and circles of trust are not pulled.'
       );
-      if (realmDir === undefined) continue;
+      if (realmDir === undefined) {
+        // the named object is in no realm that can be read
+        missing = selecting;
+        continue;
+      }
       state.setRealm(realm);
       // what is asked for; a member that is left out means all of the realm
       let wanted: { providers?: ProviderEntry[]; circles?: string[] } = {};
@@ -429,17 +433,18 @@ export async function configManagerExportSaml(
       );
       // a list that names nothing is not asked of the tenant
       if (providers && (providers.entries ?? providers.ids)?.length !== 0) {
-        await write('SAML provider', PROVIDER_NOT_FOUND, () =>
+        await write('SAML providers', () =>
           pullProviders(run, realm, providers, pulledPaths)
         );
       }
       if (wanted.circles?.length !== 0) {
-        await write('circle of trust', CIRCLE_NOT_FOUND, () =>
+        await write('SAML circles of trust', () =>
           pullCircles(run, realm, realmDir, wanted.circles, pulledPaths)
         );
       }
     }
     if (missing) return notFound();
+    if (refused) return false;
     return run.finish() && !pullThrew;
   } catch (err) {
     printError(err, `Error exporting SAML`);
@@ -527,6 +532,24 @@ export async function importCircleOfTrustFromFile(
 }
 
 /**
+ * The reader with one difference: a folder that is named like a file (`x.json`) is listed as a file,
+ * so that the library reads it and fails it, where it would leave it out without a word.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @returns {FileSetReader} the reader
+ */
+function failingFoldersNamedLikeFiles(reader: FileSetReader): FileSetReader {
+  return {
+    readFile: (setPath) => reader.readFile(setPath),
+    async listDirectory(setPath) {
+      const entries = await reader.listDirectory(setPath);
+      return entries?.map((entry) =>
+        entry.name.endsWith('.json') ? { ...entry, isDirectory: false } : entry
+      );
+    },
+  };
+}
+
+/**
  * The reader of a push of providers: of a folder of providers it lists only the files that are
  * pushed. With a name, those that hold it (in the `_id` at their top or in the entity id of their
  * config), which calls `found`; of those, the ones that no application folder of the tree owns, the
@@ -599,7 +622,7 @@ function providerFilesReader(
  * Import SAML configuration that was exported in config-manager format, realm by realm: the
  * providers of a realm with the library's file-set function, hosted before remote ones, and then
  * its circles of trust, which take only members that are providers of the realm.
- * In a tree that uses the application layout (decision record 0042) a provider that an application
+ * In a tree that uses the application layout ([one folder per application](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md)) a provider that an application
  * owns is not imported here: `push apps` imports it from the folder of the application. The
  * application folders of the realm tell which providers those are; a provider file that one of them
  * owns is named and skipped, which is not a failure (a named entity that is skipped for that reason
@@ -717,9 +740,14 @@ export async function configManagerImportSaml(
         const done = await pushIntoFolder(
           (reader) =>
             frodo.saml2.entityProvider.pushSaml2ProvidersConfig(
-              providerFilesReader(reader, entityName, owned, () => {
-                entityFound = true;
-              }),
+              providerFilesReader(
+                failingFoldersNamedLikeFiles(reader),
+                entityName,
+                owned,
+                () => {
+                  entityFound = true;
+                }
+              ),
               realmName
             ),
           'SAML providers',
@@ -733,10 +761,10 @@ export async function configManagerImportSaml(
         const done = await pushIntoFolder(
           (reader) =>
             frodo.saml2.circlesOfTrust.pushCirclesOfTrustConfig(
-              reader,
+              failingFoldersNamedLikeFiles(reader),
               realmName
             ),
-          'circles of trust',
+          'SAML circles of trust',
           run
         );
         if (done === undefined) pushThrew = true;

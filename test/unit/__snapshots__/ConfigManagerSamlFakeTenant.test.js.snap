@@ -3,7 +3,7 @@
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --allow-failures succeeds although a provider cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
+SAML providers 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
 1 of 1 item failed:
   - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
@@ -109,6 +109,30 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML circles of trust 'alpha/zion-cot': it could not be read from the tenant (HTTP 500)
+1 of 1 item failed:
+  - alpha/zion-cot: it could not be read from the tenant (HTTP 500)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/zion-cot",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that the realm does not hold fails and writes nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
@@ -130,17 +154,55 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that the realm does not hold fails, also with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+Circle of trust 'nobody-cot' not found in realm 'alpha'.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that the realm does not hold fails, also with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/nobody-cot",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of an id that is not one name fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-circle of trust 'alpha/zion/cot': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
-1 of 1 item failed:
-  - alpha/zion/cot: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+SAML circles of trust 'alpha/zion/cot': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of an id that is not one name fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id that cannot be the name of a file fails, also with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML circles of trust 'alpha/zion/cot': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id that cannot be the name of a file fails, also with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -227,23 +289,21 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i fails the command when the providers cannot be read, also with --allow-failures: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i in a realm that is not there fails, also with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
-1 of 1 item failed:
-  - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)",
+SAML provider 'urn:zion:idp' not found in realm 'nobody'.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i fails the command when the providers cannot be read, also with --allow-failures: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i in a realm that is not there fails, also with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
+    "GET /json/realms/root/realms/nobody/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
   ],
   "untouched": [],
   "written": {},
@@ -269,6 +329,75 @@ exports[`config pull and push of the SAML providers and circles of trust against
   "untouched": [
     "frodo-config-manager.json",
   ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML providers 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
+1 of 1 item failed:
+  - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOnppb246aWRw",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML providers 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
+1 of 1 item failed:
+  - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of an id that the realm does not hold fails, also with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML provider 'urn:zion:nobody' not found in realm 'alpha'.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of an id that the realm does not hold fails, also with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:nobody'&_fields=*",
+  ],
+  "untouched": [],
   "written": {},
 }
 `;
@@ -327,12 +456,47 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle id that is no name is skipped in the root realm of ForgeOps too: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+Skipping circle of trust 'zion/cot' of realm '/': its id is not one name that a file can have.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle id that is no name is skipped in the root realm of ForgeOps too: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realm-config/federation/circlesoftrust?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/root/realm-config/saml/COT/zion-cot.json": "{
+  "_id": "zion-cot",
+  "_rev": "1",
+  "_type": {
+    "_id": "circlesoftrust",
+    "collection": true,
+    "name": "Circle of Trust"
+  },
+  "status": "active",
+  "trustedProviders": []
+}
+",
+  },
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle id with a slash or a dot segment is skipped with a warning; one with C: is written under an encoded name; one with ? is refused and fails the run: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
 Skipping circle of trust '..' of realm 'alpha': its id is not one name that a file can have.
 Skipping circle of trust 'zion/cot' of realm 'alpha': its id is not one name that a file can have.
-circle of trust 'alpha/zion?cot': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+SAML circles of trust 'alpha/zion?cot': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 3 items failed:
   - alpha/zion?cot: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -541,9 +705,9 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a hostile entity id becomes one file name that stays in the folder; one with a placeholder opener, a control character or a lone surrogate gets no file and fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:\\u0007bell': its id holds a control character or a character that is not text
-SAML provider 'alpha/urn:zion:\${x}': its id holds a placeholder opener: an id is never filled from a placeholder
-SAML provider 'alpha/urn:zion:�lone': its id holds a control character or a character that is not text
+SAML providers 'alpha/urn:zion:\\u0007bell': its id holds a control character or a character that is not text
+SAML providers 'alpha/urn:zion:\${x}': its id holds a placeholder opener: an id is never filled from a placeholder
+SAML providers 'alpha/urn:zion:�lone': its id holds a control character or a character that is not text
 3 of 9 items failed:
   - alpha/urn:zion:\\u0007bell: its id holds a control character or a character that is not text
   - alpha/urn:zion:\${x}: its id holds a placeholder opener: an id is never filled from a placeholder
@@ -670,8 +834,8 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a provider of the config file that the tenant lacks fails alone, the others and the circles are written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:nobody': the realm has no object with this id
-circle of trust 'alpha/nobody-cot': it could not be read from the tenant (HTTP 404)
+SAML providers 'alpha/urn:zion:nobody': the realm has no object with this id
+SAML circles of trust 'alpha/nobody-cot': it could not be read from the tenant (HTTP 404)
 2 of 4 items failed:
   - alpha/urn:zion:nobody: the realm has no object with this id
   - alpha/nobody-cot: it could not be read from the tenant (HTTP 404)",
@@ -728,7 +892,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a provider that cannot be read fails alone, the other provider and the circle are written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
+SAML providers 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
 1 of 3 items failed:
   - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)",
   "stdout": "",
@@ -781,7 +945,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a provider whose metadata is an empty answer fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': it could not be read from the tenant
+SAML providers 'alpha/urn:zion:idp': it could not be read from the tenant
 1 of 1 item failed:
   - alpha/urn:zion:idp: it could not be read from the tenant",
   "stdout": "",
@@ -842,10 +1006,33 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a realm that the tenant says it does not offer is a warning and no failure: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML providers 'alpha': the realm does not offer this type of object
+SAML circles of trust 'alpha': the realm does not offer this type of object",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a realm that the tenant says it does not offer is a warning and no failure: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a realm whose list of providers fails is one failed operation and the other realm is pulled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha': the realm could not be read (HTTP 500)
+SAML providers 'alpha': the realm could not be read (HTTP 500)
 1 of 3 items failed:
   - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
@@ -920,8 +1107,8 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a secret of a provider is written as a reference to an ESV, with a notice: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.basicAuth.password is not written: the file has the reference &{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.basicauth.password.0ed486c9} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
-SAML provider 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.saeconfiguration.application.90d1935c} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+SAML providers 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.basicAuth.password is not written: the file has the reference &{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.basicauth.password.0ed486c9} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+SAML providers 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.saeconfiguration.application.90d1935c} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -1021,8 +1208,8 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: entity ids that differ only in case, or that make one file name, keep the first and fail the later: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:sp': another object has the same file name (the name is kept by 'alpha/urn:zion:SP')
-SAML provider 'alpha/urn_zion_x': another object has the same file name (the name is kept by 'alpha/urn:zion:x')
+SAML providers 'alpha/urn:zion:sp': another object has the same file name (the name is kept by 'alpha/urn:zion:SP')
+SAML providers 'alpha/urn_zion_x': another object has the same file name (the name is kept by 'alpha/urn:zion:x')
 2 of 4 items failed:
   - alpha/urn:zion:sp: another object has the same file name
   - alpha/urn_zion_x: another object has the same file name",
@@ -1732,7 +1919,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a circle file without _id is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing realms/alpha/realm-config/saml/COT/zion-cot.json
   The file realms/alpha/realm-config/saml/COT/zion-cot.json holds no _id.
 ✖ SAML import finished with errors.
@@ -1789,7 +1976,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a circle that the tenant refuses does not stop the others: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing alpha/a-cot
   Error creating alpha realm circle of trust a-cot
     Network error:
@@ -1874,7 +2061,7 @@ Error processing realms/alpha/realm-config/saml/hosted/bad.json
 Error importing SAML providers
 Error processing realms/alpha/realm-config/saml/hosted/noconfig.json
   The file realms/alpha/realm-config/saml/hosted/noconfig.json holds no config.entityId that is a text.
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing realms/alpha/realm-config/saml/COT/bad.json
   Error parsing JSON from realms/alpha/realm-config/saml/COT/bad.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1983,6 +2170,60 @@ exports[`config pull and push of the SAML providers and circles of trust against
   ],
   "untouched": [
     "realms/alpha/realm-config/saml/hosted/idp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a folder that is named like a file fails, the others are pushed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
+Error importing SAML providers
+Error processing realms/alpha/realm-config/saml/hosted/x.json
+  Error reading file realms/alpha/realm-config/saml/hosted/x.json
+    The path 'realms/alpha/realm-config/saml/hosted/x.json' is a directory, not a file.
+Error importing SAML circles of trust
+Error processing realms/alpha/realm-config/saml/COT/y.json
+  Error reading file realms/alpha/realm-config/saml/COT/y.json
+    The path 'realms/alpha/realm-config/saml/COT/y.json' is a directory, not a file.
+✖ SAML import finished with errors.
+2 of 4 items failed:
+  - realms/alpha/realm-config/saml/hosted/x.json: The path 'realms/alpha/realm-config/saml/hosted/x.json' is a directory, not a file.
+  - realms/alpha/realm-config/saml/COT/y.json: The path 'realms/alpha/realm-config/saml/COT/y.json' is a directory, not a file.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a folder that is named like a file fails, the others are pushed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #0b9b471cc3": {
+        "_id": "dXJuOnppb246c3A",
+        "entityId": "urn:zion:sp",
+        "identityProvider": {},
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #25b4de8db5": {
+        "_id": "zion-cot",
+        "status": "active",
+        "trustedProviders": [],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #0b9b471cc3",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #25b4de8db5",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/saml/COT/y.json/notes",
+    "realms/alpha/realm-config/saml/COT/zion-cot.json",
+    "realms/alpha/realm-config/saml/hosted/sp.json",
+    "realms/alpha/realm-config/saml/hosted/x.json/notes",
   ],
   "written": {},
 }
@@ -2373,6 +2614,30 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a realm that the tenant says it does not offer gets no circle of trust, with a warning: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
+SAML circles of trust 'alpha': the realm does not offer this type of object
+✔ SAML import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a realm that the tenant says it does not offer gets no circle of trust, with a warning: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/saml/COT/zion-cot.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a remote provider whose metadata names another entity id creates that one and fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
@@ -2621,7 +2886,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: circles are written in the order of their ids, and of two files with one id the second fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing realms/alpha/realm-config/saml/COT/c.json
   The file realms/alpha/realm-config/saml/COT/c.json holds the same _id as the file realms/alpha/realm-config/saml/COT/a.json.
 ✖ SAML import finished with errors.
@@ -2939,7 +3204,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: the providers of the realm cannot be listed: no circle of trust is written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing alpha/a-cot
   Error reading alpha realm saml2 entity ids
     Network error:
@@ -2948,7 +3213,7 @@ Error processing alpha/a-cot
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing alpha/b-cot
   Error reading alpha realm saml2 entity ids
     Network error:
@@ -3016,7 +3281,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: trustedProviders that is one text is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-Error importing circles of trust
+Error importing SAML circles of trust
 Error processing alpha/zion-cot
   The trusted providers of the file are not a list of texts.
 ✖ SAML import finished with errors.
