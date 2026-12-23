@@ -13,7 +13,7 @@ listed here, is decided by
 
 ### From 4.x
 
-**Breaking change: `config push` takes a value that stands inside a string literally (frodo-lib 5.0.0-85)**: a `${NAME}` placeholder inside a string of a file is now filled with the value as the content of that string ([a placeholder value inside a string is escaped when a file set is pushed](https://github.com/rockcarver/frodo-lib/pull/1412)).
+**Breaking change: `config push` takes a value that stands inside a string literally (frodo-lib 5.0.0-84)**: a `${NAME}` placeholder inside a string of a file is now filled with the value as the content of that string ([a placeholder value inside a string is escaped when a file set is pushed](https://github.com/rockcarver/frodo-lib/pull/1412)).
 
 - **What changed**: a quote, a backslash, a newline or JSON text in the value (from `-E`, `--env-file` or the environment of the process) arrives as it is. Before, the value was put into the text of the file as it was, so such a value failed the file (`not valid JSON`), arrived changed (a typed `\n` became a line break) or added a member to the object.
 - **What to change**: a value that was escaped by hand for the old behaviour (`\"`, `\\`, a typed `\n`) now arrives with its backslashes, and nothing reports it. Remove the escapes and give the value as the text itself. Look in particular at a certificate or a key that is kept on one line with a typed `\n` between its lines, and at a password or a secret whose backslash was doubled. A key set (`jwkSet`) that was escaped by hand is still read as before.
