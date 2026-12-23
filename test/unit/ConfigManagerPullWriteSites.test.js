@@ -783,7 +783,7 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
-  'src/configManagerOps/FrConfigSamlOps.ts': 2,
+  'src/configManagerOps/FrConfigSamlOps.ts': 3,
   'src/configManagerOps/FrConfigScriptOps.ts': 2,
   'src/configManagerOps/FrConfigSecretOps.ts': 1,
   'src/configManagerOps/FrConfigServiceObjectsOps.ts': 1,
