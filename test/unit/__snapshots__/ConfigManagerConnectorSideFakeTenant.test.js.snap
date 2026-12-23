@@ -5630,7 +5630,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zion.csv.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
-connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.sharedKey.nested is not written: the file has the reference &{esv.connector.zion.csv.sharedkey.nested} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.sharedKey.nested is not written: the file has the reference &{esv.connector.zion.csv.sharedkey.nested} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.token is not written: the file has the reference &{esv.connector.zion.csv.token} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -5654,7 +5655,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
     "sharedKey": {
       "nested": "&{esv.connector.zion.csv.sharedkey.nested}"
     },
-    "token": "not-a-secret-name"
+    "token": "&{esv.connector.zion.csv.token}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",

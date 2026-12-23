@@ -26,8 +26,12 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  *
  * Two commands that look an object up by its name are pinned as they are, because this change leaves them alone: the library
  * deletes the node that `frodo node delete -n` names inside one call, and `frodo app delete -n` gets the id of the
- * application for its name from the tenant; both send that id as it is, apart from what the request layer of the library
- * refuses. A change of what they send flips those tests on purpose.
+ * application for its name from the tenant. `frodo app delete -n` sends that id as it is, apart from what the request layer
+ * of the library refuses. Since frodo-lib 5.0.0-83
+ * (https://github.com/rockcarver/frodo-lib/pull/1391, the delete of a custom node refuses an id that is not a plain id) the
+ * library refuses the listed id of `frodo node delete -n` itself: that is a fact about the library, the command still has no
+ * check of its own, and https://github.com/rockcarver/frodo-cli/issues/1639 is not closed by it. A change of what they send
+ * flips those tests on purpose.
  */
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -165,16 +169,12 @@ function useTenant(data) {
   return tenant;
 }
 
-describe('node delete -n, which this change leaves alone: what it sends today', () => {
+describe('node delete -n: the library refuses a listed id that is not a plain id, and the command has no check of its own', () => {
   // the library looks the display name up in the list of the custom nodes and deletes the node by the id that it found, inside
-  // one call, so the command never sees the id. The id is sent as the tenant lists it (it does not get the `-1` that the
-  // library puts on an id that it is given), apart from what the request layer of the library refuses.
-  const SENT = {
-    'qa?b': 'qa?b',
-    'qa;b': 'qa;b',
-    'qa/b': 'qa/b',
-    ' qa': '%20qa',
-  };
+  // one call, so the command never sees the id. A plain id is sent as the tenant lists it (it does not get the `-1` that the
+  // library puts on an id that it is given). Since frodo-lib 5.0.0-83 the library refuses every id that is not a plain id
+  // before it sends a request, so the four ids that this table used to list as sent (`qa?b`, `qa;b`, `qa/b` and ` qa`) are
+  // refused like the others: that is what the library does now, not a check of the command, and cli#1639 stays open.
   const NODES = [
     ...HOSTILE_IDS.map((id, index) => [id, `Hostile ${index}`]),
     ...PLAIN_IDS.map(([, id], index) => [id, `Plain ${index}`]),
@@ -212,19 +212,16 @@ describe('node delete -n, which this change leaves alone: what it sends today', 
   );
 
   test.each(HOSTILE_IDS.map((id, index) => [id, index]))(
-    'a node whose listed id is %j: the id is sent when the request layer lets it through, and the command does not check it',
-    (id, index) => {
+    'a node whose listed id is %j: the library refuses it before it sends a request, and the command does not check it: exit 1, one read of the list, no delete',
+    (_id, index) => {
       const run = tenant.run(['node', 'delete', '-n', `Hostile ${index}`]);
 
+      // the refusal is the library's: the command's own text for an id that is not a plain name is not there
+      expect(run.output).toContain('The custom node id is not a plain id');
       expect(run.output).not.toContain('is not a plain name');
-      if (id in SENT) {
-        expect(run.status).toBe(0);
-        expect(tenant.log()).toEqual([LIST, deleted(SENT[id])]);
-      } else {
-        // refused by the request layer of the library
-        expect(run.status).toBe(1);
-        expect(tenant.log()).toEqual([LIST]);
-      }
+      expect(run.status).toBe(1);
+      expect(tenant.log()).toEqual([LIST]);
+      expect(tenant.writes()).toEqual([]);
     }
   );
 

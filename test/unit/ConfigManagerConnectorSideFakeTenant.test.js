@@ -394,7 +394,7 @@ for (const spec of Object.values(SPECS)) {
                   password: encrypted('zion'),
                   clientSecret: 'clear-zion-value',
                   sharedKey: { nested: 'clear-nested-value' },
-                  token: 'not-a-secret-name',
+                  token: 'clear-token-value',
                 },
               }
             : isProxies
