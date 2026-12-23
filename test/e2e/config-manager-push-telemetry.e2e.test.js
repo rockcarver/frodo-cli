@@ -44,7 +44,8 @@ describe('frodo config-manager push telemetry', () => {
   });
 
   // -i is the id that the file holds (splunk/test.json holds frodo-test-splunk-1), never the name of the file. The recording of
-  // this test was made when the name of the file was given: its one write is the same, and it waits to be recorded again.
+  // this test was made with the old command (-i test) and is kept on purpose: the command sends the same one PUT, body
+  // included, and the replay matches the method, the path, the query and the body of each request of /environment.
   test(`"frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D ${telemetryDir}": should import splunk telemetry by id`, async () => {
     const CMD = `frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D ${telemetryDir}`;
     await testSuccess(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_c_name_D' } });

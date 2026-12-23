@@ -237,7 +237,7 @@ const SELECTORS_RECORD_WHY =
   'the selector of the command was renamed to -i, --<type>-id by https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md (options of the configuration commands); -n and --name stay as its alias, and the recording keeps its name';
 
 const TELEMETRY_ID_RECORD_WHY =
-  'the selector of the command is -i, --exporter-id and it takes the id of the exporter and no longer the name of its file, since the command runs on the library (MIGRATION.md); the exporter of this id is the one that was recorded, so its one write is the recorded one, and the recording keeps its name until it is recorded again on a tenant';
+  'the selector of the command is -i, --exporter-id and it takes the id of the exporter and no longer the name of its file, since the command runs on the library (MIGRATION.md); the exporter of this id is the one that was recorded, so its one write is the recorded one, body included, and the recording is kept';
 
 const DEPENDENCIES_RECORD_WHY =
   'journeys are pulled and pushed with their dependencies by default, and --no-deps turns that off (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md, options of the configuration commands); the command was recorded when the dependencies were off by default, or with the option that turned them on, and the recording keeps its name';
