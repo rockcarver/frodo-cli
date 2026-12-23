@@ -27,6 +27,8 @@ import {
  *
  * The scripts (the name, the context and the id of a script, and the realm) are not a family of this table either: they run through the file-set functions of the library, and the same names are rows of ConfigManagerScriptsFakeTenant.test.js, the section `hostile spellings`, which run the real command.
  *
+ * The authorization policies (the realm, the policy set, the policy and the resource type) are not families of this table either: they run through the file-set functions of the library, and the names are rows of ConfigManagerAuthzPoliciesFakeTenant.test.js, which run the real command.
+ *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
  * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions, the connector mappings and the remote proxies), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
@@ -101,7 +103,6 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const authz = await ops('FrConfigAuthzPoliciesOps');
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
 const raw = await ops('FrConfigRawOps');
@@ -440,70 +441,6 @@ const json = (file, content) => {
  */
 const FAMILIES = [
   {
-    family: 'authz policy sets',
-    under: 'realms/alpha/authorization',
-    arrange: (values) => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue(
-        values.map((name, index) => ({ name: `set${index}` }))
-      );
-      facade.authz.policySet.readPolicySet.mockImplementation(
-        async (listed) => ({
-          name: values[Number(listed.slice(3))],
-        })
-      );
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([]);
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-    files: (n) => [`realms/alpha/authorization/policy-sets/${n}/${n}.json`],
-  },
-  {
-    family: 'authz policies',
-    under: 'realms/alpha/authorization',
-    arrange: (values) => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue([{ name: 'ps' }]);
-      facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue(
-        values.map((name) => ({
-          _id: `id-${name}`,
-          name,
-          applicationName: 'ps',
-          resourceTypeUuid: 'rt',
-        }))
-      );
-      facade.authz.resourceType.readResourceType.mockResolvedValue({
-        uuid: 'rt',
-        name: 'type',
-      });
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-    files: (n) => [
-      `realms/alpha/authorization/policy-sets/ps/policies/${n}.json`,
-    ],
-    others: ['realms/alpha/authorization/policy-sets/ps/ps.json'],
-  },
-  {
-    family: 'authz resource types',
-    under: 'realms/alpha/authorization',
-    arrange: (values) => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue([{ name: 'ps' }]);
-      facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue(
-        values.map((name, index) => ({
-          _id: `p${index}`,
-          name: `policy${index}`,
-          applicationName: 'ps',
-          resourceTypeUuid: `rt${index}`,
-        }))
-      );
-      facade.authz.resourceType.readResourceType.mockImplementation(
-        async (uuid) => ({ uuid, name: values[Number(uuid.slice(2))] })
-      );
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-    files: (n) => [`realms/alpha/authorization/resource-types/${n}.json`],
-    others: ['realms/alpha/authorization/policy-sets/ps/ps.json'],
-  },
-  {
     family: 'saml (a circle of trust)',
     under: 'realms/alpha/realm-config/saml',
     arrange: (values) => {
@@ -772,17 +709,6 @@ const FAMILIES = [
 
 /** The realm slot: the realms of the tenant, with an object that each family writes below the realm. */
 const REALM_FAMILIES = [
-  {
-    family: 'authz policy sets',
-    derives: true,
-    arrange: () => {
-      facade.authz.policySet.readPolicySets.mockResolvedValue([{ name: 'ps' }]);
-      facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-      facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([]);
-    },
-    run: () => authz.configManagerExportAuthzPolicySets(null),
-    files: (realm) => [`realms/${realm}/authorization/policy-sets/ps/ps.json`],
-  },
   {
     family: 'saml',
     derives: true,

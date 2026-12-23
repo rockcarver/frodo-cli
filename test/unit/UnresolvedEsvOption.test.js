@@ -75,6 +75,7 @@ const FILE_SET_COMMANDS = [
   'frodo config push all-static',
   'frodo config push audit',
   'frodo config push authn',
+  'frodo config push authz-policies',
   'frodo config push connector-mappings',
   'frodo config push connector-servers',
   'frodo config push connectors',
@@ -174,6 +175,7 @@ const LEGACY_WITHOUT_EXAMPLES = [
   'frodo config push access-config',
   'frodo config push audit',
   'frodo config push authn',
+  'frodo config push authz-policies',
   'frodo config push connector-mappings',
   'frodo config push connector-servers',
   'frodo config push connectors',
@@ -206,8 +208,6 @@ const LEGACY_WITHOUT_EXAMPLES = [
 const NOT_COVERED =
   'writes through a function of the library that is neither a push of a file set nor the write of a script text, a path that core 0030 does not cover (each a later step)';
 const PUSH_COMMANDS_WITHOUT_THE_OPTION = {
-  'frodo config push authz-policies':
-    'imports policies and policy sets with deps and prereqs off and no scripts, so no script text is written',
   'frodo config push config-metadata': NOT_COVERED,
   'frodo config push iga-workflows': NOT_COVERED,
   'frodo config push oauth-clients':
@@ -255,24 +255,20 @@ describe('which commands have --allow-unresolved-esv', () => {
     expect(extra).toEqual([]);
   });
 
-  it('is not on config push saml and config push authz-policies: they call the library with the dependencies off and no scripts, so the guard cannot fire there', () => {
-    for (const name of [
-      'frodo config push saml',
-      'frodo config push authz-policies',
-    ]) {
-      const leaf = byName.get(name);
-      expect({ name, option: optionOf(leaf) }).toEqual({
-        name,
-        option: undefined,
-      });
-      expect({
-        name,
-        text: leaf.description().includes('ESV placeholder'),
-      }).toEqual({ name, text: false });
-      expect(
-        leaf.options.find((o) => o.long === '--allow-failures').description
-      ).toBe(ALLOW_FAILURES_HELP);
-    }
+  it('is not on config push saml: it calls the library with the dependencies off and no scripts, so the guard cannot fire there', () => {
+    const name = 'frodo config push saml';
+    const leaf = byName.get(name);
+    expect({ name, option: optionOf(leaf) }).toEqual({
+      name,
+      option: undefined,
+    });
+    expect({
+      name,
+      text: leaf.description().includes('ESV placeholder'),
+    }).toEqual({ name, text: false });
+    expect(
+      leaf.options.find((o) => o.long === '--allow-failures').description
+    ).toBe(ALLOW_FAILURES_HELP);
   });
 
   it('every config push command has it or is named with the reason that the guard cannot refuse what it writes, and no command is in both places', () => {
@@ -282,9 +278,9 @@ describe('which commands have --allow-unresolved-esv', () => {
       .sort();
     const without = Object.keys(PUSH_COMMANDS_WITHOUT_THE_OPTION);
     const have = pushes.filter((name) => optionOf(byName.get(name)));
-    // 37 with the option: the 35 that push a file set, and apps and scripts, which write script text only
-    expect(have).toHaveLength(37);
-    expect(without).toHaveLength(11);
+    // 38 with the option: the 36 that push a file set, and apps and scripts, which write script text only
+    expect(have).toHaveLength(38);
+    expect(without).toHaveLength(10);
     expect(pushes).toHaveLength(48);
     // each command is in exactly one place: a command that is new is in neither and the test says its name
     expect({
@@ -297,11 +293,11 @@ describe('which commands have --allow-unresolved-esv', () => {
     for (const reason of Object.values(PUSH_COMMANDS_WITHOUT_THE_OPTION)) {
       expect(reason.length).toBeGreaterThan(20);
     }
-    // the 35 are config push commands, and all of them have the option
+    // the 36 are config push commands, and all of them have the option
     for (const name of FILE_SET_COMMANDS) {
       expect({ name, has: have.includes(name) }).toEqual({ name, has: true });
     }
-    expect(FILE_SET_COMMANDS).toHaveLength(35);
+    expect(FILE_SET_COMMANDS).toHaveLength(36);
   });
 
   it('is on a command with --allow-failures, except the eleven that push one object: a refused script or file is a failed item of a run', () => {
@@ -445,7 +441,7 @@ describe('how --allow-unresolved-esv is declared', () => {
   });
 
   it('the help of a command that pushes a file set says script text or configuration file, in the option, the paragraph and --allow-failures', () => {
-    expect(FILE_SET_COMMANDS).toHaveLength(35);
+    expect(FILE_SET_COMMANDS).toHaveLength(36);
     for (const name of FILE_SET_COMMANDS) {
       const leaf = byName.get(name);
       const said = {
@@ -761,6 +757,7 @@ const LISTED_AS = {
   'frodo config push org-privileges': 'Import organization privileges config.',
   'frodo config push password-policy': 'Import password-policy objects.',
   'frodo config push authn': 'Import authentication objects.',
+  'frodo config push authz-policies': 'Import authorization policies.',
   'frodo app import': 'Import applications.',
   'frodo authz policy import': 'Import authorization policies.',
   'frodo authz set import': 'Import authorization policy sets.',
@@ -1215,18 +1212,15 @@ describe('the MIGRATION.md entry for the option', () => {
     );
   });
 
-  it('says that config push saml and config push authz-policies do not have it, as they never write script text', () => {
+  it('says that config push saml does not have it, as it never writes script text', () => {
     const line = bullet(
       '- **`--allow-unresolved-esv`** writes the text anyway.'
     );
     expect(line).toContain(
-      'It is not on `config push saml` and `config push authz-policies`, which never write script text.'
+      'It is not on `config push saml`, which never writes script text.'
     );
     expect(byName.get('frodo config push saml')).toBeDefined();
     expect(optionOf(byName.get('frodo config push saml'))).toBeUndefined();
-    expect(
-      optionOf(byName.get('frodo config push authz-policies'))
-    ).toBeUndefined();
   });
 
   it('says that it is never saved as a default and never read from the environment', () => {
@@ -1289,7 +1283,7 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     return line;
   };
 
-  it('comes after the entry for script text and names the commands that got the option now: the 35 that push a file set, less the three that had it', () => {
+  it('comes after the entry for script text and names the commands that got the option now: the 36 that push a file set, less the three that had it', () => {
     expect(start).toBeGreaterThan(
       migration.indexOf(
         '**Added: script text that names an ESV that does not exist is refused'
@@ -1306,9 +1300,9 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     const NEW = FILE_SET_COMMANDS.filter(
       (name) => !SCRIPT_TEXT_COMMANDS.includes(name)
     );
-    expect(NEW).toHaveLength(32);
+    expect(NEW).toHaveLength(33);
     expect(listed.sort()).toEqual([...NEW].sort());
-    expect(line).toContain('the 32 commands that push a file set');
+    expect(line).toContain('the 33 commands that push a file set');
     // the three that had it for script text are named as such, and the number of the others is the real one
     for (const name of FILE_SET_COMMANDS.filter((n) =>
       SCRIPT_TEXT_COMMANDS.includes(n)
@@ -1329,11 +1323,11 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     );
   });
 
-  it('says that the help of each command says what the library does on it: the 12 of script text only keep their help, the 35 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
+  it('says that the help of each command says what the library does on it: the 12 of script text only keep their help, the 36 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
     const line = bullet(
       '- **The help says what the library does on each command, and no more**'
     );
-    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(47);
+    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(48);
     expect(SCRIPT_TEXT_ONLY_COMMANDS).toHaveLength(12);
     // the 12 are named, so that a reader finds the command that they run
     for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
@@ -1357,14 +1351,14 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
       `The ${WITHOUT_ALLOW_FAILURES.length} that push one object have no \`--allow-failures\``
     );
     expect(line).toContain(
-      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 32 that had no usage examples`
+      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 33 that had no usage examples`
     );
     // the one that checks some of its paths only says which: oauth2-agents its clients
     expect(line).toContain(
-      'One of the 35 checks only some of what it pushes, and its description says which: `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
+      'One of the 36 checks only some of what it pushes, and its description says which: `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
     );
     expect(line).toContain(
-      'The other 34 reach the check on every path they take'
+      'The other 35 reach the check on every path they take'
     );
   });
 
@@ -1451,12 +1445,10 @@ const WRITER_FILES = {
 /**
  * Files that name a writer and are not routes for the text of a user: the script that `frodo login setup`
  * creates is generated by frodo from a template, a comment of the shell completion names a facade path, and the
- * two `config push` commands for SAML providers and authorization policies call the library with the dependencies off
- * and no scripts, so the guard cannot fire in them (the option is only where it can).
+ * `config push` command for SAML providers calls the library with the dependencies off and no scripts, so the
+ * guard cannot fire in it (the option is only where it can).
  */
 const NOT_A_ROUTE = {
-  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts':
-    'imports policies and policy sets with deps and prereqs off and no scripts, so no script text is written',
   'src/configManagerOps/FrConfigSamlOps.ts':
     'imports SAML providers with deps off and no scripts, so no script text is written',
   'src/ops/LoginSetupOps.ts':
@@ -1549,6 +1541,9 @@ const FILE_SET_FILES = {
   'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': ['frodo config push org-privileges'],
   'src/configManagerOps/FrConfigPasswordPolicyOps.ts': ['frodo config push password-policy'],
   'src/configManagerOps/FrConfigAuthenticationOps.ts': ['frodo config push authn'],
+  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': [
+    'frodo config push authz-policies',
+  ],
   'src/ops/RemoteProxyOps.ts': ['frodo config push remote-proxies'],
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': ['frodo config push connector-mappings'],
   'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
@@ -1638,7 +1633,7 @@ describe('the routes to the library functions that push a file set', () => {
     expect(found).toEqual(Object.keys(FILE_SET_FILES).sort());
   });
 
-  it('the commands of these files are the 35 that push a file set, each of them reached by at least one file', () => {
+  it('the commands of these files are the 36 that push a file set, each of them reached by at least one file', () => {
     const reached = [...new Set(Object.values(FILE_SET_FILES).flat())].sort();
     expect(reached).toEqual([...FILE_SET_COMMANDS].sort());
   });
