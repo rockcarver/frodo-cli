@@ -81,8 +81,6 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     },
     cloud: {
       telemetry: {
-        exportTelemetry: async () => ({}),
-        importTelemetry: async () => [],
         readTelemetry: async () => {
           calls.push('read');
           if (readFails) {
@@ -129,6 +127,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
     },
   },
+}));
+
+// the module of the exporters also holds the pull and the push, which run through the runners of the file sets
+jest.unstable_mockModule('../../src/ops/FileSetRuns', () => ({
+  pullToFolder: jest.fn(),
+  pushIntoFolder: jest.fn(),
 }));
 
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
