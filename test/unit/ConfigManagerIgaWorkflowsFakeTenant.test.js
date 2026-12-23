@@ -418,6 +418,243 @@ add(
   }
 );
 
+// --- what the lessons of the authz move ask for: entries that cannot be written, links, files that cannot be read, --allow-failures
+add(
+  {
+    id: 'iga pull: an entry that is no object, one without an id, a step without a name and a script that is not a text',
+    args: ['pull', 'iga-workflows'],
+    world: [
+      null,
+      flow('no-id', { id: undefined }),
+      flow('zion-nameless', { steps: [approvalStep(undefined)] }),
+      flow('zion-object', { steps: [scriptStep('s1', { line: 1 })] }),
+      flow('zion-ok'),
+    ],
+  },
+  {
+    id: 'iga pull: -i and -n that find nothing fail also with --allow-failures',
+    args: ['pull', 'iga-workflows', '-i', 'nobody', '--allow-failures'],
+    world: [flow('zion-grant')],
+  },
+  {
+    id: 'iga pull: -n that finds nothing fails also with --allow-failures',
+    args: ['pull', 'iga-workflows', '-n', 'nobody', '--allow-failures'],
+    world: [flow('zion-grant')],
+  },
+  {
+    id: 'iga pull: -n of a workflow that cannot be written is a failure that --allow-failures allows',
+    args: ['pull', 'iga-workflows', '-n', '..', '--allow-failures'],
+    world: [flow('..', { id: 'wf-dots' })],
+  },
+  {
+    id: 'iga pull: a file that the pull does not write stays, and an empty tenant makes no folder',
+    args: ['pull', 'iga-workflows'],
+    world: [flow('zion-grant')],
+    files: { 'iga/workflows/zion-old/zion-old.json': '{}\n' },
+  },
+  {
+    id: 'iga pull: a tenant without any workflow writes and makes nothing',
+    args: ['pull', 'iga-workflows'],
+    world: [],
+  },
+  {
+    id: 'iga pull: a file of the tree that is read only',
+    args: ['pull', 'iga-workflows'],
+    world: [flow('zion-grant')],
+    files: { 'iga/workflows/zion-grant/zion-grant.json': '{}\n' },
+    chmod: { 'iga/workflows/zion-grant/zion-grant.json': 0o444 },
+  },
+  {
+    id: 'iga pull: a file that is a link out of the tree',
+    args: ['pull', 'iga-workflows'],
+    world: [flow('zion-grant')],
+    outside: { 'outside/zion-grant.json': '{}\n' },
+    links: {
+      'iga/workflows/zion-grant/zion-grant.json': 'outside/zion-grant.json',
+    },
+  },
+  {
+    id: 'iga pull: a workflow folder that is a link out of the tree',
+    args: ['pull', 'iga-workflows'],
+    world: [flow('zion-grant'), flow('zion-next')],
+    outside: { 'outside/zion/zion-grant.json': '{}\n' },
+    links: { 'iga/workflows/zion-grant': 'outside/zion' },
+  },
+  {
+    id: 'iga push: -i that no file holds fails also with --allow-failures',
+    args: ['push', 'iga-workflows', '-i', 'nobody', '--allow-failures'],
+    world: [],
+    files: flowFile('zion-grant', header('zion-grant')),
+  },
+  {
+    id: 'iga push: -n that no file holds fails also with --allow-failures',
+    args: ['push', 'iga-workflows', '-n', 'nobody', '--allow-failures'],
+    world: [],
+    files: flowFile('zion-grant', header('zion-grant')),
+  },
+  {
+    id: 'iga push: -n that no file holds, beside a folder that cannot be used, with --allow-failures',
+    args: ['push', 'iga-workflows', '-n', 'nobody', '--allow-failures'],
+    world: [],
+    files: {
+      ...flowFile('broken', '{ not json'),
+      ...flowFile('zion-grant', header('zion-grant')),
+    },
+  },
+  {
+    id: 'iga push: -i of a workflow whose publish fails is a failure that --allow-failures allows',
+    args: ['push', 'iga-workflows', '-i', 'zion-grant', '--allow-failures'],
+    world: [],
+    files: flowFile('zion-grant', header('zion-grant')),
+    fake: {
+      failRequests: [{ method: 'POST', path: '/iga/governance/workflow' }],
+    },
+  },
+  {
+    id: 'iga push: a workflow folder that is a link inside the tree',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      'other/zion-link/zion-link.json': json(header('zion-link')),
+    },
+    innerLinks: { 'iga/workflows/zion-link': 'other/zion-link' },
+  },
+  {
+    id: 'iga push: a workflow folder that is a link out of the tree',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: flowFile('matrix', header('matrix')),
+    outside: { 'outside/zion/zion-link.json': json(header('zion-link')) },
+    links: { 'iga/workflows/zion-link': 'outside/zion' },
+  },
+  {
+    id: 'iga push: a workflow folder that is a link that leads nowhere',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: flowFile('matrix', header('matrix')),
+    links: { 'iga/workflows/zion-link': 'outside/nowhere' },
+  },
+  {
+    id: 'iga push: a workflow folder that is a link that leads round in a loop',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: flowFile('matrix', header('matrix')),
+    innerLinks: { 'iga/workflows/zion-link': 'iga/workflows/zion-link' },
+  },
+  {
+    id: 'iga push: a step folder that is a link inside the tree',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('zion-grant', header('zion-grant')),
+      'other/Approve - a1/Approve - a1.json': json(approvalStep('a1')),
+    },
+    innerLinks: {
+      'iga/workflows/zion-grant/steps/Approve - a1': 'other/Approve - a1',
+    },
+  },
+  {
+    id: 'iga push: a step folder that is a link out of the tree, and a link of one that leads nowhere',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('a-grant', header('a-grant')),
+      ...flowFile('b-grant', header('b-grant')),
+      ...flowFile('c-grant', header('c-grant')),
+    },
+    outside: { 'outside/step/Approve - a1.json': json(approvalStep('a1')) },
+    links: {
+      'iga/workflows/a-grant/steps/Approve - a1': 'outside/step',
+      'iga/workflows/b-grant/steps/Approve - a2': 'outside/nowhere',
+    },
+  },
+  {
+    id: 'iga push: a workflow file, a step file and a script that are links out of the tree',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('b-grant', header('b-grant')),
+      ...flowFile('c-grant', header('c-grant')),
+      ...stepFile('c-grant', 'Check - s1', referencing('s1')),
+      ...flowFile('d-grant', header('d-grant')),
+    },
+    outside: {
+      'outside/a-grant.json': json(header('a-grant')),
+      'outside/step.json': json(approvalStep('a1')),
+      'outside/script.js': 'logger.info("matrix");\n',
+    },
+    links: {
+      'iga/workflows/a-grant/a-grant.json': 'outside/a-grant.json',
+      'iga/workflows/b-grant/steps/Approve - a1/Approve - a1.json':
+        'outside/step.json',
+      'iga/workflows/c-grant/steps/Check - s1/Check - s1.js':
+        'outside/script.js',
+    },
+  },
+  {
+    id: 'iga push: a folder iga/workflows that is a link out of the tree',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    outside: {
+      'outside/workflows/zion-grant/zion-grant.json': json(
+        header('zion-grant')
+      ),
+    },
+    links: { 'iga/workflows': 'outside/workflows' },
+  },
+  {
+    id: 'iga push: a folder iga/workflows that is a link inside the tree',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      'other/zion-grant/zion-grant.json': json(header('zion-grant')),
+    },
+    innerLinks: { 'iga/workflows': 'other' },
+  },
+  {
+    id: 'iga push: two ids that differ only in case',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('a', header('a', { id: 'Zion' })),
+      ...flowFile('b', header('b', { id: 'zion' })),
+    },
+  },
+  {
+    id: 'iga push: a file that is not valid UTF-8, a file with a byte order mark and a workflow file that holds a list',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      'iga/workflows/a/a.json': Buffer.from(
+        '{"id":"a","name":"\xff","mutable":true}',
+        'latin1'
+      ),
+      'iga/workflows/b/b.json': `\ufeff${json(header('b'))}`,
+      'iga/workflows/c/c.json': '[]',
+      ...flowFile('d', header('d')),
+    },
+  },
+  {
+    id: 'iga push: a script with a byte order mark and a step folder without its file',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...scripted('a-grant', '\ufefflogger.info("zion");'),
+      ...flowFile('b-grant', header('b-grant')),
+    },
+    dirs: ['iga/workflows/b-grant/steps/Approve - a1'],
+  },
+  {
+    id: 'iga push: a reference to a script that names no file',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('zion-grant', header('zion-grant')),
+      ...stepFile('zion-grant', 'Check - s1', referencing('s1', '')),
+    },
+  }
+);
+
 defineTypeTable(
   'config pull and push of IGA workflows against a fake tenant',
   SCENARIOS,
