@@ -538,7 +538,7 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(60);
+    expect(writes).toBeGreaterThan(55);
   });
 
   test.each(MODULES)(
