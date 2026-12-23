@@ -13,10 +13,11 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `config-manager
- * push` of `secrets` and `service-objects` (the custom nodes, the endpoints and
+ * push` of `secrets` (the custom nodes, the endpoints and
  * the schedules run through the file-set functions of the library, and
  * ConfigManagerObjectFoldersFakeTenant.test.js runs their failures against the real command; the themes do, and
- * ConfigManagerThemesFakeTenant.test.js runs theirs). When one item fails, the others still run, one summary names the
+ * ConfigManagerThemesFakeTenant.test.js runs theirs; the service objects do, and
+ * ConfigManagerServiceObjectsFakeTenant.test.js runs theirs). When one item fails, the others still run, one summary names the
  * failed one, and the command fails, unless --allow-failures was given. What
  * the command line names (the kind to push, a name, the file) must be there and
  * can be read, whatever the flag says. Nothing to do is a success.
@@ -195,119 +196,7 @@ const CASES = [
       },
     ],
   },
-  {
-    name: 'config-manager pull service-objects',
-    file: 'src/configManagerOps/FrConfigServiceObjectsOps.ts',
-    unit: 'service object',
-    summaryName: (id) => `alpha_user - ${id}`,
-    reason: (id) => `could not search ${id}`,
-    arrange: arrangeServiceObjectsExport((id) => {
-      throw new Error(`could not search ${id}`);
-    }),
-    outputs: (id) => `service-objects/alpha_user/${id}.json`,
-    run: (m, allowFailures, { tmpFile }) =>
-      m.configManagerExportServiceObjectsFromFile(tmpFile, allowFailures),
-    readFailure: {
-      arrange: () => remove('service-objects.json'),
-      text: /Error reading file .*service-objects\.json/,
-    },
-    extras: [
-      {
-        name: 'a nothing-found search result is a failure of that object, the others are still exported',
-        async test(m, { attempted, tmpFile }) {
-          frodo.idm.managed.queryManagedObjects
-            .mockReset()
-            .mockImplementation(async (type, filter) => {
-              const id = /"(.*)"/.exec(filter)[1];
-              attempted.push(id);
-              return id === 'b' ? [] : [{ _id: id }];
-            });
-
-          expect(
-            await m.configManagerExportServiceObjectsFromFile(tmpFile, false)
-          ).toBe(false);
-
-          expect(attempted).toEqual(IDS);
-          expect(exists('service-objects/alpha_user/a.json')).toBe(true);
-          expect(exists('service-objects/alpha_user/b.json')).toBe(false);
-          expect(exists('service-objects/alpha_user/c.json')).toBe(true);
-          expect(consoleText()).toMatch(
-            /Unexpected result from search: 0 entries found for alpha_user - b/
-          );
-          expect(summary()).toMatch(
-            /^1 of 3 service objects failed:\n {2}- alpha_user - b: 0 entries found, expected 1/
-          );
-        },
-      },
-    ],
-  },
-  {
-    name: 'config-manager push service-objects',
-    file: 'src/configManagerOps/FrConfigServiceObjectsOps.ts',
-    unit: 'service object',
-    summaryName: (id) => `alpha_user/${id}.json`,
-    reason: (id) => `could not update ${id}`,
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        write(`service-objects/alpha_user/${id}.json`, {
-          _id: id,
-          _rev: '1',
-          userName: id,
-        });
-      }
-      frodo.idm.managed.updateManagedObject
-        .mockReset()
-        .mockImplementation(async (type, id) => {
-          attempted.push(id);
-          if (failing.has(id)) throw new Error(`could not update ${id}`);
-        });
-    },
-    run: (m, allowFailures) =>
-      m.configManagerImportServiceObjects(allowFailures),
-    readFailure: {
-      arrange: () => remove('service-objects'),
-      text: /No service objects to import: the folder '.*service-objects\/' does not exist/,
-    },
-    empty: () => remove('service-objects/alpha_user'),
-    extras: [
-      {
-        name: 'a service object file that cannot be parsed is a failure of that file, the others are imported',
-        async test(m, { attempted }) {
-          write('service-objects/alpha_user/b.json', '{ not json');
-
-          expect(await m.configManagerImportServiceObjects(false)).toBe(false);
-
-          expect(attempted).toEqual(['a', 'c']);
-          expect(summary()).toMatch(
-            /^1 of 3 service objects failed:\n {2}- alpha_user\/b\.json: /
-          );
-        },
-      },
-    ],
-  },
 ];
-
-/** The arrange of the service objects export; `onFailing(id)` throws or answers for the failing id. */
-function arrangeServiceObjectsExport(onFailing) {
-  return ({ failing, attempted }) => {
-    write('service-objects.json', {
-      alpha_user: IDS.map((id) => ({
-        searchField: 'userName',
-        searchValue: id,
-        fields: ['userName'],
-        overrides: {},
-      })),
-    });
-    frodo.idm.managed.queryManagedObjects
-      .mockReset()
-      .mockImplementation(async (type, filter) => {
-        const id = /"(.*)"/.exec(filter)[1];
-        attempted.push(id);
-        if (failing.has(id)) return onFailing(id);
-        return [{ _id: id }];
-      });
-  };
-}
 
 // every relative import of the modules under test becomes spies, except the
 // run tracker, the cause helper, the helper that makes a file reference a path
@@ -399,7 +288,6 @@ describe.each(CASES)('$name', (c) => {
     failing,
     attempted,
     spy,
-    tmpFile: path.join(tmp, 'service-objects.json'),
   });
 
   beforeEach(() => {
@@ -440,13 +328,7 @@ describe.each(CASES)('$name', (c) => {
     frodo.utils.saveTextToFile.mockReset().mockImplementation((text, file) => {
       fs.writeFileSync(file, text);
     });
-    frodo.utils.escapePlaceholders.mockReset().mockImplementation((x) => x);
     const frConfig = spy('src/utils/configtree/FrConfig');
-    // no module of this table filters scripts any more (the endpoints are the library's): the spy has no `fileFilter` unless one imports it
-    frConfig.fileFilter?.mockReset().mockReturnValue(true);
-    frConfig.lodashMerge
-      .mockReset()
-      .mockImplementation((a, b) => ({ ...a, ...b }));
     for (const identity of ['esvToEnv']) {
       frConfig[identity]?.mockReset().mockImplementation((value) => value);
     }
