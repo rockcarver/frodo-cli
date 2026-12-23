@@ -505,6 +505,32 @@ for (const spec of Object.values(SPECS)) {
             spec.tenant('bad name', { _id: 'external.idm/bad name' }),
           ])
         ),
+      },
+      {
+        // the finding of the proxy that is named is a failure like any other: it can be allowed
+        id: `${k} pull: a name that IDM cannot read back is named and failures are allowed (-i)`,
+        args: ['pull', k, ...spec.pullSelect('bad name'), '--allow-failures'],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('bad name', { _id: 'external.idm/bad name' }),
+          ])
+        ),
+      },
+      {
+        // `Collide` is first by id and keeps the file name: naming the other one writes nothing
+        id: `${k} pull: the second of two names that differ only in case is named (-i)`,
+        args: ['pull', k, ...spec.pullSelect('collide')],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('Collide'),
+            spec.tenant('collide'),
+          ])
+        ),
+      },
+      {
+        // the id that is named is compared as it is typed, its case included
+        id: `${k} pull: a name in another case than the name of an object (-i)`,
+        args: ['pull', k, ...spec.pullSelect('Matrix-proxy')],
       }
     );
   }

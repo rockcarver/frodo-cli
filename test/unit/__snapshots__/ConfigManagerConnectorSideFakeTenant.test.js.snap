@@ -8925,6 +8925,27 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name in another case than the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+Remote proxy 'Matrix-proxy' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name in another case than the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name of 300 characters (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
@@ -8960,6 +8981,30 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 {
   "bodies": [],
   "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and failures are allowed (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
+1 of 1 remote proxy failed:
+  - external.idm/bad name: its name is not a name that a remote proxy can have
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and failures are allowed (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -9719,6 +9764,29 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 ",
   },
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the second of two names that differ only in case is named (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+remote proxies 'external.idm/collide': another object has the same file name (the name is kept by 'external.idm/Collide')
+1 of 1 remote proxy failed:
+  - external.idm/collide: another object has the same file name",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the second of two names that differ only in case is named (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [],
+  "written": {},
 }
 `;
 
