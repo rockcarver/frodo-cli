@@ -441,6 +441,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import './FakeAmSaml.mjs';
 
 const recordPath = process.env.FAKE_AM_RECORD;
 // A plain login's session lasts until 2099 unless FAKE_AM_SESSION_TTL_SECONDS
