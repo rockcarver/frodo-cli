@@ -79,6 +79,10 @@ const mapping = (name, extra = {}) => ({
   ...extra,
 });
 
+/** The requests that are the login, or that only read although they are not a `GET`. */
+const NOT_A_CHANGE =
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?|_action=nextdescendents/;
+
 /** The types of the named pushes: the tenant's object, the files of one object, and the option that names one. */
 const TYPES = {
   endpoints: {
@@ -115,6 +119,135 @@ const TYPES = {
   },
 };
 
+/** A member that only the file of an object holds, so that a write tells which file it came from. */
+const marked = (name) => ({ marker: `the file of ${name}` });
+
+const managedType = (name) => ({
+  name,
+  schema: { type: 'object', properties: {} },
+});
+
+const remoteProxy = (name) => ({
+  _id: `external.idm/${name}`,
+  authType: 'bearer',
+  enabled: false,
+  instanceUrl: `https://${name}.example.com/openidm/`,
+  clientId: 'proxy',
+  clientSecret: 'sample',
+  tokenEndpoint: `https://${name}.example.com/am/oauth2/access_token`,
+});
+
+const privilegesOf = (name) =>
+  `${{ zion: 'alpha', matrix: 'bravo' }[name] ?? name}OrgPrivileges`;
+
+const SCRIPT_FOLDER = 'realms/alpha/scripts';
+const SCRIPT_CONTEXT = 'AUTHENTICATION_TREE_DECISION_NODE';
+
+/**
+ * The other types whose named push narrows what the library reads. `files(name, extra)` are the files of one object,
+ * `select(name)` is what `-i` takes for it, `entities` are the objects of the IDM configuration of the tenant, and `realm` is
+ * the realm that the command takes as an argument.
+ */
+const MORE_TYPES = {
+  'managed-objects': {
+    entities: [
+      { _id: 'managed', objects: [managedType('zion'), managedType('matrix')] },
+    ],
+    files: (name, extra) => ({
+      [`managed-objects/${name}/${name}.json`]: json({
+        ...managedType(name),
+        ...extra,
+      }),
+    }),
+  },
+  nodes: {
+    files: (name, extra) => ({
+      [`custom-nodes/nodes/${name}/${name}.json`]: json({
+        _id: name,
+        displayName: name,
+        script: { file: `${name}.js` },
+        ...extra,
+      }),
+      [`custom-nodes/nodes/${name}/${name}.js`]: 'outcome = "true";\n',
+    }),
+  },
+  themes: {
+    entities: [
+      {
+        _id: 'ui/themerealm',
+        realm: {
+          alpha: [
+            { _id: 'zion', name: 'zion' },
+            { _id: 'matrix', name: 'matrix' },
+          ],
+        },
+      },
+    ],
+    files: (name, extra) => ({
+      [`realms/alpha/themes/${name}/${name}.json`]: json({
+        _id: name,
+        name,
+        isDefault: false,
+        ...extra,
+      }),
+    }),
+  },
+  'remote-proxies': {
+    entities: [remoteProxy('zion'), remoteProxy('matrix')],
+    files: (name, extra) => ({
+      [`remote-proxies/${name}.json`]: json({ ...remoteProxy(name), ...extra }),
+    }),
+  },
+  'org-privileges': {
+    entities: ['zion', 'matrix'].map((name) => ({
+      _id: privilegesOf(name),
+      privileges: [],
+    })),
+    select: privilegesOf,
+    files: (name, extra) => ({
+      [`org-privileges/${privilegesOf(name)}.json`]: json({
+        _id: privilegesOf(name),
+        privileges: [],
+        ...extra,
+      }),
+    }),
+  },
+  services: {
+    files: (name, extra) => ({
+      [`realms/alpha/services/${name}.json`]: json({
+        _id: '',
+        _type: { _id: name, name, collection: false },
+        ...extra,
+      }),
+    }),
+  },
+  scripts: {
+    files: (name, extra) => ({
+      [`${SCRIPT_FOLDER}/scripts-config/${name}.json`]: json({
+        _id: name,
+        name,
+        context: SCRIPT_CONTEXT,
+        language: 'JAVASCRIPT',
+        script: { file: `scripts-content/${SCRIPT_CONTEXT}/${name}.js` },
+        ...extra,
+      }),
+      [`${SCRIPT_FOLDER}/scripts-content/${SCRIPT_CONTEXT}/${name}.js`]:
+        'outcome = "true";\n',
+    }),
+  },
+  'secretstore-mappings': {
+    realm: 'alpha',
+    files: (name, extra) => ({
+      [`realms/alpha/secret-mappings/${name}.json`]: json({
+        _id: name,
+        secretId: name,
+        aliases: [`esv-${name}`],
+        ...extra,
+      }),
+    }),
+  },
+};
+
 suite('a value with a quote or a backslash in a push', () => {
   let home;
   let work;
@@ -137,10 +270,17 @@ suite('a value with a quote or a backslash in a push', () => {
   });
 
   /**
-   * Runs one push and answers its exit code, its output and the writes that reached the tenant (the id of the object that
-   * each one wrote and what it sent).
+   * Runs one push and answers its exit code, its output, the writes of the IDM configuration that reached the tenant (the id
+   * of the object that each one wrote and what it sent) and every request that changes something on the tenant (`changes`).
    */
-  async function push({ type, args = [], files, entities }) {
+  async function push({
+    type,
+    realm,
+    args = [],
+    files,
+    entities = [],
+    fake = {},
+  }) {
     const record = path.join(home, 'requests.jsonl');
     fakeAm = await startFakeAm({
       journey: 'service-account',
@@ -148,6 +288,7 @@ suite('a value with a quote or a backslash in a push', () => {
       idmEntities: Object.fromEntries(
         entities.map((entity) => [entity._id, entity])
       ),
+      ...fake,
     });
     for (const [file, text] of Object.entries(files)) {
       fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
@@ -161,6 +302,7 @@ suite('a value with a quote or a backslash in a push', () => {
           'push',
           type,
           `http://127.0.0.1:${fakeAm.port}/am`,
+          ...(realm ? [realm] : []),
           '--type',
           'cloud',
           ...args,
@@ -190,18 +332,17 @@ suite('a value with a quote or a backslash in a push', () => {
       child.once('error', reject);
       child.once('close', (code) => resolve({ code, output }));
     });
-    const writes = readRequests(record)
-      .filter(
-        ({ method, url }) =>
-          ['PUT', 'POST', 'PATCH', 'DELETE'].includes(method) &&
-          url.includes('/openidm/config/')
-      )
+    const changes = readRequests(record).filter(
+      ({ method, url }) => method !== 'GET' && !NOT_A_CHANGE.test(url)
+    );
+    const writes = changes
+      .filter(({ url }) => url.includes('/openidm/config/'))
       .map(({ method, url, body }) => ({
         method,
         id: decodeURIComponent(url).replace(/^.*\/openidm\/config\//, ''),
         sent: body ? JSON.parse(body) : undefined,
       }));
-    return { ...result, writes };
+    return { ...result, writes, changes };
   }
 
   /**
@@ -275,6 +416,60 @@ suite('a value with a quote or a backslash in a push', () => {
     );
   });
 
+  describe.each(Object.keys(MORE_TYPES))('config push %s', (type) => {
+    const {
+      entities,
+      files,
+      realm,
+      select = (name) => name,
+    } = MORE_TYPES[type];
+
+    /** A push that names `name`, where the file of `matrix` holds a value with a quote inside a string. */
+    const pushNamed = (name) =>
+      push({
+        type,
+        realm,
+        entities,
+        files: {
+          ...files('zion', marked('zion')),
+          ...files('matrix', { ...marked('matrix'), note: '${DESC}' }),
+        },
+        args: ['-E', `DESC=${QUOTED}`, '-i', select(name)],
+        // the realm APIs of the types that are not IDM configuration take any write
+        fake: {
+          acceptWrites: true,
+          emptyCollections: true,
+          realms: ['alpha', 'bravo'],
+        },
+      });
+
+    it(
+      'writes nothing when the name is of no object and another file holds a value with a quote',
+      async () => {
+        const run = await pushNamed('zoin');
+        expect(
+          run.changes.map(({ method, url }) => `${method} ${url}`)
+        ).toEqual([]);
+        expect(run.output).toMatch(/not found/i);
+        expect(run.code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'writes the object that is named, and nothing of the file that holds the value',
+      async () => {
+        const run = await pushNamed('zion');
+        const sent = run.changes.map(({ url, body }) => `${url} ${body}`);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toContain(marked('zion').marker);
+        expect(sent[0]).not.toContain(marked('matrix').marker);
+        expect(run.code).toBe(0);
+      },
+      TIMEOUT
+    );
+  });
+
   describe('config push connector-mappings, which replaces the sync configuration', () => {
     /** The tenant holds two mappings and the folder one of them, with a placeholder inside a string. */
     const replacement = {
@@ -304,6 +499,26 @@ suite('a value with a quote or a backslash in a push', () => {
           args: ['-E', `DESC=${value}`],
         });
         expect(written(run)).toEqual([]);
+        expect(run.output).toContain(
+          'Refusing to delete 1 connector mapping that the tenant holds and the folder sync/mappings lacks (oracleMapping)'
+        );
+        expect(run.code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'is not replaced without -y by the step of push all-static either, with a value with a quote',
+      async () => {
+        const run = await push({
+          ...replacement,
+          type: 'all-static',
+          args: ['-E', `DESC=${QUOTED}`],
+          fake: { emptyCollections: true },
+        });
+        expect(
+          run.changes.map(({ method, url }) => `${method} ${url}`)
+        ).toEqual([]);
         expect(run.output).toContain(
           'Refusing to delete 1 connector mapping that the tenant holds and the folder sync/mappings lacks (oracleMapping)'
         );
