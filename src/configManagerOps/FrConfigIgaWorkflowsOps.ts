@@ -12,7 +12,7 @@ import {
   pushIntoFolder,
 } from '../ops/FileSetRuns';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import { nameInFolder } from '../utils/ConfigTreePath';
+import { nameInFolder, sameOnAnyFileSystem } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import { printError, printMessage } from '../utils/terminal/Console';
@@ -61,9 +61,10 @@ function selectionOf(name?: string, id?: string): ObjectSelector | undefined {
 }
 
 /**
- * The reader of a push, with one difference: a folder of steps that is spelled in another case (`Steps`) is an error of its
- * workflow. The library takes only `steps` for the folder of the steps, so a workflow with such a folder would be written
- * without any step.
+ * The reader of a push, with one difference: a folder of steps that is spelled another way (`Steps`, `ſteps`: any name
+ * that a file system takes for `steps`) is an error of its workflow. The library takes only `steps` for the folder of the
+ * steps, so a workflow with such a folder would be written without any step
+ * (https://github.com/rockcarver/frodo-lib/issues/1435).
  * @param {FileSetReader} reader the reader of the file set
  * @returns {FileSetReader} the reader to hand to the library
  */
@@ -74,7 +75,7 @@ function refusingOtherSpellingOfSteps(reader: FileSetReader): FileSetReader {
       const steps = setPath.match(STEPS_FOLDER);
       if (listed !== undefined || !steps) return listed;
       const other = (await reader.listDirectory(steps[1]))?.find(
-        (entry) => entry.name.toLowerCase() === steps[2]
+        (entry) => sameOnAnyFileSystem(entry.name) === steps[2]
       );
       if (!other) return undefined;
       throw new FrodoError(
@@ -176,7 +177,12 @@ export async function configManagerExportIgaWorkflows(
         return {
           // the folder that the set owns is not made: a pull that writes nothing leaves the tree as it was
           fileSet: { files, ownedFolders: [] },
-          findings: missing ? [] : pulled.findings,
+          // a version that the answer holds twice is no collision with another workflow: the line names no keeper
+          findings: missing
+            ? []
+            : pulled.findings.map((one) =>
+                one.firstId === one.id ? { ...one, firstId: undefined } : one
+              ),
         };
       },
       WHAT,

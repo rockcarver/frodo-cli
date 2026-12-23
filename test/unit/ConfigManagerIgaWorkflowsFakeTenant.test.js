@@ -93,7 +93,7 @@ add(
   },
   {
     // changed with the library: the published version is written whatever the order, and the draft is a notice (the later entry of the list overwrote the files without a word)
-    id: 'iga pull: a published and a draft version of one id: the later entry of the list overwrites the files, a draft with another name gets its own folder',
+    id: 'iga pull: of a published and a draft version of one id the published one is written, whatever their order and names, and the draft is a notice',
     args: ['pull', 'iga-workflows'],
     world: [
       flow('zion-grant', { description: 'published' }),
@@ -124,7 +124,7 @@ add(
   },
   {
     // changed with the library: the name is compared with the version that is written, the published one, so it is not found (the draft was written)
-    id: 'iga pull: -n of the name that only the draft of a workflow has writes the draft',
+    id: 'iga pull: -n of the name that only the draft of a workflow has is not found and fails',
     args: ['pull', 'iga-workflows', '-n', 'zion-next'],
     world: [
       flow('zion-grant'),
@@ -138,7 +138,7 @@ add(
   },
   {
     // changed with the library: a workflow without steps is written (it failed), one without a name is refused (it was written as undefined)
-    id: 'iga pull: a workflow without a list of steps fails, one without a name is written as undefined',
+    id: 'iga pull: a workflow without a list of steps is written, one without a name is refused',
     args: ['pull', 'iga-workflows'],
     world: [
       flow('zion-bare', { steps: undefined }),
@@ -155,13 +155,13 @@ add(
   },
   {
     // changed with the library: the id that sorts first keeps the folder, here wf-1 (the later one of the list failed)
-    id: 'iga pull: of two names that differ only in case the later one of the list fails; --allow-failures exits 0',
+    id: 'iga pull: of two names that differ only in case the one whose id sorts first is written and the other fails; --allow-failures exits 0',
     args: ['pull', 'iga-workflows', '--allow-failures'],
     world: [flow('Zion', { id: 'wf-2' }), flow('zion', { id: 'wf-1' })],
   },
   {
     // changed with the library: such a workflow is refused and none of its files is written (the later step replaced the first without a word)
-    id: 'iga pull: of two steps with one folder name the files of the later one replace the first without a word',
+    id: 'iga pull: a workflow with two steps of one folder name is refused and none of its files is written',
     args: ['pull', 'iga-workflows'],
     world: [
       flow('zion-grant', {
@@ -174,7 +174,7 @@ add(
   },
   {
     // changed with the library: an id that is not one name of a request path is refused, and the JSON files write ${ as \${ (a script stays as it is)
-    id: 'iga pull: an id with a path or a query is written like any other, and ${ in a text or a script is written as it is',
+    id: 'iga pull: an id with a path or a query is refused, and ${ is escaped in a JSON file and left as it is in a script',
     args: ['pull', 'iga-workflows'],
     world: [
       flow('slash', { id: 'a/b' }),
@@ -236,7 +236,7 @@ add(
   },
   {
     // changed with the library: the broken folder of another workflow is left alone and the command succeeds (it failed)
-    id: 'iga push: -i pushes the workflow of that id, and a broken file of another workflow still fails the command',
+    id: 'iga push: -i pushes the workflow of that id, and a broken file of another workflow is left alone with a warning',
     args: ['push', 'iga-workflows', '-i', 'wf-2'],
     world: [],
     files: {
@@ -286,7 +286,7 @@ add(
   },
   {
     // changed with the library: the workflow fails and nothing is sent for it (the reference was published in the place of the script)
-    id: 'iga push: a script file that is missing leaves the reference in the place of the script, which is published',
+    id: 'iga push: a script file that is missing fails its workflow and nothing is sent for it',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -346,7 +346,7 @@ add(
   },
   {
     // changed with the library: an id that is not one name of a request path, or no id, fails the workflow before any request
-    id: 'iga push --draft: a slash in an id goes into the path, a ? starts a query, .. is refused by the request guard, no id is put as undefined',
+    id: 'iga push --draft: an id with a slash or a ?, the id .. and a file without an id each fail before any request',
     args: ['push', 'iga-workflows', '--draft'],
     world: [],
     files: {
@@ -358,7 +358,7 @@ add(
   },
   {
     // changed with the library: as the row before: refused before any request (it was published)
-    id: 'iga push: a published workflow sends its id in the body only, a slash or .. included',
+    id: 'iga push: a published workflow with a slash or .. in its id is refused before any request',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -368,7 +368,7 @@ add(
   },
   {
     // changed with the library: the later folder of one id fails, and a placeholder may not write an id (all three were published)
-    id: 'iga push: two folders with one id are both published, and an id that a placeholder writes is sent',
+    id: 'iga push: of two folders with one id the later one fails, and a placeholder may not write an id',
     args: ['push', 'iga-workflows', '-E', 'WF_ID=from-option'],
     world: [],
     files: {
@@ -379,7 +379,7 @@ add(
   },
   {
     // changed with the library: the ESVs of the tenant are read, and a workflow that names one that it does not hold is refused unless --allow-unresolved-esv is given (it was published)
-    id: 'iga push: a script that names an ESV that the tenant does not hold is published',
+    id: 'iga push: a script that names an ESV that the tenant does not hold is refused',
     args: ['push', 'iga-workflows'],
     world: [],
     files: scripted('zion-grant', 'var h = "&{esv.zion.host}";'),
@@ -417,7 +417,7 @@ add(
 add(
   {
     // changed with the library: the other workflows are written, and each entry that cannot be one is named (the null entry failed the whole pull and nothing was written)
-    id: 'iga pull: an entry that is no object, one without an id, a step without a name and a script that is not a text',
+    id: 'iga pull: an entry that is no object, one without an id, a step without a name and a script that is not a text fail, and the others are written',
     args: ['pull', 'iga-workflows'],
     world: [
       null,
@@ -461,7 +461,7 @@ add(
   },
   {
     // changed with the library: the writer replaces the file (the pull failed with EACCES)
-    id: 'iga pull: a file of the tree that is read only',
+    id: 'iga pull: a file of the tree that is read only is replaced',
     args: ['pull', 'iga-workflows'],
     world: [flow('zion-grant')],
     files: { 'iga/workflows/zion-grant/zion-grant.json': '{}\n' },
@@ -469,7 +469,7 @@ add(
   },
   {
     // changed with the library: the link is replaced by the file and nothing outside is written (the pull wrote through the link)
-    id: 'iga pull: a file that is a link out of the tree',
+    id: 'iga pull: a file that is a link out of the tree is replaced and nothing outside is written',
     args: ['pull', 'iga-workflows'],
     world: [flow('zion-grant')],
     outside: { 'outside/zion-grant.json': '{}\n' },
@@ -479,7 +479,7 @@ add(
   },
   {
     // changed with the library: the workflow fails and nothing outside is written (the pull wrote through the link and succeeded)
-    id: 'iga pull: a workflow folder that is a link out of the tree',
+    id: 'iga pull: a workflow folder that is a link out of the tree fails its workflow and nothing outside is written',
     args: ['pull', 'iga-workflows'],
     world: [flow('zion-grant'), flow('zion-next')],
     outside: { 'outside/zion/zion-grant.json': '{}\n' },
@@ -518,7 +518,7 @@ add(
   },
   {
     // changed with the library: it is pushed (a link was left out without a word)
-    id: 'iga push: a workflow folder that is a link inside the tree',
+    id: 'iga push: a workflow folder that is a link inside the tree, with the name of its target, is pushed',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -528,7 +528,7 @@ add(
   },
   {
     // changed with the library: it fails (it was left out without a word)
-    id: 'iga push: a workflow folder that is a link out of the tree',
+    id: 'iga push: a workflow folder that is a link out of the tree fails',
     args: ['push', 'iga-workflows'],
     world: [],
     files: flowFile('matrix', header('matrix')),
@@ -537,7 +537,7 @@ add(
   },
   {
     // changed with the library: it fails (it was left out without a word)
-    id: 'iga push: a workflow folder that is a link that leads nowhere',
+    id: 'iga push: a workflow folder that is a link that leads nowhere fails',
     args: ['push', 'iga-workflows'],
     world: [],
     files: flowFile('matrix', header('matrix')),
@@ -545,7 +545,7 @@ add(
   },
   {
     // changed with the library: it fails (it was left out without a word)
-    id: 'iga push: a workflow folder that is a link that leads round in a loop',
+    id: 'iga push: a workflow folder that is a link that leads round in a loop fails',
     args: ['push', 'iga-workflows'],
     world: [],
     files: flowFile('matrix', header('matrix')),
@@ -553,7 +553,7 @@ add(
   },
   {
     // changed with the library: the step is part of the workflow (it was left out, and the workflow was published without it)
-    id: 'iga push: a step folder that is a link inside the tree',
+    id: 'iga push: a step folder that is a link inside the tree, with the name of its target, is part of its workflow',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -566,7 +566,7 @@ add(
   },
   {
     // changed with the library: such a workflow fails (it was published without the step)
-    id: 'iga push: a step folder that is a link out of the tree, and a link of one that leads nowhere',
+    id: 'iga push: a step folder that is a link out of the tree, or that leads nowhere, fails its workflow',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -582,7 +582,7 @@ add(
   },
   {
     // changed with the library: such a workflow fails (the link was followed and its file was published)
-    id: 'iga push: a workflow file, a step file and a script that are links out of the tree',
+    id: 'iga push: a workflow file, a step file or a script that is a link out of the tree fails its workflow',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -606,7 +606,7 @@ add(
   },
   {
     // changed with the library: the command fails and nothing is sent (the link was followed)
-    id: 'iga push: a folder iga/workflows that is a link out of the tree',
+    id: 'iga push: a folder iga/workflows that is a link out of the tree fails the command',
     args: ['push', 'iga-workflows'],
     world: [],
     outside: {
@@ -627,7 +627,7 @@ add(
   },
   {
     // changed with the library: the workflow fails (the link was followed)
-    id: 'iga push: a folder of steps that is a link out of the tree',
+    id: 'iga push: a folder of steps that is a link out of the tree fails its workflow',
     args: ['push', 'iga-workflows'],
     world: [],
     files: flowFile('zion-grant', header('zion-grant')),
@@ -638,7 +638,7 @@ add(
   },
   {
     // changed with the library: the command fails and nothing outside is written (the pull wrote through the link)
-    id: 'iga pull: a folder iga/workflows that is a link out of the tree',
+    id: 'iga pull: a folder iga/workflows that is a link out of the tree fails and nothing outside is written',
     args: ['pull', 'iga-workflows'],
     world: [flow('zion-grant')],
     outside: { 'outside/workflows/keep.txt': 'kept\n' },
@@ -646,7 +646,7 @@ add(
   },
   {
     // changed with the library: the later one fails (both were published)
-    id: 'iga push: two ids that differ only in case',
+    id: 'iga push: of two ids that differ only in case the later one fails',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -656,7 +656,7 @@ add(
   },
   {
     // changed with the library: the file that is not UTF-8, the one with a byte order mark and the list each fail (the first was sent with other characters, the list was skipped as read only)
-    id: 'iga push: a file that is not valid UTF-8, a file with a byte order mark and a workflow file that holds a list',
+    id: 'iga push: a file that is not valid UTF-8, a file with a byte order mark and a workflow file that holds a list each fail',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -679,19 +679,6 @@ add(
       ...flowFile('b-grant', header('b-grant')),
     },
     dirs: ['iga/workflows/b-grant/steps/Approve - a1'],
-  },
-  {
-    // new with the library: the workflow would be published without its steps, so the command refuses the folder
-    id: 'iga push: a folder of steps that is spelled in another case fails its workflow, and nothing is sent for it',
-    args: ['push', 'iga-workflows'],
-    world: [],
-    files: {
-      ...flowFile('matrix', header('matrix')),
-      ...flowFile('zion-grant', header('zion-grant')),
-      'iga/workflows/zion-grant/Steps/Approve - a1/Approve - a1.json': json(
-        approvalStep('a1')
-      ),
-    },
   },
   {
     // the name is compared with its placeholders filled, as the push fills them
@@ -760,7 +747,7 @@ add(
   },
   {
     // changed with the library: the workflow fails (the reference was published in the place of the script)
-    id: 'iga push: a reference to a script that names no file',
+    id: 'iga push: a reference to a script that names no file fails its workflow',
     args: ['push', 'iga-workflows'],
     world: [],
     files: {
@@ -922,6 +909,150 @@ add(
     files: {
       ...flowFile('a-grant', '{ not json'),
       ...flowFile('b-grant', '{ not json'),
+    },
+  }
+);
+
+// --- a folder of steps that a disk takes for `steps`: the library reads `steps` only, so the workflow would be written without them
+/** The names that the default disks of macOS take for `steps`: case, the long s and the two ligatures of s and t. */
+const OTHER_SPELLINGS_OF_STEPS = [
+  'Steps',
+  'STEPS',
+  '\u017fteps',
+  '\ufb06eps',
+  '\ufb05eps',
+  'STEP\u017f',
+];
+/** A workflow whose step is in a folder of steps of another name. */
+const otherSpelling = (spelling) => ({
+  ...flowFile('zion-grant', header('zion-grant')),
+  [`iga/workflows/zion-grant/${spelling}/Approve - a1/Approve - a1.json`]: json(
+    approvalStep('a1')
+  ),
+});
+
+add(
+  // changed with the library: the command refuses the folder (its steps were read on a disk that ignores case, and the workflow
+  // was published without them on a disk that does not)
+  ...OTHER_SPELLINGS_OF_STEPS.map((spelling) => ({
+    id: `iga push: a folder of steps spelled ${spelling} fails its workflow, and nothing is sent for it`,
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: otherSpelling(spelling),
+    never: ['_action=publish'],
+  })),
+  {
+    id: 'iga push --draft -n: a folder of steps in another spelling fails the named workflow, and nothing is sent for it',
+    args: ['push', 'iga-workflows', '--draft', '-n', 'zion-grant'],
+    world: [],
+    files: otherSpelling('\u017fteps'),
+    never: ['PUT '],
+  }
+);
+
+// --- what the reviews found to differ from the command before the move
+add(
+  {
+    // changed with the library: the first of the two is written and the second is a failure (the later one was written)
+    id: 'iga pull: two published versions of one id, and two drafts of another: the first of each is written and each is a failure',
+    args: ['pull', 'iga-workflows'],
+    world: [
+      flow('zion-grant', { description: 'first' }),
+      flow('zion-grant', { description: 'second' }),
+      flow('matrix', { status: 'draft', description: 'first' }),
+      flow('matrix', { status: 'draft', description: 'second' }),
+    ],
+  },
+  {
+    // changed with the library: the id that sorts first is written and the other fails (the later one of the list overwrote it)
+    id: 'iga pull: two workflows of one name, one published and one draft: the one whose id sorts first is written and the other fails',
+    args: ['pull', 'iga-workflows'],
+    world: [
+      flow('zion', { id: 'wf-1', description: 'one' }),
+      flow('zion', { id: 'wf-2', status: 'draft', description: 'two' }),
+    ],
+  },
+  {
+    // changed with the library: the folder is that of the other workflow, so nothing is written (the named one was written)
+    id: 'iga pull: -i of a workflow whose folder another one takes fails, also when the other one was not named',
+    args: ['pull', 'iga-workflows', '-i', 'wf-2'],
+    world: [flow('Zion', { id: 'wf-1' }), flow('zion', { id: 'wf-2' })],
+  },
+  {
+    // changed with the library: as the row before (the named one was written)
+    id: 'iga pull: -n of a workflow whose folder another one takes fails, also when the other one was not named',
+    args: ['pull', 'iga-workflows', '-n', 'a%2Fb'],
+    world: [flow('a/b', { id: 'wf-1' }), flow('a%2Fb', { id: 'wf-2' })],
+  },
+  {
+    // changed with the library: such a step refuses its workflow (it was written under [object Object] or the list as a text)
+    id: 'iga pull: a step whose display name is an object or a list fails its workflow',
+    args: ['pull', 'iga-workflows'],
+    world: [
+      flow('zion-object', {
+        steps: [{ ...approvalStep('a1'), displayName: { en: 'Approve' } }],
+      }),
+      flow('zion-list', {
+        steps: [{ ...approvalStep('a1'), displayName: ['Approve'] }],
+      }),
+    ],
+  },
+  {
+    // changed with the library: such an entry is not found by its name (it was written)
+    id: 'iga pull: -n of an entry without an id is not found, also with --allow-failures',
+    args: ['pull', 'iga-workflows', '-n', 'no-id', '--allow-failures'],
+    world: [flow('no-id', { id: undefined })],
+  },
+  {
+    // changed with the library: the folder is not one name of a file for the library (the workflow was published)
+    id: 'iga push: a workflow folder or a step folder whose name holds a backslash, a control character or C: fails its workflow',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('a\\b', header('a')),
+      ...flowFile('a\u0001b', header('b')),
+      ...flowFile('xC:y', header('c')),
+      ...flowFile('d-step', header('d')),
+      ...stepFile('d-step', 'C:x', approvalStep('a1')),
+      ...flowFile('e:ok', header('e')),
+    },
+  },
+  {
+    // changed with the library: the command fails and nothing is sent (the link was followed)
+    id: 'iga push: a folder iga that is a link out of the tree fails the command',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    outside: {
+      'outside/iga/workflows/zion-grant/zion-grant.json': json(
+        header('zion-grant')
+      ),
+    },
+    links: { iga: 'outside/iga' },
+  },
+  {
+    // changed with the library: the file of a folder is looked for under the name of the link (both links were left out)
+    id: 'iga push: a link inside the tree to a workflow or step folder of another name fails its workflow',
+    args: ['push', 'iga-workflows'],
+    world: [],
+    files: {
+      ...flowFile('matrix', header('matrix')),
+      ...flowFile('zion-grant', header('zion-grant')),
+      'other/real/real.json': json(approvalStep('a1')),
+      'other/zion/zion.json': json(header('zion')),
+    },
+    innerLinks: {
+      'iga/workflows/zion-copy': 'other/zion',
+      'iga/workflows/matrix/steps/link': 'other/real',
+    },
+  },
+  {
+    // changed with the library: the file that cannot be used is left alone with a warning (both files were published)
+    id: 'iga push: -n with a second file of that name that cannot be used publishes the one that can and warns of the other',
+    args: ['push', 'iga-workflows', '-n', 'zion'],
+    world: [],
+    files: {
+      ...flowFile('a-bad', header('zion', { id: 'a/b' })),
+      ...flowFile('b-good', header('zion', { id: 'good' })),
     },
   }
 );
