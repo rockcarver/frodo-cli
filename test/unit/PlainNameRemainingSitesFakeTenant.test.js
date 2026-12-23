@@ -217,6 +217,7 @@ describe('node delete -n: the library refuses a listed id that is not a plain id
       const run = tenant.run(['node', 'delete', '-n', `Hostile ${index}`]);
 
       // the refusal is the library's: the command's own text for an id that is not a plain name is not there
+      expect(run.output).toContain('The custom node id is not a plain id');
       expect(run.output).not.toContain('is not a plain name');
       expect(run.status).toBe(1);
       expect(tenant.log()).toEqual([LIST]);
