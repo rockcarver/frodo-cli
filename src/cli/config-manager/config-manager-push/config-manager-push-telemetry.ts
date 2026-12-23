@@ -1,6 +1,9 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerImportTelemetry } from '../../../configManagerOps/FrConfigTelemetryOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import c from '../../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -29,6 +32,21 @@ export default function setup() {
       )
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the log exporters of the folder ./config:\n` +
+        c.command(`  $ frodo config push telemetry -D ./config ${s.connId}\n`) +
+        `  Push the otlp log exporter with the id test-otlp only, with the value of its header placeholder:\n` +
+        c.command(
+          `  $ frodo config push telemetry -D ./config -c otlp -i test-otlp -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=my-key ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push telemetry -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
