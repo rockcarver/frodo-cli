@@ -539,7 +539,7 @@ describe('every write of a pull passes the gate', () => {
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
     // a floor that says the scan finds writes: each move onto the file sets of the library takes some away
-    expect(writes).toBeGreaterThan(40);
+    expect(writes).toBeGreaterThan(35);
   });
 
   test.each(MODULES)(
