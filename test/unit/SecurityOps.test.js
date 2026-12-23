@@ -5905,7 +5905,7 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
         ],
       ],
       [
-        'an error of no kind of the library',
+        'an error that is not from the library',
         new Error(FORGED),
         [FORGED_WRITTEN],
       ],
