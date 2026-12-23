@@ -1,0 +1,1295 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: --include-immutable writes a read only workflow: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: --include-immutable writes a read only workflow: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/matrix-old/matrix-old.json": "{
+  "id": "matrix-old",
+  "mutable": false,
+  "name": "matrix-old",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a read only workflow without --include-immutable is not found and fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Workflow with id matrix-old not found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a read only workflow without --include-immutable is not found and fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i writes the workflow of that id only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i writes the workflow of that id only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/matrix/matrix.json": "{
+  "id": "wf-2",
+  "mutable": true,
+  "name": "matrix",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of the name that only the draft of a workflow has writes the draft: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of the name that only the draft of a workflow has writes the draft: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/zion-next/zion-next.json": "{
+  "id": "zion-grant",
+  "mutable": true,
+  "name": "zion-next",
+  "status": "draft"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n, also written --name, writes the workflow of that name only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n, also written --name, writes the workflow of that name only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/matrix/matrix.json": "{
+  "id": "matrix",
+  "mutable": true,
+  "name": "matrix",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a ForgeOps tenant is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Command does not support deployment type 'forgeops'",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a ForgeOps tenant is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a list that cannot be read fails and writes nothing, also with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Error exporting IGA workflows to files
+Error reading workflows
+  Network error:
+    URL: http://127.0.0.1:<port>/iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a list that cannot be read fails and writes nothing, also with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a login that fails fails the command before any request: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Error getting tokens
+  Service account login error
+    Error getting access token for service account
+      Error getting oauth2 access token
+        Network error:
+          URL: http://127.0.0.1:<port>/am/oauth2/access_token
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a login that fails fails the command before any request: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a published and a draft version of one id: the later entry of the list overwrites the files, a draft with another name gets its own folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a published and a draft version of one id: the later entry of the list overwrites the files, a draft with another name gets its own folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/matrix-next/matrix-next.json": "{
+  "id": "matrix-remove",
+  "mutable": true,
+  "name": "matrix-next",
+  "status": "draft"
+}
+",
+    "iga/workflows/matrix-remove/matrix-remove.json": "{
+  "id": "matrix-remove",
+  "mutable": true,
+  "name": "matrix-remove",
+  "status": "published"
+}
+",
+    "iga/workflows/zion-grant/zion-grant.json": "{
+  "description": "draft",
+  "id": "zion-grant",
+  "mutable": true,
+  "name": "zion-grant",
+  "status": "draft"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a slash, a colon or a line break in a name is encoded in the folder name, the name .. fails its workflow: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Error exporting workflow ..
+'..' does not name an object: an id or a name is not a path
+1 of 4 workflows failed:
+  - ..: '..' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a slash, a colon or a line break in a name is encoded in the folder name, the name .. fails its workflow: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/C%3Azion/C%3Azion.json": "{
+  "id": "wf-2",
+  "mutable": true,
+  "name": "C:zion",
+  "status": "published"
+}
+",
+    "iga/workflows/a%2Fb/a%2Fb.json": "{
+  "id": "wf-1",
+  "mutable": true,
+  "name": "a/b",
+  "status": "published"
+}
+",
+    "iga/workflows/two%0Alines/two%0Alines.json": "{
+  "id": "wf-3",
+  "mutable": true,
+  "name": "two\\nlines",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant with only read only workflows says that there is nothing to export and succeeds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+No workflows found to export.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant with only read only workflows says that there is nothing to export and succeeds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant without IGA is refused before any request for workflows: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Command not supported for non-IGA cloud tenants",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant without IGA is refused before any request for workflows: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a workflow without a list of steps fails, one without a name is written as undefined: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Error exporting workflow zion-bare
+Cannot read properties of undefined (reading 'map')
+1 of 2 workflows failed:
+  - zion-bare: Cannot read properties of undefined (reading 'map')",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: a workflow without a list of steps fails, one without a name is written as undefined: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/undefined/undefined.json": "{
+  "id": "nameless",
+  "mutable": true,
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: an id with a path or a query is written like any other, and \${ in a text or a script is written as it is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: an id with a path or a query is written like any other, and \${ in a text or a script is written as it is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/query/query.json": "{
+  "id": "x?y",
+  "mutable": true,
+  "name": "query",
+  "status": "published"
+}
+",
+    "iga/workflows/script/script.json": "{
+  "description": "\${HOST}",
+  "id": "script",
+  "mutable": true,
+  "name": "script",
+  "status": "published"
+}
+",
+    "iga/workflows/script/steps/Check - s1/Check - s1.js": "var h = "\${HOST}";
+",
+    "iga/workflows/script/steps/Check - s1/Check - s1.json": "{
+  "displayName": "Check",
+  "name": "s1",
+  "scriptTask": {
+    "script": {
+      "file": "Check - s1.js"
+    }
+  },
+  "type": "scriptTask"
+}
+",
+    "iga/workflows/slash/slash.json": "{
+  "id": "a/b",
+  "mutable": true,
+  "name": "slash",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: of two names that differ only in case the later one of the list fails; --allow-failures exits 0: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
+Error exporting workflow zion
+The path "iga/workflows/zion" is the same as "iga/workflows/Zion" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+1 of 2 workflows failed:
+  - zion: The path "iga/workflows/zion" is the same as "iga/workflows/Zion" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: of two names that differ only in case the later one of the list fails; --allow-failures exits 0: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/Zion/Zion.json": "{
+  "id": "wf-2",
+  "mutable": true,
+  "name": "Zion",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: of two steps with one folder name the files of the later one replace the first without a word: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: of two steps with one folder name the files of the later one replace the first without a word: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/zion-grant/steps/Approve - a1/Approve - a1.json": "{
+  "approvalTask": {
+    "actors": []
+  },
+  "description": "second",
+  "displayName": "Approve",
+  "name": "a1",
+  "type": "approvalTask"
+}
+",
+    "iga/workflows/zion-grant/zion-grant.json": "{
+  "id": "zion-grant",
+  "mutable": true,
+  "name": "zion-grant",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: one list request, a folder for each mutable workflow and step, a script in a .js file, _rev kept and the modified properties not: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: one list request, a folder for each mutable workflow and step, a script in a .js file, _rev kept and the modified properties not: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
+  ],
+  "untouched": [],
+  "written": {
+    "iga/workflows/zion-grant/steps/Approve - a1/Approve - a1.json": "{
+  "approvalTask": {
+    "actors": []
+  },
+  "displayName": "Approve",
+  "name": "a1",
+  "type": "approvalTask"
+}
+",
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.js": "logger.info("zion");
+",
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.json": "{
+  "displayName": "Check",
+  "name": "s1",
+  "scriptTask": {
+    "script": {
+      "file": "Check - s1.js"
+    }
+  },
+  "type": "scriptTask"
+}
+",
+    "iga/workflows/zion-grant/zion-grant.json": "{
+  "_rev": 3,
+  "id": "zion-grant",
+  "mutable": true,
+  "name": "zion-grant",
+  "status": "published"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push --draft: a slash in an id goes into the path, a ? starts a query, .. is refused by the request guard, no id is put as undefined: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing workflow a
+Error updating workflow 'a/b'
+  Network error:
+    URL: http://127.0.0.1:<port>/iga/governance/workflow/a/b
+    Status: 404
+    Code: ERR_BAD_REQUEST
+Error importing workflow c
+Error updating workflow '..'
+  The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+2 of 4 workflows failed:
+  - a: Request failed with status code 404
+  - c: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push --draft: a slash in an id goes into the path, a ? starts a query, .. is refused by the request guard, no id is put as undefined: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /iga/governance/workflow/a/b #a013b9bc3d": {
+        "id": "a/b",
+        "mutable": true,
+        "name": "a",
+        "status": "draft",
+      },
+    },
+    {
+      "PUT /iga/governance/workflow/x?y #133ed26ae5": {
+        "id": "x?y",
+        "mutable": true,
+        "name": "b",
+        "status": "draft",
+      },
+    },
+    {
+      "PUT /iga/governance/workflow/undefined #aee4fb1fd2": {
+        "mutable": true,
+        "name": "d",
+        "status": "draft",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /iga/governance/workflow/a/b #a013b9bc3d",
+    "PUT /iga/governance/workflow/x?y #133ed26ae5",
+    "PUT /iga/governance/workflow/undefined #aee4fb1fd2",
+  ],
+  "untouched": [
+    "iga/workflows/a/a.json",
+    "iga/workflows/b/b.json",
+    "iga/workflows/c/c.json",
+    "iga/workflows/d/d.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push --draft: each workflow is put as a draft: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push --draft: each workflow is put as a draft: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /iga/governance/workflow/zion-grant #87a2ef264a": {
+        "id": "zion-grant",
+        "mutable": true,
+        "name": "zion-grant",
+        "status": "draft",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /iga/governance/workflow/zion-grant #87a2ef264a",
+  ],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a read only workflow skips it and the command succeeds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Skipping immutable workflow c-old",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a read only workflow skips it and the command succeeds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/c-old/c-old.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i pushes the workflow of that id, and a broken file of another workflow still fails the command: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing workflow broken
+Error parsing JSON from iga/workflows/broken/broken.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 2 workflows failed:
+  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i pushes the workflow of that id, and a broken file of another workflow still fails the command: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #8db1acd5ba": {
+        "id": "wf-2",
+        "mutable": true,
+        "name": "matrix",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #8db1acd5ba",
+  ],
+  "untouched": [
+    "iga/workflows/broken/broken.json",
+    "iga/workflows/matrix/matrix.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i that no file holds fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Requested workflow with id nobody not found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i that no file holds fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n .. fails with the error of a name that names no object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing iga-workflows
+'..' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n .. fails with the error of a name that names no object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n, also written --name, pushes the workflow of that name only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n, also written --name, pushes the workflow of that name only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #e3ae58e664": {
+        "id": "matrix",
+        "mutable": true,
+        "name": "matrix",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #e3ae58e664",
+  ],
+  "untouched": [
+    "iga/workflows/matrix/matrix.json",
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a ForgeOps tenant is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Command does not support deployment type 'forgeops'",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a ForgeOps tenant is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a login that fails fails the command before any request: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error getting tokens
+  Service account login error
+    Error getting access token for service account
+      Error getting oauth2 access token
+        Network error:
+          URL: http://127.0.0.1:<port>/am/oauth2/access_token
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a login that fails fails the command before any request: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the other one; --allow-failures exits 0: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing workflow a-grant
+Error updating workflow 'a-grant'
+  Network error:
+    URL: http://127.0.0.1:<port>/iga/governance/workflow?_action=publish
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+1 of 2 workflows failed:
+  - a-grant: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the other one; --allow-failures exits 0: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #8b0043da79": {
+        "id": "a-grant",
+        "mutable": true,
+        "name": "a-grant",
+        "status": "published",
+      },
+    },
+    {
+      "POST /iga/governance/workflow?_action=publish #364a0cb0b0": {
+        "id": "b-grant",
+        "mutable": true,
+        "name": "b-grant",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #8b0043da79",
+    "POST /iga/governance/workflow?_action=publish #364a0cb0b0",
+  ],
+  "untouched": [
+    "iga/workflows/a-grant/a-grant.json",
+    "iga/workflows/b-grant/b-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a published workflow sends its id in the body only, a slash or .. included: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a published workflow sends its id in the body only, a slash or .. included: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #c5c7aa4eaf": {
+        "id": "a/b",
+        "mutable": true,
+        "name": "a",
+        "status": "published",
+      },
+    },
+    {
+      "POST /iga/governance/workflow?_action=publish #9f535dc01b": {
+        "id": "..",
+        "mutable": true,
+        "name": "c",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #c5c7aa4eaf",
+    "POST /iga/governance/workflow?_action=publish #9f535dc01b",
+  ],
+  "untouched": [
+    "iga/workflows/a/a.json",
+    "iga/workflows/c/c.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a script file that is missing leaves the reference in the place of the script, which is published: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a script file that is missing leaves the reference in the place of the script, which is published: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #4c2739fc3e": {
+        "id": "zion-grant",
+        "mutable": true,
+        "name": "zion-grant",
+        "status": "published",
+        "steps": [
+          {
+            "displayName": "Check",
+            "name": "s1",
+            "scriptTask": {
+              "script": {
+                "file": "Check - s1.js",
+              },
+            },
+            "type": "scriptTask",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #4c2739fc3e",
+  ],
+  "untouched": [
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.json",
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a script reference that leaves the folder of its step fails the workflow and nothing is sent: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing workflow zion-grant
+The file reference '../../zion-grant.json' must stay inside the config folder.
+1 of 1 workflow failed:
+  - zion-grant: The file reference '../../zion-grant.json' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a script reference that leaves the folder of its step fails the workflow and nothing is sent: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.json",
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a script that names an ESV that the tenant does not hold is published: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a script that names an ESV that the tenant does not hold is published: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #7172521aa5": {
+        "id": "zion-grant",
+        "mutable": true,
+        "name": "zion-grant",
+        "status": "published",
+        "steps": [
+          {
+            "displayName": "Check",
+            "name": "s1",
+            "scriptTask": {
+              "script": "var h = "&{esv.zion.host}";",
+            },
+            "type": "scriptTask",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #7172521aa5",
+  ],
+  "untouched": [
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.js",
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.json",
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a tenant without IGA is refused before any request for workflows: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Command not supported for non-IGA cloud tenants",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a tenant without IGA is refused before any request for workflows: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the other one is published: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing workflow a-empty
+Error reading file iga/workflows/a-empty/a-empty.json
+  ENOENT: no such file or directory, open 'iga/workflows/a-empty/a-empty.json'
+Error importing workflow b-broken
+Error parsing JSON from iga/workflows/b-broken/b-broken.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing workflow c-value
+No value found for placeholder "NOBODY_HOST"
+3 of 4 workflows failed:
+  - a-empty: ENOENT: no such file or directory, open 'iga/workflows/a-empty/a-empty.json'
+  - b-broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - c-value: No value found for placeholder "NOBODY_HOST"",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the other one is published: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #91a8d6f733": {
+        "id": "d-ok",
+        "mutable": true,
+        "name": "d-ok",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #91a8d6f733",
+  ],
+  "untouched": [
+    "iga/workflows/b-broken/b-broken.json",
+    "iga/workflows/c-value/c-value.json",
+    "iga/workflows/d-ok/d-ok.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: an empty folder iga/workflows has nothing to import and the command succeeds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+No workflows found to import in ./iga/workflows",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: an empty folder iga/workflows has nothing to import and the command succeeds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: each mutable workflow is published in the order of the folders, its steps and scripts put back, the status of the file not used: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Skipping immutable workflow c-old",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: each mutable workflow is published in the order of the folders, its steps and scripts put back, the status of the file not used: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #b81e2f8843": {
+        "id": "a-grant",
+        "mutable": true,
+        "name": "a-grant",
+        "status": "published",
+        "steps": [
+          {
+            "approvalTask": {
+              "actors": [],
+            },
+            "displayName": "Approve",
+            "name": "a1",
+            "type": "approvalTask",
+          },
+          {
+            "displayName": "Check",
+            "name": "s1",
+            "scriptTask": {
+              "script": "logger.info("zion");
+",
+            },
+            "type": "scriptTask",
+          },
+        ],
+      },
+    },
+    {
+      "POST /iga/governance/workflow?_action=publish #474d89db80": {
+        "id": "b-bare",
+        "mutable": true,
+        "name": "b-bare",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #b81e2f8843",
+    "POST /iga/governance/workflow?_action=publish #474d89db80",
+  ],
+  "untouched": [
+    "iga/workflows/a-grant/a-grant.json",
+    "iga/workflows/a-grant/steps/Approve - a1/Approve - a1.json",
+    "iga/workflows/a-grant/steps/Check - s1/Check - s1.js",
+    "iga/workflows/a-grant/steps/Check - s1/Check - s1.json",
+    "iga/workflows/b-bare/b-bare.json",
+    "iga/workflows/c-old/c-old.json",
+    "iga/workflows/notes.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: placeholders of the JSON files are filled from -E and the environment of the process, a script is sent as it is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: placeholders of the JSON files are filled from -E and the environment of the process, a script is sent as it is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #0f6eda1e81": {
+        "description": "from-option from-process",
+        "id": "zion-grant",
+        "mutable": true,
+        "name": "zion-grant",
+        "status": "published",
+        "steps": [
+          {
+            "displayName": "Check",
+            "name": "s1",
+            "scriptTask": {
+              "script": "var h = "\${ONE}";",
+            },
+            "type": "scriptTask",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #0f6eda1e81",
+  ],
+  "untouched": [
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.js",
+    "iga/workflows/zion-grant/steps/Check - s1/Check - s1.json",
+    "iga/workflows/zion-grant/zion-grant.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: two folders with one id are both published, and an id that a placeholder writes is sent: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: two folders with one id are both published, and an id that a placeholder writes is sent: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #2e562d8b30": {
+        "id": "wf-1",
+        "mutable": true,
+        "name": "a",
+        "status": "published",
+      },
+    },
+    {
+      "POST /iga/governance/workflow?_action=publish #a6b4e92e43": {
+        "id": "wf-1",
+        "mutable": true,
+        "name": "b",
+        "status": "published",
+      },
+    },
+    {
+      "POST /iga/governance/workflow?_action=publish #d5ab2e8cbf": {
+        "id": "from-option",
+        "mutable": true,
+        "name": "c",
+        "status": "published",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #2e562d8b30",
+    "POST /iga/governance/workflow?_action=publish #a6b4e92e43",
+    "POST /iga/governance/workflow?_action=publish #d5ab2e8cbf",
+  ],
+  "untouched": [
+    "iga/workflows/a/a.json",
+    "iga/workflows/b/b.json",
+    "iga/workflows/c/c.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: without a folder iga/workflows the command fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+IGA workflows folder not found: ./iga/workflows",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: without a folder iga/workflows the command fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;

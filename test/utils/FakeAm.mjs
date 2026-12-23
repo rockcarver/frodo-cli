@@ -438,6 +438,7 @@
  * authorize and access token calls a cloud login with a user name and password
  * makes.
  */
+import './FakeAmAuthzIga.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
