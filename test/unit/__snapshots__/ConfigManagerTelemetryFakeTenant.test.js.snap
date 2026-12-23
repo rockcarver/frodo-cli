@@ -1,9 +1,52 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c writes the exporters of one category: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c of a category without an exporter is a success: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 1 telemetry exporters.",
+No telemetry exporters found to export.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c of a category without an exporter is a success: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c that is no category is refused before any request: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+telemetry exporters: the category is not otlp or splunk
+1 of 1 telemetry exporter failed:
+  - (no id): the category is not otlp or splunk",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c that is no category is refused before any request: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c writes the exporters of one category: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -32,10 +75,75 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
+1 of 1 telemetry exporter failed:
+  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i that no exporter has fails although --allow-failures is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+Telemetry exporter 'nobody' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i that no exporter has fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i that no exporter has fails without a category: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+Telemetry exporter 'nobody' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i that no exporter has fails without a category: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i with the other category fails and writes nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 0 telemetry exporters.
 Telemetry exporter 'zion-otlp' not found.",
   "stdout": "",
 }
@@ -56,8 +164,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i without a category writes the exporter of that id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 1 telemetry exporters.",
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -91,40 +198,137 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category that the tenant adds fails the whole pull: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category that the tenant adds is a notice: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-✖ Error exporting telemetry exporters
-Error exporting telemetry
-  Cannot read properties of undefined (reading 'push')",
+telemetry exporters 'zeta': the answer holds a category that is not otlp or splunk, which is not pulled",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category that the tenant adds fails the whole pull: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category that the tenant adds is a notice: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
-  "emptyFolders": [],
+  "code": 0,
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "telemetry/otlp/zion-otlp.json": "{
+  "endpoint": "https://siem.zion.example.com:4317",
+  "headers": {
+    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY}",
+    "api-secret": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_SECRET}"
+  },
+  "id": "zion-otlp",
+  "type": "HTTP"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category whose name is a path is a notice, and nothing is written for it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+telemetry exporters '../x': the answer holds a category that is not otlp or splunk, which is not pulled",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category whose name is a path is a notice, and nothing is written for it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {
+    "telemetry/otlp/zion-otlp.json": "{
+  "endpoint": "https://siem.zion.example.com:4317",
+  "headers": {
+    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY}",
+    "api-secret": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_SECRET}"
+  },
+  "id": "zion-otlp",
+  "type": "HTTP"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a file that the pull does not write stays where it is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a file that the pull does not write stays where it is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [
+    "telemetry/otlp/zion-gone.json",
+  ],
+  "written": {
+    "telemetry/otlp/zion-otlp.json": "{
+  "encoding": "JSON",
+  "endpoint": "https://siem.zion.example.com:4317",
+  "headers": {
+    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY}",
+    "api-secret": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_SECRET}"
+  },
+  "id": "zion-otlp",
+  "sources": [
+    "am-activity",
+    "idm-activity"
+  ],
+  "type": "HTTP"
+}
+",
+    "telemetry/splunk/matrix-splunk.json": "{
+  "endpoint": "https://splunk.matrix.example.com:8088",
+  "id": "matrix-splunk",
+  "index": "main",
+  "sources": [
+    "am-access"
+  ],
+  "token": ""
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a folder that cannot be written fails every exporter: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 2 telemetry exporters.
-Error exporting telemetry exporter zion-otlp
-EACCES: permission denied, mkdir 'telemetry/otlp'
-Error exporting telemetry exporter matrix-splunk
-EACCES: permission denied, mkdir 'telemetry/splunk'
+Error exporting telemetry exporters
+Error writing telemetry/otlp/zion-otlp.json
+  EACCES: permission denied, mkdir './telemetry/otlp'
+Error writing telemetry/splunk/matrix-splunk.json
+  EACCES: permission denied, mkdir './telemetry/splunk'
+Error creating the folder telemetry/otlp
+  EACCES: permission denied, mkdir './telemetry/otlp'
+Error creating the folder telemetry/splunk
+  EACCES: permission denied, mkdir './telemetry/splunk'
 2 of 2 telemetry exporters failed:
-  - otlp/zion-otlp: EACCES: permission denied, mkdir 'telemetry/otlp'
-  - splunk/matrix-splunk: EACCES: permission denied, mkdir 'telemetry/splunk'",
+  - otlp/zion-otlp: EACCES: permission denied, mkdir './telemetry/otlp'
+  - splunk/matrix-splunk: EACCES: permission denied, mkdir './telemetry/splunk'",
   "stdout": "",
 }
 `;
@@ -142,17 +346,45 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a list that cannot be read fails although --allow-failures is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+Error exporting telemetry exporters
+Error reading telemetry exporters
+  Network error:
+    URL: http://127.0.0.1:<port>/environment/telemetry
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a list that cannot be read fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a list that cannot be read fails and writes nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry
-  Error reading telemetry exporters
-    Network error:
-      URL: http://127.0.0.1:<port>/environment/telemetry
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed",
+Error exporting telemetry exporters
+Error reading telemetry exporters
+  Network error:
+    URL: http://127.0.0.1:<port>/environment/telemetry
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -201,11 +433,9 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a long id is shortened, ids that differ in case are a pair: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 3 telemetry exporters.
-Error exporting telemetry exporter ZION-A
-The path "telemetry/otlp/ZION-A.json" is the same as "telemetry/otlp/zion-a.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+telemetry exporters 'otlp/zion-a': another exporter has the same file name (the name is kept by 'otlp/ZION-A')
 1 of 3 telemetry exporters failed:
-  - otlp/ZION-A: The path "telemetry/otlp/ZION-A.json" is the same as "telemetry/otlp/zion-a.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - otlp/zion-a: another exporter has the same file name",
   "stdout": "",
 }
 `;
@@ -214,12 +444,24 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 {
   "bodies": [],
   "code": 1,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
   "untouched": [],
   "written": {
+    "telemetry/otlp/ZION-A.json": "{
+  "endpoint": "https://siem.zion.example.com:4317",
+  "headers": {
+    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_A_API_KEY}",
+    "api-secret": "\${TELEMETRY_HEADER_OTLP_ZION_A_API_SECRET}"
+  },
+  "id": "ZION-A",
+  "type": "HTTP"
+}
+",
     "telemetry/otlp/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn~cd5124b3.json": "{
   "endpoint": "https://siem.zion.example.com:4317",
   "headers": {
@@ -228,58 +470,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
   },
   "id": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
   "type": "HTTP"
-}
-",
-    "telemetry/otlp/zion-a.json": "{
-  "endpoint": "https://siem.zion.example.com:4317",
-  "headers": {
-    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_A_API_KEY}",
-    "api-secret": "\${TELEMETRY_HEADER_OTLP_ZION_A_API_SECRET}"
-  },
-  "id": "zion-a",
-  "type": "HTTP"
-}
-",
-  },
-}
-`;
-
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a secret that the tenant gives in the clear is written as it is, except the header values: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 2 telemetry exporters.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a secret that the tenant gives in the clear is written as it is, except the header values: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /environment/telemetry",
-  ],
-  "untouched": [],
-  "written": {
-    "telemetry/otlp/zion-otlp.json": "{
-  "basicAuth": {
-    "password": "sample-password",
-    "username": "zion"
-  },
-  "endpoint": "https://siem.zion.example.com:4317",
-  "headers": {
-    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY}"
-  },
-  "id": "zion-otlp",
-  "type": "HTTP"
-}
-",
-    "telemetry/splunk/matrix-splunk.json": "{
-  "endpoint": "https://splunk.matrix.example.com:8088",
-  "id": "matrix-splunk",
-  "index": "main",
-  "token": "sample-token-value"
 }
 ",
   },
@@ -305,20 +495,22 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a tenant without exporters is a success that writes nothing: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a tenant without exporters is a success that writes no file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 0 telemetry exporters.
 No telemetry exporters found to export.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a tenant without exporters is a success that writes nothing: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a tenant without exporters is a success that writes no file: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "telemetry/otlp",
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
@@ -330,7 +522,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an answer that holds no category is a success that writes nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 0 telemetry exporters.
 No telemetry exporters found to export.",
   "stdout": "",
 }
@@ -352,8 +543,8 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an answer that is null fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry
-  Cannot convert undefined or null to object",
+Error exporting telemetry exporters
+The answer of the tenant holds no telemetry exporters.",
   "stdout": "",
 }
 `;
@@ -373,8 +564,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter of each category is written and one request is sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 2 telemetry exporters.",
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -418,10 +608,37 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets no file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
+telemetry exporters 'otlp/zion-otlp': it holds a secret that is in the clear, which is never written to a file
+telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
+2 of 2 telemetry exporters failed:
+  - otlp/zion-otlp: it holds a secret that is in the clear, which is never written to a file
+  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets no file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/telemetry",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter without an id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 2 telemetry exporters.",
+telemetry exporters 'otlp': the entry is not an object that holds an id that is a text
+1 of 2 telemetry exporters failed:
+  - otlp: the entry is not an object that holds an id that is a text",
   "stdout": "",
 }
 `;
@@ -429,22 +646,15 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter without an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
+  "code": 1,
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
   "untouched": [],
   "written": {
-    "telemetry/otlp/undefined.json": "{
-  "endpoint": "https://siem.zion.example.com:4317",
-  "headers": {
-    "api-key": "\${TELEMETRY_HEADER_OTLP_UNDEFINED_API_KEY}",
-    "api-secret": "\${TELEMETRY_HEADER_OTLP_UNDEFINED_API_SECRET}"
-  },
-  "type": "HTTP"
-}
-",
     "telemetry/otlp/zion-ok.json": "{
   "endpoint": "https://siem.zion.example.com:4317",
   "headers": {
@@ -462,7 +672,9 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: headers named __proto__, with a placeholder, that share one placeholder name, or that are null: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 2 telemetry exporters.",
+telemetry exporters 'otlp/zion-otlp': it holds a member named __proto__, which a file cannot hold
+1 of 2 telemetry exporters failed:
+  - otlp/zion-otlp: it holds a member named __proto__, which a file cannot hold",
   "stdout": "",
 }
 `;
@@ -470,8 +682,10 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: headers named __proto__, with a placeholder, that share one placeholder name, or that are null: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
+  "code": 1,
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
@@ -484,17 +698,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
   "type": "HTTP"
 }
 ",
-    "telemetry/otlp/zion-otlp.json": "{
-  "endpoint": "https://siem.zion.example.com:4317",
-  "headers": {
-    "a-b": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_A_B}",
-    "a_b": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_A_B}",
-    "x\${y}": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_X\${Y}}"
-  },
-  "id": "zion-otlp",
-  "type": "HTTP"
-}
-",
   },
 }
 `;
@@ -502,14 +705,15 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: ids that hold a path or leave no name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 5 telemetry exporters.
-Error exporting telemetry exporter ..
-'..' does not name an object: an id or a name is not a path
-Error exporting telemetry exporter 
-'' does not name an object: an id or a name is not a path
-2 of 5 telemetry exporters failed:
-  - otlp/..: '..' does not name an object: an id or a name is not a path
-  - otlp/: '' does not name an object: an id or a name is not a path",
+telemetry exporters 'otlp': the entry is not an object that holds an id that is a text
+telemetry exporters 'otlp/..': its id is not one name that a request path can hold
+telemetry exporters 'otlp/../x': its id is not one name that a request path can hold
+telemetry exporters 'otlp/a/b': its id is not one name that a request path can hold
+4 of 5 telemetry exporters failed:
+  - otlp: the entry is not an object that holds an id that is a text
+  - otlp/..: its id is not one name that a request path can hold
+  - otlp/../x: its id is not one name that a request path can hold
+  - otlp/a/b: its id is not one name that a request path can hold",
   "stdout": "",
 }
 `;
@@ -518,32 +722,14 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 {
   "bodies": [],
   "code": 1,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
   "untouched": [],
   "written": {
-    "telemetry/otlp/..%2Fx.json": "{
-  "endpoint": "https://siem.zion.example.com:4317",
-  "headers": {
-    "api-key": "\${TELEMETRY_HEADER_OTLP_../X_API_KEY}",
-    "api-secret": "\${TELEMETRY_HEADER_OTLP_../X_API_SECRET}"
-  },
-  "id": "../x",
-  "type": "HTTP"
-}
-",
-    "telemetry/otlp/a%2Fb.json": "{
-  "endpoint": "https://siem.zion.example.com:4317",
-  "headers": {
-    "api-key": "\${TELEMETRY_HEADER_OTLP_A/B_API_KEY}",
-    "api-secret": "\${TELEMETRY_HEADER_OTLP_A/B_API_SECRET}"
-  },
-  "id": "a/b",
-  "type": "HTTP"
-}
-",
     "telemetry/otlp/zion-ok.json": "{
   "endpoint": "https://siem.zion.example.com:4317",
   "headers": {
@@ -560,8 +746,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: the placeholder of a header is the category, the id and the name in capitals with dashes turned into underscores: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-• Exported 1 telemetry exporters.",
+  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -570,7 +755,9 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 {
   "bodies": [],
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "telemetry/splunk",
+  ],
   "requests": [
     "GET /environment/telemetry",
   ],
@@ -595,9 +782,8 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: --allow-failures names the exporter that was refused and succeeds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 2 telemetry exporter(s).
-Error importing telemetry exporter splunk/matrix-splunk
 Error importing telemetry exporters
+Error processing splunk/matrix-splunk
   Error updating telemetry exporter
     Network error:
       URL: http://127.0.0.1:<port>/environment/telemetry/splunk/matrix-splunk
@@ -650,16 +836,50 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c and -i push the one file that has the id as its name: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: --allow-unresolved-esv writes a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c and -i push the one file that has the id as its name: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: --allow-unresolved-esv writes a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/telemetry/otlp/zion-otlp #dec285f45e": {
+        "endpoint": "https://&{esv.siem-host}:4317",
+        "headers": {
+          "api-key": "",
+          "api-secret": "",
+        },
+        "id": "zion-otlp",
+        "type": "HTTP",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /environment/telemetry/otlp/zion-otlp #dec285f45e",
+  ],
+  "untouched": [
+    "telemetry/otlp/zion-otlp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c and -i push the one exporter that has the id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+✔ Successfully imported 1 telemetry exporter(s).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c and -i push the one exporter that has the id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -690,7 +910,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c pushes the exporters of one category: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
@@ -724,7 +943,9 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c that is a path names no folder, and no folder beside telemetry is read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ No telemetry exporters found to import",
+Error importing telemetry exporters
+The category is not otlp or splunk.
+✖ Failed to import Telemetry.",
   "stdout": "",
 }
 `;
@@ -732,7 +953,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c that is a path names no folder, and no folder beside telemetry is read: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -743,7 +964,80 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is a path names no file, and no file above the folder is read: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i leaves a file of another exporter that cannot be used alone with a warning: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+telemetry exporters 'telemetry/otlp/zion-broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone
+✔ Successfully imported 1 telemetry exporter(s).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i leaves a file of another exporter that cannot be used alone with a warning: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/telemetry/otlp/zion-otlp #b9a0fc3a82": {
+        "endpoint": "https://siem.zion.example.com:4317",
+        "headers": {
+          "api-key": "",
+          "api-secret": "",
+        },
+        "id": "zion-otlp",
+        "type": "HTTP",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /environment/telemetry/otlp/zion-otlp #b9a0fc3a82",
+  ],
+  "untouched": [
+    "telemetry/otlp/zion-broken.json",
+    "telemetry/otlp/zion-otlp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i pushes the exporter of that id, whatever the name of its file is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+✔ Successfully imported 1 telemetry exporter(s).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i pushes the exporter of that id, whatever the name of its file is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/telemetry/otlp/zion-the-id #cfb1db9537": {
+        "endpoint": "https://siem.zion.example.com:4317",
+        "headers": {
+          "api-key": "",
+          "api-secret": "",
+        },
+        "id": "zion-the-id",
+        "type": "HTTP",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /environment/telemetry/otlp/zion-the-id #cfb1db9537",
+  ],
+  "untouched": [
+    "telemetry/otlp/some-other-name.json",
+    "telemetry/otlp/zion-the-id.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is a path matches no exporter, and no file above the folder is read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
 ✖ No matching telemetry exporter found for ../x",
@@ -751,7 +1045,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is a path names no file, and no file above the folder is read: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is a path matches no exporter, and no file above the folder is read: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -765,7 +1059,28 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that names no file fails and sends nothing: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is only the name of a file fails although --allow-failures is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+✖ No matching telemetry exporter found for some-other-name",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is only the name of a file fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "telemetry/otlp/some-other-name.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that no exporter has fails and sends nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
 ✖ No matching telemetry exporter found for nobody",
@@ -773,13 +1088,41 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that names no file fails and sends nothing: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that no exporter has fails and sends nothing: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
+    "telemetry/otlp/zion-otlp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that no usable file holds fails with the error of the file that cannot be used: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+Error importing telemetry exporters
+Error processing telemetry/otlp/zion-broken.json
+  Error parsing JSON from telemetry/otlp/zion-broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Telemetry import completed with failures.
+1 of 1 telemetry exporter failed:
+  - telemetry/otlp/zion-broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that no usable file holds fails with the error of the file that cannot be used: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "telemetry/otlp/zion-broken.json",
     "telemetry/otlp/zion-otlp.json",
   ],
   "written": {},
@@ -809,9 +1152,8 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a PUT that fails does not stop the others: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 2 telemetry exporter(s).
-Error importing telemetry exporter otlp/zion-a
 Error importing telemetry exporters
+Error processing otlp/zion-a
   Error updating telemetry exporter
     Network error:
       URL: http://127.0.0.1:<port>/environment/telemetry/otlp/zion-a
@@ -887,16 +1229,42 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+Error importing telemetry exporters
+Error processing telemetry/otlp/zion-a.json
+  The file telemetry/otlp/zion-a.json is not JSON until its placeholders are filled, so its id cannot be checked.
+✖ Telemetry import completed with failures.
+1 of 1 telemetry exporter failed:
+  - telemetry/otlp/zion-a.json: The file telemetry/otlp/zion-a.json is not JSON until its placeholders are filled, so its id cannot be checked.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "telemetry/otlp/zion-a.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is not JSON fails alone, the extension is read in any case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error reading telemetry exporter otlp/zion-a.json
-Error parsing JSON from telemetry/otlp/zion-a.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-✔ Successfully read 1 telemetry exporter(s).
+Error importing telemetry exporters
+Error processing telemetry/otlp/zion-a.json
+  Error parsing JSON from telemetry/otlp/zion-a.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 ✖ Telemetry import completed with failures.
 1 of 2 telemetry exporters failed:
-  - otlp/zion-a.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - telemetry/otlp/zion-a.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -930,21 +1298,50 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant does not hold is put as it is: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant does not hold is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
+Error importing telemetry exporters
+Error processing otlp/zion-otlp
+  Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.siem-host}.
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+✖ Telemetry import completed with failures.
+1 of 1 telemetry exporter failed:
+  - otlp/zion-otlp: Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.siem-host}.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant does not hold is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
+  ],
+  "untouched": [
+    "telemetry/otlp/zion-otlp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant holds is put: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant does not hold is put as it is: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant holds is put: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
-      "PUT /environment/telemetry/otlp/zion-otlp #dec285f45e": {
-        "endpoint": "https://&{esv.siem-host}:4317",
+      "PUT /environment/telemetry/otlp/zion-otlp #2d05554f34": {
+        "endpoint": "https://&{esv.siem.host}:4317",
         "headers": {
           "api-key": "",
           "api-secret": "",
@@ -957,7 +1354,9 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /environment/telemetry/otlp/zion-otlp #dec285f45e",
+    "GET /environment/variables",
+    "GET /environment/secrets",
+    "PUT /environment/telemetry/otlp/zion-otlp #2d05554f34",
   ],
   "untouched": [
     "telemetry/otlp/zion-otlp.json",
@@ -966,34 +1365,25 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file without an id is put as undefined: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file without an id is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
-✔ Successfully imported 1 telemetry exporter(s).",
+Error importing telemetry exporters
+Error processing telemetry/otlp/zion-otlp.json
+  The file telemetry/otlp/zion-otlp.json holds no id of its own that is a text.
+✖ Telemetry import completed with failures.
+1 of 1 telemetry exporter failed:
+  - telemetry/otlp/zion-otlp.json: The file telemetry/otlp/zion-otlp.json holds no id of its own that is a text.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file without an id is put as undefined: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file without an id is refused: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /environment/telemetry/otlp/undefined #a6f4390de5": {
-        "endpoint": "https://siem.zion.example.com:4317",
-        "headers": {
-          "api-key": "",
-          "api-secret": "",
-        },
-        "type": "HTTP",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /environment/telemetry/otlp/undefined #a6f4390de5",
-  ],
+  "requests": [],
   "untouched": [
     "telemetry/otlp/zion-otlp.json",
   ],
@@ -1001,71 +1391,30 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder that is no category is put to its path, and the tenant refuses it: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder that is no category is refused before any request for it: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 4 telemetry exporter(s).
-Error importing telemetry exporter OTLP/zion-c
 Error importing telemetry exporters
-  Error updating telemetry exporter
-    Network error:
-      URL: http://127.0.0.1:<port>/environment/telemetry/OTLP/zion-c
-      Status: 404
-      Code: ERR_BAD_REQUEST
-      Reason: Not Found
-      Message: Not Found
-Error importing telemetry exporter __proto__/zion-b
+Error processing telemetry/OTLP
+  The folder is not a category of the exporters, which are otlp and splunk.
 Error importing telemetry exporters
-  Error updating telemetry exporter
-    Network error:
-      URL: http://127.0.0.1:<port>/environment/telemetry/__proto__/zion-b
-      Status: 404
-      Code: ERR_BAD_REQUEST
-      Reason: Not Found
-      Message: Not Found
-Error importing telemetry exporter zfoo/zion-a
+Error processing telemetry/__proto__
+  The folder is not a category of the exporters, which are otlp and splunk.
 Error importing telemetry exporters
-  Error updating telemetry exporter
-    Network error:
-      URL: http://127.0.0.1:<port>/environment/telemetry/zfoo/zion-a
-      Status: 404
-      Code: ERR_BAD_REQUEST
-      Reason: Not Found
-      Message: Not Found
+Error processing telemetry/zfoo
+  The folder is not a category of the exporters, which are otlp and splunk.
 ✖ Telemetry import completed with failures.
 3 of 4 telemetry exporters failed:
-  - OTLP/zion-c: Not Found
-  - __proto__/zion-b: Not Found
-  - zfoo/zion-a: Not Found",
+  - telemetry/OTLP: The folder is not a category of the exporters, which are otlp and splunk.
+  - telemetry/__proto__: The folder is not a category of the exporters, which are otlp and splunk.
+  - telemetry/zfoo: The folder is not a category of the exporters, which are otlp and splunk.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder that is no category is put to its path, and the tenant refuses it: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder that is no category is refused before any request for it: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /environment/telemetry/OTLP/zion-c #52e624b4fd": {
-        "endpoint": "https://siem.zion.example.com:4317",
-        "headers": {
-          "api-key": "",
-          "api-secret": "",
-        },
-        "id": "zion-c",
-        "type": "HTTP",
-      },
-    },
-    {
-      "PUT /environment/telemetry/__proto__/zion-b #09dabf5fd0": {
-        "endpoint": "https://siem.zion.example.com:4317",
-        "headers": {
-          "api-key": "",
-          "api-secret": "",
-        },
-        "id": "zion-b",
-        "type": "HTTP",
-      },
-    },
     {
       "PUT /environment/telemetry/splunk/matrix-splunk #65297a2c98": {
         "endpoint": "https://splunk.matrix.example.com:8088",
@@ -1074,25 +1423,11 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
         "token": "",
       },
     },
-    {
-      "PUT /environment/telemetry/zfoo/zion-a #f0ad6ba139": {
-        "endpoint": "https://siem.zion.example.com:4317",
-        "headers": {
-          "api-key": "",
-          "api-secret": "",
-        },
-        "id": "zion-a",
-        "type": "HTTP",
-      },
-    },
   ],
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /environment/telemetry/OTLP/zion-c #52e624b4fd",
-    "PUT /environment/telemetry/__proto__/zion-b #09dabf5fd0",
     "PUT /environment/telemetry/splunk/matrix-splunk #65297a2c98",
-    "PUT /environment/telemetry/zfoo/zion-a #f0ad6ba139",
   ],
   "untouched": [
     "telemetry/OTLP/zion-c.json",
@@ -1156,7 +1491,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a placeholder anywhere in the file is filled, and the values come from -E, --env-file and the process in that order (a name that only the process holds is filled from it): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
@@ -1193,12 +1527,12 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a placeholder without a value fails that file and the others are pushed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error reading telemetry exporter otlp/zion-a.json
-No value found for placeholder "TELEMETRY_HEADER_OTLP_ZION_A_API_KEY"
-✔ Successfully read 1 telemetry exporter(s).
+Error importing telemetry exporters
+Error processing telemetry/otlp/zion-a.json
+  No value found for placeholder "TELEMETRY_HEADER_OTLP_ZION_A_API_KEY"
 ✖ Telemetry import completed with failures.
 1 of 2 telemetry exporters failed:
-  - otlp/zion-a.json: No value found for placeholder "TELEMETRY_HEADER_OTLP_ZION_A_API_KEY"",
+  - telemetry/otlp/zion-a.json: No value found for placeholder "TELEMETRY_HEADER_OTLP_ZION_A_API_KEY"",
   "stdout": "",
 }
 `;
@@ -1234,9 +1568,8 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a second exporter is refused by a tenant that allows one, the first is pushed and the command fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 2 telemetry exporter(s).
-Error importing telemetry exporter splunk/matrix-splunk
 Error importing telemetry exporters
+Error processing splunk/matrix-splunk
   Error updating telemetry exporter
     Network error:
       URL: http://127.0.0.1:<port>/environment/telemetry/splunk/matrix-splunk
@@ -1291,7 +1624,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a secret in the clear is put as it is: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 2 telemetry exporter(s).
 ✔ Successfully imported 2 telemetry exporter(s).",
   "stdout": "",
 }
@@ -1337,6 +1669,30 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a telemetry that is a file fails although --allow-failures is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+Error importing telemetry exporters
+Error listing the folder telemetry
+  The path 'telemetry' is a file, not a directory.
+✖ Failed to import Telemetry.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a telemetry that is a file fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "telemetry",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a tenant that is not a Cloud tenant is refused before any request: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
@@ -1356,10 +1712,43 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a value with a quote and a backslash is put into its string as it is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+✔ Successfully imported 1 telemetry exporter(s).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a value with a quote and a backslash is put into its string as it is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /environment/telemetry/otlp/zion-otlp #6abe5a82bd": {
+        "endpoint": "https://siem.zion.example.com:4317",
+        "headers": {
+          "api-key": "a"b\\c",
+        },
+        "id": "zion-otlp",
+        "type": "HTTP",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /environment/telemetry/otlp/zion-otlp #6abe5a82bd",
+  ],
+  "untouched": [
+    "telemetry/otlp/zion-otlp.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an exporter is put to its category and id, with the values of its placeholders: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
@@ -1400,7 +1789,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an exporter of the category splunk is put as it is in the file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
@@ -1433,71 +1821,75 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an id with a dot segment or a fragment is refused by the library, an id with a slash or a query is sent: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an id that is not one name of a request path is refused before any request: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 4 telemetry exporter(s).
-Error importing telemetry exporter otlp/../x
 Error importing telemetry exporters
-  Error updating telemetry exporter
-    The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-Error importing telemetry exporter otlp/a/b
+Error processing telemetry/otlp/p1.json
+  The file telemetry/otlp/p1.json holds an id that is not one name.
 Error importing telemetry exporters
-  Error updating telemetry exporter
-    Network error:
-      URL: http://127.0.0.1:<port>/environment/telemetry/otlp/a/b
-      Status: 404
-      Code: ERR_BAD_REQUEST
-Error importing telemetry exporter otlp/x#y
+Error processing telemetry/otlp/p2.json
+  The file telemetry/otlp/p2.json holds an id that is not one name.
 Error importing telemetry exporters
-  Error updating telemetry exporter
-    The request was not sent: the URL holds a fragment ("#").
+Error processing telemetry/otlp/p3.json
+  The file telemetry/otlp/p3.json holds an id that is not one name.
+Error importing telemetry exporters
+Error processing telemetry/otlp/p4.json
+  The file telemetry/otlp/p4.json holds an id that is not one name.
 ✖ Telemetry import completed with failures.
-3 of 4 telemetry exporters failed:
-  - otlp/../x: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-  - otlp/a/b: Request failed with status code 404
-  - otlp/x#y: The request was not sent: the URL holds a fragment ("#").",
+4 of 4 telemetry exporters failed:
+  - telemetry/otlp/p1.json: The file telemetry/otlp/p1.json holds an id that is not one name.
+  - telemetry/otlp/p2.json: The file telemetry/otlp/p2.json holds an id that is not one name.
+  - telemetry/otlp/p3.json: The file telemetry/otlp/p3.json holds an id that is not one name.
+  - telemetry/otlp/p4.json: The file telemetry/otlp/p4.json holds an id that is not one name.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an id with a dot segment or a fragment is refused by the library, an id with a slash or a query is sent: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an id that is not one name of a request path is refused before any request: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /environment/telemetry/otlp/a/b #ae6728949d": {
-        "endpoint": "https://siem.zion.example.com:4317",
-        "headers": {
-          "api-key": "",
-          "api-secret": "",
-        },
-        "id": "a/b",
-        "type": "HTTP",
-      },
-    },
-    {
-      "PUT /environment/telemetry/otlp/x?y=1 #d860326111": {
-        "endpoint": "https://siem.zion.example.com:4317",
-        "headers": {
-          "api-key": "",
-          "api-secret": "",
-        },
-        "id": "x?y=1",
-        "type": "HTTP",
-      },
-    },
-  ],
+  "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /environment/telemetry/otlp/a/b #ae6728949d",
-    "PUT /environment/telemetry/otlp/x?y=1 #d860326111",
-  ],
+  "requests": [],
   "untouched": [
     "telemetry/otlp/p1.json",
     "telemetry/otlp/p2.json",
     "telemetry/otlp/p3.json",
     "telemetry/otlp/p4.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: names every exporter when none of the files can be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+Error importing telemetry exporters
+Error processing telemetry/otlp/zion-a.json
+  Error parsing JSON from telemetry/otlp/zion-a.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing telemetry exporters
+Error processing telemetry/splunk/matrix-b.json
+  Error parsing JSON from telemetry/splunk/matrix-b.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Telemetry import completed with failures.
+2 of 2 telemetry exporters failed:
+  - telemetry/otlp/zion-a.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - telemetry/splunk/matrix-b.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: names every exporter when none of the files can be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "telemetry/otlp/zion-a.json",
+    "telemetry/splunk/matrix-b.json",
   ],
   "written": {},
 }
@@ -1525,7 +1917,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: the exporters are pushed by category and then by the name of the file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 3 telemetry exporter(s).
 ✔ Successfully imported 3 telemetry exporter(s).",
   "stdout": "",
 }
@@ -1584,7 +1975,6 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: the id is the one in the file, never the name of the file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully read 1 telemetry exporter(s).
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }

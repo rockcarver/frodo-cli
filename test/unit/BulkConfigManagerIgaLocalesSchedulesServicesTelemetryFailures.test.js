@@ -13,9 +13,10 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `push` of
- * `iga-workflows` and `telemetry` (the locales, the schedules and the services run through
+ * `iga-workflows` (the locales, the schedules, the services and the telemetry exporters run through
  * the file-set functions of the library, and ConfigManagerLocalesFakeTenant.test.js,
- * ConfigManagerObjectFoldersFakeTenant.test.js and ConfigManagerServicesFakeTenant.test.js run their failures against the real command). When one
+ * ConfigManagerObjectFoldersFakeTenant.test.js, ConfigManagerServicesFakeTenant.test.js and
+ * ConfigManagerTelemetryFakeTenant.test.js run their failures against the real command). When one
  * item fails, the others still run, one summary names the failed one, and the
  * command fails, unless --allow-failures was given. A failure to read what
  * there is to export or import fails the command whatever the flag says.
@@ -188,76 +189,6 @@ const CASES = [
     run: (m, allowFailures) =>
       m.configManagerImportIgaWorkflows(undefined, false, allowFailures),
   },
-  {
-    name: 'config-manager pull telemetry',
-    file: 'src/configManagerOps/FrConfigTelemetryOps.ts',
-    summaryName: (id) => `otlp/${id}`,
-    unit: 'telemetry exporter',
-    reason: (id) => `could not save ${id}`,
-    arrange({ failing, attempted }) {
-      // the library filters by name
-      frodo.cloud.telemetry.exportTelemetry
-        .mockReset()
-        .mockImplementation(async (name) => ({
-          telemetry: {
-            otlp: IDS.filter((id) => !name || id === name).map((id) => ({
-              id,
-            })),
-          },
-        }));
-      frodo.utils.saveJsonToFile.mockImplementation((data) => {
-        attempted.push(data.id);
-        if (failing.has(data.id)) throw new Error(`could not save ${data.id}`);
-      });
-    },
-    empty: () =>
-      frodo.cloud.telemetry.exportTelemetry
-        .mockReset()
-        .mockResolvedValue({ telemetry: { otlp: [] } }),
-    emptyMessage: /No telemetry exporters found to export\./,
-    failToRead: () =>
-      frodo.cloud.telemetry.exportTelemetry
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    notFound: (m) => m.configManagerExportTelemetry(undefined, 'zzz', false),
-    runNamed: (m) => m.configManagerExportTelemetry(undefined, 'b', false),
-    run: (m, allowFailures) =>
-      m.configManagerExportTelemetry(undefined, undefined, allowFailures),
-  },
-  {
-    name: 'config-manager push telemetry',
-    file: 'src/configManagerOps/FrConfigTelemetryOps.ts',
-    summaryName: (id) => `otlp/${id}`,
-    unit: 'telemetry exporter',
-    reason: (id) => `could not import ${id}`,
-    arrange({ failing, attempted }) {
-      for (const id of IDS) write(`telemetry/otlp/${id}.json`, { id });
-      // the library stops at the first exporter it cannot import
-      frodo.cloud.telemetry.importTelemetry
-        .mockReset()
-        .mockImplementation(async (data) => {
-          const id = data.telemetry.otlp[0].id;
-          attempted.push(id);
-          if (failing.has(id)) {
-            throw new FrodoError(
-              'Error importing telemetry exporters',
-              new Error(`could not import ${id}`)
-            );
-          }
-        });
-    },
-    folder: 'telemetry',
-    folderMessage: /Telemetry folder not found: .*telemetry/,
-    fileOf: (id) => `telemetry/otlp/${id}.json`,
-    unreadableName: (id) => `otlp/${id}.json`,
-    empty: () => fs.mkdirSync(path.join(tmp, 'telemetry')),
-    emptyMessage: /No telemetry exporters found to import/,
-    failToRead: () => write('telemetry', 'not a folder'),
-    notFound: (m) => m.configManagerImportTelemetry(undefined, 'zzz', false),
-    runNamed: (m) => m.configManagerImportTelemetry(undefined, 'b', false),
-    run: (m, allowFailures) =>
-      m.configManagerImportTelemetry(undefined, undefined, allowFailures),
-  },
 ];
 
 // every relative import of the modules under test becomes spies, except the
@@ -299,7 +230,13 @@ for (const file of FILES) {
 const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
-  new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])
+  new Set([
+    ...(mocked.get(consoleTarget) ?? []),
+    'printError',
+    'printMessage',
+    // `said()` reads what was said through a progress indicator too
+    'stopProgressIndicator',
+  ])
 );
 const spies = new Map();
 for (const [target, names] of mocked) {
