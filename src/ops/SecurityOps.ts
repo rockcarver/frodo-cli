@@ -614,34 +614,76 @@ function groupHeading(
   return `${label} — ${count} ${count === 1 ? 'finding' : 'findings'}`;
 }
 
-/** The most characters that the step names of a path take in the summary of a scan, and one name of them. */
+/**
+ * The most characters that the steps of a path take in the summary of a scan, and that one node name and one outcome
+ * take in it.
+ */
 const SUMMARY_PATH_LENGTH = 160;
-const SUMMARY_STEP_LENGTH = 48;
+const SUMMARY_NAME_LENGTH = 40;
+const SUMMARY_OUTCOME_LENGTH = 24;
 const STEP_ARROW = ' -> ';
 const CUT_MARK = '...';
 
 /**
- * The name of one step of a journey path, as the summary of a scan shows it. The library writes a step as
- * `name[node type]outcome`, so the name is what stands before the last node type (a name may hold brackets of its own),
- * or the node type when the node has no name; a step of another shape (the mark of a path that the library cut) is
- * shown as it is. The tenant gave the text, so it is written as `describe` writes it, on one line.
+ * The outcome of a node that has only one, which a path does not have to say. A configuration provider has it next to
+ * a second outcome, so there it is written.
  */
-function stepName(step: string): { name: string; cut: boolean } {
-  const [, displayName, nodeType] = /^([\s\S]*)\[([\w.-]+)\]/.exec(step) ?? [];
-  const shown = (text: string) => neutralise(text).replace(/\s+/g, ' ').trim();
-  const characters = [...(shown(displayName ?? step) || shown(nodeType ?? ''))];
-  const cut = characters.length > SUMMARY_STEP_LENGTH;
+const SOLE_OUTCOME = 'outcome';
+const HAS_SECOND_OUTCOME = 'ConfigProviderNode';
+/** The outcomes by which a journey usually goes on. A step that left by another one is the last to be cut. */
+const USUAL_OUTCOMES = [SOLE_OUTCOME, 'true', 'success'];
+/** A page gives the outcome of a node inside it with the id of that node in front, which tells a reader nothing. */
+const CHILD_NODE_PREFIX = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}-/i;
+
+/**
+ * Text that holds what a tenant says, as one line of the summary of a scan writes it: as `describe` writes it (control
+ * and format characters written out, line breaks among them), and a run of blanks as one space.
+ */
+function oneLine(text: string): string {
+  return neutralise(text).replace(/\s+/g, ' ').trim();
+}
+
+/** A text cut after a number of characters, and marked as cut. */
+function shortened(
+  text: string,
+  length: number
+): { text: string; cut: boolean } {
+  const characters = [...text];
+  return characters.length > length
+    ? { text: `${characters.slice(0, length).join('')}${CUT_MARK}`, cut: true }
+    : { text, cut: false };
+}
+
+/**
+ * One step of a journey path, as the summary of a scan shows it. The library writes a step as
+ * `name[node type]outcome`. The summary writes the name (what stands before the last node type: a name may hold
+ * brackets of its own), or the node type when the node has no name, and then the outcome by which the path leaves the
+ * node, unless that is the only one the node has. A step of another shape (the mark of a path that the library cut) is
+ * shown as it is. `aside` says that the path did not go on in the usual way here.
+ */
+function pathStep(step: string): {
+  text: string;
+  cut: boolean;
+  aside: boolean;
+} {
+  const [, displayName = step, nodeType = '', outcome = ''] =
+    /^([\s\S]*)\[([\w.-]+)\]([\s\S]*)$/.exec(step) ?? [];
+  const name = shortened(oneLine(displayName) || nodeType, SUMMARY_NAME_LENGTH);
+  const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
+  if (!taken || (taken === SOLE_OUTCOME && nodeType !== HAS_SECOND_OUTCOME))
+    return { ...name, aside: false };
+  const way = shortened(taken, SUMMARY_OUTCOME_LENGTH);
   return {
-    name: cut
-      ? `${characters.slice(0, SUMMARY_STEP_LENGTH).join('')}${CUT_MARK}`
-      : characters.join(''),
-    cut,
+    text: `${name.text} (${way.text})`,
+    cut: name.cut || way.cut,
+    aside: !USUAL_OUTCOMES.includes(taken.toLowerCase()),
   };
 }
 
 /**
- * The path of a CRITICAL journey finding as one line: the node names in order. A path that is too long keeps its first
- * and last steps, which say how the journey is entered and how it reaches Success. Nothing for any other finding.
+ * The path of a CRITICAL journey finding as one line: the steps in order, or nothing for any other finding. A path that
+ * is too long keeps its first and last steps, which say how the journey is entered and how it reaches Success, and the
+ * steps that did not go on in the usual way, such as a failed check that leads to Success.
  */
 function summaryPath(
   finding: SecurityFinding
@@ -654,30 +696,32 @@ function summaryPath(
     !path.length
   )
     return undefined;
-  const steps = path.map((step) => stepName(String(step)));
-  const names = steps.map((step) => step.name);
-  const cut = steps.some((step) => step.cut);
-  const whole = names.join(STEP_ARROW);
-  if (whole.length <= SUMMARY_PATH_LENGTH) return { text: whole, cut };
-  let first = 0;
-  let last = 0;
-  let length = CUT_MARK.length;
-  while (first + last < names.length) {
-    const fromStart = first <= last;
-    const next = names[fromStart ? first : names.length - 1 - last];
-    length += next.length + STEP_ARROW.length;
-    if (length > SUMMARY_PATH_LENGTH) break;
-    if (fromStart) first += 1;
-    else last += 1;
+  const steps = path.map((step) => pathStep(String(step)));
+  const whole = steps.map((step) => step.text).join(STEP_ARROW);
+  if (whole.length <= SUMMARY_PATH_LENGTH)
+    return { text: whole, cut: steps.some((step) => step.cut) };
+  const last = steps.length - 1;
+  const aside = steps.flatMap((step, index) => (step.aside ? [index] : []));
+  const fromBothEnds = steps.map((_, index) =>
+    index % 2 ? last - (index - 1) / 2 : index / 2
+  );
+  const shown = new Set([0, last, ...aside.slice(0, 1)]);
+  const line = () =>
+    steps
+      .flatMap((step, index) => {
+        if (shown.has(index)) return [step.text];
+        return index === 0 || shown.has(index - 1) ? [CUT_MARK] : [];
+      })
+      .join(STEP_ARROW);
+  for (const index of [...aside, ...fromBothEnds]) {
+    if (shown.has(index)) continue;
+    shown.add(index);
+    if (line().length > SUMMARY_PATH_LENGTH) {
+      shown.delete(index);
+      break;
+    }
   }
-  return {
-    text: [
-      ...names.slice(0, first),
-      CUT_MARK,
-      ...names.slice(names.length - last),
-    ].join(STEP_ARROW),
-    cut: true,
-  };
+  return { text: line(), cut: true };
 }
 
 function printScanReport(
@@ -685,7 +729,7 @@ function printScanReport(
   minimumRisk?: SecurityRisk,
   references = false
 ): void {
-  const path = report.environment.realms.join(', ');
+  const path = oneLine(report.environment.realms.join(', '));
   printMessage(c.realmHeading(`Security scan: ${path}`), 'data');
   printMessage(
     `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
@@ -755,7 +799,7 @@ function printScanReport(
       );
     for (const finding of shown) {
       printMessage(
-        `  ${finding.id} ${severity(finding)} ${finding.title}${overrideMark(finding.riskOverriddenBy)}`,
+        `  ${finding.id} ${severity(finding)} ${oneLine(finding.title)}${overrideMark(finding.riskOverriddenBy)}`,
         'data'
       );
       const route = summaryPath(finding);
@@ -942,7 +986,7 @@ async function scanRealms(
   });
   for (const outcome of outcomes)
     if (outcome.failure === undefined) run.recordSuccess();
-    else run.recordFailure(outcome.path, outcome.failure);
+    else run.recordFailure(oneLine(outcome.path), oneLine(outcome.failure));
   run.finish();
   return { reports, total: paths.length, failed: run.hasFailures };
 }
