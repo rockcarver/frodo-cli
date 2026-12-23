@@ -157,9 +157,25 @@ add(
     outside: { 'keep.json': 'kept\n' },
   },
   {
+    // changed in the move: a variable whose placeholder cannot be filled is refused (the old code wrote its file)
     id: 'variables pull: --allow-failures names a variable that is refused and succeeds',
     args: ['pull', 'variables', '--allow-failures'],
     world: [held('esv-a'), held('esv-b.c')],
+  },
+  {
+    id: 'variables pull: -i that no variable has fails whatever --allow-failures says',
+    args: ['pull', 'variables', '--allow-failures', '-i', 'esv-nobody'],
+  },
+  {
+    id: 'variables pull: --dump -i of an id that no variable has sends one request',
+    args: ['pull', 'variables', '--dump', '-i', 'esv-nobody'],
+  },
+  {
+    // changed in the move: the dump reads the values apart from the pull, so two reads of the list
+    id: 'variables pull: --dump prints no value of a variable whose file cannot be written',
+    args: ['pull', 'variables', '--dump', '--allow-failures'],
+    dirs: ['esvs/variables'],
+    chmod: { 'esvs/variables': 0o555 },
   },
   {
     id: 'variables pull: a list that cannot be read fails and writes nothing',
@@ -368,6 +384,7 @@ add(
     },
   },
   {
+    // changed in the move: a type that is not a text is refused before any request (the old code sent it and succeeded)
     id: 'variables push: -i with a file that cannot be used fails the command whatever --allow-failures says',
     args: [
       'push',
@@ -407,6 +424,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: the list of the variables is not read after the push
     id: 'variables push: a folder with the name of a variable file fails, and the others are pushed',
     args: ['push', 'variables', '-E', 'ESV_A=one'],
     files: variableFile('esv-a', fileOf('esv-a')),
@@ -510,6 +528,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: the list of the variables is not read after the push
     id: 'variables push: --allow-failures keeps the command successful when a file cannot be read',
     args: ['push', 'variables', '--allow-failures', '-E', 'ESV_B=two'],
     files: {
@@ -554,12 +573,13 @@ add(
     args: ['push', 'variables', '-E', 'ESV_ZION_URL=a'],
     files: variableFile(
       'esv-zion-url',
-      fileOf('esv-zion-url', { description: 'uses &{esv.not-there}' })
+      fileOf('esv-zion-url', { description: 'uses &{esv.notthere}' })
     ),
     world: [],
     fake: { secrets: [] },
   },
   {
+    // changed in the move: the option is new, with the guard that it lifts
     id: 'variables push: --allow-unresolved-esv writes a description that names an ESV that the tenant does not hold',
     args: [
       'push',
@@ -570,7 +590,7 @@ add(
     ],
     files: variableFile(
       'esv-zion-url',
-      fileOf('esv-zion-url', { description: 'uses &{esv.not-there}' })
+      fileOf('esv-zion-url', { description: 'uses &{esv.notthere}' })
     ),
     world: [],
     fake: { secrets: [] },
@@ -675,6 +695,143 @@ add(
     id: 'variables push: a tenant that is not a Cloud tenant is refused before any request',
     args: ['push', 'variables'],
     deploy: 'forgeops',
+    world: [],
+  },
+  {
+    // changed in the move: a folder that is a link out of the tree is not followed (the old code pushed what it held)
+    id: 'variables push: the folder esvs/variables as a link out of the tree fails the command',
+    args: ['push', 'variables', '-E', 'ESV_A=one'],
+    outside: { 'vars/esv-a.json': json(fileOf('esv-a')) },
+    links: { 'esvs/variables': 'vars' },
+    world: [],
+  },
+  {
+    // changed in the move: the library selects by the id that a file holds, so the upper case file of the pair is the one
+    id: 'variables push: -i with the upper case id of a pair pushes that one',
+    args: ['push', 'variables', '-i', 'ESV-A', '-E', 'ESV_A=one'],
+    files: {
+      ...variableFile('first', fileOf('ESV-A', { description: 'upper' })),
+      ...variableFile('second', fileOf('esv-a', { description: 'lower' })),
+    },
+    world: [],
+  },
+  {
+    id: 'variables push: -i with an upper case file that cannot be used says that nothing was pushed',
+    args: ['push', 'variables', '-i', 'ESV-A'],
+    files: variableFile('ESV-A', fileOf('ESV-A')),
+    world: [],
+  },
+  // an `_id` can be made of a value of the environment: it is filled, and the filled id is checked
+  {
+    id: 'variables push: a placeholder inside an _id is filled and the filled id is pushed',
+    args: ['push', 'variables', '-E', 'ENV=dev', '-E', 'V=one'],
+    files: variableFile(
+      'esv-env-url',
+      fileOf('x', { _id: 'esv-${ENV}-url', valueBase64: '${V}' })
+    ),
+    world: [],
+  },
+  {
+    id: 'variables push: a value that holds a placeholder is filled once in a file whose _id is a placeholder',
+    args: [
+      'push',
+      'variables',
+      '-E',
+      'ENV=dev',
+      '-E',
+      'V=keep ${ENV} as it is',
+    ],
+    files: variableFile(
+      'esv-env-url',
+      fileOf('x', { _id: 'esv-${ENV}-url', valueBase64: '${V}' })
+    ),
+    world: [],
+  },
+  {
+    id: 'variables push: an _id that is a placeholder is filled and pushed',
+    args: ['push', 'variables', '-E', 'WHO=esv-b', '-E', 'V=one'],
+    files: variableFile(
+      'who',
+      fileOf('x', { _id: '${WHO}', valueBase64: '${V}' })
+    ),
+    world: [],
+  },
+  {
+    // changed in the move: the library selects by the filled id (the old code took the name of the file)
+    id: 'variables push: -i takes the filled id of an _id made by a placeholder',
+    args: [
+      'push',
+      'variables',
+      '-i',
+      'esv-dev-url',
+      '-E',
+      'ENV=dev',
+      '-E',
+      'V=one',
+    ],
+    files: variableFile(
+      'esv-env-url',
+      fileOf('x', { _id: 'esv-${ENV}-url', valueBase64: '${V}' })
+    ),
+    world: [],
+  },
+  {
+    id: 'variables push: an _id whose placeholder has no value fails that file and the others are pushed',
+    args: ['push', 'variables', '-E', 'V=one', '-E', 'ESV_A=two'],
+    files: {
+      ...variableFile('esv-a', fileOf('esv-a')),
+      ...variableFile(
+        'esv-env-url',
+        fileOf('x', { _id: 'esv-${ENV}-url', valueBase64: '${V}' })
+      ),
+    },
+    world: [],
+  },
+  {
+    // changed in the move: the filled id is checked (the old code sent it)
+    id: 'variables push: a value that makes an _id a path or a placeholder is refused and nothing is sent for it',
+    args: [
+      'push',
+      'variables',
+      '-E',
+      'ENV=a/b',
+      '-E',
+      'OTHER=${ENV}',
+      '-E',
+      'V=one',
+    ],
+    files: {
+      ...variableFile(
+        'p1',
+        fileOf('x', { _id: 'esv-${ENV}', valueBase64: '${V}' })
+      ),
+      ...variableFile(
+        'p2',
+        fileOf('x', { _id: 'esv-${OTHER}', valueBase64: '${V}' })
+      ),
+    },
+    world: [],
+  },
+  {
+    // changed in the move: the later of two files with one filled id fails (the old code kept the later one without a word)
+    id: 'variables push: an _id that fills to the id of another file fails the later one',
+    args: [
+      'push',
+      'variables',
+      '-E',
+      'ENV=a',
+      '-E',
+      'ESV_A=one',
+      '-E',
+      'V=two',
+    ],
+    files: {
+      ...variableFile('p1', fileOf('esv-a')),
+      ...variableFile(
+        'p2',
+        fileOf('x', { _id: 'esv-${ENV}', valueBase64: '${V}' })
+      ),
+    },
     world: [],
   },
   {

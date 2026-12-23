@@ -55,9 +55,33 @@ const NO_FILE_HOLDS_THE_VARIABLE =
   'No file of the folder esvs/variables holds the variable that was selected.';
 
 /**
+ * The text of a variable file with the placeholders of its `_id` filled. An id can be made of a value of the environment
+ * (`esv-${ENV}-url`), as the command has always read it, and the library refuses an id that is written with a placeholder, so
+ * this one member is filled here, with the library's own fill; the library then checks the filled id as it checks any other.
+ * A text that is not a JSON object whose `_id` holds a placeholder is given as it is.
+ * @param {string} text the text of the file, as it is written
+ * @returns {string} the text to hand to the library
+ * @throws {FrodoError} if a placeholder of the `_id` has no value
+ */
+function withFilledId(text: string): string {
+  let file: { _id?: unknown } | null;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  if (typeof file?._id !== 'string' || !file._id.includes('${')) return text;
+  const filled = frodo.utils.fillFileSetPlaceholders(
+    JSON.stringify({ _id: file._id })
+  );
+  file._id = JSON.parse(filled)._id;
+  return JSON.stringify(file);
+}
+
+/**
  * The reader of a push, with the files that the command has always taken for variable files: every name that ends with `.json`
  * in any letter case (the library takes the lower case only, so another spelling is listed under it), and a folder with such a
- * name, which the read then fails.
+ * name, which the read then fails. The text of a file has the placeholders of its `_id` filled ({@link withFilledId}).
  * @param {FileSetReader} reader the reader of the file set
  * @returns {FileSetReader} the reader to hand to the library
  */
@@ -79,7 +103,12 @@ export function readerOfVariableFiles(reader: FileSetReader): FileSetReader {
         return { name: listed, isDirectory: false };
       });
     },
-    readFile: (setPath) => reader.readFile(onDisk.get(setPath) ?? setPath),
+    async readFile(setPath) {
+      const content = await reader.readFile(onDisk.get(setPath) ?? setPath);
+      return content === undefined
+        ? undefined
+        : withFilledId(content as string);
+    },
   };
 }
 
@@ -145,11 +174,13 @@ export async function configManagerExportVariables(
       stopProgressIndicator(spinnerId, `Variable '${id}' not found.`, 'fail');
       return false;
     }
-    // the variables that the list held: the files of the pull and the variables that it could not put into one
+    // the variables that the list held: the files of the pull and the variables that it could not put into one. A finding
+    // that names no variable may stand for one entry or for several, so then no number is said
     const retrieved = report
       ? variableList.length
-      : pulled.fileSet.files.length +
-        pulled.findings.filter((finding) => finding.id !== undefined).length;
+      : pulled.findings.some((finding) => finding.id === undefined)
+        ? 'the'
+        : pulled.fileSet.files.length + pulled.findings.length;
     stopProgressIndicator(
       spinnerId,
       `Successfully retrieved ${retrieved} variables`,
@@ -313,7 +344,7 @@ export async function configManagerImportVariables(
       );
       stopProgressIndicator(
         indicatorId,
-        said ? `Error importing variables` : noVariableFile,
+        said ? `No variables pushed.` : noVariableFile,
         'fail'
       );
       return false;
