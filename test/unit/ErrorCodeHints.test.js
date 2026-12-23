@@ -471,8 +471,10 @@ describe('the hint for a request that the library refused before it was sent', (
     frodo.state.setHost('http://127.0.0.1:9/am');
     frodo.state.setRealm('alpha');
     frodo.state.setDeploymentType('classic');
+    // a read of a script by a typed id still reaches the guard of the request path; the delete of a script
+    // refuses an id that is not a plain id first, since frodo-lib 5.0.0-83, with an error of its own that has no code
     for (const id of ['..', 'a\\b']) {
-      const error = await frodo.script.deleteScript(id).then(
+      const error = await frodo.script.readScript(id).then(
         () => undefined,
         (e) => e
       );

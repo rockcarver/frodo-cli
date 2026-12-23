@@ -499,6 +499,10 @@ const realmNameInRun = (realm: string): string =>
 const nameInRun = (realm: string, id: string): string =>
   `${realmNameInRun(realm)}/${printable(id)}`;
 
+/** The line with which the command refuses a listed service whose own id is not a plain name. */
+const notPlainServiceLine = (realm: string, id: string): string =>
+  `Service ${shownIdInSingleQuotes(id)} is listed in realm '${printable(realm)}' with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no delete request was sent for it.`;
+
 /** Why a service is not deleted: something it names is not a plain name. */
 type Refusal = {
   /** The service, as the summary names it: `<realm>/<service>`. */
@@ -524,9 +528,7 @@ function refusalOf(target: ServiceToDelete): Refusal | undefined {
     return {
       name,
       reason: 'its id is not a plain name',
-      messages: [
-        `Service ${shownIdInSingleQuotes(target.id)} is listed in realm '${printable(target.realm)}' with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no delete request was sent for it.`,
-      ],
+      messages: [notPlainServiceLine(target.realm, target.id)],
       listed: [name],
     };
   }
@@ -590,8 +592,9 @@ function bulkPlanLines(
  * in that list (an exact, case-sensitive match on the id the realm lists) and the LISTED id is what is
  * deleted: the text of the command line never reaches a request, so it cannot be anything but an id. An
  * id that the realm lists for a service, or a type or an id of one of its next descendents, that is not a
- * plain name is never deleted: no delete request is sent for it (the realm is still read with the ids as it lists
- * them, as it always was). A service that other objects
+ * plain name is never deleted: no delete request is sent for it. The library does not read a listed service id that
+ * is not a plain id either, so such a service is one that could not be read; a named delete of it is refused with the
+ * same line as when the service could be read, and `allowFailures` does not change that. A service that other objects
  * use is not refused: nothing in the library says what uses a service, so the plan and the messages say
  * which services a realm commonly depends on and what goes with them.
  *
@@ -673,6 +676,9 @@ export async function configManagerDeleteServices(
       reads.push(await readServicesOfRealm(currentRealm));
     }
 
+    // a named delete of a listed id that is not a plain name is refused, whatever `--allow-failures` says, also when the
+    // library could not read it (it refuses such an id before it sends a request)
+    let namedRefused = false;
     for (const read of reads) {
       if (read.failure !== undefined) {
         run.recordFailure(`realm ${realmNameInRun(read.realm)}`, read.failure);
@@ -686,10 +692,16 @@ export async function configManagerDeleteServices(
           );
           continue;
         }
+        if (id !== undefined && !isPlainName(id)) {
+          printMessage(notPlainServiceLine(read.realm, id), 'error');
+          namedRefused = true;
+          continue;
+        }
         printError(unread.error);
         run.recordFailure(nameInRun(read.realm, unread.id), unread.reason);
       }
     }
+    if (namedRefused) return false;
 
     // what the realm lists, by realm: a named delete takes the one service, a delete of all what
     // `pull services` covers
