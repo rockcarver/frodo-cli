@@ -1001,6 +1001,27 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i of a category that has no folder fails and sends nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
+✖ No matching telemetry exporter found for zion-otlp",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i of a category that has no folder fails and sends nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "telemetry/otlp/zion-otlp.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i pushes the exporter of that id, whatever the name of its file is: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.

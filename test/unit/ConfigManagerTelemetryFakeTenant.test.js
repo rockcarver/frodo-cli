@@ -407,6 +407,12 @@ add(
     world: NONE,
   },
   {
+    id: 'telemetry push: -i of a category that has no folder fails and sends nothing',
+    args: ['push', 'telemetry', '-c', 'splunk', '-i', 'zion-otlp'],
+    files: exporterFile('otlp', 'zion-otlp', otlp('zion-otlp')),
+    world: NONE,
+  },
+  {
     id: 'telemetry push: -i that is a path matches no exporter, and no file above the folder is read',
     args: ['push', 'telemetry', '-c', 'otlp', '-i', '../x'],
     files: {
