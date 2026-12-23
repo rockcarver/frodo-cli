@@ -78,6 +78,28 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that holds no list of names for a realm fails also with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+authorization policies: the selection is not an object that holds a list of policy set names for each realm
+✖ Finished exporting policy sets with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that holds no list of names for a realm fails also with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sets.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that is not there fails also with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
@@ -171,9 +193,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
 authorization policies: the selection is not an object that holds a list of policy set names for each realm
-✖ Finished exporting policy sets with errors.
-1 of 1 object failed:
-  - (no id): the selection is not an object that holds a list of policy set names for each realm",
+✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
 `;
@@ -438,6 +458,27 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy that names no policy set fails also with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+Policy 'lone' of realm 'alpha' cannot be pulled: it names no policy set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy that names no policy set fails also with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy that the realm does not hold fails and writes nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
@@ -456,6 +497,45 @@ exports[`config pull and push of authorization policies against a fake tenant au
   ],
   "untouched": [],
   "written": {},
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type cannot be written to a file fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+authorization policies 'alpha/resource-types/rt-url': it has no name that a file can have
+1 of 3 objects failed:
+  - alpha/resource-types/rt-url: it has no name that a file can have",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type cannot be written to a file fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/applications/zion-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"zion-set"",
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/authorization/policy-sets/zion-set/policies/zion-allow.json": "{
+  "_id": "zion-allow",
+  "applicationName": "zion-set",
+  "name": "zion-allow",
+  "resourceTypeUuid": "rt-url"
+}
+",
+    "realms/alpha/authorization/policy-sets/zion-set/zion-set.json": "{
+  "_id": "zion-set",
+  "name": "zion-set"
+}
+",
+  },
 }
 `;
 
@@ -642,6 +722,48 @@ exports[`config pull and push of authorization policies against a fake tenant au
     "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"zion-set"",
     "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
     "GET /json/realms/root/realms/alpha/resourcetypes/rt-gone",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/authorization/policy-sets/zion-set/policies/allow.json": "{
+  "_id": "allow",
+  "applicationName": "zion-set",
+  "name": "allow",
+  "resourceTypeUuid": "rt-url"
+}
+",
+    "realms/alpha/authorization/policy-sets/zion-set/zion-set.json": "{
+  "_id": "zion-set",
+  "name": "zion-set"
+}
+",
+    "realms/alpha/authorization/resource-types/URL.json": "{
+  "_id": "rt-url",
+  "name": "URL",
+  "uuid": "rt-url"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i writes the policy of exactly that id, not one whose id starts with it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i writes the policy of exactly that id, not one whose id starts with it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/applications/zion-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"zion-set"",
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
   ],
   "untouched": [],
   "written": {
@@ -1679,6 +1801,84 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz push: a folder of a realm that is a link out of the working directory or to nowhere fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+Error importing authorization policies
+Error processing realms/alpha/authorization/resource-types
+  Error listing the folder realms/alpha/authorization/resource-types
+    The link 'realms/alpha/authorization/resource-types' leads nowhere.
+Error importing authorization policies
+Error processing realms/bravo/authorization/policy-sets
+  Error listing the folder realms/bravo/authorization/policy-sets
+    The link 'realms/bravo/authorization/policy-sets' leads out of the folder of the file set.
+Error importing authorization policies
+Error processing realms/matrix/authorization/policy-sets/matrix-set/policies
+  Error listing the folder realms/matrix/authorization/policy-sets/matrix-set/policies
+    The link 'realms/matrix/authorization/policy-sets/matrix-set/policies' leads nowhere.
+Error importing authorization policies
+Error processing realms/zion/authorization/resource-types
+  Error listing the folder realms/zion/authorization/resource-types
+    The link 'realms/zion/authorization' leads out of the folder of the file set.
+Error importing authorization policies
+Error processing realms/zion/authorization/policy-sets
+  Error listing the folder realms/zion/authorization/policy-sets
+    The link 'realms/zion/authorization' leads out of the folder of the file set.
+✖ Imported 1 policy sets, 0 policies, and 0 resource types.
+5 of 6 objects failed:
+  - realms/alpha/authorization/resource-types: The link 'realms/alpha/authorization/resource-types' leads nowhere.
+  - realms/bravo/authorization/policy-sets: The link 'realms/bravo/authorization/policy-sets' leads out of the folder of the file set.
+  - realms/matrix/authorization/policy-sets/matrix-set/policies: The link 'realms/matrix/authorization/policy-sets/matrix-set/policies' leads nowhere.
+  - realms/zion/authorization/resource-types: The link 'realms/zion/authorization' leads out of the folder of the file set.
+  - realms/zion/authorization/policy-sets: The link 'realms/zion/authorization' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a folder of a realm that is a link out of the working directory or to nowhere fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/matrix/applications/matrix-set #63332e7a8b": {
+        "name": "matrix-set",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/matrix/applications/?_action=create #63332e7a8b": {
+        "name": "matrix-set",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "elsewhere/authorization/resource-types/URL.json": "{
+  "uuid": "rt-url",
+  "name": "URL"
+}
+",
+    "elsewhere/sets/bravo-set/bravo-set.json": "{
+  "name": "bravo-set"
+}
+",
+  },
+  "requests": [
+    "GET /json/realms/root/realms/matrix/applications/matrix-set",
+    "PUT /json/realms/root/realms/matrix/applications/matrix-set #63332e7a8b",
+    "POST /json/realms/root/realms/matrix/applications/?_action=create #63332e7a8b",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/resource-types",
+    "realms/bravo/authorization/policy-sets",
+    "realms/matrix/authorization/policy-sets/matrix-set/matrix-set.json",
+    "realms/matrix/authorization/policy-sets/matrix-set/policies",
+    "realms/zion/authorization",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz push: a login that fails fails the command before any request: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
@@ -1894,6 +2094,193 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link inside the working directory is pushed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+✔ Imported 2 policy sets, 0 policies, and 0 resource types.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link inside the working directory is pushed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/applications/zion-set #5396dcb271": {
+        "name": "zion-set",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/applications/?_action=create #5396dcb271": {
+        "name": "zion-set",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/applications/zion-set #5396dcb271": {
+        "name": "zion-set",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/bravo/applications/?_action=create #5396dcb271": {
+        "name": "zion-set",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/applications/zion-set",
+    "PUT /json/realms/root/realms/alpha/applications/zion-set #5396dcb271",
+    "POST /json/realms/root/realms/alpha/applications/?_action=create #5396dcb271",
+    "GET /json/realms/root/realms/bravo/applications/zion-set",
+    "PUT /json/realms/root/realms/bravo/applications/zion-set #5396dcb271",
+    "POST /json/realms/root/realms/bravo/applications/?_action=create #5396dcb271",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/policy-sets/zion-set/zion-set.json",
+    "realms/bravo/authorization/policy-sets/zion-set",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link out of the working directory fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+Error importing authorization policies
+Error processing realms/alpha/authorization/policy-sets/zion-set/zion-set.json
+  Error reading file realms/alpha/authorization/policy-sets/zion-set/zion-set.json
+    The link 'realms/alpha/authorization/policy-sets/zion-set' leads out of the folder of the file set.
+Error importing authorization policies
+Error processing realms/alpha/authorization/policy-sets/zion-set/policies
+  Error listing the folder realms/alpha/authorization/policy-sets/zion-set/policies
+    The link 'realms/alpha/authorization/policy-sets/zion-set' leads out of the folder of the file set.
+✖ Imported 1 policy sets, 0 policies, and 1 resource types.
+2 of 4 objects failed:
+  - realms/alpha/authorization/policy-sets/zion-set/zion-set.json: The link 'realms/alpha/authorization/policy-sets/zion-set' leads out of the folder of the file set.
+  - realms/alpha/authorization/policy-sets/zion-set/policies: The link 'realms/alpha/authorization/policy-sets/zion-set' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link out of the working directory fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/resourcetypes/rt-url #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/resourcetypes?_action=create #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/applications/matrix-set #63332e7a8b": {
+        "name": "matrix-set",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/applications/?_action=create #63332e7a8b": {
+        "name": "matrix-set",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "elsewhere/zion-set/zion-set.json": "{
+  "name": "zion-set"
+}
+",
+  },
+  "requests": [
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+    "PUT /json/realms/root/realms/alpha/resourcetypes/rt-url #53fa0990be",
+    "POST /json/realms/root/realms/alpha/resourcetypes?_action=create #53fa0990be",
+    "GET /json/realms/root/realms/alpha/applications/matrix-set",
+    "PUT /json/realms/root/realms/alpha/applications/matrix-set #63332e7a8b",
+    "POST /json/realms/root/realms/alpha/applications/?_action=create #63332e7a8b",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/policy-sets/matrix-set/matrix-set.json",
+    "realms/alpha/authorization/policy-sets/zion-set",
+    "realms/alpha/authorization/resource-types/URL.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link to nowhere fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+Error importing authorization policies
+Error processing realms/alpha/authorization/policy-sets/zion-set/zion-set.json
+  Error reading file realms/alpha/authorization/policy-sets/zion-set/zion-set.json
+    The link 'realms/alpha/authorization/policy-sets/zion-set' leads nowhere.
+Error importing authorization policies
+Error processing realms/alpha/authorization/policy-sets/zion-set/policies
+  Error listing the folder realms/alpha/authorization/policy-sets/zion-set/policies
+    The link 'realms/alpha/authorization/policy-sets/zion-set' leads nowhere.
+✖ Imported 1 policy sets, 0 policies, and 1 resource types.
+2 of 4 objects failed:
+  - realms/alpha/authorization/policy-sets/zion-set/zion-set.json: The link 'realms/alpha/authorization/policy-sets/zion-set' leads nowhere.
+  - realms/alpha/authorization/policy-sets/zion-set/policies: The link 'realms/alpha/authorization/policy-sets/zion-set' leads nowhere.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link to nowhere fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/resourcetypes/rt-url #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/resourcetypes?_action=create #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/applications/matrix-set #63332e7a8b": {
+        "name": "matrix-set",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/applications/?_action=create #63332e7a8b": {
+        "name": "matrix-set",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+    "PUT /json/realms/root/realms/alpha/resourcetypes/rt-url #53fa0990be",
+    "POST /json/realms/root/realms/alpha/resourcetypes?_action=create #53fa0990be",
+    "GET /json/realms/root/realms/alpha/applications/matrix-set",
+    "PUT /json/realms/root/realms/alpha/applications/matrix-set #63332e7a8b",
+    "POST /json/realms/root/realms/alpha/applications/?_action=create #63332e7a8b",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/policy-sets/matrix-set/matrix-set.json",
+    "realms/alpha/authorization/policy-sets/zion-set",
+    "realms/alpha/authorization/resource-types/URL.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set name with a ? is refused without a request: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
@@ -2021,6 +2408,61 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that is a link inside the working directory is pushed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+✔ Imported 0 policy sets, 0 policies, and 2 resource types.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that is a link inside the working directory is pushed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/resourcetypes/rt-url #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/resourcetypes?_action=create #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/resourcetypes/rt-url #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/bravo/resourcetypes?_action=create #53fa0990be": {
+        "name": "URL",
+        "uuid": "rt-url",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+    "PUT /json/realms/root/realms/alpha/resourcetypes/rt-url #53fa0990be",
+    "POST /json/realms/root/realms/alpha/resourcetypes?_action=create #53fa0990be",
+    "GET /json/realms/root/realms/bravo/resourcetypes/rt-url",
+    "PUT /json/realms/root/realms/bravo/resourcetypes/rt-url #53fa0990be",
+    "POST /json/realms/root/realms/bravo/resourcetypes?_action=create #53fa0990be",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/resource-types/URL.json",
+    "realms/bravo",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that is a link out of the working directory fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
@@ -2097,6 +2539,58 @@ exports[`config pull and push of authorization policies against a fake tenant au
   "untouched": [
     "realms/alpha/authorization/resource-types/URL.JSON",
     "realms/alpha/authorization/resource-types/notes.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type file and a policy file that are links out of the working directory fail: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+Error importing authorization policies
+Error processing realms/alpha/authorization/resource-types/URL.json
+  Error reading file realms/alpha/authorization/resource-types/URL.json
+    The link 'realms/alpha/authorization/resource-types/URL.json' leads out of the folder of the file set.
+Error importing authorization policies
+Error processing alpha/policy-sets/zion-set
+  It was not pushed: a resource type of its realm could not be pushed.
+Error importing authorization policies
+Error processing realms/alpha/authorization/policy-sets/zion-set/policies/allow.json
+  Error reading file realms/alpha/authorization/policy-sets/zion-set/policies/allow.json
+    The link 'realms/alpha/authorization/policy-sets/zion-set/policies/allow.json' leads out of the folder of the file set.
+✖ Imported 0 policy sets, 0 policies, and 0 resource types.
+3 of 3 objects failed:
+  - realms/alpha/authorization/resource-types/URL.json: The link 'realms/alpha/authorization/resource-types/URL.json' leads out of the folder of the file set.
+  - alpha/policy-sets/zion-set: It was not pushed: a resource type of its realm could not be pushed.
+  - realms/alpha/authorization/policy-sets/zion-set/policies/allow.json: The link 'realms/alpha/authorization/policy-sets/zion-set/policies/allow.json' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type file and a policy file that are links out of the working directory fail: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "elsewhere/URL.json": "{
+  "uuid": "rt-url",
+  "name": "URL"
+}
+",
+    "elsewhere/allow.json": "{
+  "name": "allow",
+  "applicationName": "zion-set",
+  "resourceTypeUuid": "rt-url"
+}
+",
+  },
+  "requests": [],
+  "untouched": [
+    "realms/alpha/authorization/policy-sets/zion-set/policies/allow.json",
+    "realms/alpha/authorization/policy-sets/zion-set/zion-set.json",
+    "realms/alpha/authorization/resource-types/URL.json",
   ],
   "written": {},
 }

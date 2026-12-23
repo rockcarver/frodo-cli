@@ -319,6 +319,47 @@ add(
     },
   },
   {
+    // changed with the library: only the requests (the whole set of the policy is read)
+    id: 'authz pull: -i writes the policy of exactly that id, not one whose id starts with it',
+    args: ['pull', 'authz-policies', 'alpha', '-i', 'allow'],
+    world: {
+      alpha: {
+        policySets: [set('zion-set')],
+        policies: [
+          policy('allow-two', 'zion-set'),
+          policy('allow', 'zion-set'),
+        ],
+        resourceTypes: [type()],
+      },
+    },
+  },
+  {
+    // changed with the library: the whole set of the policy is read, and the words of the failure
+    id: 'authz pull: -i of a policy whose resource type cannot be written to a file fails',
+    args: ['pull', 'authz-policies', 'alpha', '-i', 'zion-allow'],
+    world: {
+      alpha: { ...realmOf(), resourceTypes: [type('rt-url', '..')] },
+    },
+  },
+  {
+    // changed with the library: it fails whatever --allow-failures says (a set named `undefined` was read and that failure was allowed)
+    id: 'authz pull: -i of a policy that names no policy set fails also with --allow-failures',
+    args: [
+      'pull',
+      'authz-policies',
+      'alpha',
+      '-i',
+      'lone',
+      '--allow-failures',
+    ],
+    world: {
+      alpha: {
+        policies: [{ _id: 'lone', name: 'lone', resourceTypeUuid: 'rt-url' }],
+        resourceTypes: [type()],
+      },
+    },
+  },
+  {
     id: 'authz pull: -i of a policy that the realm does not hold fails and writes nothing',
     args: ['pull', 'authz-policies', 'alpha', '-i', 'nobody'],
     world: { alpha: realmOf() },
@@ -381,6 +422,19 @@ add(
     world: { alpha: realmOf() },
   },
   {
+    // changed with the library: the file is refused as a whole, with its words (it failed before too, with `policySets[realm] is not iterable`)
+    id: 'authz pull: --config-file that holds no list of names for a realm fails also with --allow-failures',
+    args: [
+      'pull',
+      'authz-policies',
+      '--config-file',
+      'sets.json',
+      '--allow-failures',
+    ],
+    files: { 'sets.json': json({ alpha: 5 }) },
+    world: { alpha: realmOf() },
+  },
+  {
     id: 'authz pull: --config-file that is not there fails before any request',
     args: ['pull', 'authz-policies', '--config-file', 'nobody.json'],
     world: {},
@@ -399,6 +453,7 @@ add(
     world: { alpha: realmOf() },
   },
   {
+    // changed with the library: the set is read by its name, without a list
     id: 'authz pull: --set-id of a set whose policies cannot be listed is a failure that --allow-failures allows',
     args: [
       'pull',
@@ -424,6 +479,7 @@ add(
     world: { alpha: { policies: [policy('allow', 'a/b')] } },
   },
   {
+    // changed with the library: the policies of the set are read too, so the requests differ
     id: 'authz pull: -i whose resource type cannot be read is a failure that --allow-failures allows',
     args: [
       'pull',
@@ -852,6 +908,93 @@ add(
         policy(LONG_NAME, LONG_NAME),
         'neutral-policy'
       ),
+    },
+  },
+  {
+    // changed with the library: such a link is a failure (it was followed and the file was pushed), and a resource type that fails stops the sets of its realm
+    id: 'authz push: a resource type file and a policy file that are links out of the working directory fail',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: {
+      ...setFile('alpha', set('zion-set')),
+    },
+    outside: {
+      'elsewhere/URL.json': json(type()),
+      'elsewhere/allow.json': json(
+        policy('allow', 'zion-set', { _id: undefined })
+      ),
+    },
+    links: {
+      'realms/alpha/authorization/resource-types/URL.json':
+        'elsewhere/URL.json',
+      'realms/alpha/authorization/policy-sets/zion-set/policies/allow.json':
+        'elsewhere/allow.json',
+    },
+  },
+  {
+    // changed with the library: such a link is a failure (it was followed and the set was pushed)
+    id: 'authz push: a policy set folder that is a link out of the working directory fails',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: {
+      ...typeFile('alpha', type()),
+      ...setFile('alpha', set('matrix-set')),
+    },
+    outside: {
+      'elsewhere/zion-set/zion-set.json': json(set('zion-set')),
+    },
+    links: {
+      'realms/alpha/authorization/policy-sets/zion-set': 'elsewhere/zion-set',
+    },
+  },
+  {
+    // changed with the library: only that set fails and the files of the other objects of the realm are written (the whole realm failed before anything was sent)
+    id: 'authz push: a policy set folder that is a link to nowhere fails',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: {
+      ...typeFile('alpha', type()),
+      ...setFile('alpha', set('matrix-set')),
+    },
+    links: {
+      'realms/alpha/authorization/policy-sets/zion-set': 'elsewhere/zion-set',
+    },
+  },
+  {
+    // changed with the library: it is pushed (it was left out without a word)
+    id: 'authz push: a realm folder that is a link inside the working directory is pushed',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: typeFile('alpha', type()),
+    innerLinks: { 'realms/bravo': 'realms/alpha' },
+  },
+  {
+    // changed with the library: only the sentence, which counts every pushed object; the link was followed before too
+    id: 'authz push: a policy set folder that is a link inside the working directory is pushed',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: setFile('alpha', set('zion-set')),
+    innerLinks: {
+      'realms/bravo/authorization/policy-sets/zion-set':
+        'realms/alpha/authorization/policy-sets/zion-set',
+    },
+  },
+  {
+    // changed with the library: each is a failure (the ones that led out were followed and pushed, the ones that led nowhere were left out without a word)
+    id: 'authz push: a folder of a realm that is a link out of the working directory or to nowhere fails',
+    args: ['push', 'authz-policies'],
+    world: {},
+    files: setFile('matrix', set('matrix-set')),
+    outside: {
+      'elsewhere/sets/bravo-set/bravo-set.json': json(set('bravo-set')),
+      'elsewhere/authorization/resource-types/URL.json': json(type()),
+    },
+    links: {
+      'realms/alpha/authorization/resource-types': 'elsewhere/gone',
+      'realms/bravo/authorization/policy-sets': 'elsewhere/sets',
+      'realms/matrix/authorization/policy-sets/matrix-set/policies':
+        'elsewhere/gone',
+      'realms/zion/authorization': 'elsewhere/authorization',
     },
   },
   {

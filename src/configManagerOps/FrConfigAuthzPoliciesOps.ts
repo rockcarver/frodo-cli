@@ -25,16 +25,11 @@ import {
 } from '../utils/terminal/Console';
 
 /**
- * The authorization policies (policy sets, their policies and the resource types that the policies use): pull and push.
- *
- * The pull and the push are the library's file-set functions (`pullPolicySetsConfig`, `pushPolicySetsConfig`), run through
- * `pullIntoFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * Pull and push of the authorization policies (policy sets, policies, resource types): the file-set functions of the library,
+ * run through `src/ops/FileSetRuns.ts`
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
- * the library turns configuration into file sets). The functions below keep the names and the arguments that the two commands
- * and the steps of `pull all` call. The files are below `realms/<realm folder>/authorization`:
- * `policy-sets/<set>/<set>.json`, `policy-sets/<set>/policies/<policy>.json` and `resource-types/<name>.json`. The library has
- * no way to name one policy, so the CLI finds the policy set of the policy that was named, pulls that set and keeps the files
- * of the one policy, which goes when the library takes the policy itself.
+ * the library turns configuration into file sets). The library cannot name one policy, so for `-i` the CLI pulls the set of
+ * the policy and keeps the files of that policy.
  */
 
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
@@ -46,8 +41,13 @@ const { readPolicies } = frodo.authz.policy;
 const WHAT = 'authorization policies';
 
 /**
- * The realm of a pull that selects one object, which needs a single realm: the realm that was given,
- * or the only realm of the tenant.
+ * The folders of a push whose entries are folders that the library visits: the realms, and the policy sets of a realm. A link
+ * that cannot be followed among them is listed as a folder, so that it fails and is not left out without a word.
+ */
+const FOLDERS_OF_FOLDERS = /^realms(\/[^/]+\/authorization\/policy-sets)?$/;
+
+/**
+ * The realm of a pull that selects one object: the realm that was given, or the only realm of the tenant.
  * @param {string} what what the selector names, for the message
  * @param {string} onlyRealm the realm that was given
  * @returns {Promise<string | undefined>} the realm; undefined, after the reason was printed, when there is not exactly one
@@ -68,8 +68,7 @@ async function singleRealm(
 }
 
 /**
- * Whether a pull of every realm got nothing but the finding that the realms could not be listed. It says nothing about
- * the tenant, so `--allow-failures` has nothing to allow.
+ * Whether a pull of every realm got nothing but the finding that the realms could not be listed.
  * @param {PullResult} pulled what the library gave for every realm
  * @returns {boolean} true if the realms could not be listed
  */
@@ -82,12 +81,10 @@ function realmsNotListed(pulled: PullResult): boolean {
 }
 
 /**
- * Whether a pull of one named policy set got nothing only because the reads failed: the tenant holds the set, or may hold
- * it, and `--allow-failures` allows that as any failed object. Anything else that leaves nothing fails the command whatever
- * the flag says: a name that the tenant does not have (the library's message of a read that answered 404) and a name that the
- * library refuses to read.
+ * Whether a pull of one named set got nothing only because a read failed, which `--allow-failures` allows. A set that the
+ * tenant does not have (a read that answered 404) and a name that the library refuses are not that.
  * @param {PullFinding[]} findings what the library said about the named set
- * @returns {boolean} true if every finding is a read that failed for another reason than a set that is not there
+ * @returns {boolean} true if every finding is a failed read of a set that may be there
  */
 function onlyReadsFailed(findings: PullFinding[]): boolean {
   return (
@@ -101,10 +98,9 @@ function onlyReadsFailed(findings: PullFinding[]): boolean {
 }
 
 /**
- * What a pull gave without the folders that its file set owns. A pull of this type removes nothing, and a folder that the
- * set owns is made even when nothing is written into it, which the pull never did: only the folders of the files exist.
+ * What a pull gave without the folders that its file set owns, which would be made even when nothing is written into them.
  * @param {PullResult} pulled what the library gave
- * @returns {PullResult} the same findings and files, and no folder of its own
+ * @returns {PullResult} the same findings and files
  */
 function withoutOwnedFolders(pulled: PullResult): PullResult {
   return {
@@ -126,9 +122,8 @@ function memberOfFile(file: VirtualFile, member: string): unknown {
 }
 
 /**
- * What a pull of the policy set of one policy gave, cut down to that policy: the file of the policy, the definition of its
- * policy set and the resource type that it uses, and the findings about them (and about the realm). When the policy has no
- * file, nothing is written.
+ * What a pull of the set of one policy gave, cut down to the policy, its set and its resource type, and to the findings about
+ * them and the realm. Without a file for the policy nothing is written.
  * @param {PullResult} pulled what the library gave for the policy set
  * @param {string} realmFolder the folder of the realm of the set
  * @param {string} setName the name of the policy set
@@ -173,17 +168,14 @@ function onePolicyOf(
 }
 
 /**
- * Export one policy: the policy, the resource type that it uses and the definition of the policy
- * set that it is in, nothing else, with the same files as `configManagerExportAuthzPolicySets`
- * writes for a policy set. The policy is looked up by its id in the list of the realm (which needs
- * a single realm) and the listed policy is what says its policy set and its resource type. A policy
- * that the list does not hold, a policy whose policy set the library refuses to read, a list that
- * cannot be read and a missing single realm fail the command whatever `allowFailures` says; a
- * policy or a resource type that cannot be read or written is one failed operation.
- * @param {boolean} allowFailures True to succeed although the policy could not be exported (the failure is still summarised)
+ * Export one policy, the resource type that it uses and the definition of its policy set, looked up by its id in the list of
+ * the realm. A policy that is not there or names no set, a set that the library refuses to read, a list that cannot be read
+ * and a missing single realm fail whatever `allowFailures` says; anything else that cannot be read or written is one failed
+ * object.
+ * @param {boolean} allowFailures True to succeed although something of the policy could not be exported
  * @param {string} onlyRealm the realm of the policy
  * @param {string} policyId the id of the policy
- * @returns {Promise<boolean>} false if the policy is not found, the library refuses to read its policy set, or the policy cannot be exported (unless failures are allowed), true otherwise
+ * @returns {Promise<boolean>} false if the command failed
  */
 async function exportOnePolicy(
   allowFailures: boolean,
@@ -252,20 +244,16 @@ async function exportOnePolicy(
 }
 
 /**
- * Export policy sets. Without a config file (`null`) every policy set of the realm that was given,
- * or of every realm of the tenant, is exported; the name of a policy set narrows that to the one
- * policy set, and the id of a policy to the one policy (see {@link exportOnePolicy}), both in a
- * single realm. With a file, the file selects what is exported and the realm is not used. Every
- * object that is written is one operation, and so is every finding of the library (an object that it
- * could not read or must not write), which the others do not depend on. A named policy set that the
- * realm does not have, or that the library refuses to read, and a list of realms that cannot be read,
- * fail the command whatever `allowFailures` says.
+ * Export policy sets: every set of the realm that was given or of every realm, the sets that a config file lists, one set by
+ * its name or one policy by its id (both in a single realm). Every object that is written is one operation, and so is every
+ * finding of the library. A named set that the realm does not have or that is refused, a selection of a file that the library
+ * refuses and a list of realms that cannot be read fail whatever `allowFailures` says.
  * @param {string | null} configFile reference file for what sets to export; null to export every policy set
- * @param {boolean} allowFailures True to succeed although some objects could not be exported (the failures are still summarised)
+ * @param {boolean} allowFailures True to succeed although some objects could not be exported
  * @param {string} onlyRealm Without a file: the realm to export; default: every realm
- * @param {string} policyId Without a file: export only the policy with this id (needs a single realm)
- * @param {string} setId Without a file: export only the policy set with this name (needs a single realm)
- * @returns {Promise<boolean>} false if the config file cannot be read or something cannot be exported (unless failures are allowed), true otherwise
+ * @param {string} policyId Without a file: export only the policy with this id
+ * @param {string} setId Without a file: export only the policy set with this name
+ * @returns {Promise<boolean>} false if the command failed
  */
 export async function configManagerExportAuthzPolicySets(
   configFile: string | null,
@@ -299,7 +287,8 @@ export async function configManagerExportAuthzPolicySets(
       'Exporting policy sets...'
     );
     const run = new OperationRun({ unit: 'object', allowFailures });
-    // there is nothing for the flag to allow when the one set that was asked for, or the list of the realms, is not there
+    // there is nothing for the flag to allow when the one set that was asked for, the selection of the file or the list of
+    // the realms cannot be used
     let fatal = false;
     const succeeded = await pullIntoFolder(
       async () => {
@@ -307,6 +296,11 @@ export async function configManagerExportAuthzPolicySets(
           await pullPolicySetsConfig(realm, select)
         );
         fatal =
+          (configFile !== null &&
+            pulled.findings.some(
+              (finding) =>
+                finding.kind === 'refused' && finding.id === undefined
+            )) ||
           (configFile === null &&
             setId !== undefined &&
             pulled.fileSet.files.length === 0 &&
@@ -361,11 +355,10 @@ function pushedOf(outcomes: PushOutcome[]): {
 }
 
 /**
- * Import the authorization policies of every realm folder of the working directory: the resource types, the policy sets and the
- * policies of each, in that order. Every file is one operation of the run; when one of the three steps of a realm fails, the
- * later ones of that realm are not tried, and the other realms still are.
- * @param {boolean} allowFailures True to succeed although some objects could not be imported (the failures are still summarised)
- * @returns {Promise<boolean>} false if the realms folder is missing or an object cannot be imported (unless failures are allowed), true otherwise
+ * Import the resource types, policy sets and policies of every realm folder of the working directory, in that order. Every
+ * file is one operation; when one of the three steps of a realm fails, the later ones of that realm are not tried.
+ * @param {boolean} allowFailures True to succeed although some objects could not be imported
+ * @returns {Promise<boolean>} false if the command failed
  */
 export async function configManagerImportAuthzPolicies(
   allowFailures: boolean = false
@@ -393,9 +386,8 @@ export async function configManagerImportAuthzPolicies(
     let pushed = { sets: 0, policies: 0, types: 0 };
     const succeeded = await pushIntoFolder(
       async (reader) => {
-        // a realm folder that is a link out of the tree is a failure and is not skipped without a word
         const outcomes = await pushPolicySetsConfig(
-          namingLinkedFolders(reader, 'realms')
+          namingLinkedFolders(reader, FOLDERS_OF_FOLDERS)
         );
         pushed = pushedOf(outcomes);
         return outcomes;
