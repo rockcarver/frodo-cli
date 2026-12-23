@@ -614,6 +614,8 @@ function groupHeading(
   return `${label} — ${count} ${count === 1 ? 'finding' : 'findings'}`;
 }
 
+/** The most characters that the title of a finding takes in the summary of a scan. */
+const SUMMARY_TITLE_LENGTH = 200;
 /**
  * The most characters that the steps of a path take in the summary of a scan, and that one node name and one outcome
  * take in it.
@@ -624,13 +626,45 @@ const SUMMARY_OUTCOME_LENGTH = 24;
 const STEP_ARROW = ' -> ';
 const CUT_MARK = '...';
 
-/**
- * The outcome of a node that has only one, which a path does not have to say. A configuration provider has it next to
- * a second outcome, so there it is written.
- */
+/** The outcome of a node that has only one, which a path does not have to say. */
 const SOLE_OUTCOME = 'outcome';
-const HAS_SECOND_OUTCOME = 'ConfigProviderNode';
-/** The outcomes by which a journey usually goes on. A step that left by another one is the last to be cut. */
+/**
+ * The node types that have, or whose script or author may give them, this outcome beside others (a configuration
+ * provider, a scripted decision, a custom node): there it is written, because a path does not say how many outcomes a
+ * node has.
+ */
+const HAS_OTHER_OUTCOMES =
+  /^(?:ConfigProviderNode$|ScriptedDecisionNode$|designer-)/;
+/**
+ * The outcomes by which the gate nodes of the platform say that a check was not passed, in lower case and with blanks
+ * between the words. A step that left by one of them can be what the finding is about, so it is never cut from a path.
+ */
+const NOT_PASSED_OUTCOMES = new Set([
+  'false',
+  'fail',
+  'failed',
+  'failure',
+  'error',
+  'client error',
+  'reject',
+  'rejected',
+  'deny',
+  'denied',
+  'invalid',
+  'locked',
+  'account locked',
+  'disabled',
+  'account disabled',
+  'expired',
+  'account expired',
+  'time out',
+  'timeout',
+  'social auth interrupted',
+  'unsupported',
+  'nodevice',
+  'no device registered',
+]);
+/** The outcomes by which a journey usually goes on. A step that left by another one is cut after the others. */
 const USUAL_OUTCOMES = [SOLE_OUTCOME, 'true', 'success'];
 /** A page gives the outcome of a node inside it with the id of that node in front, which tells a reader nothing. */
 const CHILD_NODE_PREFIX = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}-/i;
@@ -659,31 +693,37 @@ function shortened(
  * `name[node type]outcome`. The summary writes the name (what stands before the last node type: a name may hold
  * brackets of its own), or the node type when the node has no name, and then the outcome by which the path leaves the
  * node, unless that is the only one the node has. A step of another shape (the mark of a path that the library cut) is
- * shown as it is. `aside` says that the path did not go on in the usual way here.
+ * shown as it is. `notPassed` says that the step left as from a check that was not passed, and `aside` that it did not
+ * go on in the usual way otherwise.
  */
 function pathStep(step: string): {
   text: string;
   cut: boolean;
+  notPassed: boolean;
   aside: boolean;
 } {
   const [, displayName = step, nodeType = '', outcome = ''] =
     /^([\s\S]*)\[([\w.-]+)\]([\s\S]*)$/.exec(step) ?? [];
   const name = shortened(oneLine(displayName) || nodeType, SUMMARY_NAME_LENGTH);
   const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
-  if (!taken || (taken === SOLE_OUTCOME && nodeType !== HAS_SECOND_OUTCOME))
-    return { ...name, aside: false };
+  if (!taken || (taken === SOLE_OUTCOME && !HAS_OTHER_OUTCOMES.test(nodeType)))
+    return { ...name, notPassed: false, aside: false };
   const way = shortened(taken, SUMMARY_OUTCOME_LENGTH);
+  const words = taken.toLowerCase().replace(/[_-]+/g, ' ');
+  const notPassed = NOT_PASSED_OUTCOMES.has(words);
   return {
     text: `${name.text} (${way.text})`,
     cut: name.cut || way.cut,
-    aside: !USUAL_OUTCOMES.includes(taken.toLowerCase()),
+    notPassed,
+    aside: !notPassed && !USUAL_OUTCOMES.includes(words),
   };
 }
 
 /**
  * The path of a CRITICAL journey finding as one line: the steps in order, or nothing for any other finding. A path that
- * is too long keeps its first and last steps, which say how the journey is entered and how it reaches Success, and the
- * steps that did not go on in the usual way, such as a failed check that leads to Success.
+ * is too long always keeps its first and last steps, which say how the journey is entered and how it reaches Success,
+ * and every step that left as from a check that was not passed, however long the line gets. Then, while it stays short,
+ * the other steps that did not go on in the usual way, and then more steps from both ends.
  */
 function summaryPath(
   finding: SecurityFinding
@@ -701,11 +741,14 @@ function summaryPath(
   if (whole.length <= SUMMARY_PATH_LENGTH)
     return { text: whole, cut: steps.some((step) => step.cut) };
   const last = steps.length - 1;
+  const notPassed = steps.flatMap((step, index) =>
+    step.notPassed ? [index] : []
+  );
   const aside = steps.flatMap((step, index) => (step.aside ? [index] : []));
   const fromBothEnds = steps.map((_, index) =>
     index % 2 ? last - (index - 1) / 2 : index / 2
   );
-  const shown = new Set([0, last, ...aside.slice(0, 1)]);
+  const shown = new Set([0, last, ...notPassed]);
   const line = () =>
     steps
       .flatMap((step, index) => {
@@ -803,7 +846,7 @@ function printScanReport(
       );
     for (const finding of shown) {
       printMessage(
-        `  ${finding.id} ${severity(finding)} ${oneLine(finding.title)}${overrideMark(finding.riskOverriddenBy)}`,
+        `  ${finding.id} ${severity(finding)} ${shortened(oneLine(finding.title), SUMMARY_TITLE_LENGTH).text}${overrideMark(finding.riskOverriddenBy)}`,
         'data'
       );
       const route = summaryPath(finding);
@@ -891,6 +934,46 @@ function scanning(path: string): string {
   return `Scanning ${shownName(path)}`;
 }
 
+/** The texts that the message of an error is made of: those that a server answered, and those of the errors under it. */
+function errorTexts(error: unknown, seen = new Set<unknown>()): string[] {
+  if (!error || typeof error !== 'object' || seen.has(error)) return [];
+  seen.add(error);
+  const { message, originalErrors, config, response } = error as {
+    message?: unknown;
+    originalErrors?: unknown;
+    config?: { url?: unknown };
+    response?: { data?: Record<string, unknown> };
+  };
+  const answer = ['error', 'reason', 'message', 'detail', 'error_description'];
+  return [
+    message,
+    config?.url,
+    ...answer.map((member) => response?.data?.[member]),
+    ...(Array.isArray(originalErrors) ? originalErrors : []).flatMap((under) =>
+      errorTexts(under, seen)
+    ),
+  ].filter((text): text is string => typeof text === 'string' && !!text);
+}
+
+/**
+ * Prints an error of a scan as every error is printed, with each text that it is made of written out as `describe`
+ * writes text, so that what a server answered keeps to its own line of the block.
+ */
+function printScanError(error: Error, message?: string): void {
+  // the longer texts first: one can hold another
+  const texts = errorTexts(error).sort((one, two) => two.length - one.length);
+  printError(error, message, (block) =>
+    texts
+      .reduce(
+        (written, text) => written.split(text).join(neutralise(text)),
+        block
+      )
+      .split('\n')
+      .map(neutralise)
+      .join('\n')
+  );
+}
+
 /**
  * Scans the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
  * The scan of one realm is independent of the others: one that fails does not stop the run, and the
@@ -921,7 +1004,7 @@ async function scanRealms(
     try {
       discovered = await (options.readRealms ?? frodo.realm.readRealms)();
     } catch (error) {
-      printError(error, 'Error listing realms for security scan');
+      printScanError(error, 'Error listing realms for security scan');
       return { refused: 1 };
     }
     if (!discovered.length) {
@@ -963,7 +1046,7 @@ async function scanRealms(
         outcomes.push({ path });
       } catch (error) {
         // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
-        printError(error);
+        printScanError(error);
         outcomes.push({ path, failure: causeOf(error) });
         scanned = false;
       }

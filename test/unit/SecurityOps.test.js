@@ -5519,6 +5519,16 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
       'One (outcome)',
     ],
     [
+      'a scripted decision can have `outcome` beside its other outcomes, so it is written',
+      'One[ScriptedDecisionNode]outcome',
+      'One (outcome)',
+    ],
+    [
+      'a custom node can have `outcome` beside its other outcomes, so it is written',
+      'One[designer-0b2e4c1a111142228333944445555666-1]outcome',
+      'One (outcome)',
+    ],
+    [
       'an outcome of a name of its own is written',
       'One[ChoiceCollectorNode]Forgot password',
       'One (Forgot password)',
@@ -5559,16 +5569,118 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
 
   test('a line over the limit that has every step and cuts nothing names no other command', async () => {
     const name = (letter) => letter.repeat(40);
+    const branch = 'Use my password instead';
     const step = (letter, outcome) =>
-      `${name(letter)}[ScriptedDecisionNode]${outcome}`;
-    const branch = 'y'.repeat(20);
+      `${name(letter)}[ChoiceCollectorNode]${outcome}`;
     await expect(
       scanned([
-        journey([step('a', 'true'), step('b', branch), step('c', 'true')]),
+        journey([step('a', branch), step('b', 'false'), step('c', branch)]),
       ])
     ).resolves.toEqual([
-      `    path: ${name('a')} (true) -> ${name('b')} (${branch}) -> ${name('c')} (true)`,
+      `    path: ${name('a')} (${branch}) -> ${name('b')} (false) -> ${name('c')} (${branch})`,
     ]);
+  });
+
+  /** A wrong wire behind other outcomes that are not the usual ones: the failed check is far from both ends. */
+  const behind = {
+    'a choice of an identity provider and a retry': [
+      'Page Node[PageNode]outcome',
+      'Select Identity Provider[SelectIdPNode]localAuthentication',
+      'Platform Username[UsernameCollectorNode]outcome',
+      'Platform Password[PasswordCollectorNode]outcome',
+      'Retry Limit Decision[RetryLimitDecisionNode]Retry',
+      ...Array.from(
+        { length: 10 },
+        (_, index) => `Message Node ${index + 1}[MessageNode]true`
+      ),
+      'Data Store Decision[DataStoreDecisionNode]false',
+      ...Array.from(
+        { length: 8 },
+        (_, index) =>
+          `Set Session Property ${index + 1}[SetSessionPropertiesNode]outcome`
+      ),
+      'Increment Login Count[IncrementLoginCountNode]outcome',
+    ],
+    'a social login and a choice of a password': [
+      'Social Login[PageNode]outcome',
+      'Social Provider Handler[SocialProviderHandlerNode]Account exists',
+      'Choice[ChoiceCollectorNode]Use my password instead',
+      'Identify Existing User[IdentifyExistingUserNode]true',
+      'Data Store Decision[DataStoreDecisionNode]false',
+      ...Array.from(
+        { length: 12 },
+        (_, index) => `Patch Object number ${index + 1}[PatchObjectNode]PATCHED`
+      ),
+      'Increment Login Count[IncrementLoginCountNode]outcome',
+    ],
+  };
+
+  test.each(Object.keys(behind))(
+    'the failed check is kept in a long path behind %s',
+    async (shape) => {
+      const [route] = await scanned([wrongWire(behind[shape])]);
+      const names = route.replace('    path: ', '').split(' -> ');
+      expect(names).toContain('Data Store Decision (false)');
+      expect(names[0]).toBe(behind[shape][0].split('[')[0]);
+      expect(names.at(-1)).toBe('Increment Login Count');
+      expect(names).toContain('...');
+    }
+  );
+
+  test.each([
+    'false',
+    'FALSE',
+    'LOCKED',
+    'ACCOUNT_DISABLED',
+    'failure',
+    'Reject',
+    'noDevice',
+    'CLIENT_ERROR',
+  ])(
+    'a step that left by %s is kept, also when two steps before it did not go on as usual',
+    async (outcome) => {
+      const long = (letter) => letter.repeat(30);
+      const [route] = await scanned([
+        wrongWire([
+          `${long('a')}[PageNode]outcome`,
+          `${long('b')}[ChoiceCollectorNode]one of the choices`,
+          `${long('c')}[ChoiceCollectorNode]another choice`,
+          ...Array.from(
+            { length: 6 },
+            (_, index) => `Message Node ${index + 1}[MessageNode]true`
+          ),
+          `Check[DataStoreDecisionNode]${outcome}`,
+          ...Array.from(
+            { length: 6 },
+            (_, index) => `Patch Object ${index + 1}[PatchObjectNode]outcome`
+          ),
+          `${long('d')}[PageNode]outcome`,
+        ]),
+      ]);
+      expect(route).toContain(` -> Check (${outcome}) -> `);
+    }
+  );
+
+  test('a title that is too long is cut, and the finding keeps one line of a bounded length', async () => {
+    await scanned([journey(PATH, { _id: 'L'.repeat(4000) })]);
+    expect(lines().filter((line) => line.includes('[CRITICAL/'))).toEqual([
+      `  ${idOfFinding()} [CRITICAL/new] Journey ${'L'.repeat(192)}...`,
+    ]);
+  });
+
+  test('a cut never leaves half of a character', async () => {
+    const [route] = await scanned([
+      journey([`${'a'.repeat(39)}\u{1f600}bb[PageNode]outcome`]),
+    ]);
+    expect(route).toBe(`    path: ${'a'.repeat(39)}\u{1f600}...`);
+    logSpy.mockClear();
+    await scanSecurity(
+      scanJourneys([journey(PATH, { _id: `${'a'.repeat(191)}\u{1f600}bb` })])
+    );
+    expect(lines().find((line) => line.includes('[CRITICAL/'))).toContain(
+      `Journey ${'a'.repeat(191)}\u{1f600}...`
+    );
+    expect(stdout()).not.toMatch(/\p{Cs}/u);
   });
 
   test('a finding below critical prints what it printed before, to the byte', async () => {
@@ -5743,6 +5855,95 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
       ))
         expect(line.endsWith(`<connection> ${realm}`)).toBe(true);
       expect(stdout()).not.toMatch(RAW);
+    });
+
+    /** What the error stream got, call by call, without the note that the run has no baseline yet. */
+    const errorCalls = () =>
+      errorSpy.mock.calls
+        .map((call) => String(call[0]))
+        .filter((text) => !text.startsWith('No baseline at '));
+    const errorLines = () => errorCalls().flatMap((text) => text.split('\n'));
+    const FORGED =
+      'x\n  SEC-JRN-DEADBEEF [LOW/known] Journey Fine is fine\x1b[2K';
+    const FORGED_WRITTEN =
+      'x\\x0a  SEC-JRN-DEADBEEF [LOW/known] Journey Fine is fine\\x1b[2K';
+
+    const throws = (error) => {
+      scanSpy?.mockRestore();
+      scanSpy = jest
+        .spyOn(frodo.security, 'scan')
+        .mockImplementation(async () => {
+          throw error;
+        });
+    };
+
+    test.each([
+      ['a message', new FrodoError(FORGED), [FORGED_WRITTEN]],
+      [
+        'the message of an error under it',
+        new FrodoError('Error reading', new FrodoError(FORGED)),
+        ['Error reading', `  ${FORGED_WRITTEN}`],
+      ],
+      [
+        'what a server answered',
+        new FrodoError(
+          'Error reading',
+          Object.assign(new Error('refused'), {
+            name: 'AxiosError',
+            config: { url: 'https://am.example.com/a\rb' },
+            code: 'ERR\x1bBAD',
+            response: { status: 500, data: { message: FORGED } },
+          })
+        ),
+        [
+          'Error reading',
+          '  Network error:',
+          '    URL: https://am.example.com/a\\x0db',
+          '    Status: 500',
+          '    Code: ERR\\x1bBAD',
+          `    Message: ${FORGED_WRITTEN}`,
+        ],
+      ],
+      [
+        'an error of no kind of the library',
+        new Error(FORGED),
+        [FORGED_WRITTEN],
+      ],
+    ])(
+      'the block of an error keeps its lines, whatever %s holds',
+      async (_, error, block) => {
+        throws(error);
+        await scanSecurity(scanJourneys([journey(PATH)]));
+        expect(errorLines().slice(0, block.length)).toEqual(block);
+        expect(
+          errorLines().filter((line) => line.startsWith('  SEC-JRN-'))
+        ).toEqual([]);
+      }
+    );
+
+    test('the block of an error that holds nothing to write out is as the printer writes it', async () => {
+      const error = new FrodoError(
+        'Error reading',
+        new FrodoError('Error under it', new Error('the cause'))
+      );
+      throws(error);
+      await scanSecurity(scanJourneys([journey(PATH)]));
+      expect(errorCalls()[0]).toBe(error.getCombinedMessage());
+    });
+
+    test('the block of the error of a listing of the realms is written the same way', async () => {
+      await scanSecurity(
+        scanJourneys([journey(PATH)], {
+          realm: undefined,
+          readRealms: async () => {
+            throw new FrodoError(FORGED);
+          },
+        })
+      );
+      expect(errorLines()).toEqual([
+        'Error listing realms for security scan',
+        FORGED_WRITTEN,
+      ]);
     });
 
     test('the realm and the reason, in the summary of the realms that failed', async () => {
