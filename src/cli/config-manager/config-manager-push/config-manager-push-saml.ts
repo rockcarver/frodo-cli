@@ -1,7 +1,10 @@
 import { configManagerImportSaml } from '../../../configManagerOps/FrConfigSamlOps';
+import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -20,6 +23,21 @@ export default function setup() {
     .addHelpText('after', ownedObjectsPushHelp('SAML providers'))
     .multiOp()
     .usesRealm()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the SAML providers and circles of trust of the folder ./config to every realm that has a folder of SAML configuration there:\n` +
+        c.command(`  $ frodo config push saml -D ./config ${s.connId}\n`) +
+        `  Push only the provider with the entity id iSPAzure, and every circle of trust of the realm ${s.realm}:\n` +
+        c.command(
+          `  $ frodo config push saml -D ./config -i iSPAzure ${s.connId} ${s.realm}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push saml -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

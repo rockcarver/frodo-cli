@@ -10,6 +10,12 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullCircles,
+  fakePullProviders,
+  fakePushCircles,
+  fakePushProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull saml` and
@@ -20,80 +26,92 @@ import {
  * SAML config and a config folder without a realms folder fail the command
  * whatever the flag says (record 0041, cli#1112).
  *
- * Same technique as ConfigManagerDeleteFailures.test.js: the library is a deep
- * stub and every relative import of the module under test is a set of spies,
- * while OperationRun, ErrorCause, ConfigTreePath and the module itself stay real. The files of
- * the config folder are real, in a temporary folder.
+ * The library is a set of fakes (its file-set functions of the SAML providers and circles of trust are the
+ * stand-ins of test/utils/FakeSamlFileSets.js), the console is a set of spies, and every other module of the CLI
+ * is real, so the run tracker, the writer and the reader of the files of the folder are the ones of the command.
+ * The files of the config folder are real, in a temporary folder. What the library itself does with a file is
+ * tested with the real library in ConfigManagerSamlFakeTenant.test.js.
  */
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 );
-const FILE = 'src/configManagerOps/FrConfigSamlOps.ts';
 
-/** A function that is a spy and, for any property read, another such function. */
-function deepStub() {
-  const children = new Map();
-  return new Proxy(jest.fn(), {
-    get(target, prop) {
-      if (prop in target) return target[prop];
-      if (typeof prop === 'symbol' || prop === 'then') return undefined;
-      if (!children.has(prop)) children.set(prop, deepStub());
-      return children.get(prop);
+const realLib = await import('@rockcarver/frodo-lib');
+
+let tmp;
+let failing;
+let attempted;
+
+// the export of the tenant: a provider is exported as remote when its id starts with r
+const readProvider = async (_realm, entityId) => {
+  attempted.push(entityId);
+  if (failing.has(entityId)) throw new Error(`could not export ${entityId}`);
+  return {
+    location: entityId.startsWith('r') ? 'remote' : 'hosted',
+    config: { entityId, note: 'a' },
+    metadata: `meta-${entityId}`,
+  };
+};
+const readCircle = async (_realm, id) => {
+  attempted.push(id);
+  if (failing.has(id)) throw new Error(`could not export ${id}`);
+  return { _id: id };
+};
+// the import of the tenant: one call for each object
+const importObject = async (id) => {
+  attempted.push(id);
+  if (failing.has(id)) throw new Error(`could not import ${id}`);
+};
+
+const saml2 = {
+  entityProvider: {
+    pullSaml2ProvidersConfig: jest.fn(),
+    pushSaml2ProvidersConfig: jest.fn(),
+  },
+  circlesOfTrust: {
+    pullCirclesOfTrustConfig: jest.fn(),
+    pushCirclesOfTrustConfig: jest.fn(),
+  },
+};
+jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  ...realLib,
+  state: {
+    getDeploymentType: () => 'classic',
+    getRealm: () => 'alpha',
+    setRealm: () => {},
+  },
+  frodo: {
+    utils: {
+      constants: realLib.frodo.utils.constants,
+      json: realLib.frodo.utils.json,
+      assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+      fillFileSetPlaceholders: (text) => text,
+      getWorkingDirectory: () => tmp,
     },
-  });
-}
-
-const frodo = deepStub();
-const state = deepStub();
-jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({ frodo, state }));
-
-// every relative import of the module under test becomes spies, except the run
-// tracker and the cause helper
-const mocked = new Map();
-{
-  const source = fs.readFileSync(path.resolve(root, FILE), 'utf8');
-  const importer = path.dirname(path.resolve(root, FILE));
-  for (const [, clause, from] of source.matchAll(
-    /^import (?!type )([^;]*?) from '(\.[^']+)';/gms
-  )) {
-    const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
-    if (
-      target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/advice/ErrorCause') ||
-      target.endsWith('/utils/ConfigTreePath')
-    ) {
-      continue;
-    }
-    const names = mocked.get(target) ?? new Set();
-    for (const part of (clause.match(/\{([^}]*)\}/s)?.[1] ?? '').split(',')) {
-      const name = part.trim().split(/\s+as\s+/)[0];
-      if (name && !part.trim().startsWith('type ')) names.add(name);
-    }
-    mocked.set(target, names);
-  }
-}
-// the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
-mocked.set(
-  consoleTarget,
-  new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])
+    saml2,
+    realm: { readRealms: async () => [] },
+    app: {},
+  },
+}));
+const consoleSpies = {
+  printError: jest.fn(),
+  printMessage: jest.fn(),
+  verboseMessage: jest.fn(),
+  createProgressIndicator: jest.fn(() => 'indicator'),
+  updateProgressIndicator: jest.fn(),
+  stopProgressIndicator: jest.fn(),
+};
+jest.unstable_mockModule(
+  path.resolve(root, 'src/utils/terminal/Console'),
+  () => consoleSpies
 );
-const spies = new Map();
-for (const [target, names] of mocked) {
-  const exports = {};
-  for (const name of names) exports[name] = jest.fn();
-  spies.set(target, exports);
-  jest.unstable_mockModule(target, () => exports);
-}
-const { printError, printMessage } = spies.get(consoleTarget);
+const { printError, printMessage, stopProgressIndicator } = consoleSpies;
 
-const ops = await import(path.resolve(root, FILE));
-
-const { escapePlaceholders, safeFileNameUnderscore, replaceAllInJson } =
-  spies.get(path.resolve(root, 'src/utils/configtree/FrConfig'));
-const { stopProgressIndicator } = spies.get(consoleTarget);
+const ops = await import(
+  path.resolve(root, 'src/configManagerOps/FrConfigSamlOps.ts')
+);
 
 // the summary is the one message of the shape "N of M <units> failed"
 const SUMMARY = /^\d+ of \d+ [\w ]+ failed/;
@@ -111,11 +129,6 @@ const PROVIDERS = ['p1', 'p2', 'p3'];
 const COTS = ['c1', 'c2'];
 const samlDir = (realm = 'alpha') => `realms/${realm}/realm-config/saml`;
 
-let tmp;
-let failing;
-let attempted;
-let saved;
-
 /** Writes a file below the temporary config folder. */
 function put(relative, content) {
   const file = path.join(tmp, relative);
@@ -125,6 +138,20 @@ function put(relative, content) {
     typeof content === 'string' ? content : JSON.stringify(content)
   );
 }
+/** The files that were written below the realms folder. */
+const written = (folder = 'realms') =>
+  fs.existsSync(path.join(tmp, folder))
+    ? fs
+        .readdirSync(path.join(tmp, folder), { withFileTypes: true })
+        .flatMap((entry) =>
+          entry.isDirectory()
+            ? written(`${folder}/${entry.name}`)
+            : [`${folder}/${entry.name}`]
+        )
+        .sort()
+    : [];
+const read = (relative) =>
+  JSON.parse(fs.readFileSync(path.join(tmp, relative), 'utf8'));
 const lastStop = () => stopProgressIndicator.mock.calls.at(-1);
 
 beforeEach(() => {
@@ -132,69 +159,18 @@ beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-saml-failures-'));
   failing = new Set();
   attempted = [];
-  saved = [];
-  escapePlaceholders.mockReset().mockImplementation((x) => x);
-  safeFileNameUnderscore.mockReset().mockImplementation((x) => x);
-  replaceAllInJson
-    .mockReset()
-    .mockImplementation((object) => ({ ...object, replaced: true }));
-  frodo.utils.getFilePath
-    .mockReset()
-    .mockImplementation((relative) => path.join(tmp, relative));
-  frodo.utils.getWorkingDirectory.mockReset().mockReturnValue(tmp);
-  frodo.utils.readJsonFile
-    .mockReset()
-    .mockImplementation((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
-  frodo.utils.saveJsonToFile.mockReset().mockImplementation((object, file) => {
-    saved.push(path.relative(tmp, file));
-  });
-  // export: a provider is exported as hosted unless its id starts with r
-  frodo.saml2.entityProvider.exportSaml2Provider
-    .mockReset()
-    .mockImplementation(async (entityId) => {
-      attempted.push(entityId);
-      if (failing.has(entityId))
-        throw new Error(`could not export ${entityId}`);
-      const config = { entityId };
-      const remote = entityId.startsWith('r');
-      return {
-        saml: {
-          hosted: remote ? {} : { [entityId]: config },
-          remote: remote ? { [entityId]: config } : {},
-          metadata: { [entityId]: ['meta', entityId] },
-        },
-      };
-    });
-  frodo.saml2.circlesOfTrust.exportCircleOfTrust
-    .mockReset()
-    .mockImplementation(async (cot) => {
-      attempted.push(cot);
-      if (failing.has(cot)) throw new Error(`could not export ${cot}`);
-      return { saml: { cot: { [cot]: { _id: cot } } } };
-    });
-  // import: one provider per call, all circles of trust in one call
-  frodo.saml2.entityProvider.importSaml2Providers
-    .mockReset()
-    .mockImplementation(async ({ saml }) => {
-      const [id] = Object.keys({ ...saml.hosted, ...saml.remote });
-      attempted.push(id);
-      if (failing.has(id)) throw new Error(`could not import ${id}`);
-    });
-  frodo.saml2.circlesOfTrust.importCirclesOfTrust
-    .mockReset()
-    .mockImplementation(async ({ saml }) => {
-      const ids = Object.keys(saml.cot);
-      attempted.push(...ids);
-      const errors = ids
-        .filter((id) => failing.has(id))
-        .map((id) => new Error(`Error creating circle of trust ${id}`));
-      if (errors.length > 0) {
-        throw Object.assign(
-          new Error('Error importing alpha realm circles of trust'),
-          { originalErrors: errors }
-        );
-      }
-    });
+  saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+    fakePullProviders({ list: async () => [], read: readProvider })
+  );
+  saml2.circlesOfTrust.pullCirclesOfTrustConfig.mockImplementation(
+    fakePullCircles({ list: async () => [], read: readCircle })
+  );
+  saml2.entityProvider.pushSaml2ProvidersConfig.mockImplementation(
+    fakePushProviders(({ entityId }) => importObject(entityId))
+  );
+  saml2.circlesOfTrust.pushCirclesOfTrustConfig.mockImplementation(
+    fakePushCircles((circle) => importObject(circle._id))
+  );
 });
 
 afterEach(() => {
@@ -219,17 +195,22 @@ describe('config-manager pull saml', () => {
     expect(await run()).toBe(false);
 
     expect(attempted).toEqual([...PROVIDERS, ...COTS]);
-    expect(saved).toEqual([
+    expect(written()).toEqual([
+      `${samlDir()}/COT/c2.json`,
       `${samlDir()}/hosted/p1.json`,
       `${samlDir()}/hosted/p3.json`,
-      `${samlDir()}/COT/c2.json`,
     ]);
     // the failures themselves are shown too, not only counted
-    expect(printError).toHaveBeenCalledTimes(2);
+    expect(messages()).toContain(
+      "SAML provider 'alpha/p2': could not export p2"
+    );
+    expect(messages()).toContain(
+      "SAML circle of trust 'alpha/c1': could not export c1"
+    );
     expect(summaries()).toHaveLength(1);
     expect(level()).toBe('error');
     expect(summary()).toMatch(
-      /^2 of 5 items failed:\n {2}- provider p2 in realm alpha: could not export p2\n {2}- circle of trust c1 in realm alpha: could not export c1/
+      /^2 of 5 items failed:\n {2}- alpha\/p2: could not export p2\n {2}- alpha\/c1: could not export c1/
     );
   });
 
@@ -238,7 +219,7 @@ describe('config-manager pull saml', () => {
 
     expect(attempted).toEqual([...PROVIDERS, ...COTS]);
     expect(level()).toBe('warn');
-    expect(summary()).toContain('provider p2 in realm alpha');
+    expect(summary()).toContain('alpha/p2');
     expect(summary()).toContain(
       'The exit code stays 0 because --allow-failures was given.'
     );
@@ -248,25 +229,80 @@ describe('config-manager pull saml', () => {
     failing = new Set();
 
     expect(await run()).toBe(true);
-    expect(saved).toHaveLength(5);
+    expect(written()).toHaveLength(5);
     expect(summaries()).toHaveLength(0);
     expect(printError).not.toHaveBeenCalled();
   });
 
-  test('writes a remote provider below remote and applies its replacements', async () => {
+  test('writes a remote provider below remote and applies its replacements to its configuration', async () => {
     failing = new Set();
     put('saml.json', {
       alpha: {
-        samlProviders: [{ entityId: 'r1', replacements: [{ search: 'a' }] }],
+        samlProviders: [
+          {
+            entityId: 'r1',
+            replacements: [
+              { search: '"a"', replacement: '"${ZION}"' },
+              // only the value of the metadata holds this text: the replacements leave the metadata alone
+              { search: 'meta-r1', replacement: 'changed' },
+            ],
+          },
+        ],
         circlesOfTrust: [],
       },
     });
 
     expect(await run()).toBe(true);
-    expect(saved).toEqual([`${samlDir()}/remote/r1.json`]);
-    const [object] = frodo.utils.saveJsonToFile.mock.calls[0];
-    expect(object.config).toEqual({ entityId: 'r1', replaced: true });
-    expect(object.metadata).toBe('meta\nr1');
+    expect(written()).toEqual([`${samlDir()}/remote/r1.json`]);
+    const object = read(`${samlDir()}/remote/r1.json`);
+    expect(object.config).toEqual({ entityId: 'r1', note: '${ZION}' });
+    expect(object.metadata).toBe('meta-r1');
+  });
+
+  test('two providers of a config file that ask for one file name: the second fails, the first is not written over', async () => {
+    failing = new Set();
+    put('saml.json', {
+      alpha: {
+        samlProviders: [
+          { entityId: 'p1', fileName: 'same' },
+          { entityId: 'p2', fileName: 'same' },
+        ],
+      },
+    });
+
+    expect(await run()).toBe(false);
+    expect(written()).toEqual([`${samlDir()}/hosted/same.json`]);
+    expect(read(`${samlDir()}/hosted/same.json`).config.entityId).toBe('p1');
+    expect(summary()).toMatch(/^1 of 2 items failed:\n {2}- provider p2 /);
+  });
+
+  test('a replacement that makes no JSON fails that provider alone', async () => {
+    failing = new Set();
+    put('saml.json', {
+      alpha: {
+        samlProviders: [
+          {
+            entityId: 'p1',
+            replacements: [{ search: '"a"', replacement: '"' }],
+          },
+          { entityId: 'p2' },
+        ],
+      },
+    });
+
+    expect(await run()).toBe(false);
+    expect(written()).toEqual([`${samlDir()}/hosted/p2.json`]);
+    expect(summary()).toMatch(/^1 of 2 items failed:\n {2}- provider p1 /);
+  });
+
+  test('a pull that throws fails the command whatever --allow-failures says', async () => {
+    failing = new Set();
+    saml2.circlesOfTrust.pullCirclesOfTrustConfig.mockRejectedValue(
+      new Error('the library threw')
+    );
+
+    expect(await run(true)).toBe(false);
+    expect(printError).toHaveBeenCalledTimes(1);
   });
 
   test('a realm that lists no circles of trust, or no providers, is not an error', async () => {
@@ -277,7 +313,7 @@ describe('config-manager pull saml', () => {
     });
 
     expect(await run()).toBe(true);
-    expect(saved).toEqual([
+    expect(written()).toEqual([
       `${samlDir()}/hosted/p1.json`,
       `${samlDir('bravo')}/COT/c1.json`,
     ]);
@@ -333,7 +369,7 @@ describe('config-manager push saml', () => {
     expect(summaries()).toHaveLength(1);
     expect(level()).toBe('error');
     expect(summary()).toMatch(
-      /^2 of 5 items failed:\n {2}- provider h2 in realm alpha: could not import h2\n {2}- Error creating circle of trust c2/
+      /^2 of 5 items failed:\n {2}- alpha\/h2: could not import h2\n {2}- alpha\/c2: could not import c2/
     );
     expect(lastStop().slice(1)).toEqual([
       'SAML import finished with errors.',
@@ -346,7 +382,7 @@ describe('config-manager push saml', () => {
 
     expect(attempted).toEqual(['h1', 'h2', 'r1', 'c1', 'c2']);
     expect(level()).toBe('warn');
-    expect(summary()).toContain('provider h2 in realm alpha');
+    expect(summary()).toContain('alpha/h2');
     expect(summary()).toContain(
       'The exit code stays 0 because --allow-failures was given.'
     );
@@ -362,30 +398,36 @@ describe('config-manager push saml', () => {
     expect(lastStop().slice(1)).toEqual(['SAML import completed.', 'success']);
   });
 
-  test('imports each provider with its own metadata and without dependencies', async () => {
+  test('gives the library the realm and a reader that lists the provider files of the folder', async () => {
     failing = new Set();
+    put(`${samlDir()}/hosted/notes.txt`, 'not read');
 
     await run();
 
-    const calls = frodo.saml2.entityProvider.importSaml2Providers.mock.calls;
-    expect(calls).toHaveLength(3);
-    const [data, options] = calls[2];
-    expect(options).toEqual({ deps: false });
-    expect(data.saml.remote).toEqual({ r1: { entityId: 'r1' } });
-    expect(data.saml.hosted).toEqual({});
-    expect(data.saml.metadata).toEqual({ r1: ['meta-r1'] });
+    const [[reader, realm]] =
+      saml2.entityProvider.pushSaml2ProvidersConfig.mock.calls;
+    expect(realm).toBe('alpha');
+    expect(
+      (await reader.listDirectory(`${samlDir()}/hosted`)).map((e) => e.name)
+    ).toEqual(['h1.json', 'h2.json', 'notes.txt']);
+    expect(saml2.circlesOfTrust.pushCirclesOfTrustConfig).toHaveBeenCalledTimes(
+      1
+    );
   });
 
-  test('a circles of trust import that fails without naming a circle counts as one failure', async () => {
+  test('a push that throws fails the command whatever --allow-failures says, and the circles of trust are still pushed', async () => {
     failing = new Set();
-    frodo.saml2.circlesOfTrust.importCirclesOfTrust
-      .mockReset()
-      .mockRejectedValue(new Error('read failed'));
-
-    expect(await run()).toBe(false);
-    expect(summary()).toMatch(
-      /^1 of 4 items failed:\n {2}- circles of trust in realm alpha: read failed/
+    saml2.entityProvider.pushSaml2ProvidersConfig.mockRejectedValue(
+      new Error('the library threw')
     );
+
+    expect(await run(true)).toBe(false);
+    expect(attempted).toEqual(['c1', 'c2']);
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(lastStop().slice(1)).toEqual([
+      'SAML import finished with errors.',
+      'fail',
+    ]);
   });
 
   test('a provider file that is not JSON fails on its own and the others still run', async () => {
@@ -395,7 +437,7 @@ describe('config-manager push saml', () => {
     expect(await run()).toBe(false);
     expect(attempted.sort()).toEqual(['c1', 'c2', 'h1', 'h2', 'r1']);
     expect(summary()).toMatch(
-      /^1 of 6 items failed:\n {2}- provider broken\.json in realm alpha: /
+      /^1 of 6 items failed:\n {2}- realms\/alpha\/realm-config\/saml\/hosted\/broken\.json: /
     );
   });
 
@@ -406,7 +448,7 @@ describe('config-manager push saml', () => {
     expect(await run()).toBe(false);
     expect(attempted).toEqual(['h1', 'h2', 'r1', 'c1', 'c2']);
     expect(summary()).toMatch(
-      /^1 of 6 items failed:\n {2}- circle of trust file broken\.json in realm alpha: /
+      /^1 of 6 items failed:\n {2}- realms\/alpha\/realm-config\/saml\/COT\/broken\.json: /
     );
   });
 
@@ -462,6 +504,23 @@ describe('config-manager push saml', () => {
     expect(attempted).toEqual([]);
     expect(messages()).toContain("There is no SAML config for realm 'bravo'");
     expect(summaries()).toHaveLength(0);
+  });
+
+  // the library reads this key as "every realm": passed on, it would push every realm a second time
+  test('a realm folder that is called like the library key for every realm is a failure, and nothing is pushed for it', async () => {
+    failing = new Set();
+    put('realms/__default__realm__/realm-config/saml/COT/c3.json', {
+      _id: 'c3',
+    });
+
+    expect(await run(false, { realm: null })).toBe(false);
+    for (const push of [
+      saml2.entityProvider.pushSaml2ProvidersConfig,
+      saml2.circlesOfTrust.pushCirclesOfTrustConfig,
+    ]) {
+      expect(push.mock.calls.map(([, realm]) => realm)).toEqual(['alpha']);
+    }
+    expect(summary()).toContain('realm __default__realm__');
   });
 
   test('a config folder without a realms folder fails with a plain message, whatever --allow-failures says', async () => {

@@ -10,6 +10,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullCircles,
+  fakePullProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * The standalone pull kinds (`oauth2-agents`, `saml`, `connector-definitions`,
@@ -116,20 +120,24 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
       },
       saml2: {
         entityProvider: {
-          exportSaml2Provider: jest.fn(async (entityId) => ({
-            saml: {
-              hosted: {},
-              remote: { [entityId]: { entityId } },
-              metadata: { [entityId]: `<md ${entityId}/>` },
-            },
-          })),
-          importSaml2Providers: jest.fn(),
+          pullSaml2ProvidersConfig: jest.fn(
+            fakePullProviders({
+              list: async () => [],
+              read: async (_realm, entityId) => ({
+                location: 'remote',
+                config: { entityId },
+                metadata: `<md ${entityId}/>`,
+              }),
+            })
+          ),
         },
         circlesOfTrust: {
-          exportCircleOfTrust: jest.fn(async (cotId) => ({
-            saml: { cot: { [cotId]: { _id: cotId } } },
-          })),
-          importCirclesOfTrust: jest.fn(),
+          pullCirclesOfTrustConfig: jest.fn(
+            fakePullCircles({
+              list: async () => [],
+              read: async (_realm, id) => ({ _id: id }),
+            })
+          ),
         },
       },
       idm: {
@@ -503,9 +511,12 @@ describe('pull saml', () => {
     expect(messages()).toContain(
       'SAML provider urn:zion:portal is owned by application "Zion Portal" and is pulled by "pull apps".'
     );
+    // the provider of the application is not asked of the tenant at all
     expect(
-      frodo.saml2.entityProvider.exportSaml2Provider
-    ).not.toHaveBeenCalledWith('urn:zion:portal', expect.anything());
+      frodo.saml2.entityProvider.pullSaml2ProvidersConfig.mock.calls.map(
+        ([, select]) => select
+      )
+    ).toEqual([{ alpha: ['urn:zion:other'] }]);
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
   });
 
