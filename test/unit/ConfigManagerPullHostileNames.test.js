@@ -9,6 +9,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullCircles,
+  fakePullProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * What a tenant names is one name in the config folder, never a path
@@ -35,6 +39,10 @@ import {
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
  * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions, the connector mappings and the remote proxies), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
+ *
+ * The files of the SAML circles of trust are named by the library's file-set function too: their hostile ids are rows of
+ * ConfigManagerSamlFakeTenant.test.js. What is the command's own for SAML stays here: the `fileName` of a provider of a
+ * config file, and the realm.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
@@ -442,30 +450,17 @@ const json = (file, content) => {
  */
 const FAMILIES = [
   {
-    family: 'saml (a circle of trust)',
-    under: 'realms/alpha/realm-config/saml',
-    arrange: (values) => {
-      facade.saml2.circlesOfTrust.exportCircleOfTrust.mockImplementation(
-        async (cot) => ({ saml: { cot: { [cot]: { _id: cot } } } })
-      );
-      ctx.saml = json('saml.json', {
-        alpha: { samlProviders: [], circlesOfTrust: values },
-      });
-    },
-    run: () => saml.configManagerExportSaml(ctx.saml),
-    files: (n) => [`realms/alpha/realm-config/saml/COT/${n}.json`],
-  },
-  {
     family: 'saml (a file name of a provider)',
     under: 'realms/alpha/realm-config/saml',
     arrange: (values) => {
-      facade.saml2.entityProvider.exportSaml2Provider.mockImplementation(
-        async (entityId) => ({
-          saml: {
-            hosted: {},
-            remote: { [entityId]: { entityId } },
-            metadata: { [entityId]: '<md/>' },
-          },
+      facade.saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+        fakePullProviders({
+          list: async () => [],
+          read: async (_realm, entityId) => ({
+            location: 'remote',
+            config: { entityId },
+            metadata: '<md/>',
+          }),
         })
       );
       ctx.saml = json('saml.json', {
@@ -692,13 +687,15 @@ const REALM_FAMILIES = [
     family: 'saml',
     derives: true,
     arrange: () => {
-      facade.saml2.entityProvider.readSaml2ProviderStubs.mockResolvedValue([]);
-      facade.saml2.circlesOfTrust.readCirclesOfTrust.mockResolvedValue([
-        { _id: 'cot' },
-      ]);
-      facade.saml2.circlesOfTrust.exportCircleOfTrust.mockResolvedValue({
-        saml: { cot: { cot: { _id: 'cot' } } },
-      });
+      facade.saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+        fakePullProviders({ list: async () => [], read: async () => undefined })
+      );
+      facade.saml2.circlesOfTrust.pullCirclesOfTrustConfig.mockImplementation(
+        fakePullCircles({
+          list: async () => ['cot'],
+          read: async (_realm, id) => ({ _id: id }),
+        })
+      );
     },
     run: () => saml.configManagerExportSaml(null),
     files: (realm) => [`realms/${realm}/realm-config/saml/COT/cot.json`],
