@@ -7,13 +7,10 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * command: its snapshot holds the exit code, the requests that reached the tenant in the order in which they arrived (login left
  * out), the bodies of the writes, the files that the run wrote, and what the command printed.
  *
- * The scenarios were recorded on the code that existed before the library's file-set functions of the SAML providers and the
- * circles of trust were used (the base commit of the pull request that added this file). The pull request that moves `saml` onto
- * the library re-records the rows that change, and says in its message why each changes; the difference between the snapshot of
- * that commit and the one before it is the differential of the move. A comment `changes in the rewire` (or `may change in the
- * rewire`) above a scenario names the rows that are expected to change, with the reason; a comment `stays in the rewire` names
- * what looks as if it should change and does not. The requests, the bodies and the files of the other rows must stay as they
- * are, byte for byte; their printed text moves only where the library says a thing in its own words.
+ * The scenarios were recorded on the code that existed before `saml` used the library's file-set functions of the SAML providers
+ * and the circles of trust. The pull request that moved it re-recorded the rows that changed and says in its message why; the
+ * difference between the snapshot of that commit and the one before it is the differential of the move. A comment `changed by the
+ * move` above a scenario names what changed for it, `unchanged by the move` what looks as if it should have changed and did not.
  *
  * The tenant is a Cloud tenant (a ForgeOps one where the row says so: only it has a root realm with SAML) with realm alpha unless
  * a row names its realms. All names and values are sample data; a value in angle brackets stands for a secret.
@@ -104,7 +101,7 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
 // ---------------------------------------------------------------------------------------------------------------------------
 add(
   {
-    // changes in the rewire: one list per realm and no query for each provider by its entity id, no read of each circle, the providers of every realm before the circles of any; the pull may also make the empty folders of bravo, which the library says it owns
+    // changed by the move: one list per realm, no query for each provider by its entity id and no read of each circle
     id: 'saml pull: every provider and circle of every realm is written, a file name from the entity id, the root realm of a Cloud tenant is left out',
     args: ['pull', 'saml'],
     realms: ['/', 'alpha', 'bravo'],
@@ -126,7 +123,7 @@ add(
     },
   },
   {
-    // changes in the rewire: as the row before (the requests)
+    // changed by the move: as the row before (the requests)
     id: 'saml pull: on ForgeOps the root realm is written into realms/root',
     args: ['pull', 'saml'],
     deploy: 'forgeops',
@@ -140,7 +137,7 @@ add(
     },
   },
   {
-    // changes in the rewire: no query for each provider, no read of each circle
+    // changed by the move: as the first row (the requests)
     id: 'saml pull: the realm argument pulls that realm only',
     args: ['pull', 'saml', 'bravo'],
     realms: ['alpha', 'bravo'],
@@ -153,13 +150,13 @@ add(
     },
   },
   {
-    // changes in the rewire: the list of the providers is not read (the named ids are given to the library)
+    // changed by the move: the list of the providers is not read, the library asks for the named one
     id: 'saml pull: -i with a realm writes that provider and no circle',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:sp'],
     world: small(),
   },
   {
-    // changes in the rewire: no list is read; the query for the entity id finds nothing
+    // changed by the move: no list is read; the query for the entity id finds nothing
     id: 'saml pull: --entity-id of an id that the realm does not hold fails and writes nothing',
     args: ['pull', 'saml', 'alpha', '--entity-id', 'urn:zion:nobody'],
     world: small(),
@@ -171,7 +168,7 @@ add(
     world: small(),
   },
   {
-    // changes in the rewire: the list of the circles is not read, and ${ in a text of a circle is written escaped (today it is written as it is, and a push then tries to fill it)
+    // changed by the move: the list of the circles is not read, and ${ in a text of a circle is written escaped (it was written as it is, and a push then tried to fill it)
     id: 'saml pull: --cot-id with a realm writes that circle of trust and no provider',
     args: ['pull', 'saml', 'alpha', '--cot-id', 'zion-cot'],
     world: {
@@ -181,7 +178,7 @@ add(
     },
   },
   {
-    // changes in the rewire: no list is read, the read of the circle finds nothing
+    // changed by the move: no list is read, the read of the circle finds nothing
     id: 'saml pull: --cot-id of a circle that the realm does not hold fails and writes nothing',
     args: ['pull', 'saml', 'alpha', '--cot-id', 'nobody-cot'],
     world: small(),
@@ -193,13 +190,13 @@ add(
     world: small(),
   },
   {
-    // changes in the rewire: no list is read, and the library refuses such an id before any request, in its own words
+    // changed by the move: no list is read, and the library refuses such an id before any request, in its own words
     id: 'saml pull: --cot-id of an id that is not one name fails',
     args: ['pull', 'saml', 'alpha', '--cot-id', 'zion/cot'],
     world: { alpha: { circles: [cot('zion/cot', [])] } },
   },
   {
-    // changes in the rewire: no read of each circle; an id with a slash, a dot segment or ? is a refused finding, which fails the run unless the command keeps it a warning; an id with C: is written under an encoded name
+    // changed by the move: no read of each circle; an id with ? is refused without a request, and an id with C: is written under an encoded name (it was skipped)
     id: 'saml pull: a circle id with a slash, a dot segment or C: is skipped with a warning; one with ? is requested unencoded and fails the run',
     args: ['pull', 'saml', 'alpha'],
     world: {
@@ -215,7 +212,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the order of the requests only (the providers of every realm, then the circles; today realm by realm). The files stay: fileName and replacements are applied by the command to what the library answers
+    // unchanged by the move: a config file is still read realm by realm, a provider at a time
     id: 'saml pull: --config-file picks providers and circles, names files and replaces values; the realm argument is not used',
     args: ['pull', 'saml', 'bravo', '--config-file', 'saml.json'],
     realms: ['alpha', 'bravo'],
@@ -269,7 +266,7 @@ add(
     },
   },
   {
-    // stays in the rewire: the file names of saml.json are the command's, and a config file is read provider by provider as today
+    // unchanged by the move: the file names of saml.json are the command's
     id: 'saml pull: a fileName of the config file that is a path is one encoded name, one that leaves no name fails that provider alone',
     args: ['pull', 'saml', '--config-file', 'saml.json'],
     files: {
@@ -285,7 +282,7 @@ add(
     world: small(),
   },
   {
-    // changes in the rewire: the words of the two failures come from the library
+    // changed by the move: the words of the two failures come from the library
     id: 'saml pull: a provider of the config file that the tenant lacks fails alone, the others and the circles are written',
     args: ['pull', 'saml', '--config-file', 'saml.json'],
     files: {
@@ -313,7 +310,7 @@ add(
     world: small(),
   },
   {
-    // may change in the rewire: a realm that the library does not read is reported by it, if the command hands it over (the root realm and the path here)
+    // unchanged by the move: the command checks the realms of the file itself
     id: 'saml pull: a config file that names the root realm of a Cloud tenant skips it, a realm that is a path fails',
     args: ['pull', 'saml', '--config-file', 'saml.json'],
     files: {
@@ -326,7 +323,7 @@ add(
     world: small(),
   },
   {
-    // changes in the rewire: the requests (one list), and an entity id with ${, a control character or a lone surrogate is refused by the library before any request for it (today the first two are written). The other names stay
+    // changed by the move: one list, and an entity id with ${, a control character or a lone surrogate is refused before any request for it (the first two were written). The other names stay
     id: 'saml pull: a hostile entity id becomes one file name that stays in the folder, a lone surrogate gets no file and fails',
     args: ['pull', 'saml', 'alpha'],
     world: {
@@ -346,7 +343,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the requests (one list); the library reports each pair as a collision finding in its own words; which file is written stays
+    // changed by the move: one list; the library reports each pair as a collision in its own words. Which file is written stays
     id: 'saml pull: entity ids that differ only in case, or that make one file name, keep the first and fail the later',
     args: ['pull', 'saml', 'alpha'],
     world: {
@@ -361,7 +358,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a name that does not fit ends with a checksum of the whole entity id (every long name is new at the next pull), so each id has its own file (today the checksum is of the cut name, so the two names are one and the second is not written)
+    // changed by the move: a name that does not fit ends with a checksum of the whole entity id (every long name is new at the next pull), so each id has its own file (the second was not written)
     id: 'saml pull: two long entity ids that agree on their first 255 bytes get one file name',
     args: ['pull', 'saml', 'alpha'],
     world: {
@@ -374,7 +371,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a secret of a provider is never written: a reference to an ESV that names the realm, the entity id, the place and a checksum, with a notice; and no list is read
+    // changed by the move: a secret of a provider is never written, but a reference to an ESV that names the realm, the entity id, the place and a checksum, with a notice; and no list is read
     id: 'saml pull: a secret of a provider is written as the tenant gives it',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp'],
     world: {
@@ -397,7 +394,7 @@ add(
     },
   },
   {
-    // changes in the rewire: no list is read; the file stays
+    // changed by the move: no list is read; the file stays
     id: 'saml pull: the metadata is one text without blank lines between markup and with tabs as spaces; ${ is escaped, _rev stays, modified members go',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:sp'],
     world: {
@@ -420,7 +417,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the requests (as the first row), and the failure is a finding of the pull in the words of the library
+    // changed by the move: the requests (as the first row), and the failure is a finding of the library
     id: 'saml pull: a provider that cannot be read fails alone, the other provider and the circle are written',
     args: ['pull', 'saml', 'alpha'],
     world: small(),
@@ -431,7 +428,7 @@ add(
     },
   },
   {
-    // changes in the rewire: as the row before
+    // changed by the move: as the row before
     id: 'saml pull: --allow-failures succeeds although a provider cannot be read',
     args: ['pull', 'saml', 'alpha', '--allow-failures'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
@@ -440,7 +437,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the circles are pulled on their own, so those of alpha are written although its providers fail; the words are the library's
+    // changed by the move: the circles are pulled on their own, so those of alpha are written although its providers fail; the words are the library's
     id: 'saml pull: a realm whose list of providers fails is one failed operation and the other realm is pulled',
     args: ['pull', 'saml'],
     realms: ['alpha', 'bravo'],
@@ -458,7 +455,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the query for the entity id fails instead of the list, with the words of the library
+    // changed by the move: the query for the entity id fails instead of the list, with the words of the library
     id: 'saml pull: -i fails the command when the providers cannot be read, also with --allow-failures',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp', '--allow-failures'],
     world: small(),
@@ -467,7 +464,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the requests (as the first row), and the words of the failure come from the library
+    // changed by the move: the requests (as the first row), and the words of the failure come from the library
     id: 'saml pull: a provider whose metadata is an empty answer fails',
     args: ['pull', 'saml', 'alpha'],
     world: {
@@ -479,20 +476,20 @@ add(
     },
   },
   {
-    // may change in the rewire: the library owns the folders of each realm that it read, so the pull may make them empty
+    // unchanged by the move: the command makes no empty folder
     id: 'saml pull: a realm without providers and circles is a success that writes nothing',
     args: ['pull', 'saml', 'alpha'],
     world: {},
   },
   {
-    // changes in the rewire: the requests only (one list, no query for each provider). Nothing is removed by a pull, the old file stays
+    // changed by the move: the requests only. Nothing is removed by a pull, the old file stays
     id: 'saml pull: a file of a provider that the tenant no longer holds stays',
     args: ['pull', 'saml', 'alpha'],
     files: providerFile('alpha', 'hosted', 'old', 'urn:zion:old'),
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
   },
   {
-    // changes in the rewire: no read of each circle (the providers are listed by the command, the owned ones left out, the others named to the library)
+    // changed by the move: the providers are listed by the command, the owned ones left out, the others named to the library
     id: 'saml pull: in a tree with application folders a provider that an application owns is not pulled',
     args: ['pull', 'saml', 'alpha'],
     files: FOLDERS,
@@ -500,7 +497,7 @@ add(
     fake: { managedObjects: { alpha_application: [APPLICATION] } },
   },
   {
-    // may change in the rewire: who owns the named provider is known without the list of the providers
+    // changed by the move: who owns the named provider is known without the list of the providers
     id: 'saml pull: -i of a provider that an application owns is named, not pulled, and no failure',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp'],
     files: FOLDERS,
@@ -508,7 +505,7 @@ add(
     fake: { managedObjects: { alpha_application: [APPLICATION] } },
   },
   {
-    // changes in the rewire: no read of each circle
+    // changed by the move: the applications are read before the providers are listed
     id: 'saml pull: applications that cannot be read fail the realm, its providers are not pulled and its circles are',
     args: ['pull', 'saml', 'alpha'],
     files: FOLDERS,
@@ -520,7 +517,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the words of the finding come from the library
+    // changed by the move: no read of each circle
     id: 'saml pull: a realm that the tenant names as a path fails alone, nothing is written for it',
     args: ['pull', 'saml'],
     realms: ['../x', 'alpha'],
@@ -539,7 +536,7 @@ add(
 // ---------------------------------------------------------------------------------------------------------------------------
 add(
   {
-    // may change in the rewire: if the providers of every realm are pushed before the circles of any, the requests of root move before the circles of alpha. The order of the realms stays (folder names)
+    // unchanged by the move: the command pushes a realm at a time, providers before circles
     id: 'saml push: realm by realm in folder-name order: hosted providers, remote providers, then circles of trust (ForgeOps)',
     args: ['push', 'saml'],
     deploy: 'forgeops',
@@ -606,7 +603,7 @@ add(
     ),
   },
   {
-    // stays in the rewire: -i pushes the named provider and every circle of trust of the realm (https://github.com/rockcarver/frodo-cli/issues/1776)
+    // unchanged by the move: -i pushes the named provider and every circle of trust of the realm (https://github.com/rockcarver/frodo-cli/issues/1776)
     id: 'saml push: -i pushes the named provider and every circle of trust of the realm, the unrelated one too',
     args: ['push', 'saml', 'alpha', '-i', 'urn:zion:sp'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
@@ -622,7 +619,7 @@ add(
     },
   },
   {
-    // may change in the rewire: the library selects by entity id only, so the command has to match the top-level _id itself
+    // unchanged by the move: the command matches the top-level _id and the entity id itself
     id: 'saml push: --name is -i and also names a file by its top-level _id',
     args: ['push', 'saml', 'alpha', '--name', 'zion-sp-file'],
     world: {},
@@ -634,7 +631,7 @@ add(
     },
   },
   {
-    // may change in the rewire: the command keeps -i as the id of the file or the entity id, and the library selects by entity id only
+    // unchanged by the move: as the row before
     id: 'saml push: -i with the base64 id of a provider finds nothing and every circle of trust is pushed all the same',
     args: ['push', 'saml', 'alpha', '-i', id64('urn:zion:sp')],
     world: {},
@@ -644,7 +641,7 @@ add(
     },
   },
   {
-    // stays in the rewire: the circles of trust are not selected by -i
+    // unchanged by the move: the circles of trust are not selected by -i
     id: 'saml push: -i that no file holds fails after the circles of trust were pushed',
     args: ['push', 'saml', 'alpha', '-i', 'urn:zion:nobody'],
     world: {},
@@ -689,7 +686,7 @@ add(
     world: {},
   },
   {
-    // changes in the rewire: the providers of a folder are written in the order of their entity ids, not of their file names
+    // changed by the move: the providers of a folder are written in the order of their entity ids, not of their file names
     id: 'saml push: the id of a provider is config.entityId and never the name of the file; only .json files are read',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -701,7 +698,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a config._id that is not the base64url of the entity id is refused (today the update goes to the provider of that id)
+    // changed by the move: a config._id that is not the base64url of the entity id is refused (the update went to the provider of that id)
     id: 'saml push: a file whose config._id is the id of another provider writes that other provider',
     args: ['push', 'saml', 'alpha'],
     world: {
@@ -712,7 +709,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: a file without config._id is written for its entity id
+    // changed by the move: a file without config._id is written for its entity id
     id: 'saml push: a file without config._id of a provider that exists fails',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
@@ -721,14 +718,14 @@ add(
     }),
   },
   {
-    // changes in the rewire: __proto__ is no special name to the library, which sends it (today the command keys its import data by the entity id, so nothing is sent for it and it counts as pushed)
+    // changed by the move: __proto__ is no special name to the library, which sends it (nothing was sent for it and it counted as pushed)
     id: 'saml push: a provider with the entity id __proto__ is not sent, and the push succeeds',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: providerFile('alpha', 'hosted', 'proto', '__proto__'),
   },
   {
-    // changes in the rewire: an entity id that is not text is refused before any request
+    // changed by the move: an entity id that is not text is refused before any request
     id: 'saml push: an entity id that is a number is sent as it is; the fake tenant refuses it and the command fails',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -737,7 +734,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: a config._id that is not the base64url of the entity id is refused before any request for the provider
+    // changed by the move: a config._id that is not the base64url of the entity id is refused before any request for the provider
     id: 'saml push: a config._id that is a path goes into the path of the update, where the guard of the request path refuses it',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:a')] } },
@@ -746,7 +743,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: a remote provider without metadata is refused
+    // changed by the move: a remote provider without metadata is refused
     id: 'saml push: a remote provider without metadata is updated with its configuration alone',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [remote('urn:zion:sp')] } },
@@ -755,7 +752,7 @@ add(
     }),
   },
   {
-    // stays in the rewire: the entity id of the metadata is not compared (https://github.com/rockcarver/frodo-lib/issues/1418)
+    // unchanged by the move in its requests: the entity id of the metadata is not compared (https://github.com/rockcarver/frodo-lib/issues/1418); the words are the library's
     id: 'saml push: a remote provider whose metadata names another entity id creates that one and fails',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -764,7 +761,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: the later file fails before any request for it (today its create is refused and its update finds nothing), in the words of the library
+    // changed by the move: the later file fails before any request for it (its create was refused and its update found nothing), in the words of the library
     id: 'saml push: a hosted and a remote file with one entity id: the hosted one is written, the remote one fails',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -774,7 +771,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the second file of one id fails (the first is written), and the circles are written in the order of their ids, not of their files
+    // changed by the move: the second file of one id fails (the first is written), and the circles are written in the order of their ids, not of their files
     id: 'saml push: circles are written in the order of their files, and of two files with one id the one that is read last',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -793,21 +790,21 @@ add(
     },
   },
   {
-    // changes in the rewire: a circle file without _id is refused
+    // changed by the move: a circle file without _id is refused
     id: 'saml push: a circle file without _id writes a circle named undefined',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: cotFile('alpha', 'zion-cot', cot(undefined, [])),
   },
   {
-    // changes in the rewire: a circle without the list of its members is written without members
+    // changed by the move: a circle without the list of its members is written without members
     id: 'saml push: a circle file without trustedProviders fails when the realm holds a provider',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
     files: cotFile('alpha', 'zion-cot', { _id: 'zion-cot', status: 'active' }),
   },
   {
-    // changes in the rewire: trustedProviders that is not a list of texts is refused
+    // changed by the move: trustedProviders that is not a list of texts is refused
     id: 'saml push: trustedProviders that is one text sends the providers of the realm that the text holds',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
@@ -817,7 +814,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: the words of the failure come from the library
+    // changed by the move: the words of the failure come from the library
     id: 'saml push: a circle that the tenant refuses does not stop the others',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -832,7 +829,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a file that cannot be used is one outcome of the push, in the words of the library
+    // changed by the move: a file that cannot be used is one outcome of the push, in the words of the library
     id: 'saml push: a file that is not JSON, or has no config, fails alone and the others are pushed',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -847,7 +844,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the words of the failure come from the library
+    // changed by the move: the words of the failure come from the library
     id: 'saml push: a provider that the tenant refuses does not stop the others and the command fails',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -860,7 +857,7 @@ add(
     },
   },
   {
-    // changes in the rewire: as the row before
+    // changed by the move: as the row before
     id: 'saml push: --allow-failures succeeds although a provider is refused',
     args: ['push', 'saml', 'alpha', '--allow-failures'],
     world: {},
@@ -895,7 +892,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a file that is not JSON until its placeholders are filled (one stands for a whole value) is refused; the words of the failure come from the library
+    // changed by the move: a file that is not JSON until its placeholders are filled (one stands for a whole value) is refused; the words come from the library
     id: 'saml push: a placeholder without a value fails that file, one that stands for a whole value is filled',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_FLAG=true'],
     world: {},
@@ -908,7 +905,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the value of a placeholder inside a string is taken as text (https://github.com/rockcarver/frodo-lib/pull/1412), so it can no longer add a member
+    // changed by the move: the value of a placeholder inside a string is taken as text (https://github.com/rockcarver/frodo-lib/pull/1412), so it can no longer add a member
     id: 'saml push: a value with quotes is filled into the text of the file and adds a member to the provider',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_NOTE=x", "injected": "added'],
     world: {},
@@ -917,7 +914,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: the config._id of a file whose entity id is a placeholder is not sent; the request is for the base64url of the filled id, so the provider that exists is updated
+    // changed by the move: the config._id of a file whose entity id is a placeholder is not sent; the request is for the base64url of the filled id, so the provider that exists is updated
     id: 'saml push: an entity id made by a placeholder is filled, but the update goes to the config._id of the file',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_SP=urn:zion:sp-prod'],
     world: { alpha: { providers: [hosted('urn:zion:sp-prod')] } },
@@ -926,7 +923,7 @@ add(
     }),
   },
   {
-    // changes in the rewire: the library refuses a provider that names an ESV that the tenant does not hold, after it has read the variables, unless --allow-unresolved-esv is given (the option is new on this command); a secret in the clear stays as the file holds it
+    // changed by the move: the library refuses a provider that names an ESV that the tenant does not hold, after it has read the variables, unless --allow-unresolved-esv is given (new on this command); a secret in the clear stays as the file holds it
     id: 'saml push: a reference to an ESV that the tenant does not hold and a secret in the clear are sent as they are',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -975,7 +972,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the failed read is the failure of each circle, in the words of the library (the count of the summary changes)
+    // changed by the move: the failed read is the failure of each circle, in the words of the library (the count of the summary changes)
     id: 'saml push: the providers of the realm cannot be listed: no circle of trust is written',
     args: ['push', 'saml', 'alpha'],
     world: {},
@@ -988,7 +985,7 @@ add(
     },
   },
   {
-    // may change in the rewire: the words of the refusal
+    // changed by the move: the library says that it is not the name of a realm
     id: 'saml push: a realm folder that holds a path as %2f is refused by the guard of the request path, nothing is sent',
     args: ['push', 'saml'],
     world: {},
