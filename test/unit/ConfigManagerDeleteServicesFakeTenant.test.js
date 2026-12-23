@@ -804,6 +804,43 @@ suite('service delete (fake tenant)', () => {
       TIMEOUT
     );
 
+    // the command line takes `x/y` (the shape of `federation/common`), the realm lists it, and the library refuses to read it: the
+    // command refuses the named service with its own line, and `--allow-failures` does not turn that into exit code 0
+    test.each([
+      ['a delete', []],
+      ['a delete with --allow-failures', ['--allow-failures']],
+      ['a dry run with --allow-failures', ['-d', '--allow-failures']],
+    ])(
+      'a listed id that is not a plain name is refused in %s: exit 1, the line of the command, no summary, no delete',
+      async (_name, extra) => {
+        await startTenant({
+          store: {
+            realms: {
+              alpha: [service('email'), service('x/y'), service('session')],
+            },
+          },
+          realms: ['alpha'],
+        });
+
+        const { code, output } = await runCli(['-i', 'x/y', ...extra]);
+
+        expect(code).toBe(1);
+        expect(output).toContain(
+          "Service 'x/y' is listed in realm 'alpha' with an id that is not a plain name"
+        );
+        expect(output).not.toContain('failed:');
+        expect(output).not.toContain('stays 0');
+        // the library's refusal is not printed as well
+        expect(output).not.toContain('Unable to retrieve data');
+        expect(deletes()).toEqual([]);
+        expect(
+          serviceRequests().filter((request) => request.includes('/services/x/y'))
+        ).toEqual([]);
+        expect(changes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
     test(
       'a service of another realm is not found in this one',
       async () => {
