@@ -636,36 +636,12 @@ const SOLE_OUTCOME = 'outcome';
 const HAS_OTHER_OUTCOMES =
   /^(?:ConfigProviderNode$|ScriptedDecisionNode$|designer-)/;
 /**
- * The outcomes by which the gate nodes of the platform say that a check was not passed, in lower case and with blanks
- * between the words. A step that left by one of them can be what the finding is about, so it is never cut from a path.
+ * The plainly ordinary outcomes by which a journey goes on, in lower case. Only a step that left by one of them may be
+ * cut from a path. Any other outcome, one that nobody knows included, can be what a finding is about, so its step stays.
  */
-const NOT_PASSED_OUTCOMES = new Set([
-  'false',
-  'fail',
-  'failed',
-  'failure',
-  'error',
-  'client error',
-  'reject',
-  'rejected',
-  'deny',
-  'denied',
-  'invalid',
-  'locked',
-  'account locked',
-  'disabled',
-  'account disabled',
-  'expired',
-  'account expired',
-  'time out',
-  'timeout',
-  'social auth interrupted',
-  'unsupported',
-  'nodevice',
-  'no device registered',
-]);
-/** The outcomes by which a journey usually goes on. A step that left by another one is cut after the others. */
-const USUAL_OUTCOMES = [SOLE_OUTCOME, 'true', 'success'];
+const ORDINARY_OUTCOMES = [SOLE_OUTCOME, 'true', 'success'];
+/** Some nodes end the id of an outcome in `Outcome` (`successOutcome`): the word before it says what it is. */
+const OUTCOME_SUFFIX = /(?<=.)[\s_-]*outcome$/;
 /** A page gives the outcome of a node inside it with the id of that node in front, which tells a reader nothing. */
 const CHILD_NODE_PREFIX = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}-/i;
 
@@ -693,37 +669,34 @@ function shortened(
  * `name[node type]outcome`. The summary writes the name (what stands before the last node type: a name may hold
  * brackets of its own), or the node type when the node has no name, and then the outcome by which the path leaves the
  * node, unless that is the only one the node has. A step of another shape (the mark of a path that the library cut) is
- * shown as it is. `notPassed` says that the step left as from a check that was not passed, and `aside` that it did not
- * go on in the usual way otherwise.
+ * shown as it is. `ordinary` says that the step may be cut from a path that is too long.
  */
 function pathStep(step: string): {
   text: string;
   cut: boolean;
-  notPassed: boolean;
-  aside: boolean;
+  ordinary: boolean;
 } {
   const [, displayName = step, nodeType = '', outcome = ''] =
     /^([\s\S]*)\[([\w.-]+)\]([\s\S]*)$/.exec(step) ?? [];
   const name = shortened(oneLine(displayName) || nodeType, SUMMARY_NAME_LENGTH);
   const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
   if (!taken || (taken === SOLE_OUTCOME && !HAS_OTHER_OUTCOMES.test(nodeType)))
-    return { ...name, notPassed: false, aside: false };
+    return { ...name, ordinary: true };
   const way = shortened(taken, SUMMARY_OUTCOME_LENGTH);
-  const words = taken.toLowerCase().replace(/[_-]+/g, ' ');
-  const notPassed = NOT_PASSED_OUTCOMES.has(words);
   return {
     text: `${name.text} (${way.text})`,
     cut: name.cut || way.cut,
-    notPassed,
-    aside: !notPassed && !USUAL_OUTCOMES.includes(words),
+    ordinary: ORDINARY_OUTCOMES.includes(
+      taken.toLowerCase().replace(OUTCOME_SUFFIX, '')
+    ),
   };
 }
 
 /**
  * The path of a CRITICAL journey finding as one line: the steps in order, or nothing for any other finding. A path that
  * is too long always keeps its first and last steps, which say how the journey is entered and how it reaches Success,
- * and every step that left as from a check that was not passed, however long the line gets. Then, while it stays short,
- * the other steps that did not go on in the usual way, and then more steps from both ends.
+ * and every step that left by another outcome than an ordinary one, however long the line gets. While it stays short, it
+ * also keeps steps with an ordinary outcome, from both ends.
  */
 function summaryPath(
   finding: SecurityFinding
@@ -741,14 +714,14 @@ function summaryPath(
   if (whole.length <= SUMMARY_PATH_LENGTH)
     return { text: whole, cut: steps.some((step) => step.cut) };
   const last = steps.length - 1;
-  const notPassed = steps.flatMap((step, index) =>
-    step.notPassed ? [index] : []
-  );
-  const aside = steps.flatMap((step, index) => (step.aside ? [index] : []));
   const fromBothEnds = steps.map((_, index) =>
     index % 2 ? last - (index - 1) / 2 : index / 2
   );
-  const shown = new Set([0, last, ...notPassed]);
+  const shown = new Set([
+    0,
+    last,
+    ...steps.flatMap((step, index) => (step.ordinary ? [] : [index])),
+  ]);
   const line = () =>
     steps
       .flatMap((step, index) => {
@@ -756,7 +729,7 @@ function summaryPath(
         return index === 0 || shown.has(index - 1) ? [CUT_MARK] : [];
       })
       .join(STEP_ARROW);
-  for (const index of [...aside, ...fromBothEnds]) {
+  for (const index of fromBothEnds) {
     if (shown.has(index)) continue;
     shown.add(index);
     if (line().length > SUMMARY_PATH_LENGTH) {

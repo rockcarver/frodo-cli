@@ -5627,37 +5627,79 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
     }
   );
 
+  /** A long path whose ends are far from the step in the middle, behind two steps that did not go on as usual. */
+  const around = (step) => [
+    'Page Node[PageNode]outcome',
+    'Select Identity Provider[SelectIdPNode]localAuthentication',
+    'Platform Username[UsernameCollectorNode]outcome',
+    'Retry Limit Decision[RetryLimitDecisionNode]Retry',
+    ...Array.from(
+      { length: 10 },
+      (_, index) => `Message Node ${index + 1}[MessageNode]true`
+    ),
+    step,
+    ...Array.from(
+      { length: 8 },
+      (_, index) =>
+        `Set Session Property ${index + 1}[SetSessionPropertiesNode]outcome`
+    ),
+    'Increment Login Count[IncrementLoginCountNode]outcome',
+  ];
+
   test.each([
-    'false',
-    'FALSE',
-    'LOCKED',
-    'ACCOUNT_DISABLED',
-    'failure',
-    'Reject',
-    'noDevice',
-    'CLIENT_ERROR',
+    ['Data Store Decision', 'DataStoreDecisionNode', 'false'],
+    ['Identity Store Decision', 'IdentityStoreDecisionNode', 'LOCKED'],
+    ['OATH Token Verifier', 'OathTokenVerifierNode', 'failureOutcome'],
+    ['OATH Token Verifier', 'OathTokenVerifierNode', 'notRegisteredOutcome'],
+    ['Push Result Verifier Node', 'PushResultVerifierNode', 'WAITING'],
+    ['Push Result Verifier Node', 'PushResultVerifierNode', 'EXPIRED'],
+    ['WebAuthn Authentication Node', 'WebAuthnAuthenticationNode', 'noDevice'],
+    [
+      'WebAuthn Authentication Node',
+      'WebAuthnAuthenticationNode',
+      'clientError',
+    ],
+    [
+      'WebAuthn Authentication Node',
+      'WebAuthnAuthenticationNode',
+      'recoveryCode',
+    ],
+    [
+      'Social Provider Handler',
+      'SocialProviderHandlerNode',
+      'SOCIAL_AUTH_INTERRUPTED',
+    ],
+    ['A node of a later release', 'LaterNode', 'untrue'],
+    ['A node of a later release', 'LaterNode', 'zq7-nobody-knows'],
   ])(
-    'a step that left by %s is kept, also when two steps before it did not go on as usual',
-    async (outcome) => {
-      const long = (letter) => letter.repeat(30);
+    'the step of %s (%s) is never cut when it left by %s, no ordinary outcome',
+    async (name, nodeType, outcome) => {
       const [route] = await scanned([
-        wrongWire([
-          `${long('a')}[PageNode]outcome`,
-          `${long('b')}[ChoiceCollectorNode]one of the choices`,
-          `${long('c')}[ChoiceCollectorNode]another choice`,
-          ...Array.from(
-            { length: 6 },
-            (_, index) => `Message Node ${index + 1}[MessageNode]true`
-          ),
-          `Check[DataStoreDecisionNode]${outcome}`,
-          ...Array.from(
-            { length: 6 },
-            (_, index) => `Patch Object ${index + 1}[PatchObjectNode]outcome`
-          ),
-          `${long('d')}[PageNode]outcome`,
-        ]),
+        wrongWire(around(`${name}[${nodeType}]${outcome}`)),
       ]);
-      expect(route).toContain(` -> Check (${outcome}) -> `);
+      const names = route.replace('    path: ', '').split(' -> ');
+      expect(names).toContain(`${name} (${outcome})`);
+      expect(names).toContain('...');
+    }
+  );
+
+  test.each([
+    'true',
+    'TRUE',
+    'outcome',
+    'success',
+    'Success',
+    'successOutcome',
+    'TRUE_OUTCOME',
+    'true outcome',
+  ])(
+    'a step that left by %s is cut from the middle of a long path, being ordinary',
+    async (outcome) => {
+      const [route] = await scanned([
+        wrongWire(around(`Check[DataStoreDecisionNode]${outcome}`)),
+      ]);
+      expect(route).not.toContain('Check');
+      expect(route).toContain(' -> ... -> ');
     }
   );
 
@@ -5890,7 +5932,7 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
           'Error reading',
           Object.assign(new Error('refused'), {
             name: 'AxiosError',
-            config: { url: 'https://am.example.com/a\rb' },
+            config: { url: 'https://am.example.com/a\r\n  SEC-JRN-DEADBEEF' },
             code: 'ERR\x1bBAD',
             response: { status: 500, data: { message: FORGED } },
           })
@@ -5898,7 +5940,7 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
         [
           'Error reading',
           '  Network error:',
-          '    URL: https://am.example.com/a\\x0db',
+          '    URL: https://am.example.com/a\\x0d\\x0a  SEC-JRN-DEADBEEF',
           '    Status: 500',
           '    Code: ERR\\x1bBAD',
           `    Message: ${FORGED_WRITTEN}`,
