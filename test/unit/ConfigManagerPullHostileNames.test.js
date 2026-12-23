@@ -608,7 +608,6 @@ const FAMILIES = [
     files: (n) => [`realms/alpha/realm-config/saml/COT/${n}.json`],
     others: ['realms/alpha/applications/App/application.json'],
   },
-
 ];
 
 /** The realm slot: the realms of the tenant, with an object that each family writes below the realm. */

@@ -1046,6 +1046,19 @@ add(
     },
   },
   {
+    // changed with the library: the id of the workflow file is read before its placeholders are filled (the value was filled)
+    id: 'iga push: a placeholder that stands for a whole value fails in the file of a workflow and is filled in the file of a step',
+    args: ['push', 'iga-workflows', '-E', 'LEVEL=5'],
+    world: [],
+    files: {
+      'iga/workflows/a-whole/a-whole.json':
+        '{"id":"a-whole","name":"a-whole","mutable":true,"level":${LEVEL}}',
+      ...flowFile('b-step', header('b-step')),
+      'iga/workflows/b-step/steps/Approve - a1/Approve - a1.json':
+        '{"name":"a1","type":"approvalTask","level":${LEVEL}}',
+    },
+  },
+  {
     // changed with the library: the file that cannot be used is left alone with a warning (both files were published)
     id: 'iga push: -n with a second file of that name that cannot be used publishes the one that can and warns of the other',
     args: ['push', 'iga-workflows', '-n', 'zion'],

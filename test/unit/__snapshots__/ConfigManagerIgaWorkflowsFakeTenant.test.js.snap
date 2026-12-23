@@ -2628,6 +2628,51 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 }
 `;
 
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value fails in the file of a workflow and is filled in the file of a step: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Error importing IGA workflows
+Error processing iga/workflows/a-whole/a-whole.json
+  The file iga/workflows/a-whole/a-whole.json is not JSON until its placeholders are filled, so its id cannot be checked.
+1 of 2 workflows failed:
+  - iga/workflows/a-whole/a-whole.json: The file iga/workflows/a-whole/a-whole.json is not JSON until its placeholders are filled, so its id cannot be checked.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value fails in the file of a workflow and is filled in the file of a step: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #fa692a3258": {
+        "id": "b-step",
+        "mutable": true,
+        "name": "b-step",
+        "status": "published",
+        "steps": [
+          {
+            "level": 5,
+            "name": "a1",
+            "type": "approvalTask",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /iga/governance/workflow?_action=publish #fa692a3258",
+  ],
+  "untouched": [
+    "iga/workflows/a-whole/a-whole.json",
+    "iga/workflows/b-step/b-step.json",
+    "iga/workflows/b-step/steps/Approve - a1/Approve - a1.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the other one; --allow-failures exits 0: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
