@@ -706,7 +706,7 @@ describe('pull saml without a config file', () => {
     expect(summaries()).toHaveLength(1);
     expect(summaries()[0]).toContain('- alpha: the realm could not be read');
     expect(errorMessages()).toContain(
-      "SAML providers 'alpha': the realm could not be read: cannot read the lists of realm alpha"
+      "SAML provider 'alpha': the realm could not be read: cannot read the lists of realm alpha"
     );
     expect(paths().filter((p) => p.startsWith('realms/alpha/'))).toEqual([]);
     expect(paths().filter((p) => p.startsWith('realms/bravo/'))).not.toEqual(
@@ -1434,7 +1434,7 @@ describe('a selector of pull saml', () => {
       ).toBe(answer);
 
       expect(errorMessages()).toContain(
-        "SAML providers 'alpha/urn:zion:idp': cannot read the lists of realm alpha"
+        "SAML provider 'alpha/urn:zion:idp': cannot read the lists of realm alpha"
       );
       expect(paths()).toEqual([]);
     }
@@ -1510,7 +1510,7 @@ describe('a selector of pull saml', () => {
 
         // a control character of the id is written out in the message
         expect(errorMessages()[0]).toBe(
-          `SAML circles of trust 'alpha/${id.replace('\t', '\\u0009')}': its id is not an id of this type`
+          `SAML circle of trust 'alpha/${id.replace('\t', '\\u0009')}': its id is not an id of this type`
         );
         expect(warnings()).toEqual([]);
         expect(paths()).toEqual([]);

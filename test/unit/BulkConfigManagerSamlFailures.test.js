@@ -202,10 +202,10 @@ describe('config-manager pull saml', () => {
     ]);
     // the failures themselves are shown too, not only counted
     expect(messages()).toContain(
-      "SAML providers 'alpha/p2': could not export p2"
+      "SAML provider 'alpha/p2': could not export p2"
     );
     expect(messages()).toContain(
-      "SAML circles of trust 'alpha/c1': could not export c1"
+      "SAML circle of trust 'alpha/c1': could not export c1"
     );
     expect(summaries()).toHaveLength(1);
     expect(level()).toBe('error');
@@ -243,8 +243,8 @@ describe('config-manager pull saml', () => {
             entityId: 'r1',
             replacements: [
               { search: '"a"', replacement: '"${ZION}"' },
-              // the metadata holds this text: the replacements leave the metadata alone
-              { search: 'meta', replacement: 'changed' },
+              // only the value of the metadata holds this text: the replacements leave the metadata alone
+              { search: 'meta-r1', replacement: 'changed' },
             ],
           },
         ],

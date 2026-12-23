@@ -433,12 +433,12 @@ export async function configManagerExportSaml(
       );
       // a list that names nothing is not asked of the tenant
       if (providers && (providers.entries ?? providers.ids)?.length !== 0) {
-        await write('SAML providers', () =>
+        await write('SAML provider', () =>
           pullProviders(run, realm, providers, pulledPaths)
         );
       }
       if (wanted.circles?.length !== 0) {
-        await write('SAML circles of trust', () =>
+        await write('SAML circle of trust', () =>
           pullCircles(run, realm, realmDir, wanted.circles, pulledPaths)
         );
       }
