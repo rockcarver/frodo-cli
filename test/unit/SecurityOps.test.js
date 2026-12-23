@@ -5557,6 +5557,20 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
     expect(pointer).toContain(`describe -i ${idOfFinding()} `);
   });
 
+  test('a line over the limit that has every step and cuts nothing names no other command', async () => {
+    const name = (letter) => letter.repeat(40);
+    const step = (letter, outcome) =>
+      `${name(letter)}[ScriptedDecisionNode]${outcome}`;
+    const branch = 'y'.repeat(20);
+    await expect(
+      scanned([
+        journey([step('a', 'true'), step('b', branch), step('c', 'true')]),
+      ])
+    ).resolves.toEqual([
+      `    path: ${name('a')} (true) -> ${name('b')} (${branch}) -> ${name('c')} (true)`,
+    ]);
+  });
+
   test('a finding below critical prints what it printed before, to the byte', async () => {
     await expect(
       scanSecurity(

@@ -721,7 +721,11 @@ function summaryPath(
       break;
     }
   }
-  return { text: line(), cut: true };
+  // the steps that are always kept can be all of them, and then only a cut name or outcome is missing
+  return {
+    text: line(),
+    cut: shown.size < steps.length || steps.some((step) => step.cut),
+  };
 }
 
 function printScanReport(
