@@ -29,6 +29,8 @@ import {
  *
  * The authorization policies (the realm, the policy set, the policy and the resource type) are not families of this table either: they run through the file-set functions of the library, and the names are rows of ConfigManagerAuthzPoliciesFakeTenant.test.js, which run the real command.
  *
+ * The service objects (the search value of an entry of the config file names the file) are not a family of this table either: `pull service-objects` runs through the file-set functions of the library, and the same spellings are rows of ConfigManagerServiceObjectsFakeTenant.test.js (`the hostile spellings of a search value are one name of a file each, or none`, `lone surrogates as search values`, `two search values that differ in case`, `a search value that is too long for a file name is shortened`), which run the real command.
+ *
  * The telemetry exporters are not a family of this table either: `pull telemetry` runs through the file-set functions of the library, and the ids and the categories that are not names are rows of ConfigManagerTelemetryFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id is shortened, ids that differ in case are a pair`, `a category that the tenant adds is a notice`, `a category whose name is a path`), which run the real command.
  *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies and the terms and conditions (a version, a language) are not families of this
@@ -111,7 +113,6 @@ const raw = await ops('FrConfigRawOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
-const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const applications = await import('../../src/ops/ApplicationConfigOps.ts');
 
 const CONTEXT = 'AUTHENTICATION_TREE_DECISION_NODE';
@@ -562,26 +563,6 @@ const FAMILIES = [
       ),
     run: () => variables.configManagerExportVariables(),
     files: (n) => [`esvs/variables/${n}.json`],
-  },
-  {
-    family: 'service objects',
-    under: 'service-objects',
-    arrange: (values) => {
-      facade.idm.managed.queryManagedObjects.mockImplementation(async () => [
-        { _id: 'one' },
-      ]);
-      ctx.serviceObjects = json('service-objects.json', {
-        alpha_user: values.map((searchValue) => ({
-          searchField: 'userName',
-          searchValue,
-        })),
-      });
-    },
-    run: () =>
-      serviceObjects.configManagerExportServiceObjectsFromFile(
-        ctx.serviceObjects
-      ),
-    files: (n) => [`service-objects/alpha_user/${n}.json`],
   },
   {
     family: 'applications (an owned mapping)',

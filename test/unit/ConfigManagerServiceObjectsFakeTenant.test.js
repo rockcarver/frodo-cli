@@ -7,7 +7,11 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * order in which they arrived (login left out), the bodies of the writes, the files that the run wrote, and what the command
  * printed.
  *
- * The scenarios were first recorded on the code that existed before the library's file-set functions of this type were used.
+ * The scenarios were first recorded on the code that existed before the library's file-set functions of this type were used. The
+ * commit that moved the type onto the library re-recorded the rows that changed, so that the difference between the two snapshots
+ * is the differential of the move. A comment `changes in the rewire` above a scenario names a row that the move changed, with
+ * the reason (each is in MIGRATION.md); where it says `(the printed words only)`, the requests, the bodies, the files and the
+ * exit code are the old ones. A row without such a comment is the old one, byte for byte.
  *
  * The tenant is a Cloud tenant (a ForgeOps one where a row says so). It answers a search of managed objects with what the
  * `world` of the row says for that search, and every search that the world does not name with no entry; a write is taken as it
@@ -192,6 +196,7 @@ add(
     ],
   },
   {
+    // changes in the rewire: an entry without fields asks for `*` (before: an empty `_fields`)
     id: 'service objects pull: without fields and overrides every field is asked for',
     args: PULL,
     files: config({
@@ -199,6 +204,7 @@ add(
     }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a search that finds nothing is a failure of that entry and the others are pulled',
     args: PULL,
     files: config({
@@ -210,6 +216,7 @@ add(
     }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a failure that --allow-failures forgives',
     args: [...PULL, '--allow-failures'],
     files: config({
@@ -217,6 +224,7 @@ add(
     }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a search that finds two entries is a failure of that entry',
     args: PULL,
     files: config({ alpha_user: [byUserName('two'), byUserName('spock')] }),
@@ -226,6 +234,7 @@ add(
     ],
   },
   {
+    // changes in the rewire: one page is read, and an answer that says more remain is a failure
     id: 'service objects pull: an answer with a cookie for more entries',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk')] }),
@@ -243,6 +252,7 @@ add(
     ],
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a search that the tenant refuses is a failure of that entry and the others are pulled',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk'), byUserName('spock')] }),
@@ -251,6 +261,7 @@ add(
     },
   },
   {
+    // changes in the rewire: the value is escaped in the query filter
     id: 'service objects pull: a quote and a backslash in the value of a search',
     args: PULL,
     files: config({
@@ -262,6 +273,7 @@ add(
     }),
   },
   {
+    // changes in the rewire: such an entry is refused before any request
     id: 'service objects pull: a search field and a field that are not names of properties',
     args: PULL,
     files: config({
@@ -273,6 +285,7 @@ add(
     }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: the managed system object types are not searched',
     args: PULL,
     files: config({
@@ -282,6 +295,7 @@ add(
     }),
   },
   {
+    // changes in the rewire: refused before any request (before: the tenant was asked for `alpha_user;x`)
     id: 'service objects pull: a type that is not one name is not searched',
     args: PULL,
     files: config({
@@ -291,6 +305,7 @@ add(
     }),
   },
   {
+    // changes in the rewire: an entry without fields asks for `*` (before: an empty `_fields`)
     id: 'service objects pull: a type that is named like a member of every object',
     args: PULL,
     files: {
@@ -302,6 +317,7 @@ add(
     },
   },
   {
+    // changes in the rewire: such an entry is refused before any request
     id: 'service objects pull: a search value that is not text, that is empty, and an entry that names none',
     args: PULL,
     files: config({
@@ -314,6 +330,7 @@ add(
     }),
   },
   {
+    // changes in the rewire: it is one failed object and the others are pulled (before: the whole run failed)
     id: 'service objects pull: an entry that is null',
     args: PULL,
     files: config({
@@ -321,26 +338,31 @@ add(
     }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: the searches of a type that are not a list fail whatever --allow-failures says',
     args: [...PULL, '--allow-failures'],
     files: config({ alpha_user: [byUserName('kirk')], alpha_role: 5 }),
   },
   {
+    // changes in the rewire: the config file is refused, also with --allow-failures (before: it was read one character at a time)
     id: 'service objects pull: searches of a type that are a text',
     args: [...PULL, '--allow-failures'],
     files: config({ alpha_user: 'ab' }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a config file that is a list',
     args: [...PULL, '--allow-failures'],
     files: config([byUserName('kirk')]),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a config file that is null',
     args: [...PULL, '--allow-failures'],
     files: config(null),
   },
   {
+    // changes in the rewire: a config file that holds no list of searches for each type is refused (before: a success that did nothing)
     id: 'service objects pull: a config file that is a number',
     args: [...PULL, '--allow-failures'],
     files: config(5),
@@ -360,6 +382,7 @@ add(
     files: config({ alpha_user: [] }),
   },
   {
+    // changes in the rewire: the later one is a failure (before: it was written over the first)
     id: 'service objects pull: two entries with one search value',
     args: PULL,
     files: config({
@@ -371,6 +394,7 @@ add(
     ],
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: two search values that differ in case',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk'), byUserName('KIRK')] }),
@@ -380,6 +404,7 @@ add(
     ],
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: two searches that find one object',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk'), entry('sn', 'Kirk')] }),
@@ -389,6 +414,7 @@ add(
     ],
   },
   {
+    // changes in the rewire: the later one is a failure (before: two files of one object)
     id: 'service objects pull: two searches with different file names that find one object',
     args: PULL,
     files: config({
@@ -400,6 +426,7 @@ add(
     ],
   },
   {
+    // changes in the rewire: such an entry is refused before any request
     id: 'service objects pull: an entry that cannot be searched for is a failure that --allow-failures forgives',
     args: [...PULL, '--allow-failures'],
     files: config({
@@ -411,6 +438,13 @@ add(
     }),
   },
   {
+    // new with the rewire: nothing of the set can be written when -D names a file, and --allow-failures does not allow that
+    id: 'service objects pull: a set that cannot be written at all fails whatever --allow-failures says',
+    args: [...PULL, '-D', 'afile', '--allow-failures'],
+    files: { ...config({ alpha_user: [byUserName('kirk')] }), afile: 'x\n' },
+  },
+  {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: a folder that cannot be written fails every object',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk'), byUserName('spock')] }),
@@ -418,6 +452,7 @@ add(
     chmod: { 'service-objects': 0o555 },
   },
   {
+    // changes in the rewire: a value that leaves no file name is not searched for
     id: 'service objects pull: search values that are paths are file names',
     args: PULL,
     files: config({
@@ -439,12 +474,14 @@ add(
     ],
   },
   {
+    // changes in the rewire: a value that leaves no file name is not searched for (the file names are the old ones)
     id: 'service objects pull: the hostile spellings of a search value are one name of a file each, or none',
     args: PULL,
     files: config({ alpha_user: HOSTILE_VALUES.map((v) => byUserName(v)) }),
     world: HOSTILE_WORLD,
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects pull: lone surrogates as search values',
     args: PULL,
     files: config({
@@ -456,6 +493,7 @@ add(
     }),
   },
   {
+    // changes in the rewire: no secret in the clear and no encrypted value is written
     id: 'service objects pull: a property with the name of a secret in the clear, an encrypted value and a placeholder',
     args: PULL,
     files: config({
@@ -484,6 +522,7 @@ add(
     ],
   },
   {
+    // changes in the rewire: an object that a push would refuse gets no file
     id: 'service objects pull: an object whose id is not one name',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk'), byUserName('spock')] }),
@@ -502,6 +541,7 @@ add(
     },
   },
   {
+    // changes in the rewire: the link is replaced, not written through
     id: 'service objects pull: the file of an object that is a link out of the tree',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk')] }),
@@ -509,6 +549,7 @@ add(
     links: { 'service-objects/alpha_user/kirk.json': 'outside.json' },
   },
   {
+    // changes in the rewire: a failure (before: the file was written into the folder outside)
     id: 'service objects pull: the folder of a type that is a link out of the tree',
     args: PULL,
     files: config({ alpha_user: [byUserName('kirk')] }),
@@ -577,6 +618,7 @@ const WITH_ESV = objectFile('alpha_user', 'kirk', {
 
 add(
   {
+    // changes in the rewire: the objects of a type are written in the order of their ids (before: of the file names)
     id: 'service objects push: each file is put to its type and id, without the revision and the reference properties of the object',
     args: PUSH,
     files: TREE,
@@ -601,6 +643,7 @@ add(
     },
   },
   {
+    // changes in the rewire: a placeholder inside a text takes its value as it is (before: the file was no longer JSON)
     id: 'service objects push: a value with a quote and a backslash',
     args: [...PUSH, '-E', 'ZION_NAME=a "quoted" \\ value'],
     files: objectFile('alpha_user', 'kirk', {
@@ -609,6 +652,7 @@ add(
     }),
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: a placeholder without a value',
     args: PUSH,
     files: {
@@ -620,18 +664,21 @@ add(
     },
   },
   {
+    // changes in the rewire: the ESVs that a file names are checked
     id: 'service objects push: a file that names an ESV that the tenant does not hold',
     args: PUSH,
     files: { ...WITH_ESV, ...objectFile('alpha_user', 'spock', SPOCK) },
     fake: { variableStore: [], secrets: [] },
   },
   {
+    // changes in the rewire: the option is new on this command
     id: 'service objects push: the same file with --allow-unresolved-esv',
     args: [...PUSH, '--allow-unresolved-esv'],
     files: { ...WITH_ESV, ...objectFile('alpha_user', 'spock', SPOCK) },
     fake: { variableStore: [], secrets: [] },
   },
   {
+    // changes in the rewire: the ESVs of the tenant are read for a file that names one
     id: 'service objects push: a file that names an ESV that the tenant holds',
     args: PUSH,
     files: objectFile('alpha_user', 'kirk', {
@@ -641,18 +688,21 @@ add(
     fake: { variableStore: [{ _id: 'esv-zion-host' }], secrets: [] },
   },
   {
+    // changes in the rewire: the ESVs that a file names are checked
     id: 'service objects push: --allow-failures does not write a file that names an ESV that the tenant does not hold',
     args: [...PUSH, '--allow-failures'],
     files: { ...WITH_ESV, ...objectFile('alpha_user', 'spock', SPOCK) },
     fake: { variableStore: [], secrets: [] },
   },
   {
+    // changes in the rewire: a failure, whatever --allow-failures says (before: its files were pushed)
     id: 'service objects push: service-objects that is a link out of the tree',
     args: [...PUSH, '--allow-failures'],
     outside: { 'out/alpha_user/outside.json': json({ _id: 'outside' }) },
     links: { 'service-objects': 'out' },
   },
   {
+    // changes in the rewire: only `.json` files are read (before: every file of the folder)
     id: 'service objects push: a file whose name does not end in .json',
     args: PUSH,
     files: {
@@ -661,6 +711,7 @@ add(
     },
   },
   {
+    // changes in the rewire: refused (before: written to `alpha_user;x`)
     id: 'service objects push: a folder of a type whose name is not one name',
     args: PUSH,
     files: {
@@ -669,6 +720,7 @@ add(
     },
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: a file that starts with a byte order mark and has carriage returns',
     args: PUSH,
     files: {
@@ -684,6 +736,14 @@ add(
     args: [...PUSH, '--allow-failures'],
   },
   {
+    // new with the rewire: on a disk that ignores case such a folder was read before
+    id: 'service objects push: a folder that is spelled in another case is missing, whatever --allow-failures says',
+    args: [...PUSH, '--allow-failures'],
+    files: {
+      'Service-Objects/alpha_user/spock.json': json(SPOCK),
+    },
+  },
+  {
     id: 'service objects push: an empty service-objects folder is a success',
     args: PUSH,
     dirs: ['service-objects'],
@@ -694,11 +754,13 @@ add(
     dirs: ['service-objects/alpha_user'],
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: service-objects that is a file',
     args: [...PUSH, '--allow-failures'],
     files: { 'service-objects': 'not a folder\n' },
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: a file that is not JSON fails alone',
     args: PUSH,
     files: {
@@ -707,18 +769,21 @@ add(
     },
   },
   {
+    // changes in the rewire: the objects of a type are written in the order of their ids
     id: 'service objects push: a write that the tenant refuses fails alone',
     args: PUSH,
     files: TREE,
     fake: { failRequests: [{ method: 'PUT', path: '/a2-spock' }] },
   },
   {
+    // changes in the rewire: the objects of a type are written in the order of their ids
     id: 'service objects push: a write that fails is a failure that --allow-failures forgives',
     args: [...PUSH, '--allow-failures'],
     files: TREE,
     fake: { failRequests: [{ method: 'PUT', path: '/a2-spock' }] },
   },
   {
+    // changes in the rewire: the objects of a type are written in the order of their ids (before: of the file names)
     id: 'service objects push: the id is the one that the file holds, not the name of the file',
     args: PUSH,
     files: {
@@ -727,6 +792,7 @@ add(
     },
   },
   {
+    // changes in the rewire: refused (before: written to `.../undefined`)
     id: 'service objects push: a file without an id',
     args: PUSH,
     files: {
@@ -735,6 +801,7 @@ add(
     },
   },
   {
+    // changes in the rewire: the later one is a failure (before: both were written)
     id: 'service objects push: two files with one id',
     args: PUSH,
     files: {
@@ -743,6 +810,7 @@ add(
     },
   },
   {
+    // changes in the rewire: refused before any request (before: sent, unless the request layer refused it)
     id: 'service objects push: an id that is not one name',
     args: PUSH,
     files: {
@@ -752,6 +820,7 @@ add(
     },
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: the managed system object types are not written',
     args: PUSH,
     files: {
@@ -761,6 +830,7 @@ add(
     },
   },
   {
+    // changes in the rewire: only `.json` files of the folder of a type are read (before: the others failed)
     id: 'service objects push: files that are no object of a type',
     args: PUSH,
     files: {
@@ -772,6 +842,7 @@ add(
     },
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: a JSON file that lies in no folder of a type',
     args: PUSH,
     files: {
@@ -780,6 +851,7 @@ add(
     },
   },
   {
+    // changes in the rewire: a failure (before: its files were pushed)
     id: 'service objects push: a folder of a type that is a link out of the tree',
     args: PUSH,
     files: objectFile('alpha_user', 'spock', SPOCK),
@@ -787,6 +859,7 @@ add(
     links: { 'service-objects/alpha_role': 'out' },
   },
   {
+    // changes in the rewire (the printed words only)
     id: 'service objects push: a folder of a type that is a link that leads nowhere',
     args: PUSH,
     files: objectFile('alpha_user', 'spock', SPOCK),
@@ -802,6 +875,7 @@ add(
     innerLinks: { 'service-objects/alpha_role': 'kept' },
   },
   {
+    // changes in the rewire: a failure (before: the file at its end was pushed)
     id: 'service objects push: a file that is a link out of the tree',
     args: PUSH,
     files: objectFile('alpha_user', 'spock', SPOCK),

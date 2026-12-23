@@ -35,8 +35,7 @@ exports[`config pull and push of the service objects service objects pull: a For
 exports[`config pull and push of the service objects service objects pull: a config file that is a list: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service-objects
-objects[objectType] is not iterable",
+service object: the selection is not an object that holds a list of searches for each managed object type",
   "stdout": "",
 }
 `;
@@ -56,7 +55,8 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a config file that is a number: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+service object: the selection is not an object that holds a list of searches for each managed object type",
   "stdout": "",
 }
 `;
@@ -64,7 +64,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 exports[`config pull and push of the service objects service objects pull: a config file that is a number: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -121,8 +121,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 exports[`config pull and push of the service objects service objects pull: a config file that is null: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service-objects
-Cannot convert undefined or null to object",
+service object: the selection is not an object that holds a list of searches for each managed object type",
   "stdout": "",
 }
 `;
@@ -163,9 +162,9 @@ exports[`config pull and push of the service objects service objects pull: a con
 exports[`config pull and push of the service objects service objects pull: a failure that --allow-failures forgives: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - nobody
+service object 'alpha_user/nobody': 0 entries found, expected 1
 1 of 2 service objects failed:
-  - alpha_user - nobody: 0 entries found, expected 1
+  - alpha_user/nobody: 0 entries found, expected 1
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -232,13 +231,14 @@ exports[`config pull and push of the service objects service objects pull: a fil
 exports[`config pull and push of the service objects service objects pull: a folder that cannot be written fails every object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - kirk
-EACCES: permission denied, mkdir 'service-objects/alpha_user'
-Error exporting service object alpha_user - spock
-EACCES: permission denied, mkdir 'service-objects/alpha_user'
+Error exporting service object
+Error writing service-objects/alpha_user/kirk.json
+  EACCES: permission denied, mkdir './service-objects/alpha_user'
+Error writing service-objects/alpha_user/spock.json
+  EACCES: permission denied, mkdir './service-objects/alpha_user'
 2 of 2 service objects failed:
-  - alpha_user - kirk: EACCES: permission denied, mkdir 'service-objects/alpha_user'
-  - alpha_user - spock: EACCES: permission denied, mkdir 'service-objects/alpha_user'",
+  - service-objects/alpha_user/kirk.json: EACCES: permission denied, mkdir './service-objects/alpha_user'
+  - service-objects/alpha_user/spock.json: EACCES: permission denied, mkdir './service-objects/alpha_user'",
   "stdout": "",
 }
 `;
@@ -291,7 +291,12 @@ exports[`config pull and push of the service objects service objects pull: a log
 
 exports[`config pull and push of the service objects service objects pull: a property with the name of a secret in the clear, an encrypted value and a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+service object 'alpha_user/kirk': it holds a secret at password: a property with that name can hold only a placeholder \${NAME}, so that no secret is written to a file
+service object 'alpha_user/crypto': it holds an encrypted value at kbaInfo[0].answer.$crypto, which is never written to a file
+2 of 3 service objects failed:
+  - alpha_user/kirk: it holds a secret at password: a property with that name can hold only a placeholder \${NAME}, so that no secret is written to a file
+  - alpha_user/crypto: it holds an encrypted value at kbaInfo[0].answer.$crypto, which is never written to a file",
   "stdout": "",
 }
 `;
@@ -299,7 +304,7 @@ exports[`config pull and push of the service objects service objects pull: a pro
 exports[`config pull and push of the service objects service objects pull: a property with the name of a secret in the clear, an encrypted value and a placeholder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
@@ -310,34 +315,6 @@ exports[`config pull and push of the service objects service objects pull: a pro
     "service-objects.json",
   ],
   "written": {
-    "service-objects/alpha_user/crypto.json": "{
-  "_id": "x1",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "kbaInfo": [
-    {
-      "answer": {
-        "$crypto": {
-          "type": "sample"
-        }
-      }
-    }
-  ],
-  "sn": "Kirk",
-  "userName": "kirk"
-}
-",
-    "service-objects/alpha_user/kirk.json": "{
-  "_id": "b1-kirk",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "password": "sample-clear-value",
-  "sn": "Kirk",
-  "userName": "kirk"
-}
-",
     "service-objects/alpha_user/spock.json": "{
   "_id": "a2-spock",
   "_rev": "12",
@@ -354,11 +331,11 @@ exports[`config pull and push of the service objects service objects pull: a pro
 exports[`config pull and push of the service objects service objects pull: a quote and a backslash in the value of a search: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - x" or userName pr or "y
-Unexpected result from search: 0 entries found for alpha_user - back\\slash
+service object 'alpha_user/x" or userName pr or "y': 0 entries found, expected 1
+service object 'alpha_user/back\\slash': 0 entries found, expected 1
 2 of 3 service objects failed:
-  - alpha_user - x" or userName pr or "y: 0 entries found, expected 1
-  - alpha_user - back\\slash: 0 entries found, expected 1",
+  - alpha_user/x" or userName pr or "y: 0 entries found, expected 1
+  - alpha_user/back\\slash: 0 entries found, expected 1",
   "stdout": "",
 }
 `;
@@ -369,8 +346,8 @@ exports[`config pull and push of the service objects service objects pull: a quo
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "x" or userName pr or "y"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "back\\slash"&_pageSize=1000&_fields=userName,givenName,sn",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "x\\" or userName pr or \\"y"&_pageSize=1000&_fields=userName,givenName,sn",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "back\\\\slash"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
   ],
   "untouched": [
@@ -392,13 +369,13 @@ exports[`config pull and push of the service objects service objects pull: a quo
 exports[`config pull and push of the service objects service objects pull: a search field and a field that are not names of properties: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - kirk
-Error exporting service object alpha_user - spock
-Error querying "alpha_user" objects matching filter "userName eq "spock""
-  fields.join is not a function
-2 of 3 service objects failed:
-  - alpha_user - kirk: 0 entries found, expected 1
-  - alpha_user - spock: fields.join is not a function",
+service object 'alpha_user/kirk': its searchField is not the name of a property
+service object 'alpha_user/kirk': its fields are not a list of names of properties
+service object 'alpha_user/spock': its fields are not a list of names of properties
+3 of 3 service objects failed:
+  - alpha_user/kirk: its searchField is not the name of a property
+  - alpha_user/kirk: its fields are not a list of names of properties
+  - alpha_user/spock: its fields are not a list of names of properties",
   "stdout": "",
 }
 `;
@@ -408,33 +385,20 @@ exports[`config pull and push of the service objects service objects pull: a sea
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName pr or userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName&_x=1",
-  ],
+  "requests": [],
   "untouched": [
     "service-objects.json",
   ],
-  "written": {
-    "service-objects/alpha_user/kirk.json": "{
-  "_id": "b1-kirk",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "sn": "Kirk",
-  "userName": "kirk"
-}
-",
-  },
+  "written": {},
 }
 `;
 
 exports[`config pull and push of the service objects service objects pull: a search that finds nothing is a failure of that entry and the others are pulled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - nobody
+service object 'alpha_user/nobody': 0 entries found, expected 1
 1 of 3 service objects failed:
-  - alpha_user - nobody: 0 entries found, expected 1",
+  - alpha_user/nobody: 0 entries found, expected 1",
   "stdout": "",
 }
 `;
@@ -477,9 +441,9 @@ exports[`config pull and push of the service objects service objects pull: a sea
 exports[`config pull and push of the service objects service objects pull: a search that finds two entries is a failure of that entry: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 2 entries found for alpha_user - two
+service object 'alpha_user/two': 2 entries found, expected 1
 1 of 2 service objects failed:
-  - alpha_user - two: 2 entries found, expected 1",
+  - alpha_user/two: 2 entries found, expected 1",
   "stdout": "",
 }
 `;
@@ -512,16 +476,9 @@ exports[`config pull and push of the service objects service objects pull: a sea
 exports[`config pull and push of the service objects service objects pull: a search that the tenant refuses is a failure of that entry and the others are pulled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - kirk
-Error querying "alpha_user" objects matching filter "userName eq "kirk""
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/managed/alpha_user?_queryFilter=userName%20eq%20%22kirk%22&_pageSize=1000&_fields=userName,givenName,sn
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+service object 'alpha_user/kirk': the search failed (HTTP 500)
 1 of 2 service objects failed:
-  - alpha_user - kirk: fake tenant operation failed",
+  - alpha_user/kirk: the search failed (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -554,13 +511,13 @@ exports[`config pull and push of the service objects service objects pull: a sea
 exports[`config pull and push of the service objects service objects pull: a search value that is not text, that is empty, and an entry that names none: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - 5
-Unexpected result from search: 0 entries found for alpha_user - 
-Unexpected result from search: 0 entries found for alpha_user - undefined
+service object 'alpha_user': search 1 of its type has no searchValue that is a text
+service object 'alpha_user/': its searchValue is empty or is not text
+service object 'alpha_user': search 3 of its type has no searchValue that is a text
 3 of 4 service objects failed:
-  - alpha_user - 5: 0 entries found, expected 1
-  - alpha_user - : 0 entries found, expected 1
-  - alpha_user - undefined: 0 entries found, expected 1",
+  - alpha_user: search 1 of its type has no searchValue that is a text
+  - alpha_user/: its searchValue is empty or is not text
+  - alpha_user: search 3 of its type has no searchValue that is a text",
   "stdout": "",
 }
 `;
@@ -571,9 +528,6 @@ exports[`config pull and push of the service objects service objects pull: a sea
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "5"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq ""&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "undefined"&_pageSize=1000&_fields=",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
   ],
   "untouched": [
@@ -624,6 +578,31 @@ exports[`config pull and push of the service objects service objects pull: a sea
 }
 `;
 
+exports[`config pull and push of the service objects service objects pull: a set that cannot be written at all fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+Error exporting service object
+The path '<work>/afile' is not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the service objects service objects pull: a set that cannot be written at all fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
+  ],
+  "untouched": [
+    "afile",
+    "service-objects.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the service objects service objects pull: a tenant that is classic is refused before any request: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
@@ -648,11 +627,11 @@ exports[`config pull and push of the service objects service objects pull: a ten
 exports[`config pull and push of the service objects service objects pull: a type that is named like a member of every object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for __proto__ - kirk
-Unexpected result from search: 0 entries found for constructor - spock
+service object '__proto__/kirk': 0 entries found, expected 1
+service object 'constructor/spock': 0 entries found, expected 1
 2 of 2 service objects failed:
-  - __proto__ - kirk: 0 entries found, expected 1
-  - constructor - spock: 0 entries found, expected 1",
+  - __proto__/kirk: 0 entries found, expected 1
+  - constructor/spock: 0 entries found, expected 1",
   "stdout": "",
 }
 `;
@@ -663,8 +642,8 @@ exports[`config pull and push of the service objects service objects pull: a typ
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/__proto__?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=",
-    "GET /openidm/managed/constructor?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=",
+    "GET /openidm/managed/__proto__?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=*",
+    "GET /openidm/managed/constructor?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=*",
   ],
   "untouched": [
     "service-objects.json",
@@ -676,18 +655,11 @@ exports[`config pull and push of the service objects service objects pull: a typ
 exports[`config pull and push of the service objects service objects pull: a type that is not one name is not searched: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object ../config - kirk
-Error querying "../config" objects matching filter "userName eq "kirk""
-  The managed object type is not one name (it is empty, \`.\` or \`..\`, or holds a slash, a backslash, \`?\`, \`#\`, \`%\`, a control character or a lone surrogate, or has no name before a \`;\` (\`;x\`, \`.;x\`, \`..;x\`), or starts or ends with a blank, also before a \`;\`).
-Error exporting service object alpha_user;x - spock
-Error querying "alpha_user;x" objects matching filter "userName eq "spock""
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/managed/alpha_user;x?_queryFilter=userName%20eq%20%22spock%22&_pageSize=1000&_fields=userName,givenName,sn
-    Status: 404
-    Code: ERR_BAD_REQUEST
+service object '../config/kirk': its managed object type is not one name
+service object 'alpha_user;x/spock': its managed object type is not one name
 2 of 3 service objects failed:
-  - ../config - kirk: The managed object type is not one name (it is empty, \`.\` or \`..\`, or holds a slash, a backslash, \`?\`, \`#\`, \`%\`, a control character or a lone surrogate, or has no name before a \`;\` (\`;x\`, \`.;x\`, \`..;x\`), or starts or ends with a blank, also before a \`;\`).
-  - alpha_user;x - spock: Request failed with status code 404",
+  - ../config/kirk: its managed object type is not one name
+  - alpha_user;x/spock: its managed object type is not one name",
   "stdout": "",
 }
 `;
@@ -698,7 +670,6 @@ exports[`config pull and push of the service objects service objects pull: a typ
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_user;x?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
   ],
   "untouched": [
@@ -720,7 +691,10 @@ exports[`config pull and push of the service objects service objects pull: a typ
 
 exports[`config pull and push of the service objects service objects pull: an answer with a cookie for more entries: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+service object 'alpha_user/kirk': 1 or more entries found, expected 1
+1 of 1 service object failed:
+  - alpha_user/kirk: 1 or more entries found, expected 1",
   "stdout": "",
 }
 `;
@@ -728,37 +702,26 @@ exports[`config pull and push of the service objects service objects pull: an an
 exports[`config pull and push of the service objects service objects pull: an answer with a cookie for more entries: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn&_pagedResultsCookie=next",
   ],
   "untouched": [
     "service-objects.json",
   ],
-  "written": {
-    "service-objects/alpha_user/kirk.json": "{
-  "_id": "b1-kirk",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "sn": "Kirk",
-  "userName": "kirk"
-}
-",
-  },
+  "written": {},
 }
 `;
 
 exports[`config pull and push of the service objects service objects pull: an entry that cannot be searched for is a failure that --allow-failures forgives: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - kirk
-Unexpected result from search: 0 entries found for alpha_user - undefined
+service object 'alpha_user/kirk': its searchField is not the name of a property
+service object 'alpha_user': search 2 of its type has no searchValue that is a text
 2 of 3 service objects failed:
-  - alpha_user - kirk: 0 entries found, expected 1
-  - alpha_user - undefined: 0 entries found, expected 1
+  - alpha_user/kirk: its searchField is not the name of a property
+  - alpha_user: search 2 of its type has no searchValue that is a text
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -770,8 +733,6 @@ exports[`config pull and push of the service objects service objects pull: an en
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=a b eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "undefined"&_pageSize=1000&_fields=",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
   ],
   "untouched": [
@@ -793,8 +754,9 @@ exports[`config pull and push of the service objects service objects pull: an en
 exports[`config pull and push of the service objects service objects pull: an entry that is null: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service-objects
-Cannot read properties of null (reading 'searchValue')",
+service object 'alpha_user': search 2 of its type is not an object
+1 of 3 service objects failed:
+  - alpha_user: search 2 of its type is not an object",
   "stdout": "",
 }
 `;
@@ -806,38 +768,6 @@ exports[`config pull and push of the service objects service objects pull: an en
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
-  ],
-  "untouched": [
-    "service-objects.json",
-  ],
-  "written": {
-    "service-objects/alpha_user/kirk.json": "{
-  "_id": "b1-kirk",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "sn": "Kirk",
-  "userName": "kirk"
-}
-",
-  },
-}
-`;
-
-exports[`config pull and push of the service objects service objects pull: an object whose id is not one name: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of the service objects service objects pull: an object whose id is not one name: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
   ],
   "untouched": [
@@ -845,7 +775,7 @@ exports[`config pull and push of the service objects service objects pull: an ob
   ],
   "written": {
     "service-objects/alpha_user/kirk.json": "{
-  "_id": "a/b",
+  "_id": "b1-kirk",
   "_rev": "11",
   "authzRoles": [],
   "givenName": "James",
@@ -865,18 +795,49 @@ exports[`config pull and push of the service objects service objects pull: an ob
 }
 `;
 
+exports[`config pull and push of the service objects service objects pull: an object whose id is not one name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+service object 'alpha_user/kirk': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 service objects failed:
+  - alpha_user/kirk: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the service objects service objects pull: an object whose id is not one name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
+  ],
+  "untouched": [
+    "service-objects.json",
+  ],
+  "written": {
+    "service-objects/alpha_user/spock.json": "{
+  "_id": "a2-spock",
+  "_rev": "12",
+  "givenName": "Sample",
+  "sn": "Spock",
+  "userName": "spock"
+}
+",
+  },
+}
+`;
+
 exports[`config pull and push of the service objects service objects pull: lone surrogates as search values: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - �
-Error querying "alpha_user" objects matching filter "userName eq "�""
-  URI malformed
-Error exporting service object alpha_user - �
-Error querying "alpha_user" objects matching filter "userName eq "�""
-  URI malformed
+service object 'alpha_user/�': its searchValue is empty or is not text
+service object 'alpha_user/�': its searchValue is empty or is not text
 2 of 3 service objects failed:
-  - alpha_user - �: URI malformed
-  - alpha_user - �: URI malformed",
+  - alpha_user/�: its searchValue is empty or is not text
+  - alpha_user/�: its searchValue is empty or is not text",
   "stdout": "",
 }
 `;
@@ -957,10 +918,9 @@ exports[`config pull and push of the service objects service objects pull: one s
 exports[`config pull and push of the service objects service objects pull: search values that are paths are file names: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - ..
-'..' does not name an object: an id or a name is not a path
+service object 'alpha_user/..': its searchValue leaves no file name
 1 of 4 service objects failed:
-  - alpha_user - ..: '..' does not name an object: an id or a name is not a path",
+  - alpha_user/..: its searchValue leaves no file name",
   "stdout": "",
 }
 `;
@@ -973,7 +933,6 @@ exports[`config pull and push of the service objects service objects pull: searc
   "requests": [
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "../../escape"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "a/b"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq ".."&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "spock"&_pageSize=1000&_fields=userName,givenName,sn",
   ],
   "untouched": [
@@ -1013,12 +972,7 @@ exports[`config pull and push of the service objects service objects pull: searc
 exports[`config pull and push of the service objects service objects pull: searches of a type that are a text: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Unexpected result from search: 0 entries found for alpha_user - undefined
-Unexpected result from search: 0 entries found for alpha_user - undefined
-2 of 2 service objects failed:
-  - alpha_user - undefined: 0 entries found, expected 1
-  - alpha_user - undefined: 0 entries found, expected 1
-The exit code stays 0 because --allow-failures was given.",
+service object 'alpha_user': the searches of its type are not a list",
   "stdout": "",
 }
 `;
@@ -1026,12 +980,9 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of the service objects service objects pull: searches of a type that are a text: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=undefined eq "undefined"&_pageSize=1000&_fields=",
-    "GET /openidm/managed/alpha_user?_queryFilter=undefined eq "undefined"&_pageSize=1000&_fields=",
-  ],
+  "requests": [],
   "untouched": [
     "service-objects.json",
   ],
@@ -1053,6 +1004,18 @@ exports[`config pull and push of the service objects service objects pull: the f
   "emptyFolders": [],
   "outside": {
     "outside.json": "{
+  "untouched": true
+}
+",
+  },
+  "requests": [
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
+  ],
+  "untouched": [
+    "service-objects.json",
+  ],
+  "written": {
+    "service-objects/alpha_user/kirk.json": "{
   "_id": "b1-kirk",
   "_rev": "11",
   "authzRoles": [],
@@ -1062,14 +1025,6 @@ exports[`config pull and push of the service objects service objects pull: the f
 }
 ",
   },
-  "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
-  ],
-  "untouched": [
-    "service-objects.json",
-    "service-objects/alpha_user/kirk.json",
-  ],
-  "written": {},
 }
 `;
 
@@ -1107,7 +1062,12 @@ exports[`config pull and push of the service objects service objects pull: the f
 
 exports[`config pull and push of the service objects service objects pull: the folder of a type that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+Error exporting service object
+Error writing service-objects/alpha_user/kirk.json
+  The link 'service-objects/alpha_user' leads out of the folder of the file set.
+1 of 1 service object failed:
+  - service-objects/alpha_user/kirk.json: The link 'service-objects/alpha_user' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -1115,7 +1075,7 @@ exports[`config pull and push of the service objects service objects pull: the f
 exports[`config pull and push of the service objects service objects pull: the folder of a type that is a link out of the tree: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "out/keep.json": "{
@@ -1123,12 +1083,7 @@ exports[`config pull and push of the service objects service objects pull: the f
 }
 ",
     "out/kirk.json": "{
-  "_id": "b1-kirk",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "sn": "Kirk",
-  "userName": "kirk"
+  "untouched": true
 }
 ",
   },
@@ -1146,13 +1101,11 @@ exports[`config pull and push of the service objects service objects pull: the f
 exports[`config pull and push of the service objects service objects pull: the hostile spellings of a search value are one name of a file each, or none: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - ..
-'..' does not name an object: an id or a name is not a path
-Error exporting service object alpha_user - .
-'.' does not name an object: an id or a name is not a path
+service object 'alpha_user/..': its searchValue leaves no file name
+service object 'alpha_user/.': its searchValue leaves no file name
 2 of 25 service objects failed:
-  - alpha_user - ..: '..' does not name an object: an id or a name is not a path
-  - alpha_user - .: '.' does not name an object: an id or a name is not a path",
+  - alpha_user/..: its searchValue leaves no file name
+  - alpha_user/.: its searchValue leaves no file name",
   "stdout": "",
 }
 `;
@@ -1163,15 +1116,13 @@ exports[`config pull and push of the service objects service objects pull: the h
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq ".."&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "."&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "../x"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "../../x"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "a/b"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "a\\b"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "..\\..\\x"&_pageSize=1000&_fields=userName,givenName,sn",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "a\\\\b"&_pageSize=1000&_fields=userName,givenName,sn",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "..\\\\..\\\\x"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "/etc/x"&_pageSize=1000&_fields=userName,givenName,sn",
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "C:\\x"&_pageSize=1000&_fields=userName,givenName,sn",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "C:\\\\x"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "..C:/x"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "a<U+0000>b"&_pageSize=1000&_fields=userName,givenName,sn",
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "a
@@ -1339,15 +1290,11 @@ b"&_pageSize=1000&_fields=userName,givenName,sn",
 exports[`config pull and push of the service objects service objects pull: the managed system object types are not searched: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object svcacct - kirk
-Error querying "svcacct" objects matching filter "userName eq "kirk""
-  svcacct is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
-Error exporting service object teammember - spock
-Error querying "teammember" objects matching filter "userName eq "spock""
-  teammember is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
+service object 'svcacct/kirk': its managed object type is a managed system object type, which this does not read
+service object 'teammember/spock': its managed object type is a managed system object type, which this does not read
 2 of 3 service objects failed:
-  - svcacct - kirk: svcacct is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
-  - teammember - spock: teammember is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.",
+  - svcacct/kirk: its managed object type is a managed system object type, which this does not read
+  - teammember/spock: its managed object type is a managed system object type, which this does not read",
   "stdout": "",
 }
 `;
@@ -1420,8 +1367,7 @@ exports[`config pull and push of the service objects service objects pull: the o
 exports[`config pull and push of the service objects service objects pull: the searches of a type that are not a list fail whatever --allow-failures says: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service-objects
-objects[objectType] is not iterable",
+service object 'alpha_role': the searches of its type are not a list",
   "stdout": "",
 }
 `;
@@ -1453,7 +1399,10 @@ exports[`config pull and push of the service objects service objects pull: the s
 
 exports[`config pull and push of the service objects service objects pull: two entries with one search value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+service object 'alpha_user/kirk': another search has the same file (the name is kept by 'alpha_user/kirk')
+1 of 2 service objects failed:
+  - alpha_user/kirk: another search has the same file",
   "stdout": "",
 }
 `;
@@ -1461,7 +1410,7 @@ exports[`config pull and push of the service objects service objects pull: two e
 exports[`config pull and push of the service objects service objects pull: two entries with one search value: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
@@ -1472,11 +1421,12 @@ exports[`config pull and push of the service objects service objects pull: two e
   ],
   "written": {
     "service-objects/alpha_user/kirk.json": "{
-  "_id": "a2-spock",
-  "_rev": "12",
-  "givenName": "Sample",
-  "sn": "Spock",
-  "userName": "spock"
+  "_id": "b1-kirk",
+  "_rev": "11",
+  "authzRoles": [],
+  "givenName": "James",
+  "sn": "Kirk",
+  "userName": "kirk"
 }
 ",
   },
@@ -1486,10 +1436,9 @@ exports[`config pull and push of the service objects service objects pull: two e
 exports[`config pull and push of the service objects service objects pull: two search values that differ in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - KIRK
-The path "service-objects/alpha_user/KIRK.json" is the same as "service-objects/alpha_user/kirk.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+service object 'alpha_user/KIRK': another search has the same file (the name is kept by 'alpha_user/kirk')
 1 of 2 service objects failed:
-  - alpha_user - KIRK: The path "service-objects/alpha_user/KIRK.json" is the same as "service-objects/alpha_user/kirk.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - alpha_user/KIRK: another search has the same file",
   "stdout": "",
 }
 `;
@@ -1523,10 +1472,9 @@ exports[`config pull and push of the service objects service objects pull: two s
 exports[`config pull and push of the service objects service objects pull: two searches that find one object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object alpha_user - Kirk
-The path "service-objects/alpha_user/Kirk.json" is the same as "service-objects/alpha_user/kirk.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+service object 'alpha_user/Kirk': another search has the same file (the name is kept by 'alpha_user/kirk')
 1 of 2 service objects failed:
-  - alpha_user - Kirk: The path "service-objects/alpha_user/Kirk.json" is the same as "service-objects/alpha_user/kirk.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - alpha_user/Kirk: another search has the same file",
   "stdout": "",
 }
 `;
@@ -1559,7 +1507,10 @@ exports[`config pull and push of the service objects service objects pull: two s
 
 exports[`config pull and push of the service objects service objects pull: two searches with different file names that find one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
+service object 'alpha_user/James': another search found the same object (the name is kept by 'alpha_user/kirk')
+1 of 2 service objects failed:
+  - alpha_user/James: another search found the same object",
   "stdout": "",
 }
 `;
@@ -1567,7 +1518,7 @@ exports[`config pull and push of the service objects service objects pull: two s
 exports[`config pull and push of the service objects service objects pull: two searches with different file names that find one object: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=userName,givenName,sn",
@@ -1577,15 +1528,6 @@ exports[`config pull and push of the service objects service objects pull: two s
     "service-objects.json",
   ],
   "written": {
-    "service-objects/alpha_user/James.json": "{
-  "_id": "b1-kirk",
-  "_rev": "11",
-  "authzRoles": [],
-  "givenName": "James",
-  "sn": "Kirk",
-  "userName": "kirk"
-}
-",
     "service-objects/alpha_user/kirk.json": "{
   "_id": "b1-kirk",
   "_rev": "11",
@@ -1612,7 +1554,7 @@ exports[`config pull and push of the service objects service objects pull: witho
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=",
+    "GET /openidm/managed/alpha_user?_queryFilter=userName eq "kirk"&_pageSize=1000&_fields=*",
   ],
   "untouched": [
     "service-objects.json",
@@ -1633,7 +1575,14 @@ exports[`config pull and push of the service objects service objects pull: witho
 
 exports[`config pull and push of the service objects service objects push: --allow-failures does not write a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+Error processing alpha_user/b1-kirk
+  Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.zion-missing}.
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 2 service objects failed:
+  - alpha_user/b1-kirk: Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.zion-missing}.
+The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
 `;
@@ -1641,12 +1590,6 @@ exports[`config pull and push of the service objects service objects push: --all
 exports[`config pull and push of the service objects service objects push: --allow-failures does not write a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/b1-kirk #4f827e1c55": {
-        "_id": "b1-kirk",
-        "description": "&{esv.zion-missing}",
-      },
-    },
     {
       "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
         "_id": "a2-spock",
@@ -1659,8 +1602,9 @@ exports[`config pull and push of the service objects service objects push: --all
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/managed/alpha_user/b1-kirk #4f827e1c55",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "service-objects/alpha_user/kirk.json",
@@ -1705,10 +1649,10 @@ exports[`config pull and push of the service objects service objects push: a For
 exports[`config pull and push of the service objects service objects push: a JSON file that lies in no folder of a type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error reading the service objects of loose.json
-ENOTDIR: not a directory, scandir 'service-objects//loose.json'
+Error importing service object
+The file "loose.json" lies in the folder service-objects and in no folder of a managed object type.
 1 of 2 service objects failed:
-  - loose.json: ENOTDIR: not a directory, scandir 'service-objects//loose.json'",
+  - service-objects/loose.json: The file "loose.json" lies in the folder service-objects and in no folder of a managed object type.",
   "stdout": "",
 }
 `;
@@ -1740,7 +1684,13 @@ exports[`config pull and push of the service objects service objects push: a JSO
 
 exports[`config pull and push of the service objects service objects push: a file that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+Error processing service-objects/alpha_user/linked.json
+  Error reading file service-objects/alpha_user/linked.json
+    The link 'service-objects/alpha_user/linked.json' leads out of the folder of the file set.
+1 of 2 service objects failed:
+  - service-objects/alpha_user/linked.json: The link 'service-objects/alpha_user/linked.json' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -1748,11 +1698,6 @@ exports[`config pull and push of the service objects service objects push: a fil
 exports[`config pull and push of the service objects service objects push: a file that is a link out of the tree: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/outside #31d14e2f97": {
-        "_id": "outside",
-      },
-    },
     {
       "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
         "_id": "a2-spock",
@@ -1762,7 +1707,7 @@ exports[`config pull and push of the service objects service objects push: a fil
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside.json": "{
@@ -1771,7 +1716,6 @@ exports[`config pull and push of the service objects service objects push: a fil
 ",
   },
   "requests": [
-    "PUT /openidm/managed/alpha_user/outside #31d14e2f97",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
   ],
   "untouched": [
@@ -1785,11 +1729,12 @@ exports[`config pull and push of the service objects service objects push: a fil
 exports[`config pull and push of the service objects service objects push: a file that is not JSON fails alone: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/broken.json
-Error parsing JSON from service-objects//alpha_user/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing service object
+Error processing service-objects/alpha_user/broken.json
+  Error parsing JSON from service-objects/alpha_user/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 service objects failed:
-  - alpha_user/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - service-objects/alpha_user/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -1821,7 +1766,13 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+Error processing alpha_user/b1-kirk
+  Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.zion-missing}.
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 2 service objects failed:
+  - alpha_user/b1-kirk: Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.zion-missing}.",
   "stdout": "",
 }
 `;
@@ -1829,12 +1780,6 @@ exports[`config pull and push of the service objects service objects push: a fil
 exports[`config pull and push of the service objects service objects push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/b1-kirk #4f827e1c55": {
-        "_id": "b1-kirk",
-        "description": "&{esv.zion-missing}",
-      },
-    },
     {
       "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
         "_id": "a2-spock",
@@ -1844,11 +1789,12 @@ exports[`config pull and push of the service objects service objects push: a fil
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/managed/alpha_user/b1-kirk #4f827e1c55",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "service-objects/alpha_user/kirk.json",
@@ -1878,6 +1824,8 @@ exports[`config pull and push of the service objects service objects push: a fil
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
     "PUT /openidm/managed/alpha_user/b1-kirk #a78296c103",
   ],
   "untouched": [
@@ -1890,11 +1838,12 @@ exports[`config pull and push of the service objects service objects push: a fil
 exports[`config pull and push of the service objects service objects push: a file that starts with a byte order mark and has carriage returns: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/kirk.json
-Error parsing JSON from service-objects//alpha_user/kirk.json
-  The text is not valid JSON.
+Error importing service object
+Error processing service-objects/alpha_user/kirk.json
+  Error parsing JSON from service-objects/alpha_user/kirk.json
+    The text is not valid JSON.
 1 of 1 service object failed:
-  - alpha_user/kirk.json: The text is not valid JSON.",
+  - service-objects/alpha_user/kirk.json: The text is not valid JSON.",
   "stdout": "",
 }
 `;
@@ -1921,31 +1870,10 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file whose name does not end in .json: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/b1-kirk #de82814494": {
-        "_id": "b1-kirk",
-        "authzRoles": [],
-        "givenName": "James",
-        "sn": "Kirk",
-        "userName": "kirk",
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
-        "_id": "a2-spock",
-        "givenName": "Sample",
-        "sn": "Spock",
-        "userName": "spock",
-      },
-    },
-  ],
+  "bodies": [],
   "code": 0,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/managed/alpha_user/b1-kirk #de82814494",
-    "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
-  ],
+  "requests": [],
   "untouched": [
     "service-objects/alpha_user/kirk.JSON",
     "service-objects/alpha_user/spock",
@@ -1956,7 +1884,12 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+Error processing service-objects/alpha_user/kirk.json
+  The file service-objects/alpha_user/kirk.json holds no _id.
+1 of 2 service objects failed:
+  - service-objects/alpha_user/kirk.json: The file service-objects/alpha_user/kirk.json holds no _id.",
   "stdout": "",
 }
 `;
@@ -1964,11 +1897,6 @@ exports[`config pull and push of the service objects service objects push: a fil
 exports[`config pull and push of the service objects service objects push: a file without an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/undefined #7b1f6ea6f0": {
-        "userName": "kirk",
-      },
-    },
     {
       "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
         "_id": "a2-spock",
@@ -1978,10 +1906,9 @@ exports[`config pull and push of the service objects service objects push: a fil
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/managed/alpha_user/undefined #7b1f6ea6f0",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
   ],
   "untouched": [
@@ -1994,7 +1921,12 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a folder of a type that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+Error listing the folder service-objects/alpha_role
+  The link 'service-objects/alpha_role' leads out of the folder of the file set.
+1 of 2 service objects failed:
+  - service-objects/alpha_role: The link 'service-objects/alpha_role' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -2002,11 +1934,6 @@ exports[`config pull and push of the service objects service objects push: a fol
 exports[`config pull and push of the service objects service objects push: a folder of a type that is a link out of the tree: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/managed/alpha_role/outside #31d14e2f97": {
-        "_id": "outside",
-      },
-    },
     {
       "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
         "_id": "a2-spock",
@@ -2016,7 +1943,7 @@ exports[`config pull and push of the service objects service objects push: a fol
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "out/outside.json": "{
@@ -2025,7 +1952,6 @@ exports[`config pull and push of the service objects service objects push: a fol
 ",
   },
   "requests": [
-    "PUT /openidm/managed/alpha_role/outside #31d14e2f97",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
   ],
   "untouched": [
@@ -2039,10 +1965,11 @@ exports[`config pull and push of the service objects service objects push: a fol
 exports[`config pull and push of the service objects service objects push: a folder of a type that is a link that leads nowhere: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error reading the service objects of alpha_role
-ENOENT: no such file or directory, scandir 'service-objects//alpha_role'
+Error importing service object
+Error listing the folder service-objects/alpha_role
+  The link 'service-objects/alpha_role' leads nowhere.
 1 of 2 service objects failed:
-  - alpha_role: ENOENT: no such file or directory, scandir 'service-objects//alpha_role'",
+  - service-objects/alpha_role: The link 'service-objects/alpha_role' leads nowhere.",
   "stdout": "",
 }
 `;
@@ -2115,7 +2042,11 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a folder of a type whose name is not one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+The reader listed a folder whose name is not the name of a managed object type: "alpha_user;x".
+1 of 2 service objects failed:
+  - service-objects/alpha_user;x: The reader listed a folder whose name is not the name of a managed object type: "alpha_user;x".",
   "stdout": "",
 }
 `;
@@ -2131,21 +2062,11 @@ exports[`config pull and push of the service objects service objects push: a fol
         "userName": "spock",
       },
     },
-    {
-      "PUT /openidm/managed/alpha_user;x/b1-kirk #de82814494": {
-        "_id": "b1-kirk",
-        "authzRoles": [],
-        "givenName": "James",
-        "sn": "Kirk",
-        "userName": "kirk",
-      },
-    },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
-    "PUT /openidm/managed/alpha_user;x/b1-kirk #de82814494",
   ],
   "untouched": [
     "service-objects/alpha_user/spock.json",
@@ -2169,6 +2090,27 @@ exports[`config pull and push of the service objects service objects push: a fol
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is missing, whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+No service objects to import: the folder 'service-objects/' does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is missing, whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "Service-Objects/alpha_user/spock.json",
+  ],
   "written": {},
 }
 `;
@@ -2238,10 +2180,11 @@ exports[`config pull and push of the service objects service objects push: a pla
 exports[`config pull and push of the service objects service objects push: a placeholder without a value: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/kirk.json
-No value found for placeholder "NOT_GIVEN"
+Error importing service object
+Error processing service-objects/alpha_user/kirk.json
+  No value found for placeholder "NOT_GIVEN"
 1 of 2 service objects failed:
-  - alpha_user/kirk.json: No value found for placeholder "NOT_GIVEN"",
+  - service-objects/alpha_user/kirk.json: No value found for placeholder "NOT_GIVEN"",
   "stdout": "",
 }
 `;
@@ -2273,22 +2216,26 @@ exports[`config pull and push of the service objects service objects push: a pla
 
 exports[`config pull and push of the service objects service objects push: a value with a quote and a backslash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/kirk.json
-Error parsing JSON from service-objects//alpha_user/kirk.json
-  The text is not valid JSON at position 40, counted in the text after its placeholders are filled.
-1 of 1 service object failed:
-  - alpha_user/kirk.json: The text is not valid JSON at position 40, counted in the text after its placeholders are filled.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of the service objects service objects push: a value with a quote and a backslash: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /openidm/managed/alpha_user/b1-kirk #06770fb595": {
+        "_id": "b1-kirk",
+        "userName": "a "quoted" \\ value",
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/managed/alpha_user/b1-kirk #06770fb595",
+  ],
   "untouched": [
     "service-objects/alpha_user/kirk.json",
   ],
@@ -2299,8 +2246,8 @@ exports[`config pull and push of the service objects service objects push: a val
 exports[`config pull and push of the service objects service objects push: a write that fails is a failure that --allow-failures forgives: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/spock.json
-Error updating managed alpha_user object (a2-spock)
+Error importing service object
+Error processing alpha_user/a2-spock
   Network error:
     URL: http://127.0.0.1:<port>/openidm/managed/alpha_user/a2-spock
     Status: 500
@@ -2308,7 +2255,7 @@ Error updating managed alpha_user object (a2-spock)
     Reason: Internal Server Error
     Message: fake tenant operation failed
 1 of 3 service objects failed:
-  - alpha_user/spock.json: fake tenant operation failed
+  - alpha_user/a2-spock: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -2325,6 +2272,14 @@ exports[`config pull and push of the service objects service objects push: a wri
       },
     },
     {
+      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
+        "_id": "a2-spock",
+        "givenName": "Sample",
+        "sn": "Spock",
+        "userName": "spock",
+      },
+    },
+    {
       "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc": {
         "_id": "b1-kirk",
         "authzRoles": [],
@@ -2339,21 +2294,13 @@ exports[`config pull and push of the service objects service objects push: a wri
         "userName": "kirk",
       },
     },
-    {
-      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
-        "_id": "a2-spock",
-        "givenName": "Sample",
-        "sn": "Spock",
-        "userName": "spock",
-      },
-    },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_role/c3-role #e9a900cce0",
-    "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc",
   ],
   "untouched": [
     "service-objects/alpha_role/Matrix Role.json",
@@ -2367,8 +2314,8 @@ exports[`config pull and push of the service objects service objects push: a wri
 exports[`config pull and push of the service objects service objects push: a write that the tenant refuses fails alone: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/spock.json
-Error updating managed alpha_user object (a2-spock)
+Error importing service object
+Error processing alpha_user/a2-spock
   Network error:
     URL: http://127.0.0.1:<port>/openidm/managed/alpha_user/a2-spock
     Status: 500
@@ -2376,7 +2323,7 @@ Error updating managed alpha_user object (a2-spock)
     Reason: Internal Server Error
     Message: fake tenant operation failed
 1 of 3 service objects failed:
-  - alpha_user/spock.json: fake tenant operation failed",
+  - alpha_user/a2-spock: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -2392,6 +2339,14 @@ exports[`config pull and push of the service objects service objects push: a wri
       },
     },
     {
+      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
+        "_id": "a2-spock",
+        "givenName": "Sample",
+        "sn": "Spock",
+        "userName": "spock",
+      },
+    },
+    {
       "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc": {
         "_id": "b1-kirk",
         "authzRoles": [],
@@ -2406,21 +2361,13 @@ exports[`config pull and push of the service objects service objects push: a wri
         "userName": "kirk",
       },
     },
-    {
-      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
-        "_id": "a2-spock",
-        "givenName": "Sample",
-        "sn": "Spock",
-        "userName": "spock",
-      },
-    },
   ],
   "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_role/c3-role #e9a900cce0",
-    "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc",
   ],
   "untouched": [
     "service-objects/alpha_role/Matrix Role.json",
@@ -2452,11 +2399,15 @@ exports[`config pull and push of the service objects service objects push: an em
 exports[`config pull and push of the service objects service objects push: an id that is not one name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object alpha_user/a.json
-Error updating managed alpha_user object (../../config/x)
-  The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-1 of 3 service objects failed:
-  - alpha_user/a.json: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).",
+Error importing service object
+Error processing service-objects/alpha_user/a.json
+  The file service-objects/alpha_user/a.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+Error importing service object
+Error processing service-objects/alpha_user/b.json
+  The file service-objects/alpha_user/b.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+2 of 3 service objects failed:
+  - service-objects/alpha_user/a.json: The file service-objects/alpha_user/a.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+  - service-objects/alpha_user/b.json: The file service-objects/alpha_user/b.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
@@ -2464,11 +2415,6 @@ Error updating managed alpha_user object (../../config/x)
 exports[`config pull and push of the service objects service objects push: an id that is not one name: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/b?_action=x #713e25fd58": {
-        "_id": "b?_action=x",
-      },
-    },
     {
       "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
         "_id": "a2-spock",
@@ -2481,7 +2427,6 @@ exports[`config pull and push of the service objects service objects push: an id
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/managed/alpha_user/b?_action=x #713e25fd58",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
   ],
   "untouched": [
@@ -2511,6 +2456,14 @@ exports[`config pull and push of the service objects service objects push: each 
       },
     },
     {
+      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
+        "_id": "a2-spock",
+        "givenName": "Sample",
+        "sn": "Spock",
+        "userName": "spock",
+      },
+    },
+    {
       "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc": {
         "_id": "b1-kirk",
         "authzRoles": [],
@@ -2525,21 +2478,13 @@ exports[`config pull and push of the service objects service objects push: each 
         "userName": "kirk",
       },
     },
-    {
-      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
-        "_id": "a2-spock",
-        "givenName": "Sample",
-        "sn": "Spock",
-        "userName": "spock",
-      },
-    },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_role/c3-role #e9a900cce0",
-    "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc",
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "PUT /openidm/managed/alpha_user/b1-kirk #91156942dc",
   ],
   "untouched": [
     "service-objects/alpha_role/Matrix Role.json",
@@ -2552,23 +2497,7 @@ exports[`config pull and push of the service objects service objects push: each 
 
 exports[`config pull and push of the service objects service objects push: files that are no object of a type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error reading the service objects of .DS_Store
-ENOTDIR: not a directory, scandir 'service-objects//.DS_Store'
-Error importing service object alpha_user/.DS_Store
-Error parsing JSON from service-objects//alpha_user/.DS_Store
-  The text is not valid JSON.
-Error importing service object alpha_user/below
-Error reading file service-objects//alpha_user/below
-  EISDIR: illegal operation on a directory, read
-Error importing service object alpha_user/notes.txt
-Error parsing JSON from service-objects//alpha_user/notes.txt
-  The text is not valid JSON.
-4 of 5 service objects failed:
-  - .DS_Store: ENOTDIR: not a directory, scandir 'service-objects//.DS_Store'
-  - alpha_user/.DS_Store: The text is not valid JSON.
-  - alpha_user/below: EISDIR: illegal operation on a directory, read
-  - alpha_user/notes.txt: The text is not valid JSON.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -2585,7 +2514,7 @@ exports[`config pull and push of the service objects service objects push: files
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
@@ -2642,7 +2571,8 @@ exports[`config pull and push of the service objects service objects push: no se
 exports[`config pull and push of the service objects service objects push: service-objects that is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-No service objects to import: the folder 'service-objects/' does not exist.",
+Error importing service objects
+The path 'service-objects' is a file, not a directory.",
   "stdout": "",
 }
 `;
@@ -2662,21 +2592,17 @@ exports[`config pull and push of the service objects service objects push: servi
 
 exports[`config pull and push of the service objects service objects push: service-objects that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service objects
+The link 'service-objects' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of the service objects service objects push: service-objects that is a link out of the tree: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/managed/alpha_user/outside #31d14e2f97": {
-        "_id": "outside",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "out/alpha_user/outside.json": "{
@@ -2684,9 +2610,7 @@ exports[`config pull and push of the service objects service objects push: servi
 }
 ",
   },
-  "requests": [
-    "PUT /openidm/managed/alpha_user/outside #31d14e2f97",
-  ],
+  "requests": [],
   "untouched": [
     "service-objects",
   ],
@@ -2705,23 +2629,23 @@ exports[`config pull and push of the service objects service objects push: the i
 {
   "bodies": [
     {
-      "PUT /openidm/managed/alpha_user/z9 #90d9bcd6eb": {
-        "_id": "z9",
-        "userName": "zion",
-      },
-    },
-    {
       "PUT /openidm/managed/alpha_user/a1 #e4740452d3": {
         "_id": "a1",
         "userName": "matrix",
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_user/z9 #90d9bcd6eb": {
+        "_id": "z9",
+        "userName": "zion",
       },
     },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/managed/alpha_user/z9 #90d9bcd6eb",
     "PUT /openidm/managed/alpha_user/a1 #e4740452d3",
+    "PUT /openidm/managed/alpha_user/z9 #90d9bcd6eb",
   ],
   "untouched": [
     "service-objects/alpha_user/aaa.json",
@@ -2734,15 +2658,15 @@ exports[`config pull and push of the service objects service objects push: the i
 exports[`config pull and push of the service objects service objects push: the managed system object types are not written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object svcacct/x.json
-Error updating managed svcacct object (x)
+Error importing service object
+Error processing svcacct/x
   svcacct is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
-Error importing service object teammember/y.json
-Error updating managed teammember object (y)
+Error importing service object
+Error processing teammember/y
   teammember is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
 2 of 3 service objects failed:
-  - svcacct/x.json: svcacct is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
-  - teammember/y.json: teammember is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.",
+  - svcacct/x: svcacct is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
+  - teammember/y: teammember is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.",
   "stdout": "",
 }
 `;
@@ -2775,41 +2699,35 @@ exports[`config pull and push of the service objects service objects push: the m
 
 exports[`config pull and push of the service objects service objects push: the same file with --allow-unresolved-esv: what the command printed 1`] = `
 {
-  "stderr": "error: unknown option '--allow-unresolved-esv'
-Usage: frodo config push service-objects [options] [host] [realm] [username] [password]
-[Experimental] Import service objects.
-Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
-Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of the service objects service objects push: the same file with --allow-unresolved-esv: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
+        "_id": "a2-spock",
+        "givenName": "Sample",
+        "sn": "Spock",
+        "userName": "spock",
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_user/b1-kirk #4f827e1c55": {
+        "_id": "b1-kirk",
+        "description": "&{esv.zion-missing}",
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "PUT /openidm/managed/alpha_user/b1-kirk #4f827e1c55",
+  ],
   "untouched": [
     "service-objects/alpha_user/kirk.json",
     "service-objects/alpha_user/spock.json",
@@ -2820,7 +2738,12 @@ exports[`config pull and push of the service objects service objects push: the s
 
 exports[`config pull and push of the service objects service objects push: two files with one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
+Error importing service object
+Error processing service-objects/alpha_user/spock.json
+  The file service-objects/alpha_user/spock.json holds the same _id as the file service-objects/alpha_user/spock-copy.json.
+1 of 2 service objects failed:
+  - service-objects/alpha_user/spock.json: The file service-objects/alpha_user/spock.json holds the same _id as the file service-objects/alpha_user/spock-copy.json.",
   "stdout": "",
 }
 `;
@@ -2836,20 +2759,11 @@ exports[`config pull and push of the service objects service objects push: two f
         "userName": "spock",
       },
     },
-    {
-      "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de": {
-        "_id": "a2-spock",
-        "givenName": "Sample",
-        "sn": "Spock",
-        "userName": "spock",
-      },
-    },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_user/a2-spock #0c2d279407",
-    "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
   ],
   "untouched": [
     "service-objects/alpha_user/spock-copy.json",

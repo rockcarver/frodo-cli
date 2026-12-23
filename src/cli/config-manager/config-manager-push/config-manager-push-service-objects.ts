@@ -22,6 +22,7 @@ export default function setup() {
   program
     .description('Import service objects.')
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

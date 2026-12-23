@@ -34,7 +34,9 @@ import {
  * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file; the table of ConfigManagerAuthzPoliciesFakeTenant.test.js
  * does the same for the authorization policies: a long name of a policy set and of a policy, pulled and pushed; the table of
  * ConfigManagerTelemetryFakeTenant.test.js runs the telemetry exporters: `a long id is shortened, ids that differ in case are a pair`
- * and `the id is the one in the file, never the name of the file`).
+ * and `the id is the one in the file, never the name of the file`; the table of ConfigManagerServiceObjectsFakeTenant.test.js runs the
+ * service objects: `a search value that is too long for a file name is shortened` and `the id is the one that the file holds, not the
+ * name of the file`).
  */
 
 const realLib = await import('@rockcarver/frodo-lib');
@@ -87,7 +89,6 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
@@ -286,33 +287,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .map(([data]) => JSON.stringify(Object.keys(data.saml.remote)))
           .sort(),
       rename: () => renameFiles('realms/alpha/realm-config/saml/remote'),
-    },
-    {
-      family: 'service objects',
-      arrange: (id = LONG) => {
-        facade.idm.managed.queryManagedObjects.mockResolvedValue([
-          { _id: 'one' },
-        ]);
-        fs.writeFileSync(
-          path.join(root, 'service-objects.json'),
-          JSON.stringify({
-            alpha_user: [{ searchField: 'userName', searchValue: id }],
-          })
-        );
-      },
-      pull: () =>
-        serviceObjects.configManagerExportServiceObjectsFromFile(
-          path.join(root, 'service-objects.json')
-        ),
-      push: () => serviceObjects.configManagerImportServiceObjects(),
-      sent: () =>
-        facade.idm.managed.updateManagedObject.mock.calls.map(
-          ([type, objectId]) => JSON.stringify([type, objectId])
-        ),
-      // the long value only names the file: the object that is sent is the one that the file holds (the id `one` of the fake
-      // query), and not the name of the file
-      expectedSent: JSON.stringify(['alpha_user', 'one']),
-      rename: () => renameFiles('service-objects/alpha_user'),
     },
     {
       // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share. The library names the
