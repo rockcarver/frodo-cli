@@ -195,6 +195,7 @@ const LEGACY_WITHOUT_EXAMPLES = [
   'frodo config push password-policy',
   'frodo config push schedules',
   'frodo config push secretstore-mappings',
+  'frodo config push service-objects',
   'frodo config push services',
   'frodo config push telemetry',
   'frodo config push terms-and-conditions',
