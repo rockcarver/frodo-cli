@@ -197,7 +197,7 @@ add(
   },
   {
     // changed by the move: no read of each circle; an id with ? is refused without a request, and an id with C: is written under an encoded name (it was skipped)
-    id: 'saml pull: a circle id with a slash, a dot segment or C: is skipped with a warning; one with ? is requested unencoded and fails the run',
+    id: 'saml pull: a circle id with a slash or a dot segment is skipped with a warning; one with C: is written under an encoded name; one with ? is refused and fails the run',
     args: ['pull', 'saml', 'alpha'],
     world: {
       alpha: {
@@ -324,7 +324,7 @@ add(
   },
   {
     // changed by the move: one list, and an entity id with ${, a control character or a lone surrogate is refused before any request for it (the first two were written). The other names stay
-    id: 'saml pull: a hostile entity id becomes one file name that stays in the folder, a lone surrogate gets no file and fails',
+    id: 'saml pull: a hostile entity id becomes one file name that stays in the folder; one with a placeholder opener, a control character or a lone surrogate gets no file and fails',
     args: ['pull', 'saml', 'alpha'],
     world: {
       alpha: {
@@ -359,7 +359,7 @@ add(
   },
   {
     // changed by the move: a name that does not fit ends with a checksum of the whole entity id (every long name is new at the next pull), so each id has its own file (the second was not written)
-    id: 'saml pull: two long entity ids that agree on their first 255 bytes get one file name',
+    id: 'saml pull: two long entity ids that agree on their first 255 bytes get a file each',
     args: ['pull', 'saml', 'alpha'],
     world: {
       alpha: {
@@ -372,7 +372,7 @@ add(
   },
   {
     // changed by the move: a secret of a provider is never written, but a reference to an ESV that names the realm, the entity id, the place and a checksum, with a notice; and no list is read
-    id: 'saml pull: a secret of a provider is written as the tenant gives it',
+    id: 'saml pull: a secret of a provider is written as a reference to an ESV, with a notice',
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp'],
     world: {
       alpha: {
@@ -699,7 +699,7 @@ add(
   },
   {
     // changed by the move: a config._id that is not the base64url of the entity id is refused (the update went to the provider of that id)
-    id: 'saml push: a file whose config._id is the id of another provider writes that other provider',
+    id: 'saml push: a file whose config._id is the id of another provider is refused',
     args: ['push', 'saml', 'alpha'],
     world: {
       alpha: { providers: [hosted('urn:zion:a'), hosted('urn:zion:b')] },
@@ -710,7 +710,7 @@ add(
   },
   {
     // changed by the move: a file without config._id is written for its entity id
-    id: 'saml push: a file without config._id of a provider that exists fails',
+    id: 'saml push: a file without config._id is written for its entity id',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
     files: providerFile('alpha', 'hosted', 'idp', 'urn:zion:idp', {
@@ -719,14 +719,14 @@ add(
   },
   {
     // changed by the move: __proto__ is no special name to the library, which sends it (nothing was sent for it and it counted as pushed)
-    id: 'saml push: a provider with the entity id __proto__ is not sent, and the push succeeds',
+    id: 'saml push: a provider with the entity id __proto__ is sent like any other',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: providerFile('alpha', 'hosted', 'proto', '__proto__'),
   },
   {
     // changed by the move: an entity id that is not text is refused before any request
-    id: 'saml push: an entity id that is a number is sent as it is; the fake tenant refuses it and the command fails',
+    id: 'saml push: an entity id that is a number is refused before any request',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: providerFile('alpha', 'hosted', 'number', 'urn:zion:five', {
@@ -735,7 +735,7 @@ add(
   },
   {
     // changed by the move: a config._id that is not the base64url of the entity id is refused before any request for the provider
-    id: 'saml push: a config._id that is a path goes into the path of the update, where the guard of the request path refuses it',
+    id: 'saml push: a config._id that is a path is refused before any request',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:a')] } },
     files: providerFile('alpha', 'hosted', 'a', 'urn:zion:a', {
@@ -744,7 +744,7 @@ add(
   },
   {
     // changed by the move: a remote provider without metadata is refused
-    id: 'saml push: a remote provider without metadata is updated with its configuration alone',
+    id: 'saml push: a remote provider without metadata is refused',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [remote('urn:zion:sp')] } },
     files: providerFile('alpha', 'remote', 'sp', 'urn:zion:sp', {
@@ -772,7 +772,7 @@ add(
   },
   {
     // changed by the move: the second file of one id fails (the first is written), and the circles are written in the order of their ids, not of their files
-    id: 'saml push: circles are written in the order of their files, and of two files with one id the one that is read last',
+    id: 'saml push: circles are written in the order of their ids, and of two files with one id the second fails',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: {
@@ -791,21 +791,21 @@ add(
   },
   {
     // changed by the move: a circle file without _id is refused
-    id: 'saml push: a circle file without _id writes a circle named undefined',
+    id: 'saml push: a circle file without _id is refused',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: cotFile('alpha', 'zion-cot', cot(undefined, [])),
   },
   {
     // changed by the move: a circle without the list of its members is written without members
-    id: 'saml push: a circle file without trustedProviders fails when the realm holds a provider',
+    id: 'saml push: a circle file without trustedProviders is written without members',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
     files: cotFile('alpha', 'zion-cot', { _id: 'zion-cot', status: 'active' }),
   },
   {
     // changed by the move: trustedProviders that is not a list of texts is refused
-    id: 'saml push: trustedProviders that is one text sends the providers of the realm that the text holds',
+    id: 'saml push: trustedProviders that is one text is refused',
     args: ['push', 'saml', 'alpha'],
     world: { alpha: { providers: [hosted('urn:zion:idp')] } },
     files: cotFile('alpha', 'zion-cot', {
@@ -893,7 +893,7 @@ add(
   },
   {
     // changed by the move: a file that is not JSON until its placeholders are filled (one stands for a whole value) is refused; the words come from the library
-    id: 'saml push: a placeholder without a value fails that file, one that stands for a whole value is filled',
+    id: 'saml push: a placeholder without a value fails that file, and so does one that stands for a whole value',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_FLAG=true'],
     world: {},
     files: {
@@ -906,7 +906,7 @@ add(
   },
   {
     // changed by the move: the value of a placeholder inside a string is taken as text (https://github.com/rockcarver/frodo-lib/pull/1412), so it can no longer add a member
-    id: 'saml push: a value with quotes is filled into the text of the file and adds a member to the provider',
+    id: 'saml push: a value with quotes is filled as the text of its string',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_NOTE=x", "injected": "added'],
     world: {},
     files: providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp', {
@@ -915,7 +915,7 @@ add(
   },
   {
     // changed by the move: the config._id of a file whose entity id is a placeholder is not sent; the request is for the base64url of the filled id, so the provider that exists is updated
-    id: 'saml push: an entity id made by a placeholder is filled, but the update goes to the config._id of the file',
+    id: 'saml push: an entity id made by a placeholder is filled, and the requests are for the filled id',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_SP=urn:zion:sp-prod'],
     world: { alpha: { providers: [hosted('urn:zion:sp-prod')] } },
     files: providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp-dev', {
@@ -924,7 +924,7 @@ add(
   },
   {
     // changed by the move: the library refuses a provider that names an ESV that the tenant does not hold, after it has read the variables, unless --allow-unresolved-esv is given (new on this command); a secret in the clear stays as the file holds it
-    id: 'saml push: a reference to an ESV that the tenant does not hold and a secret in the clear are sent as they are',
+    id: 'saml push: a provider that names an ESV that cannot be checked is refused',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp', {
@@ -986,7 +986,7 @@ add(
   },
   {
     // changed by the move: the library says that it is not the name of a realm
-    id: 'saml push: a realm folder that holds a path as %2f is refused by the guard of the request path, nothing is sent',
+    id: 'saml push: a realm folder that holds a path as %2f is no realm name, nothing is sent',
     args: ['push', 'saml'],
     world: {},
     files: providerFile('a%2fb', 'hosted', 'sp', 'urn:zion:sp'),
