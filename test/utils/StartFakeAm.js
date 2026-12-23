@@ -33,6 +33,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {(string | { name: string, language?: string, context?: string, default?: boolean, _id?: string, text?: string })[] | Record<string, (string | object)[]>} [options.scriptStore] scripts (a name, or an object with `language`, `context`, `default`, `_id`, the plain `text` and any other member) that the fake serves as a store a delete or a PUT changes: the list, the lookup by name (which matches either case), `GET`, `PUT` and `DELETE .../scripts/<id>`; an object holds the scripts of each realm by its name (default: only `scripts` answers)
  * @param {string[]} [options.secrets] ids the list of environment secrets answers with (a cloud tenant; default: it answers 404)
  * @param {string[]} [options.variables] ids the list of environment variables answers with, and a delete removes (a cloud tenant; an empty array is none; default: the routes answer 404)
+ * @param {{ _id: string, description?: string, expressionType?: string, valueBase64?: string, loaded?: boolean, lastChangedBy?: string, lastChangeDate?: string }[]} [options.variableStore] the environment variables of a Cloud tenant as it holds them, which the fake serves as a store that a `PUT` changes: the list, a read of one (`404` for an id it does not hold) and a `PUT` (it answers `200` with the variable and `loaded: false`; the `expressionType` is taken on create only); the request log holds every body; it wins over `variables` (default: `variables` answers, or the routes answer 404)
  * @param {string[]} [options.serviceAccounts] ids of the service accounts a cloud tenant answers a read of `/openidm/managed/svcacct/<id>` for, which saving a connection profile with a service account asks for (default: every such read answers 404)
  * @param {string[]} [options.services] ids the list of AM services (realm and global) answers with (default: it answers 404)
  * @param {{ realms: Record<string, { _id: string, body?: object, nextDescendents?: { _id: string, _type: { _id: string } }[] }[]>, global?: { _id: string, singleton?: boolean, nextDescendents?: object[] }[], unavailable?: string[] }} [options.realmServices] the AM services of each realm (`/` is the root realm) and the global ones, as a store that a delete changes: the list, one service, its next descendents, and the delete of a next descendent and of a service; the ids in `unavailable` answer the read of their next descendents with the Cloud `403`; a realm that is not named answers `404` (default: the routes answer as they do with `services`)
@@ -68,7 +69,8 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {boolean} [options.emptyCollections] answers every collection query the fake has no route for as an empty collection (`GET` with a `_queryFilter`, `POST` with `_action=nextdescendents`: `200` with no result), so a command that reads many kinds of configuration runs through on an empty tenant (default: they answer 404)
  * @param {{ apply?: object, states?: object[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `apply` is what the apply call answers (default `{ editable: false }`), `states` what the state reads answer one after the other, the last one again after that (default `[{ editable: false }]`); the request log shows every call (default: the session API answers 404)
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
- * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold (default: the routes answer as any other that nothing serves does)
+ * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold; `PUT /environment/telemetry/<category>/<id>` replaces the exporter of that id or adds it and answers it, `404` for a category that the object does not hold (default: the routes answer as any other that nothing serves does)
+ * @param {number} [options.telemetryLimit] how many exporters the tenant holds at most, in all categories: a `PUT` of an exporter that it does not hold yet, when it holds that many, answers `409` with the message `maximum number of exporters reached` (default: no limit)
  * @param {{ _id: string, name?: string, description?: string, privileges?: object[] }[]} [options.internalRoles] the internal roles of IDM, which the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape (`_pageSize`, `_pagedResultsCookie`, `_fields`; every role with a `_rev`) and changes: `DELETE /openidm/internal/role/<id>` removes one and answers it, `404` for one it does not hold, and `PUT /openidm/internal/role/<id>` replaces one or creates it (`_id` taken from the URL; the request log holds every body); the built-in roles are served and deleted like the others, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
  * @param {Record<string, { _id: string, trustedProviders?: string[], status?: string }[]>} [options.circlesOfTrust] the SAML circles of trust of each realm (`/` is the root realm), as `{ <realm>: [circle] }`, which the fake serves as `GET .../realm-config/federation/circlesoftrust?_queryFilter=true` (every circle with a `_rev` and its `_type`) and `GET .../circlesoftrust/<id>`, and changes: `DELETE .../circlesoftrust/<id>` removes one and answers it with `200`, `404` for one the realm does not hold; a circle is deleted whatever providers it lists, and the SAML entity providers are not touched, so the request log shows exactly what a command sent; a `DELETE` of a SAML provider (`options.samlProviders`) removes its entry from the circles of the realm of the request, so that a circle lists what a run could not delete (default: the routes answer as any other that nothing serves does)
  * @param {boolean} [options.cimdRootDenied] makes the root realm answer the type list and the profiles with the Cloud `403` "This operation is not available in PingOne Advanced Identity Cloud."
@@ -94,6 +96,7 @@ export async function startFakeAm({
   scriptStore,
   secrets,
   variables,
+  variableStore,
   serviceAccounts,
   services,
   realmServices,
@@ -119,6 +122,7 @@ export async function startFakeAm({
   idmEntities,
   cookieDomains,
   telemetry,
+  telemetryLimit,
   contentSecurityPolicy,
   internalRoles,
   circlesOfTrust,
@@ -194,6 +198,11 @@ export async function startFakeAm({
         : {}),
       ...(secrets ? { FAKE_AM_SECRETS: secrets.join(',') } : {}),
       ...(variables ? { FAKE_AM_VARIABLES: variables.join(',') } : {}),
+      ...(variableStore
+        ? {
+            FAKE_AM_VARIABLES_FILE: written('variable-store.json', variableStore),
+          }
+        : {}),
       ...(services ? { FAKE_AM_SERVICES: services.join(',') } : {}),
       ...(realmServices
         ? {
@@ -290,6 +299,9 @@ export async function startFakeAm({
         : {}),
       ...(telemetry
         ? { FAKE_AM_TELEMETRY_FILE: written('telemetry.json', telemetry) }
+        : {}),
+      ...(telemetryLimit
+        ? { FAKE_AM_TELEMETRY_LIMIT: String(telemetryLimit) }
         : {}),
       ...(contentSecurityPolicy
         ? {
