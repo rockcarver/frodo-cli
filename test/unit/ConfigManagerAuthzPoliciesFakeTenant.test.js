@@ -77,9 +77,7 @@ const LONG_NAME = 'p'.repeat(300);
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
 
-// ---------------------------------------------------------------------------------------------------------------------------
-// pull: realms/<realm>/authorization/{policy-sets/<set>/{<set>.json,policies/<policy>.json},resource-types/<type>.json}
-// ---------------------------------------------------------------------------------------------------------------------------
+// --- pull: realms/<realm>/authorization/{policy-sets/<set>/{<set>.json,policies/<policy>.json},resource-types/<type>.json}
 add(
   {
     // changes in the rewire: the library lists the sets of a realm right before it reads them (today the lists of every realm come first), and reads a resource type once per realm (today once for each policy that uses it)
@@ -116,7 +114,7 @@ add(
     },
   },
   {
-    // changes in the rewire: the library writes every \${ of a text escaped, so that a push reads it as text
+    // changes in the rewire: the library writes every ${ of a text escaped, so that a push reads it as text
     id: 'authz pull: a placeholder in a text of the tenant is written as it is',
     args: ['pull', 'authz-policies'],
     world: {
@@ -142,7 +140,7 @@ add(
     world: { '/': { policySets: [set('root-set')] } },
   },
   {
-    // changes in the rewire: the library leaves out that policy (its resource type is not in the set) and writes the others, and reads rt-url once
+    // changes in the rewire: the library leaves out that policy (its resource type is not in the set) and writes the others
     id: 'authz pull: a policy whose resource type cannot be read is written, its set fails and the later policies are not; other sets are pulled',
     args: ['pull', 'authz-policies'],
     world: {
@@ -189,7 +187,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a policy name that is not one name of a request path (/, %, a control character, a blank at an end) or holds \${ is a refused finding and is not written; the resource type is read once
+    // changes in the rewire: a policy name that is not one name of a request path (/, %, a control character, a blank at an end) or holds ${ is a refused finding and is not written; the resource type is read once
     id: 'authz pull: policy names with a slash, a percent sign, a blank at an end, a line break or a placeholder get a file',
     args: ['pull', 'authz-policies'],
     world: {
@@ -374,9 +372,7 @@ add(
   }
 );
 
-// ---------------------------------------------------------------------------------------------------------------------------
-// push: resource types, then policy sets, then policies of each realm folder
-// ---------------------------------------------------------------------------------------------------------------------------
+// --- push: resource types, then policy sets, then policies of each realm folder
 add(
   {
     id: 'authz push: the realm folders in the order of their names, in each the resource types, sets, then policies, each read first, written without _rev and modified properties',
@@ -442,12 +438,13 @@ add(
   },
   {
     // changes in the rewire: the library ignores a file in policy-sets that is not a folder
-    id: 'authz push: a file in policy-sets fails the whole realm before any write, the other realms are pushed',
+    id: 'authz push: a file in policy-sets fails the whole realm before any write, the other realm is pushed; a file in realms is no realm',
     args: ['push', 'authz-policies'],
     world: {},
     files: {
       ...treeOf('alpha'),
       'realms/alpha/authorization/policy-sets/.DS_Store': 'x',
+      'realms/notes.txt': 'not a realm',
       ...typeFile('bravo', type()),
     },
   },
@@ -515,7 +512,7 @@ add(
   },
   {
     // may change in the rewire: the summary counts and names objects, not realms
-    id: 'authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realms are pushed; --allow-failures exits 0',
+    id: 'authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realm is pushed; --allow-failures exits 0',
     args: ['push', 'authz-policies', '--allow-failures'],
     world: {},
     files: { ...treeOf('alpha'), ...typeFile('bravo', type()) },

@@ -71,9 +71,7 @@ const scripted = (name, script = 'logger.info("zion");', more = {}) => ({
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
 
-// ---------------------------------------------------------------------------------------------------------------------------
-// pull: iga/workflows/<name>/<name>.json and steps/<display name> - <step name>/<same>.{json,js}
-// ---------------------------------------------------------------------------------------------------------------------------
+// --- pull: iga/workflows/<name>/<name>.json and steps/<display name> - <step name>/<same>.{json,js}
 add(
   {
     id: 'iga pull: one list request, a folder for each mutable workflow and step, a script in a .js file, _rev kept and the modified properties not',
@@ -148,7 +146,9 @@ add(
     // may change in the rewire: the words of the refusal of ..
     id: 'iga pull: a slash, a colon or a line break in a name is encoded in the folder name, the name .. fails its workflow',
     args: ['pull', 'iga-workflows'],
-    world: [flow('..'), flow('a/b'), flow('C:zion'), flow('two\nlines')],
+    world: ['..', 'a/b', 'C:zion', 'two\nlines'].map((name, at) =>
+      flow(name, { id: `wf-${at}` })
+    ),
   },
   {
     // changes in the rewire: the id that sorts first keeps the folder, here wf-1, not the first of the list
@@ -170,7 +170,7 @@ add(
     ],
   },
   {
-    // changes in the rewire: an id that is not one name of a request path is refused, and the JSON files escape \${ (a script stays as it is)
+    // changes in the rewire: an id that is not one name of a request path is refused, and the JSON files escape ${ (a script stays as it is)
     id: 'iga pull: an id with a path or a query is written like any other, and ${ in a text or a script is written as it is',
     args: ['pull', 'iga-workflows'],
     world: [
@@ -209,9 +209,7 @@ add(
   }
 );
 
-// ---------------------------------------------------------------------------------------------------------------------------
-// push: published is POST ?_action=publish, --draft is PUT
-// ---------------------------------------------------------------------------------------------------------------------------
+// --- push: published is POST ?_action=publish, --draft is PUT
 add(
   {
     // may change in the rewire: the words for the read only workflow
@@ -302,7 +300,7 @@ add(
     },
   },
   {
-    id: 'iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the others are published',
+    id: 'iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the other one is published',
     args: ['push', 'iga-workflows'],
     world: [],
     dirs: ['iga/workflows/a-empty'],
@@ -316,7 +314,7 @@ add(
     },
   },
   {
-    id: 'iga push: a publish that fails does not stop the others; --allow-failures exits 0',
+    id: 'iga push: a publish that fails does not stop the other one; --allow-failures exits 0',
     args: ['push', 'iga-workflows', '--allow-failures'],
     world: [],
     files: {

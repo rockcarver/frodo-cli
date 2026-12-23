@@ -1202,7 +1202,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz push: a file in policy-sets fails the whole realm before any write, the other realms are pushed: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz push: a file in policy-sets fails the whole realm before any write, the other realm is pushed; a file in realms is no realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
 Importing authorization policies...
@@ -1215,7 +1215,7 @@ Error reading file ./realms/alpha/authorization/policy-sets/.DS_Store/.DS_Store.
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz push: a file in policy-sets fails the whole realm before any write, the other realms are pushed: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz push: a file in policy-sets fails the whole realm before any write, the other realm is pushed; a file in realms is no realm: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -1244,6 +1244,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
     "realms/alpha/authorization/policy-sets/zion-set/zion-set.json",
     "realms/alpha/authorization/resource-types/URL.json",
     "realms/bravo/authorization/resource-types/URL.json",
+    "realms/notes.txt",
   ],
   "written": {},
 }
@@ -1429,7 +1430,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realms are pushed; --allow-failures exits 0: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realm is pushed; --allow-failures exits 0: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
 Importing authorization policies...
@@ -1448,7 +1449,7 @@ The exit code stays 0 because --allow-failures was given.",
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realms are pushed; --allow-failures exits 0: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realm is pushed; --allow-failures exits 0: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {

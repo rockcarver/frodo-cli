@@ -273,21 +273,21 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
   "untouched": [],
   "written": {
     "iga/workflows/C%3Azion/C%3Azion.json": "{
-  "id": "C:zion",
+  "id": "wf-2",
   "mutable": true,
   "name": "C:zion",
   "status": "published"
 }
 ",
     "iga/workflows/a%2Fb/a%2Fb.json": "{
-  "id": "a/b",
+  "id": "wf-1",
   "mutable": true,
   "name": "a/b",
   "status": "published"
 }
 ",
     "iga/workflows/two%0Alines/two%0Alines.json": "{
-  "id": "two\\nlines",
+  "id": "wf-3",
   "mutable": true,
   "name": "two\\nlines",
   "status": "published"
@@ -824,7 +824,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the others; --allow-failures exits 0: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the other one; --allow-failures exits 0: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
 Error importing workflow a-grant
@@ -842,7 +842,7 @@ The exit code stays 0 because --allow-failures was given.",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the others; --allow-failures exits 0: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the other one; --allow-failures exits 0: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -1050,7 +1050,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the others are published: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the other one is published: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
 Error importing workflow a-empty
@@ -1069,7 +1069,7 @@ No value found for placeholder "NOBODY_HOST"
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the others are published: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the other one is published: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
