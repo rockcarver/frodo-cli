@@ -1,5 +1,9 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
 import {
   narrowedFilePull,
   nothingSeenOfFiles,
@@ -188,7 +192,7 @@ export async function configManagerImportOrgPrivileges(
               }
             : ofTheTenant && onlyOfTheTenant(ofTheTenant),
           seen,
-          frodo.state,
+          pushSurroundings().fill,
           { named: name !== undefined, directoryNamedLikeAFileFails: true }
         )
       );

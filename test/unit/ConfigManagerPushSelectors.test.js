@@ -51,6 +51,9 @@ const pushedNodes = [];
 let deployment = 'forgeops';
 let currentRealm;
 
+// the real library, for the one function of it that the commands run here: the fill of the text of a file
+const realLib = await import('@rockcarver/frodo-lib');
+
 const lib = {
   utils: {
     constants: {
@@ -63,6 +66,9 @@ const lib = {
     readJsonFile: (file) => JSON.parse(fs.readFileSync(file, 'utf8')),
     // the reader of the working directory asks the library whether a path is a path of a file set
     assertFileSetPath: () => {},
+    // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+    fillFileSetPlaceholders: (content) =>
+      realLib.frodo.utils.fillFileSetPlaceholders(content),
   },
   authn: {
     node: {

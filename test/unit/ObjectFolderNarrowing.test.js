@@ -10,8 +10,8 @@ import { describe, expect, it, jest } from '@jest/globals';
  * the push may read (`readerOfObjectFolders`: the folders that the command chose, and the folders whose JSON cannot be read,
  * so that a broken file next to the named one still fails the run). Pure but for the reader: files here are in memory.
  */
+const { frodo } = await import('@rockcarver/frodo-lib');
 const {
-  filledText,
   narrowedObjectPull,
   readerOfObjectFolders,
   unescapedText,
@@ -230,21 +230,23 @@ describe('withoutNotOfType', () => {
 });
 
 /**
- * What the reader of a push is given besides the files: the values of the placeholders (`values`, by name; the process
- * environment is used for a name only when `useProcessEnvironment` is true, as the state of the library does) and the paths
- * that are links that cannot be followed.
+ * What the reader of a push is given besides the files: the fill of the library for a text of a file (`fill`), from the values
+ * of the placeholders (`values`, by name; the process environment is used for a name only when `useProcessEnvironment` is
+ * true), and the paths that are links that cannot be followed. Each call has an instance of the library of its own.
  */
 const surroundings = ({
   values = {},
   useProcessEnvironment = false,
   links = [],
-} = {}) => ({
-  values: {
-    getEnv: (name) => values[name],
-    getUseProcessEnvironmentForPlaceholders: () => useProcessEnvironment,
-  },
-  isLinkThatCannotBeFollowed: async (setPath) => links.includes(setPath),
-});
+} = {}) => {
+  const instance = frodo.createInstance({});
+  instance.state.setEnvs(values, true);
+  instance.state.setUseProcessEnvironmentForPlaceholders(useProcessEnvironment);
+  return {
+    fill: (text) => instance.utils.fillFileSetPlaceholders(text),
+    isLinkThatCannotBeFollowed: async (setPath) => links.includes(setPath),
+  };
+};
 
 /** A reader over files in memory: the folders are the first names of the paths. */
 function memoryReader(files) {
@@ -727,9 +729,7 @@ describe('the escape of a name that holds `${`', () => {
     expect(narrowed.fileSet.files).toHaveLength(1);
     // four backslashes on disk: two are the escape, two stay
     expect(unescapedText('a\\\\\\\\${X}b')).toBe('a\\\\${X}b');
-    expect(filledText('a\\\\\\\\${X}b', surroundings().values)).toBe(
-      'a\\\\${X}b'
-    );
+    expect(surroundings().fill('a\\\\\\\\${X}b')).toBe('a\\\\${X}b');
   });
 
   it('is undone in the push as well: a literal backslash before the placeholder is found by the name that holds it', async () => {
@@ -752,13 +752,13 @@ describe('the escape of a name that holds `${`', () => {
 });
 
 /**
- * The copies of two functions of the library that this module keeps (it takes only the types of the library) are held to
- * the library's own behaviour here, on the spellings of the table of ConfigManagerObjectFoldersFakeTenant.test.js: a `${`, an
+ * The copy of a function of the library that this module keeps (it takes only the types of the library) is held to the
+ * library's own behaviour here, on the spellings of the table of ConfigManagerObjectFoldersFakeTenant.test.js: a `${`, an
  * escaped one, a literal backslash before one, a placeholder that stands for a number, a Base64 value, a name with no value, a
- * placeholder that is never closed. The real library is used, so a change of the escape or of the fill in the library turns
- * a case red.
+ * placeholder that is never closed. The real library is used, so a change of the escape in the library turns a case red. The
+ * fill of a text is not copied: the library's own is passed in.
  */
-describe('the copies of the library against the library', () => {
+describe('the copy of the unescape of the library against the library', () => {
   const SPELLINGS = [
     'a${X}b',
     'a\\${X}b',
@@ -785,7 +785,6 @@ describe('the copies of the library against the library', () => {
   ];
 
   it('unescapes as frodo.utils.unescapePlaceholders does', async () => {
-    const { frodo } = await import('@rockcarver/frodo-lib');
     for (const spelling of SPELLINGS) {
       expect(unescapedText(spelling)).toBe(
         frodo.utils.unescapePlaceholders(spelling)
@@ -793,83 +792,7 @@ describe('the copies of the library against the library', () => {
     }
   });
 
-  it('fills a text as the library fills the text of a file that it reads, or fails where the library fails', async () => {
-    const { frodo, state } = await import('@rockcarver/frodo-lib');
-    const folder = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'frodo-narrowing-pin-')
-    );
-    const before = { ...state.getEnvs() };
-    const values = {
-      X: 'one',
-      Y: '2',
-      Z: 'a "quoted" \\ value',
-      B: Buffer.from('decoded').toString('base64'),
-    };
-    try {
-      state.setEnvs(values, true);
-      for (const spelling of SPELLINGS) {
-        for (const wrap of [
-          (text) => `"${text}"`,
-          (text) => `{ "k": "${text}" }`,
-          (text) => `[${text.replace(/"/g, '')}]`,
-          (text) => text,
-        ]) {
-          const text = wrap(spelling);
-          const file = path.join(folder, 'pin.json');
-          fs.writeFileSync(file, text);
-          let fromLibrary;
-          try {
-            fromLibrary = { value: frodo.utils.readJsonFile(file) };
-          } catch (error) {
-            fromLibrary = { failed: true };
-          }
-          let fromCopy;
-          try {
-            fromCopy = { value: JSON.parse(filledText(text, state)) };
-          } catch (error) {
-            fromCopy = { failed: true };
-          }
-          expect({ text, ...fromCopy }).toEqual({ text, ...fromLibrary });
-        }
-      }
-    } finally {
-      state.setEnvs(before, true);
-      fs.rmSync(folder, { recursive: true, force: true });
-    }
-  });
-
-  it('unescapes an opener that is never closed on its line, between two placeholders and after the last, as the library does', async () => {
-    const { frodo, state } = await import('@rockcarver/frodo-lib');
-    const folder = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'frodo-narrowing-pin-')
-    );
-    const before = { ...state.getEnvs() };
-    // a JSON whose strings hold `\\${...` (the text that a pull writes for a name that holds `${`) with no `}` on their line
-    const texts = [
-      // after the last placeholder, and with no placeholder at all
-      '{\n  "a": "\\\\${a",\n  "b": ${Y}\n}\n',
-      '{\n  "b": ${Y},\n  "a": "\\\\${a"\n}\n',
-      '{\n  "a": "\\\\${a"\n}\n',
-      // between two placeholders
-      '{\n  "b": ${Y},\n  "a": "\\\\${a",\n  "c": ${Y}\n}\n',
-    ];
-    try {
-      state.setEnvs({ Y: '2' }, true);
-      for (const text of texts) {
-        const file = path.join(folder, 'pin.json');
-        fs.writeFileSync(file, text);
-        const fromLibrary = frodo.utils.readJsonFile(file);
-        expect(fromLibrary.a).toBe('${a');
-        expect(JSON.parse(filledText(text, state))).toEqual(fromLibrary);
-      }
-    } finally {
-      state.setEnvs(before, true);
-      fs.rmSync(folder, { recursive: true, force: true });
-    }
-  });
-
   it('finds the display name `a${X}b` in the text that the library writes for it in a pull', async () => {
-    const { frodo } = await import('@rockcarver/frodo-lib');
     const written = JSON.stringify(
       frodo.utils.escapePlaceholders({ _id: 'x', displayName: 'a${X}b' })
     );
@@ -886,6 +809,52 @@ describe('the copies of the library against the library', () => {
     );
     expect(written).not.toBe('{"_id":"x","displayName":"a${X}b"}');
     expect(narrowed.fileSet.files).toHaveLength(1);
+  });
+});
+
+describe('a value with a quote or a backslash, inside a string of a file', () => {
+  const VALUE = 'a "quoted" \\new text';
+  const holding = (name, member) =>
+    `{ "_id": "endpoint/${name}", "${member}": "\${DESC}" }`;
+  const listed = async (files, choose, seen = nothingSeen()) =>
+    (
+      await readerOfObjectFolders(
+        memoryReader(files),
+        FOLDER,
+        choose,
+        seen,
+        surroundings({ values: { DESC: VALUE } })
+      ).listDirectory(FOLDER)
+    ).map(({ name }) => name);
+
+  it('is read as the push reads it: a neighbour that holds it is not taken for a file that cannot be read', async () => {
+    const files = {
+      ...treeOf(['zion-echo']),
+      [`${FOLDER}/nb/nb.json`]: holding('nb', 'description'),
+    };
+    expect(await listed(files, chooseNamed('zion-echo'))).toEqual([
+      'zion-echo',
+    ]);
+    expect(await listed(files, chooseNamed('absent'))).toEqual([]);
+  });
+
+  it('is the text of the member, so the object that holds it is found by it', async () => {
+    const seen = nothingSeen();
+    const files = {
+      ...treeOf(['zion-echo']),
+      [`${FOLDER}/nb/nb.json`]: holding('nb', 'displayName'),
+    };
+    expect(
+      await listed(
+        files,
+        (object) => ({
+          keep: object.displayName === VALUE,
+          found: object.displayName === VALUE,
+        }),
+        seen
+      )
+    ).toEqual(['nb']);
+    expect(seen.found).toBe(true);
   });
 });
 
@@ -909,7 +878,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
       FILES,
       undefined,
       nothingSeenOfFiles(),
-      surroundings().values
+      surroundings().fill
     );
     expect(await namesOf(reader)).toEqual(['a.json', 'b.json', 'c.json', 'x.txt']);
   });
@@ -924,7 +893,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
         found: object._id === 'external.idm/c',
       }),
       seen,
-      surroundings().values,
+      surroundings().fill,
       { named: true }
     );
     expect(await namesOf(reader)).toEqual(['c.json', 'x.txt']);
@@ -940,7 +909,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
         found: object._id === 'external.idm/nope',
       }),
       nothingSeenOfFiles(),
-      surroundings().values,
+      surroundings().fill,
       { named: true }
     );
     expect(await namesOf(reader)).toEqual(['b.json', 'x.txt']);
@@ -961,7 +930,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
         SERVICES,
         undefined,
         nothingSeenOfFiles(),
-        surroundings().values,
+        surroundings().fill,
         { idProperty: '_type._id' }
       );
 

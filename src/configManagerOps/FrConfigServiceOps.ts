@@ -242,11 +242,18 @@ function readerOfServices(
       if (!SERVICES_FOLDER.test(listed)) return reader.listDirectory(listed);
       const met = nothingSeenOfFiles();
       seen.push(met);
-      const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
-        named: name !== undefined,
-        // the `_id` of a service is empty: a service is the id of its type, and two files that hold one are both refused
-        idProperty: '_type._id',
-      });
+      const scoped = readerOfFiles(
+        reader,
+        listed,
+        choose,
+        met,
+        pushSurroundings().fill,
+        {
+          named: name !== undefined,
+          // the `_id` of a service is empty: a service is the id of its type, and two files that hold one are both refused
+          idProperty: '_type._id',
+        }
+      );
       folders.set(listed, scoped);
       const listing = await scoped.listDirectory(listed);
       if (listing === undefined) return listing;

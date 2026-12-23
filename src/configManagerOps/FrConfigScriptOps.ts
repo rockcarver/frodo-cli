@@ -11,6 +11,7 @@ import {
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
+  pushSurroundings,
 } from '../ops/FileSetRuns';
 import {
   nothingSeenOfFiles,
@@ -474,10 +475,17 @@ function readerOfScripts(
       if (match === null) return reader.listDirectory(listed);
       const met = nothingSeenOfFiles();
       seen.push({ realmFolder: match[1], seen: met });
-      const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
-        named: asked,
-        directoryNamedLikeAFileFails: true,
-      });
+      const scoped = readerOfFiles(
+        reader,
+        listed,
+        choose,
+        met,
+        pushSurroundings().fill,
+        {
+          named: asked,
+          directoryNamedLikeAFileFails: true,
+        }
+      );
       folders.set(listed, scoped);
       return scoped.listDirectory(listed);
     },

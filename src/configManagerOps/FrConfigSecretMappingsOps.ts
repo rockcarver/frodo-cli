@@ -7,6 +7,7 @@ import {
   namingLinkedFolders,
   pullToFolder,
   pushIntoFolder,
+  pushSurroundings,
 } from '../ops/FileSetRuns';
 import {
   narrowedFilePull,
@@ -169,10 +170,17 @@ function readerOfMappings(
       if (!MAPPINGS_FOLDER.test(listed)) return reader.listDirectory(listed);
       const met = nothingSeenOfFiles();
       seen.push(met);
-      const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
-        named: name !== undefined,
-        directoryNamedLikeAFileFails: true,
-      });
+      const scoped = readerOfFiles(
+        reader,
+        listed,
+        choose,
+        met,
+        pushSurroundings().fill,
+        {
+          named: name !== undefined,
+          directoryNamedLikeAFileFails: true,
+        }
+      );
       folders.set(listed, scoped);
       return scoped.listDirectory(listed);
     },

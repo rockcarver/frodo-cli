@@ -213,6 +213,9 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         isBase64Encoded: () => false,
         json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
         assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+        // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+        fillFileSetPlaceholders: (content) =>
+          realLib.frodo.utils.fillFileSetPlaceholders(content),
       },
       realm: { readRealms: async () => [] },
       app: {

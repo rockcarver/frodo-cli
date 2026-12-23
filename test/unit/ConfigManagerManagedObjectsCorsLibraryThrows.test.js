@@ -46,6 +46,10 @@ const state = deepStub();
 frodo.utils.constants.DEFAULT_REALM_KEY = '__default__realm__';
 frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY = 'cloud';
 frodo.utils.constants.CLASSIC_DEPLOYMENT_TYPE_KEY = 'classic';
+// the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+const realLib = await import('@rockcarver/frodo-lib');
+frodo.utils.fillFileSetPlaceholders = (content) =>
+  realLib.frodo.utils.fillFileSetPlaceholders(content);
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo,
   state,
