@@ -150,6 +150,18 @@ add(
     focus: { words: '^error: option' },
   },
   {
+    // changed in the move: the link is replaced by the file (the old code wrote through it)
+    id: 'variables pull: a link at the place of a file is replaced and never written through',
+    args: ['pull', 'variables', '-i', 'esv-zion-url'],
+    links: { 'esvs/variables/esv-zion-url.json': 'keep.json' },
+    outside: { 'keep.json': 'kept\n' },
+  },
+  {
+    id: 'variables pull: --allow-failures names a variable that is refused and succeeds',
+    args: ['pull', 'variables', '--allow-failures'],
+    world: [held('esv-a'), held('esv-b.c')],
+  },
+  {
     id: 'variables pull: a list that cannot be read fails and writes nothing',
     args: ['pull', 'variables'],
     fake: { failRequests: [{ method: 'GET', path: '/environment/variables' }] },
@@ -357,7 +369,15 @@ add(
   },
   {
     id: 'variables push: -i with a file that cannot be used fails the command whatever --allow-failures says',
-    args: ['push', 'variables', '--allow-failures', '-i', 'esv-a'],
+    args: [
+      'push',
+      'variables',
+      '--allow-failures',
+      '-i',
+      'esv-a',
+      '-E',
+      'ESV_A=one',
+    ],
     files: variableFile('esv-a', fileOf('esv-a', { expressionType: 7 })),
     world: [],
   },
@@ -365,6 +385,25 @@ add(
     id: 'variables push: a folder whose only file ends with .JSON is pushed',
     args: ['push', 'variables', '-E', 'ESV_A=one'],
     files: { 'esvs/variables/ESV-A.JSON': json(fileOf('esv-a')) },
+    world: [],
+  },
+  {
+    // changed in the move: the later of two files with one id fails (the old code kept the later one without a word)
+    id: 'variables push: of two files with one id the later one fails and the earlier one is pushed',
+    args: ['push', 'variables', '-E', 'ESV_A=one'],
+    files: {
+      ...variableFile('p1', fileOf('esv-a', { description: 'first' })),
+      ...variableFile('p2', fileOf('esv-a', { description: 'second' })),
+    },
+    world: [],
+  },
+  {
+    // changed in the move: a link that leads out of the tree is not followed (the old code pushed what it pointed to)
+    id: 'variables push: a file that is a link out of the tree is refused, and the others are pushed',
+    args: ['push', 'variables', '-E', 'ESV_A=one', '-E', 'ESV_OUT=two'],
+    files: variableFile('esv-a', fileOf('esv-a')),
+    links: { 'esvs/variables/esv-out.json': 'outside.json' },
+    outside: { 'outside.json': json(fileOf('esv-out')) },
     world: [],
   },
   {
