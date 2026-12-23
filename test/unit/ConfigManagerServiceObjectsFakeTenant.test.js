@@ -94,6 +94,13 @@ const byUserName = (value, more) => entry('userName', value, more);
 /** The config file of a pull. */
 const config = (selection) => ({ 'service-objects.json': json(selection) });
 
+/** A config file with a type whose searches are not a list, between two that hold one search each. */
+const ONE_TYPE_NOT_A_LIST = {
+  alpha_user: [byUserName('kirk')],
+  alpha_role: 5,
+  bravo_user: [byUserName('spock')],
+};
+
 const PULL = [
   'pull',
   'service-objects',
@@ -338,13 +345,21 @@ add(
     }),
   },
   {
-    // changes in the rewire (the printed words only)
-    id: 'service objects pull: the searches of a type that are not a list fail whatever --allow-failures says',
-    args: [...PULL, '--allow-failures'],
-    files: config({ alpha_user: [byUserName('kirk')], alpha_role: 5 }),
+    // changes in the rewire: one failed object of the run, and the types after it are pulled (before: the run stopped at that type)
+    id: 'service objects pull: a type whose searches are not a list is a failed object and the other types are pulled',
+    args: PULL,
+    files: config(ONE_TYPE_NOT_A_LIST),
+    world: [...DEFAULT_WORLD, found('bravo_user', 'userName', 'spock', SPOCK)],
   },
   {
-    // changes in the rewire: the config file is refused, also with --allow-failures (before: it was read one character at a time)
+    // changes in the rewire: exit code 0, and the types after it are pulled (before: exit code 1, the run stopped at that type)
+    id: 'service objects pull: a type whose searches are not a list is a failure that --allow-failures forgives',
+    args: [...PULL, '--allow-failures'],
+    files: config(ONE_TYPE_NOT_A_LIST),
+    world: [...DEFAULT_WORLD, found('bravo_user', 'userName', 'spock', SPOCK)],
+  },
+  {
+    // changes in the rewire: one failed object and no search (before: the text was searched one character at a time)
     id: 'service objects pull: searches of a type that are a text',
     args: [...PULL, '--allow-failures'],
     files: config({ alpha_user: 'ab' }),
@@ -529,6 +544,48 @@ add(
     world: [
       found('alpha_user', 'userName', 'kirk', { ...KIRK, _id: 'a/b' }),
       found('alpha_user', 'userName', 'spock', SPOCK),
+    ],
+  },
+  {
+    // changes in the rewire: a folder that cannot be written fails, also for a file that is there (before: the file was rewritten in place)
+    id: 'service objects pull: a folder of a type that cannot be written and holds the file already',
+    args: PULL,
+    files: {
+      ...config({ alpha_user: [byUserName('kirk')] }),
+      'service-objects/alpha_user/kirk.json': json({ _id: 'old' }),
+    },
+    chmod: { 'service-objects/alpha_user': 0o555 },
+  },
+  {
+    // changes in the rewire: the second object is a failure (before: it was written over the file of the other type)
+    id: 'service objects pull: a folder of a type that is a link to the folder of another type',
+    args: PULL,
+    files: config({
+      alpha_role: [entry('name', 'kirk')],
+      alpha_user: [byUserName('kirk')],
+    }),
+    world: [
+      found('alpha_role', 'name', 'kirk', ROLE),
+      found('alpha_user', 'userName', 'kirk', KIRK),
+    ],
+    dirs: ['service-objects/alpha_role'],
+    innerLinks: { 'service-objects/alpha_user': 'service-objects/alpha_role' },
+  },
+  {
+    // changes in the rewire: an answer without an _id that is a text gets no file (before: it was written as answered)
+    id: 'service objects pull: answers whose id is not a text',
+    args: PULL,
+    files: config({
+      alpha_user: ['number', 'null', 'object', 'missing', 'empty'].map((v) =>
+        byUserName(v)
+      ),
+    }),
+    world: [
+      found('alpha_user', 'userName', 'number', { _id: 5 }),
+      found('alpha_user', 'userName', 'null', { _id: null }),
+      found('alpha_user', 'userName', 'object', { _id: {} }),
+      found('alpha_user', 'userName', 'missing', { userName: 'missing' }),
+      found('alpha_user', 'userName', 'empty', { _id: '' }),
     ],
   },
   {
@@ -789,6 +846,43 @@ add(
     files: {
       ...objectFile('alpha_user', 'aaa', { _id: 'z9', userName: 'zion' }),
       ...objectFile('alpha_user', 'zzz', { _id: 'a1', userName: 'matrix' }),
+    },
+  },
+  {
+    // changes in the rewire: an _id that is not a text is refused (before: it was put into the path of the request)
+    id: 'service objects push: files whose id is not a text',
+    args: PUSH,
+    files: {
+      ...objectFile('alpha_user', 'a-number', { _id: 5 }),
+      ...objectFile('alpha_user', 'b-true', { _id: true }),
+      ...objectFile('alpha_user', 'c-list', { _id: ['x'] }),
+      ...objectFile('alpha_user', 'd-object', { _id: {} }),
+    },
+  },
+  {
+    // changes in the rewire: refused (before: the value of the member name replaced the id, and that object was written)
+    id: 'service objects push: a placeholder in a member name that changes the id',
+    args: [...PUSH, '-E', 'MEMBER=_id'],
+    files: {
+      'service-objects/alpha_user/kirk.json': `{ "_id": "kirk", "\${MEMBER}": "victim" }\n`,
+    },
+  },
+  {
+    // changes in the rewire: a file that is not JSON until its placeholders are filled is refused (before: filled and sent)
+    id: 'service objects push: a placeholder that stands for a whole value, without quotes',
+    args: [...PUSH, '-E', 'COUNT=5'],
+    files: {
+      'service-objects/alpha_user/kirk.json': `{ "_id": "b1-kirk", "count": \${COUNT} }\n`,
+      ...objectFile('alpha_user', 'spock', SPOCK),
+    },
+  },
+  {
+    // changes in the rewire: such a file name is refused (before: the file was pushed)
+    id: 'service objects push: a file whose name holds a backslash or a line break',
+    args: PUSH,
+    files: {
+      'service-objects/alpha_user/k\\x.json': json(KIRK),
+      'service-objects/alpha_user/s\nx.json': json(SPOCK),
     },
   },
   {

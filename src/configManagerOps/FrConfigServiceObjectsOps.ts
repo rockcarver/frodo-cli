@@ -1,8 +1,4 @@
-import {
-  frodo,
-  type PullFinding,
-  type ServiceObjectsSelection,
-} from '@rockcarver/frodo-lib';
+import { frodo, type ServiceObjectsSelection } from '@rockcarver/frodo-lib';
 import {
   namingLinkedFolders,
   pullIntoFolder,
@@ -28,28 +24,11 @@ const { pullServiceObjectsConfig, pushServiceObjectsConfig } =
 const WHAT = 'service object';
 
 /**
- * Whether a finding says that the config file itself cannot be used: the library refused the whole selection, or the
- * searches of a type because they are not a list. `--allow-failures` does not allow that, as it does not allow a file that
- * cannot be read.
- * @param {PullFinding} finding what the pull found
- * @param {ServiceObjectsSelection} select the content of the config file
- * @returns {boolean} true if the config file cannot be used
- */
-function refusesTheFile(
-  finding: PullFinding,
-  select: ServiceObjectsSelection
-): boolean {
-  return (
-    finding.id === undefined ||
-    (Object.hasOwn(select, finding.id) && !Array.isArray(select[finding.id]))
-  );
-}
-
-/**
  * Export the service objects that a config file lists: the library's pull makes one search for each entry and one file for
- * each object, `service-objects/<managed object type>/<search value>.json`. Every object is one operation: an entry that
- * cannot be pulled or written is reported and does not stop the others, and one summary names the ones that failed. A
- * config file that cannot be read or used fails the command whatever `allowFailures` says.
+ * each object, `service-objects/<managed object type>/<search value>.json`. Every object is one operation: an entry, or
+ * the searches of a type, that cannot be pulled or written are reported and do not stop the others, and one summary names
+ * the ones that failed. A config file that cannot be read, or that is refused as a whole, fails the command whatever
+ * `allowFailures` says.
  * @param {string} file file with the service objects to export
  * @param {boolean} allowFailures true to succeed although some service objects could not be exported (the failures are still summarised)
  * @return {Promise<boolean>} a promise that resolves to false if the file cannot be used or a service object could not be exported (unless failures are allowed), true otherwise
@@ -61,12 +40,13 @@ export async function configManagerExportServiceObjectsFromFile(
   try {
     const select = readJsonFile(file, false) as ServiceObjectsSelection;
     const run = new OperationRun({ unit: WHAT, allowFailures });
+    // a finding without an id refuses the config file as a whole: there is nothing for --allow-failures to allow
     let fileRefused = false;
     const succeeded = await pullIntoFolder(
       async () => {
         const pulled = await pullServiceObjectsConfig(select);
-        fileRefused = pulled.findings.some((finding) =>
-          refusesTheFile(finding, select)
+        fileRefused = pulled.findings.some(
+          (finding) => finding.id === undefined
         );
         return pulled;
       },
