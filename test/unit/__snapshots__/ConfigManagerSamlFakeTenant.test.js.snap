@@ -184,11 +184,9 @@ exports[`config pull and push of the SAML providers and circles of trust against
     "collection": true,
     "name": "Circle of Trust"
   },
+  "description": "\${not-a-placeholder}",
   "status": "active",
-  "trustedProviders": [
-    "urn:zion:idp|saml2",
-    "urn:zion:sp|saml2"
-  ]
+  "trustedProviders": []
 }
 ",
   },
@@ -344,24 +342,37 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle whose id is not one name is skipped with a warning, the others are written: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle id that is not one name to the command is skipped with a warning, the others are read by their ids: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
 Skipping circle of trust '..' of realm 'alpha': its id is not one name that a file can have.
-Skipping circle of trust 'zion/cot' of realm 'alpha': its id is not one name that a file can have.",
+Skipping circle of trust 'ABC:cot' of realm 'alpha': its id is not one name that a file can have.
+Skipping circle of trust 'zion/cot' of realm 'alpha': its id is not one name that a file can have.
+Error exporting circle of trust 'zion?cot' of realm 'alpha'
+Error exporting alpha realm circle of trust zion?cot
+  Error reading alpha realm circle of trust zion?cot
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/zion?cot
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+1 of 2 items failed:
+  - circle of trust zion?cot in realm alpha: Not Found",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle whose id is not one name is skipped with a warning, the others are written: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a circle id that is not one name to the command is skipped with a warning, the others are read by their ids: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/zion-cot",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/zion?cot",
   ],
   "untouched": [],
   "written": {
@@ -2217,7 +2228,7 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file and the others are pushed: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file, one that stands for a whole value is filled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
 Error importing SAML provider 'a.json' of realm 'alpha'
@@ -2229,21 +2240,20 @@ No value found for placeholder "ZION_NOBODY"
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file and the others are pushed: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file, one that stands for a whole value is filled: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #9906d6a2d6": {
-        "_id": "dXJuOnppb246Yg",
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #ab577a2d66": {
+        "enabled": true,
         "entityId": "urn:zion:b",
-        "identityProvider": {},
       },
     },
   ],
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #9906d6a2d6",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #ab577a2d66",
   ],
   "untouched": [
     "realms/alpha/realm-config/saml/hosted/a.json",
@@ -2726,6 +2736,49 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: circles are written in the order of their files, and of two files with one id the one that is read last: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
+✔ SAML import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: circles are written in the order of their files, and of two files with one id the one that is read last: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #2df92d0377": {
+        "_id": "zion-cot",
+        "description": "the second",
+        "status": "active",
+        "trustedProviders": [],
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #db7aeccffb": {
+        "_id": "matrix-cot",
+        "status": "active",
+        "trustedProviders": [],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #2df92d0377",
+    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #db7aeccffb",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/saml/COT/a.json",
+    "realms/alpha/realm-config/saml/COT/b.json",
+    "realms/alpha/realm-config/saml/COT/c.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: in a tree with application folders a provider that an application owns is not pushed, the circles are: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
@@ -2766,40 +2819,6 @@ exports[`config pull and push of the SAML providers and circles of trust against
     "realms/alpha/realm-config/saml/COT/zion-cot.json",
     "realms/alpha/realm-config/saml/hosted/idp.json",
     "realms/alpha/realm-config/saml/hosted/sp.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: of two circle files with one id the one that is read last is written: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-✔ SAML import completed.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: of two circle files with one id the one that is read last is written: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [
-    {
-      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #2df92d0377": {
-        "_id": "zion-cot",
-        "description": "the second",
-        "status": "active",
-        "trustedProviders": [],
-      },
-    },
-  ],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
-    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #2df92d0377",
-  ],
-  "untouched": [
-    "realms/alpha/realm-config/saml/COT/a.json",
-    "realms/alpha/realm-config/saml/COT/b.json",
   ],
   "written": {},
 }

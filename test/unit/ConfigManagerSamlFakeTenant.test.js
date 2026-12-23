@@ -169,10 +169,14 @@ add(
     world: small(),
   },
   {
-    // changes in the rewire: the list of the circles is not read
+    // changes in the rewire: the list of the circles is not read, and ${ in a text of a circle is written escaped (today it is written as it is, and a push then tries to fill it)
     id: 'saml pull: --cot-id with a realm writes that circle of trust and no provider',
     args: ['pull', 'saml', 'alpha', '--cot-id', 'zion-cot'],
-    world: small(),
+    world: {
+      alpha: {
+        circles: [cot('zion-cot', [], { description: '${not-a-placeholder}' })],
+      },
+    },
   },
   {
     // changes in the rewire: no list is read, the read of the circle finds nothing
@@ -193,12 +197,18 @@ add(
     world: { alpha: { circles: [cot('zion/cot', [])] } },
   },
   {
-    // changes in the rewire: the library refuses such an id with a finding, which fails the run unless the command keeps it a warning; no read of each circle
-    id: 'saml pull: a circle whose id is not one name is skipped with a warning, the others are written',
+    // changes in the rewire: no read of each circle; an id with a slash, a dot segment or ? is a refused finding, which fails the run unless the command keeps it a warning; an id with C: is written under an encoded name
+    id: 'saml pull: a circle id that is not one name to the command is skipped with a warning, the others are read by their ids',
     args: ['pull', 'saml', 'alpha'],
     world: {
       alpha: {
-        circles: [cot('zion/cot', []), cot('..', []), cot('zion-cot', [])],
+        circles: [
+          cot('zion/cot', []),
+          cot('..', []),
+          cot('ABC:cot', []),
+          cot('zion?cot', []),
+          cot('zion-cot', []),
+        ],
       },
     },
   },
@@ -336,7 +346,7 @@ add(
     },
   },
   {
-    // changes in the rewire: a name that does not fit ends with a checksum of the whole entity id, so each id has its own file (today the checksum is of the cut name, so the two names are one and the second is not written)
+    // changes in the rewire: a name that does not fit ends with a checksum of the whole entity id (every long name is new at the next pull), so each id has its own file (today the checksum is of the cut name, so the two names are one and the second is not written)
     id: 'saml pull: two long entity ids that agree on their first 255 bytes get one file name',
     args: ['pull', 'saml', 'alpha'],
     world: {
@@ -742,8 +752,8 @@ add(
     },
   },
   {
-    // changes in the rewire: a second file with one id is refused
-    id: 'saml push: of two circle files with one id the one that is read last is written',
+    // changes in the rewire: the second file of one id fails (the first is written), and the circles are written in the order of their ids, not of their files
+    id: 'saml push: circles are written in the order of their files, and of two files with one id the one that is read last',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: {
@@ -752,9 +762,10 @@ add(
         'a',
         cot('zion-cot', [], { description: 'the first' })
       ),
+      ...cotFile('alpha', 'b', cot('matrix-cot', [])),
       ...cotFile(
         'alpha',
-        'b',
+        'c',
         cot('zion-cot', [], { description: 'the second' })
       ),
     },
@@ -862,15 +873,16 @@ add(
     },
   },
   {
-    // changes in the rewire: the words of the failure come from the library
-    id: 'saml push: a placeholder without a value fails that file and the others are pushed',
-    args: ['push', 'saml', 'alpha'],
+    // changes in the rewire: a file that is not JSON until its placeholders are filled (one stands for a whole value) is refused; the words of the failure come from the library
+    id: 'saml push: a placeholder without a value fails that file, one that stands for a whole value is filled',
+    args: ['push', 'saml', 'alpha', '-E', 'ZION_FLAG=true'],
     world: {},
     files: {
       ...providerFile('alpha', 'hosted', 'a', 'urn:zion:a', {
         config: { identityProvider: { note: '${ZION_NOBODY}' } },
       }),
-      ...providerFile('alpha', 'hosted', 'b', 'urn:zion:b'),
+      'realms/alpha/realm-config/saml/hosted/b.json':
+        '{ "config": { "entityId": "urn:zion:b", "enabled": ${ZION_FLAG} } }',
     },
   },
   {
