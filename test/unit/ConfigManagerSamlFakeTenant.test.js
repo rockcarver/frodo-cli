@@ -47,16 +47,18 @@ const cot = (_id, members, more = {}) => ({
 
 /**
  * The file of a provider in the tree of a push (`config` as `pull saml` writes it, plus what a row adds or takes away: a member
- * that is `undefined` is left out), and the metadata, one element with the entity id unless the row says otherwise.
+ * that is `undefined` is left out), and the metadata, one element with the entity id unless the row says otherwise. `top` adds
+ * members beside the two, which a pull does not write.
  */
 const providerFile = (
   realm,
   location,
   name,
   entityId,
-  { config = {}, metadata = metadataOf(entityId) } = {}
+  { config = {}, metadata = metadataOf(entityId), top = {} } = {}
 ) => ({
   [`realms/${realm}/realm-config/saml/${location}/${name}.json`]: json({
+    ...top,
     config: {
       _id: id64(entityId),
       entityId,
@@ -198,7 +200,7 @@ add(
   },
   {
     // changes in the rewire: no read of each circle; an id with a slash, a dot segment or ? is a refused finding, which fails the run unless the command keeps it a warning; an id with C: is written under an encoded name
-    id: 'saml pull: a circle id that is not one name to the command is skipped with a warning, the others are read by their ids',
+    id: 'saml pull: a circle id with a slash, a dot segment or C: is skipped with a warning; one with ? is requested unencoded and fails the run',
     args: ['pull', 'saml', 'alpha'],
     world: {
       alpha: {
@@ -221,7 +223,16 @@ add(
       'saml.json': json({
         alpha: {
           samlProviders: [
-            { entityId: 'urn:zion:idp', fileName: 'zionIdp' },
+            {
+              entityId: 'urn:zion:idp',
+              fileName: 'zionIdp',
+              replacements: [
+                {
+                  search: 'https://openam-matrix.example.com/am',
+                  replacement: '${ZION_URL}',
+                },
+              ],
+            },
             {
               entityId: 'urn:zion:sp',
               replacements: [
@@ -240,7 +251,11 @@ add(
     world: {
       alpha: {
         providers: [
-          hosted('urn:zion:idp'),
+          hosted('urn:zion:idp', {
+            identityProvider: {
+              url: 'https://openam-matrix.example.com/am/idp',
+            },
+          }),
           remote('urn:zion:sp', {
             serviceProvider: {
               url: 'https://openam-matrix.example.com/am/sp',
@@ -312,7 +327,7 @@ add(
   },
   {
     // changes in the rewire: the requests (one list), and an entity id with ${, a control character or a lone surrogate is refused by the library before any request for it (today the first two are written). The other names stay
-    id: 'saml pull: hostile entity ids become one file name each and no file leaves the folder',
+    id: 'saml pull: a hostile entity id becomes one file name that stays in the folder, a lone surrogate gets no file and fails',
     args: ['pull', 'saml', 'alpha'],
     world: {
       alpha: {
@@ -607,12 +622,15 @@ add(
     },
   },
   {
-    id: 'saml push: --name is --entity-id',
-    args: ['push', 'saml', 'alpha', '--name', 'urn:zion:sp'],
+    // may change in the rewire: the library selects by entity id only, so the command has to match the top-level _id itself
+    id: 'saml push: --name is -i and also names a file by its top-level _id',
+    args: ['push', 'saml', 'alpha', '--name', 'zion-sp-file'],
     world: {},
     files: {
       ...providerFile('alpha', 'hosted', 'idp', 'urn:zion:idp'),
-      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp', {
+        top: { _id: 'zion-sp-file' },
+      }),
     },
   },
   {
@@ -703,16 +721,20 @@ add(
     }),
   },
   {
-    // changes in the rewire: an entity id that is not text is refused, and __proto__ is no special name to the library, which sends it (today the command keys its import data by the entity id, so nothing is sent for __proto__ and the push reports success)
-    id: 'saml push: the entity id __proto__ is not sent although the push succeeds, a number is sent as it is',
+    // changes in the rewire: __proto__ is no special name to the library, which sends it (today the command keys its import data by the entity id, so nothing is sent for it and it counts as pushed)
+    id: 'saml push: a provider with the entity id __proto__ is not sent, and the push succeeds',
     args: ['push', 'saml', 'alpha'],
     world: {},
-    files: {
-      ...providerFile('alpha', 'hosted', 'proto', '__proto__'),
-      ...providerFile('alpha', 'hosted', 'number', 'urn:zion:five', {
-        config: { entityId: 5 },
-      }),
-    },
+    files: providerFile('alpha', 'hosted', 'proto', '__proto__'),
+  },
+  {
+    // changes in the rewire: an entity id that is not text is refused before any request
+    id: 'saml push: an entity id that is a number is sent as it is; the fake tenant refuses it and the command fails',
+    args: ['push', 'saml', 'alpha'],
+    world: {},
+    files: providerFile('alpha', 'hosted', 'number', 'urn:zion:five', {
+      config: { entityId: 5 },
+    }),
   },
   {
     // changes in the rewire: a config._id that is not the base64url of the entity id is refused before any request for the provider
@@ -742,8 +764,8 @@ add(
     }),
   },
   {
-    // changes in the rewire: of two files with one entity id the later one fails
-    id: 'saml push: a hosted and a remote file with one entity id are both written',
+    // changes in the rewire: the later file fails before any request for it (today its create is refused and its update finds nothing), in the words of the library
+    id: 'saml push: a hosted and a remote file with one entity id: the hosted one is written, the remote one fails',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: {
