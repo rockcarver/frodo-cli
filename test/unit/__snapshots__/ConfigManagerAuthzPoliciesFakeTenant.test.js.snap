@@ -500,6 +500,32 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose name differs only in case from one that sorts first fails and names both: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+authorization policies 'alpha/policies/zion-allow': its file is the file of another object (the name is kept by 'alpha/policies/Zion-allow')
+1 of 1 object failed:
+  - alpha/policies/zion-allow: its file is the file of another object",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose name differs only in case from one that sorts first fails and names both: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/applications/zion-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"zion-set"",
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type cannot be written to a file fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
@@ -528,6 +554,46 @@ exports[`config pull and push of authorization policies against a fake tenant au
   "applicationName": "zion-set",
   "name": "zion-allow",
   "resourceTypeUuid": "rt-url"
+}
+",
+    "realms/alpha/authorization/policy-sets/zion-set/zion-set.json": "{
+  "_id": "zion-set",
+  "name": "zion-set"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type shares its file name with a type that sorts first fails and names both: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+authorization policies 'alpha/resource-types/rt-zed': its file is the file of another object (the name is kept by 'alpha/resource-types/rt-url')
+1 of 3 objects failed:
+  - alpha/resource-types/rt-zed: its file is the file of another object",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type shares its file name with a type that sorts first fails and names both: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/applications/zion-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"zion-set"",
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-zed",
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/authorization/policy-sets/zion-set/policies/mine.json": "{
+  "_id": "mine",
+  "applicationName": "zion-set",
+  "name": "mine",
+  "resourceTypeUuid": "rt-zed"
 }
 ",
     "realms/alpha/authorization/policy-sets/zion-set/zion-set.json": "{
@@ -569,6 +635,27 @@ authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type
 `;
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose set name cannot name a folder fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of an id with a control character that the realm does not hold says it written out: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+Policy 'no\\u001bbody' not found in realm 'alpha'.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of an id with a control character that the realm does not hold says it written out: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,

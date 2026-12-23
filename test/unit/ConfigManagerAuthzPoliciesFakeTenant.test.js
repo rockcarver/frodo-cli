@@ -360,6 +360,42 @@ add(
     },
   },
   {
+    // changed with the library: of two policy names that differ only in case one has the file, and -i of the other fails (its three files were written)
+    id: 'authz pull: -i of a policy whose name differs only in case from one that sorts first fails and names both',
+    args: ['pull', 'authz-policies', 'alpha', '-i', 'zion-allow'],
+    world: {
+      alpha: {
+        policySets: [set('zion-set')],
+        policies: [
+          policy('zion-allow', 'zion-set'),
+          policy('Zion-allow', 'zion-set'),
+        ],
+        resourceTypes: [type()],
+      },
+    },
+  },
+  {
+    // changed with the library: of two resource types with one name one has the file, and -i of a policy that uses the other fails (its three files were written)
+    id: 'authz pull: -i of a policy whose resource type shares its file name with a type that sorts first fails and names both',
+    args: ['pull', 'authz-policies', 'alpha', '-i', 'mine'],
+    world: {
+      alpha: {
+        policySets: [set('zion-set')],
+        policies: [
+          policy('mine', 'zion-set', { resourceTypeUuid: 'rt-zed' }),
+          policy('other', 'zion-set'),
+        ],
+        resourceTypes: [type(), type('rt-zed', 'URL')],
+      },
+    },
+  },
+  {
+    // changed with the move: the id is written out, so that no raw control character reaches the terminal
+    id: 'authz pull: -i of an id with a control character that the realm does not hold says it written out',
+    args: ['pull', 'authz-policies', 'alpha', '-i', 'no\u001bbody'],
+    world: { alpha: realmOf() },
+  },
+  {
     id: 'authz pull: -i of a policy that the realm does not hold fails and writes nothing',
     args: ['pull', 'authz-policies', 'alpha', '-i', 'nobody'],
     world: { alpha: realmOf() },
