@@ -5437,3 +5437,184 @@ describe('the evidence, the steps, the guides and the check of a description', (
     expect(lines[2]).toMatch(/^Check +│authn\.lockout-disabled$/);
   });
 });
+
+describe('the summary of a scan prints the path of a CRITICAL journey finding', () => {
+  /** A journey as the journeys source of the library gives it: by default the one that the CRITICAL check finds. */
+  const journey = (path, changes = {}) => ({
+    _id: 'Login',
+    enabled: true,
+    innerTreeOnly: false,
+    transactionalOnly: false,
+    noSession: false,
+    mustRun: false,
+    verdict: 'UNGATED_DEFINITE',
+    identitySource: true,
+    createsAccount: false,
+    sessionBound: false,
+    denyReachesSuccess: false,
+    callers: 0,
+    path,
+    opaqueNodes: 0,
+    ...changes,
+  });
+  const scanJourneys = (records, changes = {}) => ({
+    ...options(),
+    checks: [
+      'journey.session-not-gated',
+      'journey.session-not-gated-no-subject',
+    ],
+    readSource: () => records,
+    ...changes,
+  });
+  const PATH = [
+    'Collect Username[ValidatedUsernameNode]outcome',
+    'Check [MFA][IdentifyExistingUserNode]true',
+    '[SetSessionPropertiesNode]outcome',
+  ];
+  const lines = () => stdout().split('\n');
+  /** The lines from the line of the CRITICAL finding up to the line that says how to describe. */
+  const underFinding = () => {
+    const all = lines();
+    const at = all.findIndex((line) => line.includes('[CRITICAL/'));
+    const end = all.findIndex((line) => line.startsWith('  Describe:'));
+    return all.slice(at + 1, end);
+  };
+  const idOfFinding = () => stdout().match(/SEC-JRN-[0-9A-F]+/)[0];
+
+  test('the node names, in order, are one line under the finding', async () => {
+    await expect(scanSecurity(scanJourneys([journey(PATH)]))).resolves.toBe(1);
+    expect(underFinding()).toEqual([
+      '    path: Collect Username -> Check [MFA] -> SetSessionPropertiesNode',
+    ]);
+  });
+
+  test('a finding below critical prints what it printed before, to the byte', async () => {
+    await expect(
+      scanSecurity(
+        scanJourneys([journey(PATH, { identitySource: false, _id: 'Guest' })])
+      )
+    ).resolves.toBe(1);
+    expect(stdout()).toBe(
+      [
+        'Security scan: /alpha',
+        '  Outcome: 1 finding(s), 1 new, 0 reopened, 0 resolved',
+        '  Coverage: 2 checks run, 0 not loaded, 0 not applicable, 0 sources unreadable',
+        'Journey issues a session without a gate or a subject (journey.session-not-gated-no-subject) — 1 finding',
+        `  ${idOfFinding()} [HIGH/new] Journey Guest issues a session without any gate`,
+        '  Describe: frodo security describe -i <finding-id> <connection> /alpha',
+      ].join('\n')
+    );
+  });
+
+  test('a long path keeps its first and last steps and names the command that shows all of it', async () => {
+    const path = Array.from(
+      { length: 30 },
+      (_, index) => `Step number ${index + 1}[ScriptedDecisionNode]true`
+    );
+    await expect(scanSecurity(scanJourneys([journey(path)]))).resolves.toBe(1);
+    const [route, pointer, ...rest] = underFinding();
+    expect(rest).toEqual([]);
+    const names = route.replace('    path: ', '').split(' -> ');
+    const shownFirst = names.indexOf('...');
+    const shownLast = names.length - shownFirst - 1;
+    expect(shownFirst).toBeGreaterThan(1);
+    expect(shownLast).toBeGreaterThan(1);
+    const all = path.map((_, index) => `Step number ${index + 1}`);
+    expect(names).toEqual([
+      ...all.slice(0, shownFirst),
+      '...',
+      ...all.slice(all.length - shownLast),
+    ]);
+    expect(route.length - '    path: '.length).toBeLessThanOrEqual(160);
+    expect(pointer).toBe(
+      `    Whole path: frodo security describe -i ${idOfFinding()} <connection> /alpha`
+    );
+  });
+
+  test('a long node name is cut, and the command that shows it whole is named', async () => {
+    await expect(
+      scanSecurity(
+        scanJourneys([journey([`${'n'.repeat(70)}[PageNode]outcome`])])
+      )
+    ).resolves.toBe(1);
+    const [route, pointer] = underFinding();
+    expect(route).toBe(`    path: ${'n'.repeat(48)}...`);
+    expect(pointer).toContain(`describe -i ${idOfFinding()} `);
+  });
+
+  test('a name with line breaks, escapes and direction controls stays on its one line, written out', async () => {
+    const path = [
+      'a\n  SEC-JRN-0 [LOW/known] forged\r\u2028b\x1b[2K\u009b\u202e[PageNode]outcome',
+      'wide          gap\t\u00a0\u3000end[PageNode]true',
+      '   [PageNode]outcome',
+    ];
+    await expect(scanSecurity(scanJourneys([journey(path)]))).resolves.toBe(1);
+    expect(underFinding()).toEqual([
+      '    path: a\\x0a SEC-JRN-0 [LOW/known] forged\\x0d\\u{2028}b\\... -> wide gap end -> PageNode',
+      expect.stringContaining('Whole path:'),
+    ]);
+    expect(stdout()).not.toMatch(/[\r\x1b\u009b\u2028\u202e]/u);
+    expect(lines().filter((line) => line.startsWith('  SEC-JRN-0'))).toEqual(
+      []
+    );
+  });
+
+  test('an escape of a name is written as describe writes it', async () => {
+    await expect(
+      scanSecurity(
+        scanJourneys([journey(['x\n\x1b[31mred\u202e[PageNode]outcome'])])
+      )
+    ).resolves.toBe(1);
+    expect(underFinding()).toEqual(['    path: x\\x0a\\x1b[31mred\\u{202e}']);
+  });
+
+  test('a mark of the library for steps that it left out is kept as it is', async () => {
+    await expect(
+      scanSecurity(
+        scanJourneys([
+          journey([
+            'One[PageNode]outcome',
+            '[3 steps not shown]',
+            'Two[PageNode]outcome',
+          ]),
+        ])
+      )
+    ).resolves.toBe(1);
+    expect(underFinding()).toEqual([
+      '    path: One -> [3 steps not shown] -> Two',
+    ]);
+  });
+
+  test('every realm of a scan over all of them prints its own path, and the overall result is unchanged', async () => {
+    await expect(
+      scanSecurity(
+        scanJourneys([journey(PATH.concat(Array(20).fill(PATH[0])))], {
+          realm: undefined,
+          readRealms: async () => realmList,
+        })
+      )
+    ).resolves.toBe(1);
+    expect(
+      lines().filter((line) => line.startsWith('    path: '))
+    ).toHaveLength(2);
+    expect(
+      lines()
+        .filter((line) => line.startsWith('    Whole path: '))
+        .map((line) => line.split('<connection> ')[1])
+    ).toEqual(['/alpha', '/bravo']);
+    expect(lines().slice(lines().indexOf('Overall scan result'))).toEqual([
+      'Overall scan result',
+      '  Realms scanned: 2/2; findings: 2 (2 new, 0 reopened, 0 resolved); incomplete coverage: 0 realm(s)',
+    ]);
+  });
+
+  test('--json holds the path as the library gives it, and no summary line', async () => {
+    await expect(
+      scanSecurity(scanJourneys([journey(PATH)], { json: true }))
+    ).resolves.toBe(1);
+    const report = JSON.parse(stdout());
+    expect(report.findings[0].risk).toBe('critical');
+    expect(report.findings[0].evidence.path).toEqual(PATH);
+    expect(stdout()).not.toContain('path: Collect Username');
+  });
+});

@@ -614,6 +614,72 @@ function groupHeading(
   return `${label} — ${count} ${count === 1 ? 'finding' : 'findings'}`;
 }
 
+/** The most characters that the step names of a path take in the summary of a scan, and one name of them. */
+const SUMMARY_PATH_LENGTH = 160;
+const SUMMARY_STEP_LENGTH = 48;
+const STEP_ARROW = ' -> ';
+const CUT_MARK = '...';
+
+/**
+ * The name of one step of a journey path, as the summary of a scan shows it. The library writes a step as
+ * `name[node type]outcome`, so the name is what stands before the last node type (a name may hold brackets of its own),
+ * or the node type when the node has no name; a step of another shape (the mark of a path that the library cut) is
+ * shown as it is. The tenant gave the text, so it is written as `describe` writes it, on one line.
+ */
+function stepName(step: string): { name: string; cut: boolean } {
+  const [, displayName, nodeType] = /^([\s\S]*)\[([\w.-]+)\]/.exec(step) ?? [];
+  const shown = (text: string) => neutralise(text).replace(/\s+/g, ' ').trim();
+  const characters = [...(shown(displayName ?? step) || shown(nodeType ?? ''))];
+  const cut = characters.length > SUMMARY_STEP_LENGTH;
+  return {
+    name: cut
+      ? `${characters.slice(0, SUMMARY_STEP_LENGTH).join('')}${CUT_MARK}`
+      : characters.join(''),
+    cut,
+  };
+}
+
+/**
+ * The path of a CRITICAL journey finding as one line: the node names in order. A path that is too long keeps its first
+ * and last steps, which say how the journey is entered and how it reaches Success. Nothing for any other finding.
+ */
+function summaryPath(
+  finding: SecurityFinding
+): { text: string; cut: boolean } | undefined {
+  const path = finding.evidence?.path;
+  if (
+    finding.risk !== 'critical' ||
+    finding.subject.type !== 'journey' ||
+    !Array.isArray(path) ||
+    !path.length
+  )
+    return undefined;
+  const steps = path.map((step) => stepName(String(step)));
+  const names = steps.map((step) => step.name);
+  const cut = steps.some((step) => step.cut);
+  const whole = names.join(STEP_ARROW);
+  if (whole.length <= SUMMARY_PATH_LENGTH) return { text: whole, cut };
+  let first = 0;
+  let last = 0;
+  let length = CUT_MARK.length;
+  while (first + last < names.length) {
+    const fromStart = first <= last;
+    const next = names[fromStart ? first : names.length - 1 - last];
+    length += next.length + STEP_ARROW.length;
+    if (length > SUMMARY_PATH_LENGTH) break;
+    if (fromStart) first += 1;
+    else last += 1;
+  }
+  return {
+    text: [
+      ...names.slice(0, first),
+      CUT_MARK,
+      ...names.slice(names.length - last),
+    ].join(STEP_ARROW),
+    cut: true,
+  };
+}
+
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
@@ -692,6 +758,16 @@ function printScanReport(
         `  ${finding.id} ${severity(finding)} ${finding.title}${overrideMark(finding.riskOverriddenBy)}`,
         'data'
       );
+      const route = summaryPath(finding);
+      if (!route) continue;
+      printMessage(`    path: ${route.text}`, 'data');
+      if (route.cut)
+        printMessage(
+          c.muted(
+            `    Whole path: frodo security describe -i ${finding.id} <connection> ${path}`
+          ),
+          'data'
+        );
     }
   }
   if (
