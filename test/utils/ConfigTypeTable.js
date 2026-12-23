@@ -26,7 +26,8 @@ const {
  * login with a user and a password, and the root realm among the realms of the tenant), `deploy: 'classic'` (a Classic login with a
  * user and a password), `world` (what the tenant holds, as the table
  * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
- * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
+ * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `innerLinks` (a link made
+ * in the working directory to a file or a folder of the working directory itself), `outside` (files next
  * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file or a folder of the scenario; the superuser is not stopped by a mode, so a scenario with it is left out when the tests run as the superuser), `env`
  * (more environment variables), `unordered` (the requests are sorted: a command that sends requests together, as a pull that reads the
  * nodes of a journey, does not send them in one order; without it the snapshot holds the requests in the order in which they arrived),
@@ -202,6 +203,10 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       for (const [link, target] of Object.entries(scenario.links ?? {})) {
         fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
         fs.symlinkSync(path.join(home, target), path.join(work, link));
+      }
+      for (const [link, target] of Object.entries(scenario.innerLinks ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+        fs.symlinkSync(path.join(work, target), path.join(work, link));
       }
       for (const [file, mode] of Object.entries(scenario.chmod ?? {})) {
         fs.chmodSync(path.join(work, file), mode);

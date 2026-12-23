@@ -23,7 +23,7 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 35 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * the 36 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
  * each; the ten imports and `config push` apps and scripts are not in it, because the library checks their
  * script text only. A second table shows the path of `config push oauth2-agents` that the library does not check yet (the
  * OAuth2 clients): their files are written, which its help says.

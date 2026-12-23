@@ -35,8 +35,10 @@ import {
  * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
  * authentication settings, the password policy, the organization privileges and the secret mappings: a realm with a very long name;
  * the table of ConfigManagerManagedObjectsFakeTenant.test.js does the same for the managed objects and their schema files, and
- * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file; the table of ConfigManagerTelemetryFakeTenant.test.js
- * runs the telemetry exporters: `a long id is shortened, ids that differ in case are a pair` and `the id is the one in the file, never the name of the file`).
+ * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file; the table of ConfigManagerAuthzPoliciesFakeTenant.test.js
+ * does the same for the authorization policies: a long name of a policy set and of a policy, pulled and pushed; the table of
+ * ConfigManagerTelemetryFakeTenant.test.js runs the telemetry exporters: `a long id is shortened, ids that differ in case are a pair`
+ * and `the id is the one in the file, never the name of the file`).
  */
 
 const realLib = await import('@rockcarver/frodo-lib');
@@ -89,7 +91,6 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const authz = await ops('FrConfigAuthzPoliciesOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
@@ -237,86 +238,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         }
         renameFolders('iga/workflows');
       },
-    },
-    {
-      family: 'authz policy sets',
-      arrange: (id = LONG) => {
-        facade.authz.policySet.readPolicySets.mockResolvedValue([
-          { name: 'set0' },
-        ]);
-        facade.authz.policySet.readPolicySet.mockResolvedValue({ name: id });
-        facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([]);
-      },
-      pull: () =>
-        authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-      push: () => authz.configManagerImportAuthzPolicies(),
-      sent: () =>
-        facade.authz.policySet.importPolicySets.mock.calls
-          .flatMap(([data]) => Object.entries(data.policyset))
-          .map(([key, set]) => JSON.stringify([key, set.name]))
-          .sort(),
-      rename: () => renameFolders('realms/alpha/authorization/policy-sets'),
-    },
-    {
-      family: 'authz policies',
-      arrange: (id = LONG) => {
-        facade.authz.policySet.readPolicySets.mockResolvedValue([
-          { name: 'ps' },
-        ]);
-        facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-        facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([
-          {
-            _id: `id-${id}`,
-            name: id,
-            applicationName: 'ps',
-            resourceTypeUuid: 'rt',
-          },
-        ]);
-        facade.authz.resourceType.readResourceType.mockResolvedValue({
-          uuid: 'rt',
-          name: 'type',
-        });
-      },
-      pull: () =>
-        authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-      push: () => authz.configManagerImportAuthzPolicies(),
-      sent: () =>
-        facade.authz.policy.importPolicies.mock.calls
-          .flatMap(([data]) => Object.entries(data.policy))
-          .map(([key, policy]) => JSON.stringify([key, policy.name]))
-          .sort(),
-      rename: () =>
-        renameFiles('realms/alpha/authorization/policy-sets/ps/policies'),
-    },
-    {
-      family: 'authz resource types',
-      arrange: (id = LONG) => {
-        facade.authz.policySet.readPolicySets.mockResolvedValue([
-          { name: 'ps' },
-        ]);
-        facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-        facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([
-          {
-            _id: 'p0',
-            name: 'policy0',
-            applicationName: 'ps',
-            resourceTypeUuid: 'rt0',
-          },
-        ]);
-        facade.authz.resourceType.readResourceType.mockResolvedValue({
-          uuid: 'rt0',
-          name: id,
-        });
-      },
-      pull: () =>
-        authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-      push: () => authz.configManagerImportAuthzPolicies(),
-      sent: () =>
-        facade.authz.resourceType.importResourceTypes.mock.calls
-          .flatMap(([data]) => Object.entries(data.resourcetype))
-          .map(([key, type]) => JSON.stringify([key, type.name]))
-          .sort(),
-      rename: () => renameFiles('realms/alpha/authorization/resource-types'),
     },
     {
       family: 'oauth2 agents',
@@ -476,9 +397,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.script.updateScript.mockResolvedValue({});
     facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
-    facade.authz.resourceType.importResourceTypes.mockResolvedValue([]);
-    facade.authz.policySet.importPolicySets.mockResolvedValue([]);
-    facade.authz.policy.importPolicies.mockResolvedValue([]);
     facade.agent.importAgent.mockResolvedValue({});
     // the agents of every other type are the library's push: this tree holds none
     facade.agent.pushAgentsConfig.mockResolvedValue([]);

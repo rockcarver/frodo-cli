@@ -6,7 +6,7 @@ exports[`frodo config-manager push authz-policies "frodo config-manager push aut
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
 Importing authorization policies...
-✔ Imported 0 policy sets, 0 policies, and 1 resource types.
+✔ Imported 5 policy sets, 4 policies, and 2 resource types.
 "
 `;
 

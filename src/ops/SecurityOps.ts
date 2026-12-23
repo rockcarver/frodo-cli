@@ -614,12 +614,142 @@ function groupHeading(
   return `${label} — ${count} ${count === 1 ? 'finding' : 'findings'}`;
 }
 
+/** The most characters that the title of a finding takes in the summary of a scan. */
+const SUMMARY_TITLE_LENGTH = 200;
+/**
+ * The most characters that the steps of a path take in the summary of a scan, and that one node name and one outcome
+ * take in it.
+ */
+const SUMMARY_PATH_LENGTH = 160;
+const SUMMARY_NAME_LENGTH = 40;
+const SUMMARY_OUTCOME_LENGTH = 24;
+const STEP_ARROW = ' -> ';
+const CUT_MARK = '...';
+
+/** The outcome of a node that has only one, which a path does not have to say. */
+const SOLE_OUTCOME = 'outcome';
+/**
+ * The node types that have, or whose script or author may give them, this outcome beside others (a configuration
+ * provider, a scripted decision, a custom node): there it is written, because a path does not say how many outcomes a
+ * node has.
+ */
+const HAS_OTHER_OUTCOMES =
+  /^(?:ConfigProviderNode$|ScriptedDecisionNode$|designer-)/;
+/**
+ * The plainly ordinary outcomes by which a journey goes on, in lower case. Only a step that left by one of them may be
+ * cut from a path. Any other outcome, one that nobody knows included, can be what a finding is about, so its step stays.
+ */
+const ORDINARY_OUTCOMES = [SOLE_OUTCOME, 'true', 'success'];
+/** Some nodes end the id of an outcome in `Outcome` (`successOutcome`): the word before it says what it is. */
+const OUTCOME_SUFFIX = /(?<=.)[\s_-]*outcome$/;
+/** A page gives the outcome of a node inside it with the id of that node in front, which tells a reader nothing. */
+const CHILD_NODE_PREFIX = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}-/i;
+
+/**
+ * Text that holds what a tenant says, as one line of the summary of a scan writes it: as `describe` writes it (control
+ * and format characters written out, line breaks among them), and a run of blanks as one space.
+ */
+function oneLine(text: string): string {
+  return neutralise(text).replace(/\s+/g, ' ').trim();
+}
+
+/** A text cut after a number of characters, and marked as cut. */
+function shortened(
+  text: string,
+  length: number
+): { text: string; cut: boolean } {
+  const characters = [...text];
+  return characters.length > length
+    ? { text: `${characters.slice(0, length).join('')}${CUT_MARK}`, cut: true }
+    : { text, cut: false };
+}
+
+/**
+ * One step of a journey path, as the summary of a scan shows it. The library writes a step as
+ * `name[node type]outcome`. The summary writes the name (what stands before the last node type: a name may hold
+ * brackets of its own), or the node type when the node has no name, and then the outcome by which the path leaves the
+ * node, unless that is the only one the node has. A step of another shape (the mark of a path that the library cut) is
+ * shown as it is. `ordinary` says that the step may be cut from a path that is too long.
+ */
+function pathStep(step: string): {
+  text: string;
+  cut: boolean;
+  ordinary: boolean;
+} {
+  const [, displayName = step, nodeType = '', outcome = ''] =
+    /^([\s\S]*)\[([\w.-]+)\]([\s\S]*)$/.exec(step) ?? [];
+  const name = shortened(oneLine(displayName) || nodeType, SUMMARY_NAME_LENGTH);
+  const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
+  if (!taken || (taken === SOLE_OUTCOME && !HAS_OTHER_OUTCOMES.test(nodeType)))
+    return { ...name, ordinary: true };
+  const way = shortened(taken, SUMMARY_OUTCOME_LENGTH);
+  return {
+    text: `${name.text} (${way.text})`,
+    cut: name.cut || way.cut,
+    ordinary: ORDINARY_OUTCOMES.includes(
+      taken.toLowerCase().replace(OUTCOME_SUFFIX, '')
+    ),
+  };
+}
+
+/**
+ * The path of a CRITICAL journey finding as one line: the steps in order, or nothing for any other finding. A path that
+ * is too long always keeps its first and last steps, which say how the journey is entered and how it reaches Success,
+ * and every step that left by another outcome than an ordinary one, however long the line gets. While it stays short, it
+ * also keeps steps with an ordinary outcome, from both ends.
+ */
+function summaryPath(
+  finding: SecurityFinding
+): { text: string; cut: boolean } | undefined {
+  const path = finding.evidence?.path;
+  if (
+    finding.risk !== 'critical' ||
+    finding.subject.type !== 'journey' ||
+    !Array.isArray(path) ||
+    !path.length
+  )
+    return undefined;
+  const steps = path.map((step) => pathStep(String(step)));
+  const whole = steps.map((step) => step.text).join(STEP_ARROW);
+  if (whole.length <= SUMMARY_PATH_LENGTH)
+    return { text: whole, cut: steps.some((step) => step.cut) };
+  const last = steps.length - 1;
+  const fromBothEnds = steps.map((_, index) =>
+    index % 2 ? last - (index - 1) / 2 : index / 2
+  );
+  const shown = new Set([
+    0,
+    last,
+    ...steps.flatMap((step, index) => (step.ordinary ? [] : [index])),
+  ]);
+  const line = () =>
+    steps
+      .flatMap((step, index) => {
+        if (shown.has(index)) return [step.text];
+        return index === 0 || shown.has(index - 1) ? [CUT_MARK] : [];
+      })
+      .join(STEP_ARROW);
+  for (const index of fromBothEnds) {
+    if (shown.has(index)) continue;
+    shown.add(index);
+    if (line().length > SUMMARY_PATH_LENGTH) {
+      shown.delete(index);
+      break;
+    }
+  }
+  // the steps that are always kept can be all of them, and then only a cut name or outcome is missing
+  return {
+    text: line(),
+    cut: shown.size < steps.length || steps.some((step) => step.cut),
+  };
+}
+
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
   references = false
 ): void {
-  const path = report.environment.realms.join(', ');
+  const path = oneLine(report.environment.realms.join(', '));
   printMessage(c.realmHeading(`Security scan: ${path}`), 'data');
   printMessage(
     `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
@@ -689,9 +819,19 @@ function printScanReport(
       );
     for (const finding of shown) {
       printMessage(
-        `  ${finding.id} ${severity(finding)} ${finding.title}${overrideMark(finding.riskOverriddenBy)}`,
+        `  ${finding.id} ${severity(finding)} ${shortened(oneLine(finding.title), SUMMARY_TITLE_LENGTH).text}${overrideMark(finding.riskOverriddenBy)}`,
         'data'
       );
+      const route = summaryPath(finding);
+      if (!route) continue;
+      printMessage(`    path: ${route.text}`, 'data');
+      if (route.cut)
+        printMessage(
+          c.muted(
+            `    Whole path: frodo security describe -i ${finding.id} <connection> ${path}`
+          ),
+          'data'
+        );
     }
   }
   if (
@@ -767,6 +907,46 @@ function scanning(path: string): string {
   return `Scanning ${shownName(path)}`;
 }
 
+/** The texts that the message of an error is made of: those that a server answered, and those of the errors under it. */
+function errorTexts(error: unknown, seen = new Set<unknown>()): string[] {
+  if (!error || typeof error !== 'object' || seen.has(error)) return [];
+  seen.add(error);
+  const { message, originalErrors, config, response } = error as {
+    message?: unknown;
+    originalErrors?: unknown;
+    config?: { url?: unknown };
+    response?: { data?: Record<string, unknown> };
+  };
+  const answer = ['error', 'reason', 'message', 'detail', 'error_description'];
+  return [
+    message,
+    config?.url,
+    ...answer.map((member) => response?.data?.[member]),
+    ...(Array.isArray(originalErrors) ? originalErrors : []).flatMap((under) =>
+      errorTexts(under, seen)
+    ),
+  ].filter((text): text is string => typeof text === 'string' && !!text);
+}
+
+/**
+ * Prints an error of a scan as every error is printed, with each text that it is made of written out as `describe`
+ * writes text, so that what a server answered keeps to its own line of the block.
+ */
+function printScanError(error: Error, message?: string): void {
+  // the longer texts first: one can hold another
+  const texts = errorTexts(error).sort((one, two) => two.length - one.length);
+  printError(error, message, (block) =>
+    texts
+      .reduce(
+        (written, text) => written.split(text).join(neutralise(text)),
+        block
+      )
+      .split('\n')
+      .map(neutralise)
+      .join('\n')
+  );
+}
+
 /**
  * Scans the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
  * The scan of one realm is independent of the others: one that fails does not stop the run, and the
@@ -797,7 +977,7 @@ async function scanRealms(
     try {
       discovered = await (options.readRealms ?? frodo.realm.readRealms)();
     } catch (error) {
-      printError(error, 'Error listing realms for security scan');
+      printScanError(error, 'Error listing realms for security scan');
       return { refused: 1 };
     }
     if (!discovered.length) {
@@ -839,7 +1019,7 @@ async function scanRealms(
         outcomes.push({ path });
       } catch (error) {
         // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
-        printError(error);
+        printScanError(error);
         outcomes.push({ path, failure: causeOf(error) });
         scanned = false;
       }
@@ -866,7 +1046,7 @@ async function scanRealms(
   });
   for (const outcome of outcomes)
     if (outcome.failure === undefined) run.recordSuccess();
-    else run.recordFailure(outcome.path, outcome.failure);
+    else run.recordFailure(oneLine(outcome.path), oneLine(outcome.failure));
   run.finish();
   return { reports, total: paths.length, failed: run.hasFailures };
 }
