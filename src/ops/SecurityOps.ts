@@ -918,10 +918,17 @@ function errorTexts(error: unknown, seen = new Set<unknown>()): string[] {
     response?: { data?: Record<string, unknown> };
   };
   const answer = ['error', 'reason', 'message', 'detail', 'error_description'];
+  // the body as the server sent it, and as the library writes it into a message
+  const printed = response?.data
+    ? (frodo.utils.getPrintableResponseData(error) as Record<string, unknown>)
+    : undefined;
   return [
     message,
     config?.url,
-    ...answer.map((member) => response?.data?.[member]),
+    ...answer.flatMap((member) => [
+      response?.data?.[member],
+      printed?.[member],
+    ]),
     ...(Array.isArray(originalErrors) ? originalErrors : []).flatMap((under) =>
       errorTexts(under, seen)
     ),
