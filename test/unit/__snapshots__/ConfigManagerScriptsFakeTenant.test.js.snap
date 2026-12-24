@@ -4613,10 +4613,10 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-scripts 'alpha/x\${Y}z': its id holds a placeholder opener: an id is never filled from a placeholder
+scripts 'alpha/x\${Y}z': its id holds a placeholder opener, which an id never holds
 ✖ Finished exporting scripts with errors.
 1 of 3 files failed:
-  - alpha/x\${Y}z: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - alpha/x\${Y}z: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;

@@ -868,7 +868,8 @@ add(
     },
   },
   {
-    // changes in the rewire: a file that is not JSON until its placeholders are filled is refused (before: filled and sent)
+    // changed with frodo-lib 5.0.0-90: a value without quotes is filled and sent as one JSON value, as before the rewire (from
+    // the rewire to that version such a file was refused)
     id: 'service objects push: a placeholder that stands for a whole value, without quotes',
     args: [...PUSH, '-E', 'COUNT=5'],
     files: {

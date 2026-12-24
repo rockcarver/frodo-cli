@@ -3309,11 +3309,14 @@ suite(
         // https://github.com/rockcarver/frodo-lib/issues/1228) and refuses it before any request, with one of its two messages.
         // The first four are the value of a placeholder that is not a list of versions or an object of translations; the last
         // two are a file that is not JSON either way, because a placeholder stands for a key or for a whole pair: the check
-        // is skipped, and the filled file holds no versions.
+        // of the command is skipped, and the library refuses the file (frodo-lib 5.0.0-90: before, it filled the file and
+        // found no versions in it).
         const NO_VERSIONS =
           'The terms and conditions file must hold a list of versions.';
         const NO_TRANSLATIONS =
           'Version number 1 must hold an object of terms translations.';
+        const NO_VALUE_PLACE = `The file ${JSON_FILE} holds a placeholder without quotes that does not stand where a value stands.`;
+        const NOT_ONE_VALUE = `The file ${JSON_FILE} holds a placeholder without quotes whose value is not one JSON value.`;
         it.each([
           [
             'the versions are filled with a number',
@@ -3343,16 +3346,16 @@ suite(
             'a placeholder stands for a key',
             '{"_id":"selfservice.terms",${T_VALUE}:true}',
             ['T_VALUE="active"'],
-            NO_VERSIONS,
+            NO_VALUE_PLACE,
           ],
           [
             'a placeholder stands for a whole pair',
             '{"_id":"selfservice.terms",${T_VALUE}}',
             ['T_VALUE="active":true'],
-            NO_VERSIONS,
+            NOT_ONE_VALUE,
           ],
         ])(
-          'a file where %s is refused by the library once it is filled, and nothing is sent: the terms of the tenant are kept',
+          'a file where %s is refused by the library, and nothing is sent: the terms of the tenant are kept',
           async (_label, text, values, message) => {
             const started = await none();
             writeFile(JSON_FILE, text);

@@ -41,13 +41,17 @@ const {
  * requests that match `requests`, the files below the working directory whose path matches `files` (and the folders and the files that
  * stayed as they were), and the blocks of printed lines that match `words` (a block is a line and the indented lines below it); all are
  * regular expressions, written as text. The exit code, which is the one of every step, is replaced by whether the step named by `step` is
- * among the steps that the summary lists as failed (`step failed`, otherwise `step ran`).
+ * among the steps that the summary lists as failed (`step failed`, otherwise `step ran`). `uuids: true` writes every UUID of the requests,
+ * the bodies, the files and the printed lines as `<uuid-N>`, numbered in the order of first appearance (a command that makes new ids makes
+ * the same snapshot on every run). `skip: true` leaves a scenario out, for a row that needs a disk that the machine does not have.
  *
  * No tenant, no secret, no master key, no terminal; the values that look like secrets are made up. A temporary HOME and working
  * directory keep it away from real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
  */
 
 const TIMEOUT = 120000;
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
@@ -265,16 +269,29 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       const focus = scenario.focus;
       const focused = (key, text) =>
         !focus?.[key] || new RegExp(focus[key], 'u').test(text);
+      // a command that makes new ids: the ids of one run are numbered as they first appear
+      const numbers = new Map();
+      const numbered = (text) =>
+        scenario.uuids
+          ? text.replace(UUID, (id) => {
+              if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
+              return `<uuid-${numbers.get(id)}>`;
+            })
+          : text;
       const sent = readRequests(record)
         .filter(({ url }) => !LOGIN.test(url))
-        .map(({ method, url, body }) => ({
-          line: `${method} ${decodeURIComponent(url).replace(/^.*\/(json|openidm)\//, '/$1/')}${
-            body
-              ? ` #${createHash('sha256').update(body).digest('hex').slice(0, 10)}`
-              : ''
-          }`,
-          body: body ? JSON.parse(body) : undefined,
-        }));
+        .map(({ method, url, body }) => {
+          const sentTo = numbered(decodeURIComponent(url));
+          const text = body && numbered(body);
+          return {
+            line: `${method} ${sentTo.replace(/^.*\/(json|openidm)\//, '/$1/')}${
+              text
+                ? ` #${createHash('sha256').update(text).digest('hex').slice(0, 10)}`
+                : ''
+            }`,
+            body: text ? JSON.parse(text) : undefined,
+          };
+        });
       const arrived = sent.map(({ line }) => line);
       if (scenario.unordered) sent.sort((a, b) => a.line.localeCompare(b.line));
       const after = treeOf(work);
@@ -283,12 +300,14 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       );
       // what the run wrote or changed, not what the scenario put there
       const files = Object.fromEntries(
-        Object.entries(after).filter(
-          ([file, text]) => before[file] !== text && focused('files', file)
-        )
+        Object.entries(after)
+          .filter(
+            ([file, text]) => before[file] !== text && focused('files', file)
+          )
+          .map(([file, text]) => [file, numbered(text)])
       );
       const scrub = (text) =>
-        text
+        numbered(text)
           .split(fs.realpathSync(work))
           .join('<work>')
           .split(work)
@@ -410,8 +429,10 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
     const rows = scenarios.map((scenario) => [scenario.id, scenario]);
     const takesMode = ([, scenario]) =>
       Object.keys(scenario.chmod ?? {}).length > 0;
-    const owned = rows.filter(takesMode);
-    const others = rows.filter((row) => !takesMode(row));
+    const skipped = rows.filter(([, scenario]) => scenario.skip);
+    const owned = rows.filter((row) => !row[1].skip && takesMode(row));
+    const others = rows.filter((row) => !row[1].skip && !takesMode(row));
+    if (skipped.length) it.skip.each(skipped)('%s', check, TIMEOUT);
     if (others.length) it.each(others)('%s', check, TIMEOUT);
     if (owned.length)
       (superuser ? it.skip : it).each(owned)('%s', check, TIMEOUT);
