@@ -62,6 +62,9 @@ const NO_SUCH_ID =
   'The realm has no application with the id that was selected.';
 const SHARED_NAME =
   'More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.';
+/** The errors of a list of the applications of a realm that cannot be read. */
+const LIST_NOT_READ =
+  /^Error reading (.* realm applications$|the applications: )/;
 
 /** A file of a mapping of an application, with the folder of the mapping that its file references are relative to. */
 const MAPPING_FILE =
@@ -472,6 +475,24 @@ function refusingReferencesThatLeave(reader: FileSetReader): FileSetReader {
 }
 
 /**
+ * Whether an error of a push comes from the list of the applications of a realm that cannot be read: a push that was
+ * asked for a name reads that list inside the work of the application, so the outcome is named like any other.
+ * @param {unknown} error the error of an outcome
+ * @returns {boolean} true if the error, or one that it wraps, is about that list
+ */
+function isListNotRead(error: unknown): boolean {
+  type Link = { message?: string; originalErrors?: unknown[] };
+  for (
+    let link = error as Link | undefined;
+    link;
+    link = link.originalErrors?.[0] as Link | undefined
+  ) {
+    if (LIST_NOT_READ.test(link.message ?? '')) return true;
+  }
+  return false;
+}
+
+/**
  * The folders of the realms of a tree that hold applications.
  * @param {string} realmsDir the folder `realms` of the tree
  * @returns {string[]} their names
@@ -501,9 +522,10 @@ function realmFoldersWithApplications(realmsDir: string): string[] {
  * Every folder is one operation of an {@link OperationRun}. A push needs no
  * marker: the folders are the input. A tree without a `realms` folder, a named
  * application without a folder, an id that the realm does not have, a name that
- * two applications of the tenant have when it is the one that was asked for, and
- * a name that needs a realm, fail the command whatever `--allow-failures` says; a
- * realm without applications is not a failure.
+ * two applications of the tenant have when it is the one that was asked for, a
+ * list of applications that cannot be read when one was asked for, and a name that
+ * needs a realm, fail the command whatever `--allow-failures` says; a realm
+ * without applications is not a failure.
  * @param {string} name optional name: push only that application (needs a single realm)
  * @param {string} realm optional realm: push only that realm. Default: every realm folder that has applications
  * @param {boolean} allowFailures true to report applications that could not be pushed but still succeed. Default: false
@@ -593,6 +615,7 @@ export async function configManagerImportApplications(
       // is not
       return (
         reason === SHARED_NAME ||
+        isListNotRead(outcome.error) ||
         (!!outcome.error &&
           outcome.id.startsWith('realms/') &&
           outcome.id ===
