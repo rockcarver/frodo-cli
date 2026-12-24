@@ -184,6 +184,29 @@ describe('what fails the command whatever --allow-failures says', () => {
     );
   });
 
+  // the library reads the list for a name inside the work of the application, so the outcome is named by the application
+  test.each([
+    'Error reading alpha realm applications',
+    'Error reading the applications: the answer of the tenant holds no list',
+  ])(
+    'the list of the applications cannot be read, so whether it exists is not known: %s',
+    async (words) => {
+      expect(
+        await run([
+          {
+            id: 'alpha/One',
+            error: new FrodoError(
+              'Error processing alpha/One',
+              new FrodoError(words, new Error('boom'))
+            ),
+          },
+        ])
+      ).toBe(false);
+      expect(console_.printError).toHaveBeenCalledTimes(1);
+      expect(messages()).not.toMatch(/The exit code stays 0/);
+    }
+  );
+
   test('any other failure of the named application is forgiven by the option', async () => {
     expect(await run([failed('alpha/One', 'the connector refused it')])).toBe(
       true

@@ -1178,6 +1178,18 @@ add(
   },
   {
     ...PUSH,
+    id: 'apps push: -n when the applications of the realm cannot be listed fails whatever --allow-failures says',
+    args: ['push', 'apps', 'alpha', '-n', 'Zion Wiki', '--allow-failures'],
+    files: wikiFiles(),
+    fake: {
+      failRequests: [
+        { method: 'GET', path: '/openidm/managed/alpha_application' },
+      ],
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
     deploy: 'forgeops',
     id: 'apps push: on ForgeOps the root realm is pushed from realms/root',
     args: ['push', 'apps'],
