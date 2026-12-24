@@ -714,6 +714,34 @@ add(
     focus: { requests: AGENT_OR_RECORD_WRITES },
   },
   {
+    // changed by the move: the files are filled by the rules of the other file-set pushes (a value that added a member, and a
+    // placeholder as the name of a member, went into the text of the file as they stood)
+    ...PUSH,
+    id: 'apps push: a value without quotes is one JSON value; one that adds a member and a placeholder as a member name fail their applications',
+    args: ['push', 'apps', 'alpha'],
+    env: {
+      ...SECRET,
+      ZION_LIFETIME: '60',
+      ZION_EXTRA: '1, "other": 2',
+      ZION_MEMBER: 'note',
+    },
+    files: {
+      ...portalFiles(),
+      [`${folder('Zion Portal')}/oauth2-client.json`]: json({
+        ...PORTAL_CLIENT,
+        refreshTokenLifetime: '@',
+      }).replace('"@"', '${ZION_LIFETIME}'),
+      ...sharedFiles(),
+      [`${folder('Zion Payroll')}/application.json`]: record(PAYROLL()),
+      [`${folder('Zion Payroll')}/connector.json`]:
+        '{ "_id": "provisioner.openicf/ZionHR", "limit": ${ZION_EXTRA} }\n',
+      [`${folder('Zion HR')}/application.json`]: record(HR()),
+      [`${folder('Zion HR')}/connector.json`]:
+        '{ "_id": "provisioner.openicf/ZionHR", "${ZION_MEMBER}": true }\n',
+    },
+    focus: { requests: WRITES },
+  },
+  {
     // changed by the move: the client was written without a secret
     ...PUSH,
     id: 'apps push: a confidential client file without a secret is refused, nothing of its application is written',

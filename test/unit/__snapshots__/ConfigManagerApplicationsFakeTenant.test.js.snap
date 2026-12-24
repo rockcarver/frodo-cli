@@ -2834,6 +2834,112 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value without quotes is one JSON value; one that adds a member and a placeholder as a member name fail their applications: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  The file realms/alpha/applications/Zion HR/connector.json holds a placeholder in the name of a member.
+Error pushing application 'alpha/Zion Payroll'
+Error processing alpha/Zion Payroll
+  The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.
+2 of 3 applications failed:
+  - alpha/Zion HR: The file realms/alpha/applications/Zion HR/connector.json holds a placeholder in the name of a member.
+  - alpha/Zion Payroll: The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value without quotes is one JSON value; one that adds a member and a placeholder as a member name fail their applications: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94": {
+        "_id": "lib-script",
+        "context": "LIBRARY",
+        "language": "JAVASCRIPT",
+        "name": "zion-lib",
+        "script": "Ly8gbGliCg==",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/claims-script #ac9fe31bec": {
+        "_id": "claims-script",
+        "context": "OAUTH2_ACCESS_TOKEN_MODIFICATION",
+        "language": "JAVASCRIPT",
+        "name": "Zion Claims",
+        "script": "dmFyIGxpYiA9IHJlcXVpcmUoInppb24tbGliIik7Cg==",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #020409451c": {
+        "_type": {
+          "_id": "OAuth2Client",
+          "collection": true,
+          "name": "OAuth2Client",
+        },
+        "advancedOAuth2ClientConfig": {
+          "descriptions": [
+            "Zion \${not-a-placeholder}",
+          ],
+        },
+        "coreOAuth2ClientConfig": {
+          "clientType": "Confidential",
+          "redirectionUris": [
+            "https://zion-portal.example.com/callback",
+          ],
+          "userpassword": "<portal secret>",
+        },
+        "overrideOAuth2ClientConfig": {
+          "accessTokenModificationScript": "claims-script",
+        },
+        "refreshTokenLifetime": 60,
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
+        "_id": "portal-id",
+        "authoritative": false,
+        "description": "Sign in \${at} the portal",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Portal",
+        "ssoEntities": {
+          "oidcId": "zion-portal",
+        },
+        "templateName": "web",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94",
+    "PUT /json/realms/root/realms/alpha/scripts/claims-script #ac9fe31bec",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #020409451c",
+    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion HR/application.json",
+    "realms/alpha/applications/Zion HR/connector.json",
+    "realms/alpha/applications/Zion Payroll/application.json",
+    "realms/alpha/applications/Zion Payroll/connector.json",
+    "realms/alpha/applications/Zion Portal/application.json",
+    "realms/alpha/applications/Zion Portal/oauth2-client.json",
+    "realms/alpha/scripts/scripts-config/attributes-script.json",
+    "realms/alpha/scripts/scripts-config/claims-script.json",
+    "realms/alpha/scripts/scripts-config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a variable without a value fails that application, nothing of it is written, the others are pushed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.

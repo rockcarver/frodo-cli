@@ -1625,25 +1625,31 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is refused: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is sent: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
-Error processing telemetry/otlp/zion-a.json
-  The file telemetry/otlp/zion-a.json is not JSON until its placeholders are filled, so its id cannot be checked.
-✖ Telemetry import completed with failures.
-1 of 1 telemetry exporter failed:
-  - telemetry/otlp/zion-a.json: The file telemetry/otlp/zion-a.json is not JSON until its placeholders are filled, so its id cannot be checked.",
+✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is refused: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is sent: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /environment/telemetry/otlp/zion-a #f07f5020f1": {
+        "id": "zion-a",
+        "sources": [
+          "am-access",
+        ],
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /environment/telemetry/otlp/zion-a #f07f5020f1",
+  ],
   "untouched": [
     "telemetry/otlp/zion-a.json",
   ],

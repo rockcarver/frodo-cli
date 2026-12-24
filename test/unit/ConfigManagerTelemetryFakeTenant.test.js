@@ -677,8 +677,9 @@ add(
     world: NONE,
   },
   {
-    // changes in the rewire: a file has to be JSON before its placeholders are filled, so that its id can be checked (before: it was filled first)
-    id: 'telemetry push: a file that is JSON only after its placeholders are filled is refused',
+    // changed with frodo-lib 5.0.0-90: a value without quotes is filled and sent as one JSON value, as before the rewire (from
+    // the rewire to that version such a file was refused)
+    id: 'telemetry push: a file that is JSON only after its placeholders are filled is sent',
     args: ['push', 'telemetry', '-E', 'ZION_SOURCES=["am-access"]'],
     files: {
       'telemetry/otlp/zion-a.json':

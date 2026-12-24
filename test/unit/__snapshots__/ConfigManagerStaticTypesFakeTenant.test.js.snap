@@ -4910,9 +4910,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template whose name holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 email templates failed:
-  - emailTemplate/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - emailTemplate/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
