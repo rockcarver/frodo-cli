@@ -14,11 +14,13 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. For a journey finding it also shows the way to Success and what the verdict means (see [The path and the verdict of a journey finding](#the-path-and-the-verdict-of-a-journey-finding)). Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
    ```
+
+   For a journey finding `describe` also shows the way to Success and what the verdict means (see [The path and the verdict of a journey finding](#the-path-and-the-verdict-of-a-journey-finding)).
 
 3. **Record what you know.** `baseline create` scans the tenant itself and saves every finding of that scan as known, without asking you. It needs no scan before it, but read one first, so that you know what you record. It never replaces a file, so you run it once per file (see [One baseline file, many realms](#one-baseline-file-many-realms)). Then record each decision to accept a finding with `baseline accept`: it works only on a finding that the baseline already holds, and it needs a reason and an owner. The acceptance ends after 90 days unless `--expires` gives a day.
 
