@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -24,6 +25,7 @@ let deploymentType = 'cloud';
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       getWorkingDirectory: () => '/work',
       constants: {
@@ -77,7 +79,7 @@ const {
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 
 /** How many steps each list has: the AI agents are the last one that was added. */
-const STEP_COUNTS = { cloud: 40, forgeops: 34, classic: 14 };
+const STEP_COUNTS = { cloud: 40, forgeops: 35, classic: 14 };
 
 beforeEach(() => {
   for (const spy of Object.values(spies)) spy.mockClear();

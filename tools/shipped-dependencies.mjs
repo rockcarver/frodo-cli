@@ -384,10 +384,24 @@ export function cell(text) {
   return plain ? `\`${plain}\`` : '';
 }
 
-const advisory = (f) =>
-  /^[A-Za-z0-9._-]+$/.test(f.id)
-    ? `[${f.id}](${f.url ?? `https://osv.dev/vulnerability/${f.id}`})`
+/** The one address other than OSV that a finding may link to. */
+const NODE_RELEASE_NOTES =
+  /^https:\/\/nodejs\.org\/en\/blog\/release\/v\d+\.\d+\.\d+$/;
+
+/**
+ * The link of an advisory. The report reads the findings from a file that a job
+ * wrote which had run third party code, so neither the id nor the address is
+ * taken into a link unless it has the expected form.
+ */
+function advisory(f) {
+  if (!/^[A-Za-z0-9._-]+$/.test(f.id)) return cell(f.id);
+  if (f.url === undefined) {
+    return `[${f.id}](https://osv.dev/vulnerability/${f.id})`;
+  }
+  return typeof f.url === 'string' && NODE_RELEASE_NOTES.test(f.url)
+    ? `[${f.id}](${f.url})`
     : cell(f.id);
+}
 
 /** The body of the issue. It holds no date, so it changes only when the findings do. */
 export function renderBody(findings) {

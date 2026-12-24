@@ -10,6 +10,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * `config-manager pull all` decides the layout of the tree once, before its first
@@ -70,6 +71,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
                   : utils[key],
           });
         }
+        // the lists of steps are made from the types of the library: its real answer
+        if (prop === 'config') return configOfStub;
         return target[prop];
       },
     }),

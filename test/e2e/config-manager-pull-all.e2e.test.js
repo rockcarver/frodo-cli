@@ -88,7 +88,12 @@ describe('frodo config-manager pull all', () => {
   // providers of alpha, the connectors and the mappings) were removed from the snapshot file until it is recorded
   // again. The other agents of the realms are still written and compared.
   // The same three steps (oauth-cimd-profiles, oauth-issuers and oauth-software-publishers) are among the failed steps of
-  // this replay too ("12 of 33 steps failed"), for the same reason: they are newer than the recording.
+  // this replay too, for the same reason: they are newer than the recording ("13 of 35 steps failed").
+  // The step idm-authentication runs in this list too, after endpoints, the library's order of a pull. The recording holds one
+  // GET of /openidm/config/authentication, which this step gets, so its file is compared. The raw step runs later and asks for
+  // the same path (raw.json lists it): the replay has no second answer for it, so it writes no
+  // raw/openidm/config/authentication.json and the snapshot of that file was removed. A tenant answers both requests. It comes
+  // back when the test is recorded again (frodo-cli#1102).
   // Opted in to missing recordings until the recording is made again (frodo-cli#1102): the org-privileges step now
   // tries every realm after the root realm failed (decision record 0040), and the recording holds the requests up to
   // that failure only, so the replay asks for requests that are not in it (alphaOrgPrivileges, bravoOrgPrivileges).
