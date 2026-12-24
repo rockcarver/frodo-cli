@@ -10,6 +10,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * `config-manager push all-static` runs the import of every step of `deploymentMapAllStatic` that the pull
@@ -44,6 +45,7 @@ let deploymentType = 'cloud';
 let workingDirectory = '.';
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       getWorkingDirectory: () => workingDirectory,
       constants: {
