@@ -281,8 +281,9 @@ const CIRCLE_OR_RECORD_WRITES = `${WRITES}.*(circlesoftrust|/openidm/managed/)`;
 // pull: realms/<realm>/applications/<name>/..., shared scripts and circles of trust at the paths of their own types
 add(
   {
-    // changed by the move: secrets of connectors and SAML providers are ESV references, the variables of a client carry the
-    // realm, a Groovy script is pulled, `${` is escaped in circle files, the applications are read in the order of their names
+    // changed by the move: the sample secrets of connectors and SAML providers are ESV references, the variables of a client
+    // carry the realm, a Groovy script is pulled, `${` is escaped in circle files, the applications are read in the order of
+    // their names
     id: 'apps pull: every application of a realm with what it owns, the shared script and circle once',
     args: ['pull', 'apps', 'alpha'],
   },
@@ -436,6 +437,22 @@ add(
         formatVersion: 1,
       }),
       'realms/alpha/applications/Gone/application.json': '{}',
+    },
+  },
+  {
+    // changed by the move: the pull wrote through the link, into the file that it leads to
+    id: 'apps pull: a file that is a link to a file inside the tree is replaced, not written through',
+    args: ['pull', 'apps', 'alpha', '-n', 'Zion Wiki'],
+    world: () => only(WIKI()),
+    files: {
+      'frodo-config-manager.json': json({
+        applications: 'folders',
+        formatVersion: 1,
+      }),
+      'store/wiki.json': 'as it was',
+    },
+    innerLinks: {
+      'realms/alpha/applications/Zion Wiki/application.json': 'store/wiki.json',
     },
   },
   {
@@ -908,10 +925,40 @@ add(
   {
     ...PUSH,
     id: 'apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says',
-    args: ['push', 'apps', '/', '-n', 'Zion Wiki', '--allow-failures'],
+    args: ['push', 'apps', '-n', 'Zion Wiki', '--allow-failures'],
     realms: ['/', 'alpha'],
     files: {
       [`${folder('Zion Wiki', 'root')}/application.json`]: record(WIKI()),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -n without a realm takes the only realm folder that holds applications',
+    args: ['push', 'apps', '-n', 'Zion Wiki'],
+    files: {
+      ...wikiFiles(),
+      'realms/bravo/scripts/scripts-config/keep.txt': '',
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a folder Realms is refused by its spelling',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      'Realms/alpha/applications/Zion Wiki/application.json': record(WIKI()),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    // a name that only the folding of Unicode takes for the folder (a long s), which a change of case alone does not
+    ...PUSH,
+    id: 'apps push: a folder that the folding of Unicode takes for applications is refused by its spelling',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      'realms/alpha/application\u017f/Zion Wiki/application.json':
+        record(WIKI()),
     },
     focus: { requests: WRITES },
   },
@@ -1252,6 +1299,15 @@ add(
       'realms/alpha/scripts/scripts-config/claims-script.json/keep': '',
     },
     focus: { requests: '^(PUT|POST|PATCH|DELETE) ', files: 'frodo|scripts' },
+  },
+  {
+    id: 'apps migrate: an application whose name leaves no name for a folder cannot be moved',
+    args: ['migrate', 'apps'],
+    world: () => only(app('dots-id', '..'), WIKI()),
+    focus: {
+      requests: '^(PUT|POST|PATCH|DELETE) ',
+      files: 'frodo|applications',
+    },
   },
   {
     id: 'apps migrate: -d says what would be done and changes nothing',

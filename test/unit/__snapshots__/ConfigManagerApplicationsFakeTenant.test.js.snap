@@ -226,6 +226,44 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application whose name leaves no name for a folder cannot be moved: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
+This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
+Application '..' of realm 'alpha' cannot be moved: The application name ".." leaves no usable folder name.
+Wrote realms/alpha/applications/Zion Wiki (application "Zion Wiki")
+The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
+1 of 2 operations failed:
+  - alpha/..: The application name ".." leaves no usable folder name",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application whose name leaves no name for a folder cannot be moved: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {
+    "realms/alpha/applications/Zion Wiki/application.json": "{
+  "authoritative": false,
+  "description": "",
+  "icon": "",
+  "mappingNames": [],
+  "name": "Zion Wiki",
+  "ssoEntities": {},
+  "templateName": "bookmark",
+  "templateVersion": "1.0",
+  "uiConfig": {},
+  "url": "https://wiki.zion.example.com"
+}
+",
+  },
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -i of an id that the realm does not hold fails whatever --allow-failures says: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
@@ -572,6 +610,44 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "enabled": true
 }
 ",
+    "realms/alpha/applications/Zion Wiki/application.json": "{
+  "authoritative": false,
+  "description": "",
+  "icon": "",
+  "mappingNames": [],
+  "name": "Zion Wiki",
+  "ssoEntities": {},
+  "templateName": "bookmark",
+  "templateVersion": "1.0",
+  "uiConfig": {},
+  "url": "https://wiki.zion.example.com"
+}
+",
+  },
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a file that is a link to a file inside the tree is replaced, not written through: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a file that is a link to a file inside the tree is replaced, not written through: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "frodo-config-manager.json",
+    "store/wiki.json",
+  ],
+  "written": {
     "realms/alpha/applications/Zion Wiki/application.json": "{
   "authoritative": false,
   "description": "",
@@ -1704,7 +1780,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.",
+Application 'Zion Wiki' was not pushed: the root realm of a Cloud tenant has no applications.",
   "stdout": "",
 }
 `;
@@ -1998,6 +2074,45 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "untouched": [
     "realms/alpha/applications/Zion Wiki/application.json",
     "realms/bravo/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n without a realm takes the only realm folder that holds applications: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n without a realm takes the only realm folder that holds applications: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
+        "_id": "wiki-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+    "realms/bravo/scripts/scripts-config/keep.txt",
   ],
   "written": {},
 }
@@ -2318,6 +2433,27 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Realms is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+The path 'Realms' is spelled otherwise than 'realms', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Realms is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "Realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Scripts-Config is refused by its spelling: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
@@ -2411,6 +2547,32 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "untouched": [
     "realms/alpha/applications/Matrix Federation/application.json",
     "realms/alpha/applications/Zion HR/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that the folding of Unicode takes for applications is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications'
+The applications of the realm alpha could not be pushed
+  Error listing the folder realms/alpha/applications
+    The path 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.
+1 of 1 application failed:
+  - realms/alpha/applications: The path 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that the folding of Unicode takes for applications is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applicationſ/Zion Wiki/application.json",
   ],
   "written": {},
 }

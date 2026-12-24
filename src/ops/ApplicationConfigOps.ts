@@ -214,13 +214,14 @@ function applicationOfFinding(
 }
 
 /**
- * Pull applications in config-manager format (decision record 0042): one folder
- * per application, `realms/<realm>/applications/<name>/`, that holds the record
+ * Pull applications in config-manager format
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md):
+ * one folder per application, `realms/<realm>/applications/<name>/`, that holds the record
  * (`application.json`) and the objects the application owns (the OAuth2 client,
  * the SAML providers, the connector and its mappings). The scripts and circles of
  * trust that an application shares with others are written where `pull scripts`
  * and `pull saml` write them. The files are the library's (`pullApplicationsConfig`),
- * with no secret value in them.
+ * which writes references to ESVs in the place of secrets of connectors and SAML providers, as the pulls of those types do.
  *
  * A tree that uses the application layout is marked (`frodo-config-manager.json`
  * at its root). A new tree gets the marker, with the layout of the per-user
@@ -487,8 +488,9 @@ function realmFoldersWithApplications(realmsDir: string): string[] {
 }
 
 /**
- * Push applications from the files that `pull apps` writes (decision record
- * 0042): one folder per application, `realms/<realm>/applications/<name>/`. The
+ * Push applications from the files that `pull apps` writes
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md):
+ * one folder per application, `realms/<realm>/applications/<name>/`. The
  * push is the library's (`pushApplicationsConfig`): it reads and checks
  * everything of an application before it writes anything of it, matches the
  * application by the name of its record, writes what the application uses first
@@ -517,8 +519,16 @@ export async function configManagerImportApplications(
   try {
     const treeDir = getWorkingDirectory();
     const realmsDir = `${treeDir}/realms`;
+    const realmsSpelled = otherSpelling(treeDir, 'realms');
+    if (realmsSpelled) {
+      printMessage(
+        `The path '${printable(realmsSpelled.spelled)}' is spelled otherwise than 'realms', which is what a push reads: rename it.`,
+        'error'
+      );
+      return false;
+    }
     // the type is named by the command: a tree that has no realms folder cannot hold what it names
-    if (!fs.existsSync(realmsDir) || otherSpelling(treeDir, 'realms')) {
+    if (!fs.existsSync(realmsDir)) {
       printMessage(
         `There is no 'realms' folder in '${treeDir}', so there are no applications to push.`,
         'error'
@@ -602,12 +612,22 @@ export async function configManagerImportApplications(
       if (reason === NO_SUCH_ID) notFound();
       else if (reason === NO_FOLDER) noFolder();
       else if (outcome.skipped !== undefined) {
-        printMessage(
-          outcome.id === 'root'
-            ? 'Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.'
-            : `application ${shownIdInSingleQuotes(outcome.id)}: ${outcome.skipped}`,
-          'warn'
-        );
+        if (outcome.id !== 'root') {
+          printMessage(
+            `application ${shownIdInSingleQuotes(outcome.id)}: ${outcome.skipped}`,
+            'warn'
+          );
+        } else if (!asked) {
+          printMessage(
+            'Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.',
+            'warn'
+          );
+        } else {
+          printMessage(
+            `${id !== undefined ? `Application with id '${printable(id)}'` : `Application '${printable(name)}'`} was not pushed: the root realm of a Cloud tenant has no applications.`,
+            'error'
+          );
+        }
       } else if (outcome.error) {
         printError(
           outcome.error,

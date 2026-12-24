@@ -203,7 +203,8 @@ async function readTenant(
           planned.folder = applicationFolderPath(realm, folderName);
         }
       } catch (error) {
-        planned.problem = causeOf(error);
+        // the sentence of the problem is ended where it is printed
+        planned.problem = causeOf(error).replace(/\.$/, '');
       }
       applications.push(planned);
     }
