@@ -4,8 +4,8 @@ import {
   pushIntoFolder,
   pushSurroundings,
 } from '../ops/FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ops/ListSelection';
 import {
-  narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
   textOf,
@@ -31,11 +31,9 @@ const { getFilePath } = frodo.utils;
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
  * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
- * call, for two reasons: the file holds the delete, which is not a file-set function and stays, and the library has no way
- * to name one schedule or to filter the scripts of a push, so the CLI narrows what the library gives (a pull keeps the
- * folder and the findings of the named schedule) and what the library may read (a push lists the folders of the
- * schedules that the command chose). The narrowing is `src/ops/ObjectFolderNarrowing.ts`, and goes when the library takes
- * the name itself.
+ * call. The library takes the schedule that `-i` names, so the CLI only reads its answer (`src/ops/ListSelection.ts`).
+ * It has no way to filter the scripts of a push by the name of their file, so `--filename-filter` narrows what the library
+ * may read (`src/ops/ObjectFolderNarrowing.ts`). The file holds the delete too, which is not a file-set function and stays.
  */
 
 /** The folder of the schedules in the file set of the library. */
@@ -68,19 +66,15 @@ export async function configManagerExportSchedules(
   const succeeded = await pullToFolder(
     async () => {
       const pulled = withoutNotOfType(
-        await frodo.idm.config.pullSchedulesConfig()
+        await frodo.idm.config.pullSchedulesConfig(name ? { name } : undefined)
       );
       if (!name) {
         none = pulled.fileSet.files.length + pulled.findings.length === 0;
         return pulled;
       }
-      const wanted = idOfSchedule(name);
-      const narrowed = narrowedObjectPull(pulled, SCHEDULES_FOLDER, {
-        matches: (schedule) => schedule._id === wanted,
-        findingId: wanted,
-      });
-      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
-      return narrowed;
+      const mine = findingsOfId(pulled, idOfSchedule(name));
+      named = mine.fileSet.files.length + mine.findings.length > 0;
+      return mine;
     },
     'schedules',
     { unit: 'schedule', allowFailures, objectFolder: SCHEDULES_FOLDER }
@@ -114,27 +108,25 @@ export async function configManagerImportSchedules(
   }
   const run = new OperationRun({ unit: 'schedule', allowFailures });
   const seen = nothingSeen();
-  const narrowed = !!schedulesName || filenameFilter !== undefined;
+  let missing = false;
   let pushed = 0;
   const succeeded = await pushIntoFolder(
     async (reader) => {
-      const outcomes = await frodo.idm.config.pushSchedulesConfig(
-        readerOfObjectFolders(
-          reader,
-          SCHEDULES_FOLDER,
-          narrowed
-            ? (schedule) => {
-                // the name that was given is found even when the filter leaves the schedule out
-                const named =
-                  !schedulesName ||
-                  schedule._id === idOfSchedule(schedulesName);
-                // a schedule that runs no script has no file to filter, and is kept
-                const { invokeService, invokeContext } =
-                  schedule as ScheduleScripts;
-                return {
-                  keep:
-                    named &&
-                    fileFilter(
+      const result = withoutMissing(
+        await frodo.idm.config.pushSchedulesConfig(
+          readerOfObjectFolders(
+            reader,
+            SCHEDULES_FOLDER,
+            // the reader is also asked which folders hold the named schedule: one that the library cannot read and this
+            // reader can is a failure of the schedule, not a schedule that is not there
+            filenameFilter === undefined && !schedulesName
+              ? undefined
+              : (schedule) => {
+                  // a schedule that runs no script has no file to filter, and is kept
+                  const { invokeService, invokeContext } =
+                    schedule as ScheduleScripts;
+                  return {
+                    keep: fileFilter(
                       textOf(
                         invokeService === 'script'
                           ? invokeContext?.script?.file
@@ -144,16 +136,21 @@ export async function configManagerImportSchedules(
                       ),
                       filenameFilter
                     ),
-                  found: named,
-                };
-              }
-            : undefined,
-          seen,
-          pushSurroundings()
+                    // the name that was given is found even when the filter or the library leaves the schedule out
+                    found:
+                      !!schedulesName &&
+                      schedule._id === idOfSchedule(schedulesName),
+                  };
+                },
+            seen,
+            pushSurroundings()
+          ),
+          schedulesName ? { name: schedulesName } : undefined
         )
       );
-      pushed = outcomes.length;
-      return outcomes;
+      missing = result.missing;
+      pushed = result.outcomes.length;
+      return result.outcomes;
     },
     'schedules',
     run
@@ -164,7 +161,7 @@ export async function configManagerImportSchedules(
     printMessage(`Schedules folder not found: ${schedulesPath}`, 'error');
     return false;
   }
-  if (schedulesName && !seen.found) {
+  if (missing && !seen.found) {
     printMessage(
       `Schedule '${schedulesName}' not found in ${schedulesPath}`,
       'error'

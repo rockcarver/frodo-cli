@@ -4,8 +4,8 @@ import {
   pushIntoFolder,
   pushSurroundings,
 } from '../ops/FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ops/ListSelection';
 import {
-  narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
   textOf,
@@ -31,11 +31,9 @@ const { getFilePath } = frodo.utils;
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
  * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
- * call, for two reasons: the file holds the delete, which is not a file-set function and stays, and the library has no way
- * to name one endpoint or to filter the scripts of a push, so the CLI narrows what the library gives (a pull keeps the
- * folder and the findings of the named endpoint) and what the library may read (a push lists the folders of the
- * endpoints that the command chose). The narrowing is `src/ops/ObjectFolderNarrowing.ts`, and goes when the library takes
- * the name itself.
+ * call. The library takes the endpoint that `-i` names, so the CLI only reads its answer (`src/ops/ListSelection.ts`).
+ * It has no way to filter the scripts of a push by the name of their file, so `--filename-filter` narrows what the library
+ * may read (`src/ops/ObjectFolderNarrowing.ts`). The file holds the delete too, which is not a file-set function and stays.
  */
 
 /** The folder of the custom endpoints in the file set of the library. */
@@ -61,16 +59,12 @@ export async function configManagerExportEndpoints(
   const succeeded = await pullToFolder(
     async () => {
       const pulled = withoutNotOfType(
-        await frodo.idm.config.pullEndpointsConfig()
+        await frodo.idm.config.pullEndpointsConfig(name ? { name } : undefined)
       );
       if (!name) return pulled;
-      const wanted = idOfEndpoint(name);
-      const narrowed = narrowedObjectPull(pulled, ENDPOINTS_FOLDER, {
-        matches: (endpoint) => endpoint._id === wanted,
-        findingId: wanted,
-      });
-      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
-      return narrowed;
+      const mine = findingsOfId(pulled, idOfEndpoint(name));
+      named = mine.fileSet.files.length + mine.findings.length > 0;
+      return mine;
     },
     'custom endpoints',
     { unit: 'endpoint', allowFailures, objectFolder: ENDPOINTS_FOLDER }
@@ -106,29 +100,32 @@ export async function configManagerImportEndpoints(
     return false;
   }
   const seen = nothingSeen();
-  const narrowed = !!endpointName || filenameFilter !== undefined;
+  let missing = false;
   const succeeded = await pushIntoFolder(
-    (reader) =>
-      frodo.idm.config.pushEndpointsConfig(
-        readerOfObjectFolders(
-          reader,
-          ENDPOINTS_FOLDER,
-          narrowed
-            ? (endpoint) => {
-                // the name that was given is found even when the filter leaves the endpoint out
-                const named =
-                  !endpointName || endpoint._id === idOfEndpoint(endpointName);
-                return {
-                  keep:
-                    named && fileFilter(textOf(endpoint.file), filenameFilter),
-                  found: named,
-                };
-              }
-            : undefined,
-          seen,
-          pushSurroundings()
+    async (reader) => {
+      const result = withoutMissing(
+        await frodo.idm.config.pushEndpointsConfig(
+          readerOfObjectFolders(
+            reader,
+            ENDPOINTS_FOLDER,
+            filenameFilter === undefined
+              ? undefined
+              : (endpoint) => ({
+                  keep: fileFilter(textOf(endpoint.file), filenameFilter),
+                  // the name that was given is found even when the filter leaves the endpoint out
+                  found:
+                    !!endpointName &&
+                    endpoint._id === idOfEndpoint(endpointName),
+                }),
+            seen,
+            pushSurroundings()
+          ),
+          endpointName ? { name: endpointName } : undefined
         )
-      ),
+      );
+      missing = result.missing;
+      return result.outcomes;
+    },
     'custom endpoints',
     run
   );
@@ -141,7 +138,7 @@ export async function configManagerImportEndpoints(
     return false;
   }
   // a folder that could not be read may have been the named one: its failure says so
-  if (endpointName && !seen.found && !run.hasFailures) {
+  if (missing && !seen.found && !run.hasFailures) {
     printMessage(`Endpoint '${endpointName}' not found.`, 'error');
     return false;
   }

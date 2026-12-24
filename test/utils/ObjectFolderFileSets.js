@@ -1,4 +1,15 @@
 /**
+ * Whether a selection of the library names an object, by its `_id` or by its `displayName`.
+ * @param {{ id?: string, name?: string }} select the selection
+ * @param {{ _id?: string, displayName?: string }} object the object
+ * @returns {boolean} true if it does
+ */
+export const isNamedBy = (select, object) =>
+  select.id !== undefined
+    ? object._id === select.id
+    : object.displayName === select.name;
+
+/**
  * What the library gives for a type whose objects each have a folder of their own (custom nodes, endpoints, schedules):
  * a file set with one folder for each object, `<folder of the type>/<name>/`, that holds the JSON of the object,
  * `<name>.json`, and the files next to it (a script). Heritage tests that stub the pull or the push of the library build
@@ -52,13 +63,14 @@ export function recordingFileSetWriter(written) {
 /**
  * The push of a type with a folder for each object, as far as the command can see it: it lists the folders of the type
  * through the reader that it is given (directories only, as the library does), reads the JSON of each, and tells `pushed`
- * the object. Each folder is one outcome.
+ * the object. Each folder is one outcome. Given a selection, only the object that it names by its `_id` or its
+ * `displayName` is pushed, and a selection that no folder holds is one outcome more with the error of the library.
  * @param {string} folder the folder of the type in the file set (`endpoints`)
  * @param {object[]} pushed where the objects that the push read are told to
- * @returns {(reader: { listDirectory: Function, readFile: Function }) => Promise<{ id: string }[]>} the push
+ * @returns {(reader: { listDirectory: Function, readFile: Function }, select?: { id?: string, name?: string }) => Promise<{ id: string, error?: Error }[]>} the push
  */
 export function listingPush(folder, pushed) {
-  return async (reader) => {
+  return async (reader, select) => {
     const entries = (await reader.listDirectory(folder)) ?? [];
     const outcomes = [];
     for (const entry of entries.filter((one) => one.isDirectory)) {
@@ -66,8 +78,17 @@ export function listingPush(folder, pushed) {
         `${folder}/${entry.name}/${entry.name}.json`
       );
       const object = JSON.parse(text);
+      if (select && !isNamedBy(select, object)) continue;
       pushed.push(object);
       outcomes.push({ id: object._id });
+    }
+    if (select && outcomes.length === 0) {
+      outcomes.push({
+        id: select.id ?? select.name,
+        error: new Error(
+          `No folder of the folder ${folder} holds the object that was selected.`
+        ),
+      });
     }
     return outcomes;
   };

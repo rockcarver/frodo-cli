@@ -5,6 +5,7 @@ import {
   pushSurroundings,
 } from '../ops/FileSetRuns';
 import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
+import { withoutMissing } from '../ops/ListSelection';
 import {
   leftAloneWords,
   nothingSeen,
@@ -29,17 +30,19 @@ const { readEmailTemplates, deleteEmailTemplate } = frodo.email.template;
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The functions below keep the names and the arguments that the commands and
  * the steps of `pull all`, `pull all-static` and `push all-static` call. The library takes the names of the templates to read
- * itself (`select`: one read for each name, no list), so a pull that names a template reads that template and nothing else;
- * it has no way to name one template for a push, so the CLI narrows what the library may read (a push lists the folder of the
- * template that was named only), which goes when the library takes the name itself (`src/ops/ObjectFolderNarrowing.ts`). The
- * file holds the delete too, which is not a file-set function and stays.
+ * itself (`select`: one read for each name, no list), so a pull that names a template reads that template and nothing else; a
+ * push that names one takes the selector too, and the CLI only reads its answer (`src/ops/ListSelection.ts`). The library
+ * refuses only the later of two folders with one id when nothing is named, so a push of every template narrows what the library
+ * may read so that both are refused (`src/ops/ObjectFolderNarrowing.ts`). The file holds the delete too, which is not a
+ * file-set function and stays.
  */
 
 /** The folder of the email templates in the file set of the library. */
 const EMAIL_TEMPLATES_FOLDER = 'email-templates';
 
-/** The id of the template that a name stands for: `emailTemplate/welcome`. */
-const idOfTemplate = (name: string): string => `emailTemplate/${name}`;
+/** The reason of the outcome of a folder that cannot be used and was left alone, when the named template is in another one. */
+const LEFT_ALONE =
+  /^the folder cannot be used, and .+, so this one is left alone$/;
 
 /**
  * Export email templates in fr-config-manager format.
@@ -106,48 +109,54 @@ export async function configManagerImportEmailTemplates(
   const templatesDir = `${getWorkingDirectory()}/${EMAIL_TEMPLATES_FOLDER}`;
   const run = new OperationRun({ unit: 'email template', allowFailures });
   const seen = nothingSeen();
-  let missing: string | undefined;
+  const leftOut: string[] = [];
+  let missing = false;
+  let noFolder: string | undefined;
   const succeeded = await pushIntoFolder(
     async (reader) => {
       // the words of the command line: the library takes a folder that is not there for nothing to push
       const listing = await reader.listDirectory(EMAIL_TEMPLATES_FOLDER);
       if (listing === undefined) {
-        missing = `No email templates folder found: ${templatesDir} does not exist.`;
+        noFolder = `No email templates folder found: ${templatesDir} does not exist.`;
         return [];
       }
       if (listing.length === 0) {
-        missing = `No email template folders found in ${templatesDir}.`;
+        noFolder = `No email template folders found in ${templatesDir}.`;
         return [];
       }
-      return frodo.email.template.pushEmailTemplatesConfig(
-        readerOfObjectFolders(
-          reader,
-          EMAIL_TEMPLATES_FOLDER,
-          templateName
-            ? (template) => {
-                const named = template._id === idOfTemplate(templateName);
-                return { keep: named, found: named };
-              }
-            : undefined,
-          seen,
-          pushSurroundings(),
-          { named: !!templateName }
+      const result = withoutMissing(
+        await frodo.email.template.pushEmailTemplatesConfig(
+          readerOfObjectFolders(
+            reader,
+            EMAIL_TEMPLATES_FOLDER,
+            undefined,
+            seen,
+            pushSurroundings(),
+            templateName ? undefined : {}
+          ),
+          templateName ? { name: templateName } : undefined
         )
       );
+      missing = result.missing;
+      return result.outcomes.filter((outcome) => {
+        const left = LEFT_ALONE.test(outcome.skipped ?? '');
+        if (left) leftOut.push(outcome.id);
+        return !left;
+      });
     },
     'email templates',
     run
   );
   if (succeeded === undefined) return false;
-  for (const left of seen.leftOut) {
+  for (const left of leftOut) {
     printMessage(leftAloneWords(printable(left), 'template'), 'warn');
   }
-  if (missing !== undefined) {
-    printMessage(missing, 'error');
+  if (noFolder !== undefined) {
+    printMessage(noFolder, 'error');
     return false;
   }
   // a folder that could not be read may have been the named one: its failure says so
-  if (templateName && !seen.found && !run.hasFailures) {
+  if (missing && !run.hasFailures) {
     printMessage(
       `Email template ${printable(templateName)} not found in ${templatesDir}.`,
       'error'
