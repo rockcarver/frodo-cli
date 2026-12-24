@@ -600,6 +600,10 @@ tenant smoke test included, after an update pull request that skipped it.
   merge any pull request at any time.
   NOTE: Dependabot "rules" in repo settings only triage alerts — they cannot
   merge PRs; the workflow is the mechanism.
+- `shipped-dependencies.yml` (daily, and by hand) lists what the CLI ships of
+  other people's code, the bundled library included, and the Node.js of the
+  released binaries, and keeps the findings in one issue; it blocks nothing
+  ([PIPELINE.md](PIPELINE.md), "Shipped dependencies").
 - Known GitHub quirk (hit 3× on 2026-10-03): the mergeability service lags
   behind green check-runs — combined commit status shows `pending` with 0
   statuses and `mergeStateStatus` is BLOCKED/UNKNOWN although every check
