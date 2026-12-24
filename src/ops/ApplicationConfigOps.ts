@@ -481,13 +481,13 @@ function refusingReferencesThatLeave(reader: FileSetReader): FileSetReader {
  * @returns {boolean} true if the error, or one that it wraps, is about that list
  */
 function isListNotRead(error: unknown): boolean {
-  type Link = { message?: string; originalErrors?: unknown[] };
+  type Wrapped = { message?: string; originalErrors?: unknown[] };
   for (
-    let link = error as Link | undefined;
-    link;
-    link = link.originalErrors?.[0] as Link | undefined
+    let current = error as Wrapped | undefined;
+    current;
+    current = current.originalErrors?.[0] as Wrapped | undefined
   ) {
-    if (LIST_NOT_READ.test(link.message ?? '')) return true;
+    if (LIST_NOT_READ.test(current.message ?? '')) return true;
   }
   return false;
 }
