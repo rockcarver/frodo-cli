@@ -1012,6 +1012,43 @@ describe('L11 an error does not print what it was sent with', () => {
     expectNoSecrets(error, [SESSION]);
   });
 
+  test('an HTTP error whose answer repeats a value of the request', async () => {
+    bearer();
+    const password = 'made-up-password-value';
+    const answer = {
+      code: 400,
+      message: `Invalid password ${password}`,
+      detail: { given: password },
+    };
+    tenant.reply(400, answer);
+    const error = await rejection($.post('/openidm/reply', { password }));
+    expect(error.message).toBe('HTTP 400: Invalid password <redacted>');
+    expectNoSecrets(error, [password]);
+    // the web console and its copy of the result read the same
+    const node = describeNode(buildRoot(error), 0);
+    for (const text of [JSON.stringify(node), toJson(error).text])
+      expect(text).not.toContain(password);
+    // what is written still holds the status and the body, with the value replaced
+    expect(JSON.parse(JSON.stringify(error))).toEqual({
+      name: 'ShellRestError',
+      result: {
+        status: 400,
+        statusText: 'Bad Request',
+        headers: expect.any(Object),
+        data: {
+          code: 400,
+          message: 'Invalid password <redacted>',
+          detail: { given: '<redacted>' },
+        },
+      },
+    });
+    expect(util.inspect(error)).toMatch(/^ShellRestError: HTTP 400: /);
+    expect(util.inspect(error, { depth: 8 })).toContain("given: '<redacted>'");
+    // the answer stays as the server sent it for a script that asks for it
+    expect(error.result.data).toEqual(answer);
+    expect($.last).toBe(error.result);
+  });
+
   test('an error with no answer, with a bearer token', async () => {
     bearer();
     const down = await closedPort();
