@@ -374,15 +374,17 @@ export function namingLinkedFolders(
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: each outcome is one operation. Without it nothing is counted and the answer says what happened
+ * @param {(outcome: PushOutcome) => void} report Optional. Told each outcome before its error is printed, for a type whose outcomes say what was done
  * @returns {Promise<boolean | undefined>} `undefined` when the push threw (it is printed, and the caller fails whatever the run says); otherwise true if no outcome has an error
  */
-export async function pushIntoFolder(
-  push: (reader: FileSetReader) => Promise<PushOutcome[]>,
+export async function pushIntoFolder<T extends PushOutcome = PushOutcome>(
+  push: (reader: FileSetReader) => Promise<T[]>,
   what: string,
-  run?: OperationRun
+  run?: OperationRun,
+  report?: (outcome: T) => void
 ): Promise<boolean | undefined> {
   const header = `Error importing ${what}`;
-  let outcomes: PushOutcome[];
+  let outcomes: T[];
   try {
     outcomes = await push(fsFileSetReader(frodo.utils.getWorkingDirectory()));
   } catch (error) {
@@ -391,6 +393,7 @@ export async function pushIntoFolder(
   }
   let succeeded = true;
   for (const outcome of outcomes) {
+    report?.(outcome);
     if (outcome.error) {
       printError(outcome.error, header);
       run?.recordFailure(

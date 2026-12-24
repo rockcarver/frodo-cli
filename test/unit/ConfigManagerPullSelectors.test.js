@@ -125,10 +125,38 @@ const lib = {
     },
     secret: {
       readSecrets: jest.fn(async () => world.secrets.map((s) => ({ ...s }))),
-      readVersionsOfSecret: jest.fn(async () => [
-        { status: 'ENABLED' },
-        { status: 'DESTROYED' },
-      ]),
+      // the pull of the library: one file for each secret, or the one that `{ id }` selects; a selection that no secret has is
+      // a finding, and so is an empty one
+      pullSecretsConfig: jest.fn(async (select) => {
+        if (select && !select.id) {
+          return {
+            fileSet: { files: [], ownedFolders: [] },
+            findings: [{ kind: 'refused', message: 'the selection is empty' }],
+          };
+        }
+        const found = world.secrets.filter(
+          (s) => select === undefined || s._id === select.id
+        );
+        return {
+          fileSet: {
+            files: found.map((s) => ({
+              path: `esvs/secrets/${s._id}.json`,
+              content: JSON.stringify({ _id: s._id }),
+            })),
+            ownedFolders: select ? [] : ['esvs/secrets'],
+          },
+          findings:
+            select && found.length === 0
+              ? [
+                  {
+                    kind: 'unreadable',
+                    id: select.id,
+                    message: 'the list holds no secret with this id',
+                  },
+                ]
+              : [],
+        };
+      }),
     },
     variable: {
       readVariables: jest.fn(async () =>
@@ -436,7 +464,11 @@ describe('pull secrets -i', () => {
     );
 
     expect(writtenFiles()).toEqual(['esvs/secrets/esv-b.json']);
-    expect(lib.cloud.secret.readSecrets).toHaveBeenCalledTimes(1);
+    expect(lib.cloud.secret.pullSecretsConfig).toHaveBeenCalledWith(
+      { id: 'esv-b' },
+      true
+    );
+    expect(lib.cloud.secret.readSecrets).not.toHaveBeenCalled();
   });
 
   test('reports only that secret with -r', async () => {

@@ -28,6 +28,7 @@ let listing = 'ok';
 const secret = (id) => ({ _id: id, activeVersion: '1', loaded: false });
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       getFilePath: (file) => file,

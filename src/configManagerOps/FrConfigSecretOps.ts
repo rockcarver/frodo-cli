@@ -1,20 +1,15 @@
-import fs from 'fs';
 import {
   frodo,
+  type PullResult,
   type SecretSkeleton,
+  type SecretsPrunePlan,
+  type SecretsPushOutcome,
   type VersionOfSecretSkeleton,
 } from '@rockcarver/frodo-lib';
+import { pullIntoFolder, pushIntoFolder } from '../ops/FileSetRuns';
 import { causeOf } from '../utils/advice/ErrorCause';
-import {
-  csvEscape,
-  esvToEnv,
-  friendlyTimestamp,
-} from '../utils/configtree/FrConfig';
-import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
+import { csvEscape, friendlyTimestamp } from '../utils/configtree/FrConfig';
+import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
@@ -23,41 +18,85 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-  updateProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
+const { getFilePath, getWorkingDirectory } = frodo.utils;
 const {
   readSecrets,
-  createSecret,
-  createVersionOfSecret,
-  readVersionsOfSecret,
-  findVersionsToPrune,
-  pruneVersionsOfSecret,
   deleteSecret,
+  pullSecretsConfig,
+  pushSecretsConfig,
+  findSecretsConfigVersionsToPrune,
 } = frodo.cloud.secret;
 
+/** The folder of the secrets in the tree that `pull secrets` writes and `push secrets` reads. */
+const SECRETS_FOLDER = 'esvs/secrets';
+
+// The words of the library that these commands read: a finding of a pull and the outcome of a push hold a message and an id and
+// no code that tells these two cases from the others, and the words are not a promise of the library (the functions are
+// experimental), so rows of `ConfigManagerSecretsFakeTenant.test.js` that run the real library pin them: a reworded message
+// turns such a row red.
+/** The finding of a pull of one secret for an id that the list of the tenant does not hold. */
+const NOT_IN_THE_LIST = 'the list holds no secret with this id';
+/** The error of the outcome of a push that was given an id, found no file that holds it, and found no file that failed. */
+const NO_FILE_HOLDS_THE_SECRET =
+  'No file of the folder esvs/secrets holds the secret that was selected.';
+
 /**
- * What `push secrets --prune` keeps besides the active version: nothing that is
- * loaded, but the deactivated versions. The preview and the prune take their
- * choice from here, so that they cannot differ.
+ * Whether the pull of one secret found nothing to select: the list of the tenant holds no secret with the id, or the library
+ * refuses the selection itself (an id that selects nothing). Neither is a failure that `--allow-failures` allows.
+ * @param {PullResult} pulled what the library gave for the selection
+ * @param {string} id the id that was selected
+ * @returns {boolean} true when nothing was selected
  */
-const PUSH_PRUNE_KEEP_LOADED = false;
-const PUSH_PRUNE_KEEP_DEACTIVATED = true;
-
-type FrConfigSecret = SecretSkeleton & {
-  valueBase64: string;
-};
+function isMissingFrom(pulled: PullResult, id: string): boolean {
+  return (
+    pulled.fileSet.files.length === 0 &&
+    pulled.findings.some((finding) =>
+      finding.id === undefined
+        ? finding.kind === 'refused'
+        : finding.id === id && finding.message === NOT_IN_THE_LIST
+    )
+  );
+}
 
 /**
- * Export all secrets to individual files in fr-config-manager format. Every
- * secret is its own operation: one that cannot be exported is reported and does
- * not stop the others, and one summary names the secrets that failed. Secrets
- * that cannot be read fail the command whatever `allowFailures` says.
- * @param {boolean} activeOnly true to export only active secret versions, false to export all secrets versions
+ * Print the secrets of the tenant as CSV: names and settings, never a value.
+ * @param {SecretSkeleton[]} secrets the secrets
+ */
+function printSecretsReport(secrets: SecretSkeleton[]): void {
+  printMessage(
+    'Name, Description, Encoding, Use in Placeholders, Last Changed',
+    'data'
+  );
+  for (const secret of secrets) {
+    printMessage(
+      [
+        secret._id,
+        csvEscape(secret.description),
+        secret.encoding,
+        secret.useInPlaceholders,
+        friendlyTimestamp(secret.lastChangeDate),
+      ].join(','),
+      'data'
+    );
+  }
+}
+
+/**
+ * Export all secrets to individual files in fr-config-manager format: the library's pull of the secrets
+ * (`pullSecretsConfig`), run through `pullIntoFolder` of `src/ops/FileSetRuns.ts` as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). A file holds a placeholder for each value and never a value
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md,
+ * secrets are never exported in the clear); the report reads the list with `readSecrets` and holds no value either.
+ * Every secret is its own operation of an {@link OperationRun}: a secret that cannot be exported is printed and named in one
+ * summary, and the others are still written. Secrets that cannot be read at all fail the command whatever `--allow-failures`
+ * says, and so does the report, which is one operation.
+ * @param {boolean} activeOnly true to write one placeholder for each secret, false to write one for each version
  * @param {boolean} report true to report in csv format
  * @param {boolean} allowFailures true to succeed although some secrets could not be exported (the failures are still summarised)
- * @param {string} id optional id of the one secret to export or report (the report holds that secret only). The id is looked for in the list of all secrets that the export reads, so no other request is made. An empty id selects nothing (the command refuses an empty value before it connects); an id that no secret has fails the command.
+ * @param {string} id optional id of the one secret to export or report (the report holds that secret only). The id is looked for in the list of all secrets that the export reads, so no other request is made for it. An empty id selects nothing (the command refuses an empty value before it connects); an id that no secret has fails the command.
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerExportSecrets(
@@ -66,98 +105,81 @@ export async function configManagerExportSecrets(
   allowFailures: boolean = false,
   id?: string
 ): Promise<boolean> {
-  let secrets: FrConfigSecret[];
   const spinnerId = createProgressIndicator(
     'indeterminate',
     0,
     `Reading secrets...`
   );
-  try {
-    secrets = (await readSecrets()) as FrConfigSecret[];
-    if (id !== undefined) {
-      secrets = secrets.filter((secret) => secret._id === id);
-      if (secrets.length === 0) {
-        stopProgressIndicator(spinnerId, `Secret '${id}' not found.`, 'fail');
-        return false;
-      }
-    }
-    secrets.sort((a, b) => a._id.localeCompare(b._id));
+  const notFound = () => {
+    stopProgressIndicator(spinnerId, `Secret '${id}' not found.`, 'fail');
+    return false;
+  };
+  const read = (secrets: number | string) =>
     stopProgressIndicator(
       spinnerId,
-      `Successfully read ${secrets.length} secrets.`,
+      `Successfully read ${secrets} secrets.`,
       'success'
     );
-
+  try {
     if (report) {
-      printMessage(
-        'Name, Description, Encoding, Use in Placeholders, Last Changed',
-        'data'
-      );
-      for (const secret of secrets) {
-        printMessage(
-          [
-            secret._id,
-            csvEscape(secret.description),
-            secret.encoding,
-            secret.useInPlaceholders,
-            friendlyTimestamp(secret.lastChangeDate),
-          ].join(','),
-          'data'
-        );
+      let secrets = await readSecrets();
+      if (id !== undefined) {
+        secrets = secrets.filter((secret) => secret._id === id);
+        if (secrets.length === 0) return notFound();
       }
+      secrets.sort((a, b) => a._id.localeCompare(b._id));
+      read(secrets.length);
+      printSecretsReport(secrets);
       return true;
     }
 
-    const indicatorId = createProgressIndicator(
-      'determinate',
-      secrets.length,
-      'Exporting secrets'
+    const pulled = await pullSecretsConfig(
+      id === undefined ? undefined : { id },
+      !!activeOnly
+    );
+    if (id !== undefined && isMissingFrom(pulled, id)) return notFound();
+    // the secrets that the list held: those of the files and those that the pull could not put into one. A notice is about a
+    // secret that has its file. A finding that names no secret may stand for one entry or for several, so then no number is said
+    read(
+      pulled.findings.some((finding) => finding.id === undefined)
+        ? 'the'
+        : pulled.fileSet.files.length +
+            pulled.findings.filter((finding) => finding.kind !== 'notice')
+              .length
     );
 
     const run = new OperationRun({ unit: 'secret', allowFailures });
+    // the summary names a secret by its id, not by the path of its file
+    const idByPath = new Map<string, string>(
+      pulled.fileSet.files.map((file) => [
+        file.path,
+        JSON.parse(file.content)._id,
+      ])
+    );
     let exported = 0;
-    const pulledPaths = new PulledPaths();
-    for (const secret of secrets) {
-      try {
-        // the tenant names the secret: its id is the name of its file here, never a path
-        pulledPaths.owner = secret._id;
-        const secretFile = pulledFilePath(
-          `esvs/secrets/${nameInFolder(secret._id)}.json`,
-          pulledPaths
-        );
-        const cleanSecret: Partial<SecretSkeleton> = {
-          _id: secret._id,
-          description: secret.description,
-          encoding: secret.encoding,
-          useInPlaceholders: secret.useInPlaceholders,
-        };
-        if (activeOnly) {
-          cleanSecret.valueBase64 = `\${${esvToEnv(secret._id)}}`;
-        } else {
-          const versionsResponse = await readVersionsOfSecret(secret._id);
-          const versions = versionsResponse.filter(
-            (version) => version.status !== 'DESTROYED'
-          );
-          const versionInfo = versions.map((version, i) => {
-            const versionNumber = (i + 1).toString();
-
-            return {
-              version: versionNumber,
-              status: version.status,
-              valueBase64: `\${${esvToEnv(`${secret._id}_${versionNumber}`)}}`,
-            };
-          });
-          cleanSecret.versions = versionInfo;
-        }
-
-        saveJsonToFile(cleanSecret, getFilePath(secretFile, true), false);
-        run.recordSuccess();
-        exported++;
-        updateProgressIndicator(indicatorId, `Exported secret ${secret._id}`);
-      } catch (error) {
-        printError(error, `Error exporting secret ${secret._id}`);
-        run.recordFailure(secret._id, causeOf(error));
+    const indicatorId = createProgressIndicator(
+      'indeterminate',
+      0,
+      'Exporting secrets'
+    );
+    const done = await pullIntoFolder(
+      async () => pulled,
+      'secret',
+      run,
+      { objectsOf: () => (path) => idByPath.get(path) },
+      {
+        onWritten: (paths) => {
+          exported = paths.length;
+        },
       }
+    );
+    if (done === undefined) {
+      stopProgressIndicator(
+        indicatorId,
+        `Error exporting secrets to files`,
+        'fail'
+      );
+      return false;
     }
     stopProgressIndicator(
       indicatorId,
@@ -177,17 +199,49 @@ export async function configManagerExportSecrets(
 }
 
 /**
- * The files of `esvs/secrets/` that a push reads: every `.json` file, or only
- * the one of the named secret.
- * @param {string} secretsDir the folder of the secret files
- * @param {string} secretName optional name of the secret to push
- * @returns {string[]} the file names
+ * Whether the folder of the secrets is there, asked of the reader that the library is given, so that a push never takes a folder
+ * for missing that the command takes for there: a folder of another spelling on a file system that ignores case is not the
+ * folder, and a push that read nothing would succeed.
+ * @returns {Promise<string | undefined>} the message for a folder that is not there, or undefined when it is
+ * @throws {Error} if the reader cannot list the folder, for example a link that leads out of the folder of the file set
  */
-function secretFileNames(secretsDir: string, secretName?: string): string[] {
-  return fs
-    .readdirSync(secretsDir)
-    .filter((name) => name.toLowerCase().endsWith('.json'))
-    .filter((name) => !secretName || name === `${secretName}.json`);
+async function missingSecretsFolder(): Promise<string | undefined> {
+  const entries = await fsFileSetReader(getWorkingDirectory()).listDirectory(
+    SECRETS_FOLDER
+  );
+  return entries
+    ? undefined
+    : `No secrets to import: the folder '${getFilePath(`${SECRETS_FOLDER}/`)}' does not exist`;
+}
+
+/**
+ * What a push that was given an id makes of its outcomes: the outcomes of the files that are part of the run, and, when the id
+ * is in no file that can be used, what to say about that. A file that the selection leaves alone (the selected secret is in
+ * another file) is not part of the run, and the library's sentence for no file is said in the command's own words.
+ * @param {SecretsPushOutcome[]} all the outcomes of the library
+ * @param {string} secretName optional id that was selected
+ * @returns the outcomes of the run, and the message when the selected secret is in no usable file
+ */
+function outcomesOfSelection<T extends { id: string; error?: Error }>(
+  all: (T & { skipped?: string })[],
+  secretName?: string
+): { outcomes: T[]; missing?: string } {
+  const outcomes = all.filter(
+    (outcome) =>
+      outcome.skipped === undefined &&
+      outcome.error?.message !== NO_FILE_HOLDS_THE_SECRET
+  );
+  if (!secretName || outcomes.some((outcome) => outcome.id === secretName)) {
+    return { outcomes };
+  }
+  // the file that `-i` most likely meant has said why it cannot be used; say for any other that no secret was found
+  const fileOfName = `${SECRETS_FOLDER}/${secretName}.json`;
+  return {
+    outcomes,
+    missing: outcomes.some((outcome) => outcome.id === fileOfName)
+      ? 'No secrets pushed.'
+      : `No matching secret found for ${secretName}`,
+  };
 }
 
 /**
@@ -206,14 +260,15 @@ export type SecretPushPruneCheck = {
 
 /**
  * Finds the versions that `push secrets --prune` would delete, without deleting
- * or importing anything: for every secret of `esvs/secrets/` (or only the named
- * one) that already exists in the tenant, the versions the library would prune.
- * A secret that is not in the tenant yet has nothing to prune. A file that
- * cannot be read, or a secret whose versions cannot be read, is reported, is
- * listed as not checked, is a failed operation of the run and does not stop the
- * others. A missing folder, a named secret that has no file, and a list of
+ * or importing anything: the library's preview of its push
+ * (`findSecretsConfigVersionsToPrune`), which reads the files as the push reads
+ * them. A secret that is not in the tenant yet has nothing to prune. A file that
+ * cannot be used, or a secret whose versions cannot be read or whose answers do
+ * not say which version is active or loaded, is reported, is listed as not
+ * checked, is a failed operation of the run and does not stop the others. A
+ * missing folder, a named secret that no usable file holds, and a list of
  * secrets that cannot be read are reported and end the check.
- * @param {string} secretName optional name of the secret to check
+ * @param {string} secretName optional id of the secret to check (the `_id` that its file holds, never the name of the file)
  * @param {boolean} allowFailures true to let the run succeed although some secrets could not be checked
  * @returns {Promise<SecretPushPruneCheck | undefined>} what would be pruned, or undefined if nothing could be checked (the reason has been printed)
  */
@@ -221,76 +276,97 @@ export async function findSecretVersionsToPrune(
   secretName?: string,
   allowFailures: boolean = false
 ): Promise<SecretPushPruneCheck | undefined> {
-  const secretsDir = getFilePath(`esvs/secrets/`);
-  if (!fs.existsSync(secretsDir)) {
-    printMessage(
-      `No secrets to import: the folder '${secretsDir}' does not exist`,
-      'error'
+  let indicatorId: string;
+  let found: SecretsPrunePlan;
+  try {
+    const missingFolder = await missingSecretsFolder();
+    if (missingFolder) {
+      printMessage(missingFolder, 'error');
+      return undefined;
+    }
+    indicatorId = createProgressIndicator(
+      'indeterminate',
+      0,
+      'Finding the versions to prune...'
     );
+    found = await findSecretsConfigVersionsToPrune(
+      fsFileSetReader(getWorkingDirectory()),
+      secretName ? { id: secretName } : undefined
+    );
+  } catch (error) {
+    if (indicatorId) {
+      stopProgressIndicator(
+        indicatorId,
+        'Error finding the versions to prune',
+        'fail'
+      );
+    }
+    printError(error);
     return undefined;
   }
-  const fileNames = secretFileNames(secretsDir, secretName);
-  if (fileNames.length === 0 && secretName) {
-    printMessage(`No matching secret found for ${secretName}`, 'error');
+  const { outcomes, missing } = outcomesOfSelection(found.outcomes, secretName);
+  if (missing) {
+    for (const outcome of outcomes) printError(outcome.error);
+    stopProgressIndicator(indicatorId, missing, 'fail');
     return undefined;
   }
-  const remoteSecrets = await readSecretsOrReport();
-  if (!remoteSecrets) return undefined;
-  const remoteIds = new Set(remoteSecrets.map((secret) => secret._id));
   const check: SecretPushPruneCheck = {
-    plan: [],
+    plan: found.plan,
     notChecked: [],
     run: new OperationRun({ unit: 'operation', allowFailures }),
-    keepLoaded: PUSH_PRUNE_KEEP_LOADED,
-    keepDeactivated: PUSH_PRUNE_KEEP_DEACTIVATED,
+    keepLoaded: found.keepLoaded,
+    keepDeactivated: found.keepDeactivated,
   };
-  const indicatorId = createProgressIndicator(
-    'determinate',
-    fileNames.length,
-    'Finding the versions to prune...'
-  );
-  for (const fileName of fileNames) {
-    const name = fileName.replace(/\.json$/i, '');
-    try {
-      const secret = readJsonFile(
-        `${secretsDir}/${fileName}`
-      ) as SecretSkeleton;
-      if (remoteIds.has(secret._id)) {
-        check.plan.push({
-          secretId: secret._id,
-          versions: await findVersionsToPrune(
-            secret._id,
-            PUSH_PRUNE_KEEP_LOADED,
-            PUSH_PRUNE_KEEP_DEACTIVATED
-          ),
-        });
-      }
+  for (const outcome of outcomes) {
+    if (!outcome.error) {
       check.run.recordSuccess();
-    } catch (error) {
-      printError(error, `Error checking secret from "${fileName}"`);
-      check.notChecked.push({ secretId: name, reason: causeOf(error) });
-      check.run.recordFailure(`check of secret ${name}`, causeOf(error));
+      continue;
     }
-    updateProgressIndicator(indicatorId, `Checked secret ${name}`);
+    const name = printable(outcome.id);
+    const reason = printable(causeOf(outcome.error));
+    printError(outcome.error, 'Error checking secret');
+    check.notChecked.push({ secretId: name, reason });
+    check.run.recordFailure(`check of secret ${name}`, reason);
   }
   stopProgressIndicator(
     indicatorId,
     check.notChecked.length === 0
-      ? `Checked ${fileNames.length} ${fileNames.length === 1 ? 'secret' : 'secrets'}.`
-      : `Could not check ${check.notChecked.length} of ${fileNames.length} secrets`,
+      ? `Checked ${outcomes.length} ${outcomes.length === 1 ? 'secret' : 'secrets'}.`
+      : `Could not check ${check.notChecked.length} of ${outcomes.length} secrets`,
     check.notChecked.length === 0 ? 'success' : 'fail'
   );
   return check;
 }
 
 /**
- * Import secrets to cloud from fr-config-manager format. Every secret file is
- * its own operation: one that cannot be read or imported is reported and does
- * not stop the others, and one summary names the secrets that failed. A missing
- * secrets folder, or a named secret that has no file, fails the command whatever
- * `allowFailures` says.
- * @param {string} secretName optional name of secret to import
- * @param {boolean} prune if true, prunes old enabled versions before importing new versions.
+ * Print what a push did for one secret, as far as it got: the versions that the prune deleted, the secret that was created and
+ * each version that was written. A version is unchanged when the tenant already held the value as its newest one. No value is
+ * printed: the outcome of the library holds numbers only.
+ * @param {SecretsPushOutcome} outcome what the library did for one file
+ */
+function printSecretOutcome(outcome: SecretsPushOutcome): void {
+  const secret = `Secret ${printable(outcome.id)}`;
+  for (const version of outcome.pruned ?? []) {
+    printMessage(`${secret} pruned version ${printable(version)}`);
+  }
+  if (outcome.created) printMessage(`${secret} created`);
+  for (const { version, unchanged } of outcome.versions ?? []) {
+    printMessage(
+      `${secret} ${unchanged ? 'unchanged' : 'created'} version ${printable(version)}`
+    );
+  }
+}
+
+/**
+ * Import secrets to cloud from fr-config-manager format: the library's push of the secrets (`pushSecretsConfig`), run through
+ * `pushIntoFolder` of `src/ops/FileSetRuns.ts`. The library reads every `.json` file of the folder, fills its placeholders and
+ * writes each secret: a secret that the tenant does not hold is created, and each version of the file is written in the order
+ * of the numbers, so that the last one is the active version. A secret that is created and names an ESV that the tenant does
+ * not hold in its description is refused unless `--allow-unresolved-esv` is given. Every secret file is its own operation: one
+ * that cannot be used or written is reported and does not stop the others, and one summary names the secrets that failed. A
+ * missing secrets folder, or a named secret that no usable file holds, fails the command whatever `allowFailures` says.
+ * @param {string} secretName optional id of the secret to import (the `_id` that its file holds, never the name of the file)
+ * @param {boolean} prune if true, deletes the old versions of each secret that the tenant holds before its versions are written: all but the active one, the loaded one and the disabled ones
  * @param {boolean} allowFailures true to succeed although some secrets could not be imported (the failures are still summarised)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -304,115 +380,37 @@ export async function configManagerImportSecrets(
     0,
     `Importing secrets...`
   );
+  const failed = (message: string) => {
+    stopProgressIndicator(indicatorId, message, 'fail');
+    return false;
+  };
   try {
-    const secretsDir = getFilePath(`esvs/secrets/`);
-    if (!fs.existsSync(secretsDir)) {
-      stopProgressIndicator(
-        indicatorId,
-        `No secrets to import: the folder '${secretsDir}' does not exist`,
-        'fail'
-      );
-      return false;
-    }
+    const missingFolder = await missingSecretsFolder();
+    if (missingFolder) return failed(missingFolder);
 
-    const fileNames = secretFileNames(secretsDir, secretName);
-
-    if (fileNames.length === 0) {
-      if (secretName) {
-        stopProgressIndicator(
-          indicatorId,
-          `No matching secret found for ${secretName}`,
-          'fail'
+    const run = new OperationRun({ unit: 'secret', allowFailures });
+    let outcomes: SecretsPushOutcome[] = [];
+    let missing: string | undefined;
+    const done = await pushIntoFolder(
+      async (reader) => {
+        const all = await pushSecretsConfig(
+          reader,
+          secretName ? { id: secretName } : undefined,
+          !!prune
         );
-        return false;
-      }
+        ({ outcomes, missing } = outcomesOfSelection(all, secretName));
+        return outcomes;
+      },
+      'secret',
+      run,
+      printSecretOutcome
+    );
+    if (done === undefined) return failed(`Error importing secrets.`);
+    if (missing) return failed(missing);
+    if (outcomes.length === 0) {
       // nothing to import, when no secret was named, is a success
       stopProgressIndicator(indicatorId, 'No secrets found to import', 'warn');
       return true;
-    }
-
-    const remoteSecrets = Object.fromEntries(
-      (await readSecrets()).map((s) => [s._id, s])
-    );
-    const secrets = {} as Record<string, SecretSkeleton>;
-    const run = new OperationRun({ unit: 'secret', allowFailures });
-
-    for (const fileName of fileNames) {
-      try {
-        const secret = readJsonFile(
-          `${secretsDir}/${fileName}`
-        ) as SecretSkeleton & {
-          valueBase64?: string;
-          versions?: VersionOfSecretSkeleton[];
-        };
-        if (prune && remoteSecrets[secret._id]) {
-          const prunedVersions = await pruneVersionsOfSecret(
-            secret._id,
-            PUSH_PRUNE_KEEP_LOADED,
-            PUSH_PRUNE_KEEP_DEACTIVATED
-          );
-          for (const v of prunedVersions) {
-            printMessage(`Secret ${secret._id} pruned version ${v.version}`);
-          }
-        }
-        if (secret.valueBase64 !== undefined) {
-          secret.versions = [{ valueBase64: secret.valueBase64, version: '1' }];
-        }
-        const versions = secret.versions.sort((a, b) =>
-          Number(a.version) > Number(b.version) ? 1 : -1
-        );
-        secret.activeVersion = remoteSecrets[secret._id]
-          ? remoteSecrets[secret._id].activeVersion
-          : null;
-        for (let i = 0; i < versions.length; ++i) {
-          if (i === 0 && !remoteSecrets[secret._id]) {
-            const createResponse = await createSecret(
-              secret._id,
-              versions[i].valueBase64,
-              secret.description,
-              secret.encoding,
-              secret.useInPlaceholders
-            );
-            secret.activeVersion = createResponse.activeVersion;
-            printMessage(`Secret ${secret._id} created`);
-            continue;
-          }
-          const versionResponse = await createVersionOfSecret(
-            secret._id,
-            versions[i].valueBase64
-          );
-          if (versionResponse.version === secret.activeVersion) {
-            printMessage(
-              `Secret ${secret._id} unchanged version ${versionResponse.version}`
-            );
-          } else {
-            printMessage(
-              `Secret ${secret._id} created version ${versionResponse.version}`
-            );
-          }
-          secret.activeVersion = versionResponse.version;
-        }
-        secrets[secret._id] = secret;
-        run.recordSuccess();
-      } catch (e) {
-        const errorMessage = `Error importing secret from "${fileName}"`;
-        printError(e, errorMessage);
-        run.recordFailure(fileName.replace(/\.json$/i, ''), causeOf(e));
-      }
-    }
-
-    let unchanged = 0;
-    let updated = 0;
-
-    for (const [id, secret] of Object.entries(secrets)) {
-      if (
-        remoteSecrets[id] &&
-        remoteSecrets[id].activeVersion === secret.activeVersion
-      ) {
-        unchanged++;
-      } else {
-        updated++;
-      }
     }
 
     stopProgressIndicator(
@@ -421,6 +419,11 @@ export async function configManagerImportSecrets(
       run.hasFailures ? 'fail' : undefined
     );
 
+    // only a secret that was written without a failure says whether its active version changed
+    const updated = outcomes.filter((outcome) => outcome.changed).length;
+    const unchanged = outcomes.filter(
+      (outcome) => outcome.changed === false
+    ).length;
     printMessage(
       updated > 0
         ? `Changes made to secrets: ${updated} updated, ${unchanged} unchanged`
@@ -429,9 +432,8 @@ export async function configManagerImportSecrets(
 
     return run.finish();
   } catch (error) {
-    stopProgressIndicator(indicatorId, `Error importing secrets.`, 'fail');
     printError(error, `Error importing secrets.`);
-    return false;
+    return failed(`Error importing secrets.`);
   }
 }
 
