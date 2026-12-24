@@ -150,7 +150,7 @@ The file lists, for each finding: its id, realm, check, subject, risk, evidence 
 | `superseded` | keeps it in the file, unless you give `--prune`, which removes the superseded ones too |
 | `withdrawn` | keeps it in the file, also with `--prune` |
 
-Before it says that it wrote the file, `update` prints what you should look at: the reopened findings with their new steps, the findings that supersede a record, how many records are gone, and the accepted journey findings that have more than one way.
+Before it says that it wrote the file, `update` prints what you should look at: the reopened findings with their new steps, the findings that supersede a record, how many records are gone, with `--prune` the records that it removed, and the accepted journey findings that have more than one way.
 
 So an update can hide a new finding that nobody has looked at, and it records the tenant as it is when it runs, not as the scan or the diff before it showed it. It should follow a review: run `scan` or `baseline diff` first, read the new and reopened findings, and fix what you decided to fix. Then run `baseline update`, and after it `baseline accept` for each finding that you decided to accept: `accept` works only on a finding that the baseline holds, and for a finding that was reopened for something that changed, an accept before the update has no effect and the update drops it. Do not run `update` blindly in a pipeline.
 

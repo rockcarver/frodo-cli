@@ -833,6 +833,14 @@ function comparisonCounts(
     .join(', ');
 }
 
+/** The line of a record that is gone: its key, what became of it, its check and its subject. */
+function goneLine(record: SecurityScanReport['gone'][number]): string {
+  const by = record.gone.check
+    ? `, now reported by ${oneLine(record.gone.check)}`
+    : '';
+  return `${oneLine(record.id)} [${record.gone.outcome}] ${oneLine(record.check)} ${oneLine(subjectText(record.subject))}${by}`;
+}
+
 /** The records of the baseline that no finding is about any more, each with what became of it. */
 function printGoneRecords(records: SecurityScanReport['gone']): void {
   if (!records.length) return;
@@ -842,15 +850,7 @@ function printGoneRecords(records: SecurityScanReport['gone']): void {
     ),
     'data'
   );
-  for (const record of records) {
-    const by = record.gone.check
-      ? `, now reported by ${oneLine(record.gone.check)}`
-      : '';
-    printMessage(
-      `  ${oneLine(record.id)} [${record.gone.outcome}] ${oneLine(record.check)} ${oneLine(subjectText(record.subject))}${by}`,
-      'data'
-    );
-  }
+  for (const record of records) printMessage(`  ${goneLine(record)}`, 'data');
 }
 
 /**
@@ -2005,7 +2005,8 @@ async function scanForBaselineWrite(
 /**
  * What an update changed that a person has to know, for each realm that has something: the findings that are reopened,
  * with the new steps, which the baseline holds from now on, and the findings that another record was superseded by;
- * how many records are gone; and the accepted findings that have more than one way.
+ * how many records are gone, and which of them it removed (`--prune`); and the accepted findings that have more than
+ * one way.
  */
 function printUpdateChanges(reports: SecurityScanReport[]): void {
   for (const report of reports) {
@@ -2020,6 +2021,17 @@ function printUpdateChanges(reports: SecurityScanReport[]): void {
       `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
       'data'
     );
+    const removed = report.gone.filter(
+      (record) => !Object.hasOwn(report.nextBaseline.findings, record.id)
+    );
+    if (removed.length) {
+      printMessage(
+        `  Removed from the baseline: ${removed.length} ${removed.length === 1 ? 'record' : 'records'}`,
+        'data'
+      );
+      for (const record of removed)
+        printMessage(`    ${goneLine(record)}`, 'data');
+    }
     for (const finding of findings) {
       printMessage(findingLine(finding), 'data');
       printComparisonDetail(finding);

@@ -463,6 +463,30 @@ describe('baseline diff', () => {
     );
   });
 
+  test('writes a key of the baseline file, which a person can edit, on one line', async () => {
+    await accepted();
+    const ids = [idOf('Removed'), idOf('Rewired')];
+    const baseline = stored();
+    // the key of a record that is gone and of one that another check takes the place of
+    const edited = ids.map((id) => {
+      const key = `${id}\x1b[31m\nSEC-JRN-DEADBEEF`;
+      baseline.findings[key] = baseline.findings[id];
+      delete baseline.findings[id];
+      return `${id}\\x1b[31m\\x0aSEC-JRN-DEADBEEF`;
+    });
+    writeFileSync(join(work, 'baseline.json'), JSON.stringify(baseline));
+    await diffSecurityBaseline(options(AFTER));
+    const text = lines().join('\n');
+    expect(text).not.toContain('\x1b');
+    expect(lines().filter((line) => line.startsWith('SEC-JRN-DEAD'))).toEqual(
+      []
+    );
+    expect(lines()).toContain(
+      `  ${edited[0]} [resolved] journey.session-not-gated journey/Removed`
+    );
+    expect(lines()).toContain(`    supersedes: ${edited[1]}`);
+  });
+
   test('has the records and the new steps in --json', async () => {
     await accepted();
     await diffSecurityBaseline(options(AFTER, { json: true }));
@@ -510,6 +534,17 @@ describe('baseline update', () => {
     expect(lines().join('\n')).not.toContain('new step');
   });
 
+  test('--prune names one removed record in the singular', async () => {
+    await accepted();
+    await updateSecurityBaseline(
+      options(
+        BEFORE.filter((record) => record !== removed),
+        { prune: true }
+      )
+    );
+    expect(lines()).toContain('  Removed from the baseline: 1 record');
+  });
+
   test('prints only the counts when records are gone and nothing is reopened', async () => {
     await accepted();
     await expect(
@@ -539,6 +574,19 @@ describe('baseline update', () => {
     await expect(
       updateSecurityBaseline(options(AFTER, { prune: true }))
     ).resolves.toBe(true);
+    const at = lines().indexOf('  Removed from the baseline: 2 records');
+    expect(at).toBeGreaterThan(0);
+    expect(
+      lines()
+        .slice(at + 1, at + 3)
+        .sort()
+    ).toEqual(
+      [
+        `    ${taken} [superseded] journey.session-not-gated journey/Rewired, now reported by journey.gate-outcome-reaches-success`,
+        `    ${lost} [resolved] journey.session-not-gated journey/Removed`,
+      ].sort()
+    );
+    expect(lines().join('\n')).not.toContain(`${gone} [withdrawn]`);
     expect(Object.keys(stored().findings)).toContain(gone);
     expect(Object.keys(stored().findings)).not.toContain(taken);
     expect(Object.keys(stored().findings)).not.toContain(lost);
