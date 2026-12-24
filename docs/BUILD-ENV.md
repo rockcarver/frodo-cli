@@ -545,6 +545,9 @@ tenant smoke test included, after an update pull request that skipped it.
 
 ## 9. Dependency automation
 
+- `lockfile-refresh.yml` (weekly, and by hand) moves the lockfile within the
+  declared ranges, with versions at least 7 days old, in one pull request that
+  a person merges ([PIPELINE.md](PIPELINE.md), "Lockfile refresh").
 - `dependabot.yml` (both repos): weekly npm + github-actions updates. Bundled
   packages (every package that shipped source imports, and the exact
   `@rockcarver/frodo-lib` pin) and the bundler (`tsdown`) are not grouped: each
