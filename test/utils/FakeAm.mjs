@@ -480,6 +480,7 @@ const idmSchemaProperties = readJson(
   process.env.FAKE_AM_IDM_SCHEMA_PROPERTIES_FILE
 );
 const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
+const managedObjectsStore = process.env.FAKE_AM_MANAGED_OBJECTS_STORE === '1';
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
 const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
@@ -1427,12 +1428,73 @@ function serveIdmSchemaProperty(req, body, send) {
   return true;
 }
 
+/** A managed object as the fake answers it: with its `_id` and a `_rev`, its own or a hash of its content. */
+function managedObjectAnswer(object) {
+  return {
+    _id: object._id,
+    _rev: createHash('sha1').update(JSON.stringify(object)).digest('hex'),
+    ...object,
+  };
+}
+
+/**
+ * Serves one object of a held type as a store (`FAKE_AM_MANAGED_OBJECTS_STORE`): `GET
+ * /openidm/managed/<type>/<id>` (`404` for one that is not held, `_fields` as in the list) and `PUT` of
+ * the same path, which replaces the object or creates it (`412` when `If-None-Match: *` names one that is
+ * held). The store also lets the list take the filter `name eq '<name>'` (see `serveManagedObjects`).
+ * Returns false when the request is not one of them or there is no such store.
+ * `send(status, payload)` writes the answer.
+ */
+function serveManagedObject(req, body, send) {
+  if (!managedObjects || !managedObjectsStore) return false;
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const route = pathname.match(/\/openidm\/managed\/([^/]+)\/([^/]+)$/);
+  if (!route || !Object.hasOwn(managedObjects, route[1])) return false;
+  const objects = managedObjects[route[1]];
+  const id = decodeURIComponent(route[2]);
+  const at = objects.findIndex((object) => object._id === id);
+  if (req.method === 'GET') {
+    if (at < 0) {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    } else {
+      send(
+        200,
+        selectFields(
+          managedObjectAnswer(objects[at]),
+          searchParams.get('_fields'),
+          ['_rev']
+        )
+      );
+    }
+    return true;
+  }
+  if (req.method === 'PUT') {
+    if (at >= 0 && req.headers['if-none-match'] === '*') {
+      send(412, {
+        code: 412,
+        reason: 'Precondition Failed',
+        message: 'the object exists',
+      });
+      return true;
+    }
+    const { _rev, ...posted } = body ? JSON.parse(body) : {};
+    const stored = { ...posted, _id: id };
+    if (at < 0) objects.push(stored);
+    else objects[at] = stored;
+    send(at < 0 ? 201 : 200, managedObjectAnswer(stored));
+    return true;
+  }
+  return false;
+}
+
 /**
  * Answers the list of the managed objects of a type (`GET /openidm/managed/<type>?_queryFilter=true`)
  * from `managedObjects`, or returns false when the request is not one, the type is not held, or
- * there is no such store. `send(status, payload)` writes the answer.
+ * there is no such store. With `FAKE_AM_MANAGED_OBJECTS_STORE` it also reads and writes one object
+ * of a held type (see `serveManagedObject`). `send(status, payload)` writes the answer.
  */
-function serveManagedObjects(req, send) {
+function serveManagedObjects(req, body, send) {
+  if (serveManagedObject(req, body, send)) return true;
   const { pathname, searchParams } = new URL(req.url, 'http://fake');
   const type = pathname.match(/\/openidm\/managed\/([^/]+)$/)?.[1];
   if (
@@ -1446,7 +1508,12 @@ function serveManagedObjects(req, send) {
   }
   const refuse = (message) =>
     send(400, { code: 400, reason: 'Bad Request', message });
-  if (searchParams.get('_queryFilter') !== 'true') {
+  // with the store a list is also narrowed to one name, as the read of an application by its name asks
+  const filter = searchParams.get('_queryFilter');
+  const named = managedObjectsStore
+    ? filter.match(/^name eq '((?:[^'\\]|\\.)*)'$/)?.[1].replace(/\\(.)/g, '$1')
+    : undefined;
+  if (filter !== 'true' && named === undefined) {
     refuse('the fake tenant lists managed objects by the filter true only');
     return true;
   }
@@ -1462,16 +1529,14 @@ function serveManagedObjects(req, send) {
     );
     return true;
   }
-  const objects = managedObjects[type];
+  const objects = managedObjects[type].filter(
+    (object) => named === undefined || object.name === named
+  );
   const offset = cookie === null ? 0 : Number(cookie);
   const end = pageSize === null ? objects.length : offset + Number(pageSize);
   const result = objects.slice(offset, end).map((object) =>
     selectFields(
-      {
-        _id: object._id,
-        _rev: createHash('sha1').update(JSON.stringify(object)).digest('hex'),
-        ...object,
-      },
+      managedObjectAnswer(object),
       searchParams.get('_fields'),
       ['_rev']
     )
@@ -2835,7 +2900,7 @@ const server = http.createServer((req, res) => {
     }
     if (serveCirclesOfTrust(req, send)) return;
     if (serveInternalRoles(req, body, send)) return;
-    if (serveManagedObjects(req, send)) return;
+    if (serveManagedObjects(req, body, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {
       const query = new URL(req.url, 'http://fake').searchParams;
       const cap = Number(process.env.FAKE_AM_USERS_CAP ?? Infinity);
