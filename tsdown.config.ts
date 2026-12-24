@@ -33,6 +33,9 @@ export default defineConfig({
   format: 'cjs',
   dts: true,
   sourcemap: true,
+  // The maps keep the line and column mapping and embed no source text: the text was about half of the download, and
+  // a stack trace names the file, line and column without it.
+  outputOptions: { sourcemapExcludeSources: true },
   clean: true,
   shims: true,
   platform: 'node',
