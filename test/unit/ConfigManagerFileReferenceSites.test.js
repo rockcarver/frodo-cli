@@ -53,12 +53,6 @@ function modulesOfPush() {
  */
 const EXEMPT = [
   {
-    module: 'src/configManagerOps/FrConfigScriptOps.ts',
-    text: 'reference = asObject(configuration.script)?.file',
-    reason:
-      'a pull: the reference that the library has just written into the configuration of a script, joined to the folder of the file set to keep the text of a script that was asked for; nothing is opened, and a push never reads it this way',
-  },
-  {
     module: 'src/configManagerOps/FrConfigAllOps.ts',
     text: 'reading = steps',
     reason:

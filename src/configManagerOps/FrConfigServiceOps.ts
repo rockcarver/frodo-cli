@@ -5,9 +5,12 @@ import {
   type FileSetReader,
   type FrodoError,
   type FullService,
+  type PullFinding,
   type PullResult,
+  type PushOutcome,
 } from '@rockcarver/frodo-lib';
 import {
+  failsTheRun,
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
@@ -24,9 +27,14 @@ import {
   leftAloneWords,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
+import {
+  mayHaveFailedTheNamed,
+  nothingSeenOfSelection,
+  selectionOutcomes,
+  type SelectionSeen,
+} from '../ops/SelectedObjects';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { realmList } from '../utils/configtree/FrConfig';
-import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { realmFolderOf } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import {
@@ -69,10 +77,10 @@ function readServiceNameOf(error: unknown): string | undefined {
  * and the steps of `pull all`, `pull all-static` and `push all-static` call. A service is the file
  * `realms/<realm folder>/services/<name>.json`, and its next descendents are the files of the folder of the same name,
  * `realms/<realm folder>/services/<name>/<descendent>.json`. The id of a service is the `_type._id` that its JSON holds, never the
- * name of its file (the `_id` of a service is empty in the answer of the tenant). The library has no way to name one service, so
- * the CLI narrows what the library gives (a pull keeps the file of the named service and the folder of its descendents) and what
- * the library may read (a push lists the file of the named service and the folder of its descendents only), which goes when the
- * library takes the name itself.
+ * name of its file (the `_id` of a service is empty in the answer of the tenant). A push that names a service asks the library
+ * for it (its selector), which reads the files and writes that service. A pull that names a service narrows what the library
+ * gives instead (it keeps the file of the named service and the folder of its descendents): the selector of the library reads
+ * only that one service, which would be other requests than the ones of a pull of all services that the command has always sent.
  */
 
 /** The folder of the services of one realm in the file set of the library: `realms/<realm folder>/services`. */
@@ -141,13 +149,30 @@ function narrowedServicesPull(
 }
 
 /**
+ * Whether a finding of a pull is about the service that was named, or about one of its next descendents.
+ * @param {PullFinding} finding the finding
+ * @param {string} realmFolder the folder of the realm
+ * @param {string} name the id of the service (`_type._id`)
+ * @returns {boolean} true if it is about that service
+ */
+const isAboutService = (
+  finding: PullFinding,
+  realmFolder: string,
+  name: string
+): boolean =>
+  finding.id === `${realmFolder}/${name}` ||
+  (finding.id?.startsWith(`${realmFolder}/${name}/`) ?? false);
+
+/**
  * Export all services to separate files in fr-config-manager format. Every service (and every file of its next descendents) is
  * one operation of the run: a service that cannot be pulled is a finding of the library, printed and named in the one summary,
  * and the other services of the realm and the other realms are still written. `DataStoreService` is never written.
+ * A service that is named and not delivered fails the command whatever `allowFailures` says: no realm has it, its realm
+ * cannot be read, it cannot be read, or the library refuses it or one of its next descendents.
  * @param {string} realm The realm to export services from
  * @param {string} name The name of the service to export
  * @param {boolean} allowFailures true to succeed although some services could not be exported (the failures are still summarised)
- * @returns {Promise<boolean>} false if a named service does not exist, the realms cannot be listed, or a service cannot be read or exported (unless failures are allowed). No services when none was named is a success.
+ * @returns {Promise<boolean>} false if a named service is not delivered, the realms cannot be listed, or a service cannot be read or exported (unless failures are allowed). No services when none was named is a success.
  */
 export async function configManagerExportServices(
   realm?: string,
@@ -181,6 +206,16 @@ export async function configManagerExportServices(
           let pulled = await frodo.service.pullServicesConfig(current);
           if (name && realmFolder !== undefined) {
             pulled = narrowedServicesPull(pulled, realmFolder, name);
+            // a part of the named service that cannot be pulled is nothing that the flag forgives
+            if (
+              pulled.findings.some(
+                (finding) =>
+                  failsTheRun(finding) &&
+                  isAboutService(finding, realmFolder, name)
+              )
+            ) {
+              run.doNotAllowFailures();
+            }
           }
           exported += pulled.fileSet.files.filter((file) =>
             SERVICE_FILE.test(file.path)
@@ -192,6 +227,7 @@ export async function configManagerExportServices(
       );
       if (done === undefined) pullThrew = true;
     }
+    if (name && exported === 0) run.doNotAllowFailures();
     if (exported === 0 && !run.hasFailures && !pullThrew) {
       if (name) {
         printMessage(`Service '${name}' not found.`, 'error');
@@ -209,28 +245,28 @@ export async function configManagerExportServices(
 
 /**
  * The reader that a push of the services is given: for the folder of the services of each realm that is listed, the reader of
- * the working directory narrowed to the service that was named (when one was), with what it met kept in a record of its own. With
- * a service named, the folders of the next descendents of the other services are not listed either: the library would fail
- * each of them as the folder of a service that has no file.
+ * the working directory, with what it met kept in a record of its own. The library selects the service that was named, so the
+ * reader leaves nothing out: it refuses a file of the named service (of any service, when none is named) whose id another file
+ * holds too, and lists a link that cannot be followed as a folder. A folder of next descendents without the file of its service
+ * holds no service that was named.
  * @param {FileSetReader} reader the reader of the working directory
- * @param {string | undefined} name the id (`_type._id`) of the service that was named
+ * @param {((service: JsonObject) => boolean) | undefined} isNamed says for the JSON of a service whether it is the service that was named
+ * @param {SelectionSeen} selection where the reader tells which files hold the named service and which another one
  * @param {FilesSeen[]} seen where a record of each folder that was listed is put
  * @returns {FileSetReader} the reader for the library
  */
 function readerOfServices(
   reader: FileSetReader,
-  name: string | undefined,
+  isNamed: ((service: JsonObject) => boolean) | undefined,
+  selection: SelectionSeen,
   seen: FilesSeen[]
 ): FileSetReader {
   const { isLinkThatCannotBeFollowed } = pushSurroundings();
   const folders = new Map<string, FileSetReader>();
   const choose =
-    name === undefined
+    isNamed === undefined
       ? undefined
-      : (service: JsonObject) => {
-          const found = typeIdOf(service) === name;
-          return { keep: found, found };
-        };
+      : (service: JsonObject) => ({ keep: true, found: isNamed(service) });
   return {
     readFile: (filePath) => {
       const folder = /^(realms\/[^/]+\/services)\//.exec(filePath)?.[1];
@@ -240,7 +276,7 @@ function readerOfServices(
     },
     listDirectory: async (listed) => {
       if (!SERVICES_FOLDER.test(listed)) return reader.listDirectory(listed);
-      const met = nothingSeenOfFiles();
+      const met = { ...nothingSeenOfFiles(), ...selection };
       seen.push(met);
       const scoped = readerOfFiles(
         reader,
@@ -249,9 +285,9 @@ function readerOfServices(
         met,
         pushSurroundings().fill,
         {
-          named: name !== undefined,
           // the `_id` of a service is empty: a service is the id of its type, and two files that hold one are both refused
           idProperty: '_type._id',
+          refusesSharedId: isNamed,
         }
       );
       folders.set(listed, scoped);
@@ -272,26 +308,28 @@ function readerOfServices(
           }
         })
       );
-      if (choose === undefined) return entries;
       const files = new Set(
         entries
           .filter((entry) => !entry.isDirectory && entry.name.endsWith('.json'))
           .map((entry) => entry.name.slice(0, -'.json'.length))
       );
-      return entries.filter(
-        (entry) => !entry.isDirectory || files.has(entry.name)
-      );
+      for (const entry of entries) {
+        if (entry.isDirectory && !files.has(entry.name)) {
+          selection.ofAnother.add(`${listed}/${entry.name}`);
+        }
+      }
+      return entries;
     },
   };
 }
 
 /**
- * Import all services from disk in fr-config-manager format. Iterates every realm
- * directory under realms/, mapping the 'root' directory to the '/' realm, and skips
- * the root realm on cloud deployments.
+ * Import all services from disk in fr-config-manager format. Every realm directory under realms/ is visited, the directory
+ * 'root' as the '/' realm, and the root realm is left out on cloud deployments.
  * Every service is one operation of the run: a service that cannot be imported is reported and does not stop the others, and one
  * summary names the services that failed (the library writes each service with its own request, and then each of its next
- * descendents). The realms are pushed one after the other, in the order of their folders.
+ * descendents). The realms are written in the order of the names of their folders. A service that is named is selected by the
+ * library, and a service that no file holds fails the command whatever `allowFailures` says.
  * @param {string} name optional service name to import, imports all services if omitted
  * @param {string} realm option realm to import services to
  * @param {boolean} allowFailures true to succeed although some services could not be imported (the failures are still summarised)
@@ -320,60 +358,69 @@ export async function configManagerImportServices(
 
     const named = namedRealm(realm);
     const selected = name || undefined;
-    // the realms are pushed one after the other, in the order of their folders, which is the order in which a push of every
-    // realm has always written them (the library, asked for every realm, takes the root realm first): it is asked for one realm at
-    // a time
-    const targets =
-      named !== undefined
-        ? [named]
-        : (
-            (await namingLinkedFolders(
-              fsFileSetReader(getWorkingDirectory()),
-              'realms'
-            ).listDirectory('realms')) ?? []
-          )
-            .filter((entry) => entry.isDirectory)
-            .map((entry) => (entry.name === 'root' ? '/' : entry.name));
+    const isNamed =
+      selected === undefined
+        ? undefined
+        : (service: JsonObject) => typeIdOf(service) === selected;
     const run = new OperationRun({ unit: 'service', allowFailures });
     const seen: FilesSeen[] = [];
-    for (const target of targets) {
-      // the root realm of a Cloud tenant is never pushed: the library leaves it out, with a folder for it or without
-      const succeeded = await pushIntoFolder(
-        (folderReader) =>
-          frodo.service.pushServicesConfig(
-            readerOfServices(folderReader, selected, seen),
-            target
+    const selection = nothingSeenOfSelection();
+    const leftOut: string[] = [];
+    let outcomes: PushOutcome[] = [];
+    const succeeded = await pushIntoFolder(
+      async (folderReader) => {
+        // the root realm of a Cloud tenant is never pushed: the library leaves it out, with a folder for it or without
+        const pushed = await frodo.service.pushServicesConfig(
+          readerOfServices(
+            // the folder of a realm that is a link out of the tree is one failed realm, and the others are pushed
+            namingLinkedFolders(folderReader, 'realms'),
+            isNamed,
+            selection,
+            seen
           ),
-        'services',
-        run
-      );
-      if (succeeded === undefined) {
-        stopProgressIndicator(indicatorId, 'Service import failed.', 'fail');
-        return false;
-      }
+          named,
+          selected === undefined ? undefined : { id: selected },
+          // the realms in the order of their folders, the order in which a push of every realm has always written them
+          'folder-name'
+        );
+        outcomes =
+          selected === undefined
+            ? pushed
+            : selectionOutcomes(pushed, selection, leftOut);
+        return outcomes;
+      },
+      'services',
+      run
+    );
+    if (succeeded === undefined) {
+      stopProgressIndicator(indicatorId, 'Service import failed.', 'fail');
+      return false;
     }
-    for (const left of seen.flatMap((met) => met.leftOut)) {
+    for (const left of leftOut) {
       printMessage(leftAloneWords(printable(left), 'service'), 'warn');
     }
-    // the files that hold a service (or the service that was named, found in a file of some realm)
-    const selectedCount = seen.filter((met) =>
-      selected === undefined ? met.files > 0 : met.found
-    ).length;
-    if (selectedCount === 0 && !run.hasFailures) {
-      if (selected) {
+    if (selected === undefined) {
+      if (!seen.some((met) => met.files > 0) && !run.hasFailures) {
         stopProgressIndicator(
           indicatorId,
-          `Service '${selected}' not found in ${realmsDir}`,
-          'fail'
+          `No services found to import in ${realmsDir}`,
+          'success'
         );
-        return false;
+        return true;
       }
+    } else if (
+      !seen.some((met) => met.found) &&
+      !mayHaveFailedTheNamed(outcomes, selection)
+    ) {
       stopProgressIndicator(
         indicatorId,
-        `No services found to import in ${realmsDir}`,
-        'success'
+        `Service '${selected}' not found in ${realmsDir}`,
+        'fail'
       );
-      return true;
+      // the files of other services that cannot be used are summarised, and nothing is forgiven
+      run.doNotAllowFailures();
+      run.finish();
+      return false;
     }
     stopProgressIndicator(
       indicatorId,
