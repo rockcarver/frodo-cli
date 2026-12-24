@@ -1,11 +1,89 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: -d says what would be done and changes nothing: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
+Dry run: this tree would be moved from the kind-path layout to one folder per application.
+Dry run: the scripts and circles of trust that an application uses would be written where "pull scripts" and "pull saml" write them.
+Dry run: would write realms/alpha/applications/Zion HR (application "Zion HR")
+Dry run: would write realms/alpha/applications/Zion Wiki (application "Zion Wiki")
+Dry run: would remove sync/connectors/ZionHR.json (connector ZionHR, owned by application "Zion HR" in realm alpha)
+Dry run: would write the layout marker frodo-config-manager.json last, after the folders and the removals.
+Dry run: nothing was changed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: -d says what would be done and changes nothing: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/ZionHR.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a shared script that cannot be written fails the run, and no marker is written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
+This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+Error writing realms/alpha/scripts/scripts-config/claims-script.json
+  The path 'realms/alpha/scripts/scripts-config/claims-script.json' is a folder, not a file.
+Wrote realms/alpha/applications/Zion Portal (application "Zion Portal")
+The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
+1 of 2 operations failed:
+  - realms/alpha/scripts/scripts-config/claims-script.json: The path 'realms/alpha/scripts/scripts-config/claims-script.json' is a folder, not a file.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a shared script that cannot be written fails the run, and no marker is written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/claims-script.json/keep",
+  ],
+  "written": {
+    "realms/alpha/scripts/scripts-config/lib-script.json": "{
+  "_id": "lib-script",
+  "context": "LIBRARY",
+  "default": false,
+  "description": "",
+  "language": "JAVASCRIPT",
+  "name": "zion-lib",
+  "script": {
+    "file": "scripts-content/LIBRARY/zion-lib.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js": "exports.claims = () => {};
+",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js": "var lib = require("zion-lib");
+lib.claims("\${scope}");
+",
+  },
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a tree of the paths of the types becomes one folder per application: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
 Moving this tree from the kind-path layout to one folder per application.
+application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.matrix.idp.identityprovider.advanced.saeconfiguration.applicati.d81cea5a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion HR': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
 Wrote realms/alpha/applications/Matrix Federation (application "Matrix Federation")
-Script 'Partner Adapter' of application 'Matrix Partner' is not a JavaScript script and cannot be pulled; the same holds for 'pull scripts'.
 Wrote realms/alpha/applications/Matrix Partner (application "Matrix Partner")
 Wrote realms/alpha/applications/Zion HR (application "Zion HR")
 Wrote realms/alpha/applications/Zion Mobile (application "Zion Mobile")
@@ -29,18 +107,18 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "requests": [
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/federation-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/partner-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/hr-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/config/sync",
     "GET /openidm/config?_queryFilter=_id sw 'mapping'",
-    "GET /openidm/config/provisioner.openicf/ZionHR",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /openidm/config/sync",
     "GET /openidm/config?_queryFilter=_id sw 'mapping'",
     "GET /openidm/managed/alpha_application/mobile-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/payroll-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/managed/alpha_application/portal-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -73,13 +151,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "_id": "provisioner.openicf/ZionHR",
   "_rev": "3",
   "configurationProperties": {
-    "clientSecret": "<hr client secret>",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {}
-      }
-    },
+    "clientSecret": "&{esv.connector.zionhr.clientsecret}",
+    "password": "&{esv.connector.zionhr.password}",
     "serviceAddress": "https://hr.zion.example.com/\\\\\${tenant}",
     "username": "frodo"
   },
@@ -124,21 +197,15 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
 Moving this tree from the kind-path layout to one folder per application.
-Error pulling connector ZionHR of application 'Zion Payroll'
-Error reading connector ZionHR
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/ZionHR
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-pulled as far as it goes, but connector ZionHR: fake tenant operation failed; connector ZionHR is unreadable
+application 'alpha/Zion Payroll': the connector 'ZionHR' could not be read from the tenant (HTTP 500)
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 The files of application "Zion Payroll" stay where they are: its folder is incomplete.
 Wrote realms/alpha/applications/Zion Wiki (application "Zion Wiki")
 Kept sync/connectors/ZionHR.json (connector ZionHR, owned by application "Zion Payroll" in realm alpha): application "Zion Payroll" in realm alpha is not moved by this run.
 The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
 1 of 2 operations failed:
-  - application alpha/Zion Payroll: pulled as far as it goes, but connector ZionHR: fake tenant operation failed; connector ZionHR is unreadable",
+  - application alpha/Zion Payroll: the connector 'ZionHR' could not be read from the tenant (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -150,12 +217,50 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/provisioner.openicf/ZionHR",
-    "GET /openidm/config/provisioner.openicf/ZionHR",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [
     "sync/connectors/ZionHR.json",
   ],
   "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application whose name leaves no name for a folder cannot be moved: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
+This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
+Application '..' of realm 'alpha' cannot be moved: The application name ".." leaves no usable folder name.
+Wrote realms/alpha/applications/Zion Wiki (application "Zion Wiki")
+The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
+1 of 2 operations failed:
+  - alpha/..: The application name ".." leaves no usable folder name",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application whose name leaves no name for a folder cannot be moved: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {
+    "realms/alpha/applications/Zion Wiki/application.json": "{
+  "authoritative": false,
+  "description": "",
+  "icon": "",
+  "mappingNames": [],
+  "name": "Zion Wiki",
+  "ssoEntities": {},
+  "templateName": "bookmark",
+  "templateVersion": "1.0",
+  "uiConfig": {},
+  "url": "https://wiki.zion.example.com"
+}
+",
+  },
 }
 `;
 
@@ -223,9 +328,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n of an application that the realm does not hold fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error reading application 'Zion Nobody' in realm 'alpha'
-Error reading alpha realm application Zion Nobody
-  alpha realm application 'Zion Nobody' not found",
+Application 'Zion Nobody' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -236,7 +339,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=name eq 'Zion Nobody'&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
   ],
   "untouched": [],
   "written": {},
@@ -256,7 +359,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=name eq 'Zion Mobile'&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/mobile-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile",
@@ -346,6 +449,27 @@ lib.claims("\${scope}");
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
+Applications of realm 'alpha': the realm could not be read (HTTP 500)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n when the applications of the realm cannot be listed fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n without a realm fails before any application request when the tenant has two realms: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
@@ -370,7 +494,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a confidential client with a private key set: placeholders, and a warning for the key set: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-OAuth2 client of application 'Zion Portal' of realm 'alpha' holds private or secret key material in signEncOAuth2ClientConfig.jwkSet: it is not written. The file has \${APP_ZION_PORTAL_JWKSET} in its place; set that variable to the key set when you push.",
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion Portal': OAuth2 client: signEncOAuth2ClientConfig.jwkSet holds private or secret key material, so it is not written: the file has \${APP_ALPHA_ZION_PORTAL_JWKSET_91544D4E} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
 `;
@@ -413,10 +538,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     ]
   },
   "signEncOAuth2ClientConfig": {
-    "jwkSet": "\${APP_ZION_PORTAL_JWKSET}",
+    "jwkSet": "\${APP_ALPHA_ZION_PORTAL_JWKSET_91544D4E}",
     "publicKeyLocation": "jwks"
   },
-  "userpassword": "\${APP_ZION_PORTAL_CLIENT_SECRET}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
 }
 ",
   },
@@ -426,17 +551,11 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a connector that cannot be read fails its application, --allow-failures keeps the exit code: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error pulling connector ZionHR of application 'Zion Payroll'
-Error reading connector ZionHR
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/ZionHR
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-pulled as far as it goes, but connector ZionHR: fake tenant operation failed; connector ZionHR is unreadable
+application 'alpha/Zion Payroll': the connector 'ZionHR' could not be read from the tenant (HTTP 500)
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 applications failed:
-  - alpha/Zion Payroll: pulled as far as it goes, but connector ZionHR: fake tenant operation failed; connector ZionHR is unreadable
+  - alpha/Zion Payroll: the connector 'ZionHR' could not be read from the tenant (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -451,7 +570,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/payroll-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config/provisioner.openicf/ZionHR",
-    "GET /openidm/config/provisioner.openicf/ZionHR",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
   ],
   "untouched": [],
@@ -475,6 +594,22 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "url": ""
 }
 ",
+    "realms/alpha/applications/Zion Payroll/connector.json": "{
+  "_id": "provisioner.openicf/ZionHR",
+  "_rev": "3",
+  "configurationProperties": {
+    "clientSecret": "&{esv.connector.zionhr.clientsecret}",
+    "password": "&{esv.connector.zionhr.password}",
+    "serviceAddress": "https://hr.zion.example.com/\\\\\${tenant}",
+    "username": "frodo"
+  },
+  "connectorRef": {
+    "bundleName": "scriptedrest",
+    "connectorHostRef": "#LOCAL"
+  },
+  "enabled": true
+}
+",
     "realms/alpha/applications/Zion Wiki/application.json": "{
   "authoritative": false,
   "description": "",
@@ -492,20 +627,28 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a link of an application folder that leads out of the tree is written through: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a file that is a link to a file inside the tree is replaced, not written through: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a link of an application folder that leads out of the tree is written through: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a file that is a link to a file inside the tree is replaced, not written through: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
   "emptyFolders": [],
-  "outside": {
-    "elsewhere/application.json": "{
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "frodo-config-manager.json",
+    "store/wiki.json",
+  ],
+  "written": {
+    "realms/alpha/applications/Zion Wiki/application.json": "{
   "authoritative": false,
   "description": "",
   "icon": "",
@@ -518,6 +661,56 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "url": "https://wiki.zion.example.com"
 }
 ",
+  },
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a folder that the tree spells otherwise than the pull writes it fails its application: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
+Error writing realms/alpha/applications/Zion Wiki/application.json
+  The folder 'realms/alpha/applications' is there under another spelling, 'Applications'.
+1 of 1 application failed:
+  - alpha/Zion Wiki: The folder 'realms/alpha/applications' is there under another spelling, 'Applications'.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a folder that the tree spells otherwise than the pull writes it fails its application: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "frodo-config-manager.json",
+    "realms/alpha/Applications/keep.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a link of an application folder that leads out of the tree fails its application, nothing is written outside: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
+Error writing realms/alpha/applications/Zion Wiki/application.json
+  The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.
+1 of 1 application failed:
+  - alpha/Zion Wiki: The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a link of an application folder that leads out of the tree fails its application, nothing is written outside: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "elsewhere/application.json": "as it was",
   },
   "requests": [
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -533,7 +726,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots, a name with a slash and a long name get the names that a file can have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
+application 'alpha/..': its name is not a name that a folder can have
+1 of 3 applications failed:
+  - alpha/..: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
@@ -541,11 +737,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots, a name with a slash and a long name get the names that a file can have: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "GET /openidm/managed/alpha_application/d-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/l-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/s-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
   ],
@@ -556,7 +751,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "formatVersion": 1
 }
 ",
-    "realms/alpha/applications/Zion long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long/application.json": "{
+    "realms/alpha/applications/Zion long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long l~f8994f18/application.json": "{
   "authoritative": false,
   "description": "",
   "icon": "",
@@ -582,19 +777,6 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "url": ""
 }
 ",
-    "realms/alpha/applications/_/application.json": "{
-  "authoritative": false,
-  "description": "",
-  "icon": "",
-  "mappingNames": [],
-  "name": "..",
-  "ssoEntities": {},
-  "templateName": "web",
-  "templateVersion": "1.0",
-  "uiConfig": {},
-  "url": ""
-}
-",
   },
 }
 `;
@@ -612,7 +794,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=name eq 'Zion Wiki'&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
   ],
   "untouched": [
@@ -640,17 +822,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a realm whose applications cannot be listed is one failure, the others are pulled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error reading the applications of realm 'bravo'
-Error reading bravo realm applications
-  Error reading managed bravo_application objects
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Applications of realm 'bravo': the realm could not be read (HTTP 500)
 1 of 2 applications failed:
-  - realm bravo: fake tenant operation failed",
+  - realm bravo: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -714,16 +888,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a reference to a script that does not exist is named, the rest of the application is written, exit 1: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error pulling script claims-script of application 'Zion Portal'
-Error reading alpha realm script claims-script
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/scripts/claims-script
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-pulled as far as it goes, but script claims-script: Request failed with status code 404; script claims-script is missing
+application 'alpha/Zion Portal': the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
 1 of 1 application failed:
-  - alpha/Zion Portal: pulled as far as it goes, but script claims-script: Request failed with status code 404; script claims-script is missing",
+  - alpha/Zion Portal: the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist",
   "stdout": "",
 }
 `;
@@ -739,7 +907,6 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal",
     "GET /json/realms/root/realms/alpha/scripts/claims-script",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal",
-    "GET /json/realms/root/realms/alpha/scripts/claims-script",
   ],
   "untouched": [],
   "written": {
@@ -786,7 +953,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "accessTokenModificationScript": "claims-script",
     "oidcClaimsScript": "[Empty]"
   },
-  "userpassword": "\${APP_ZION_PORTAL_CLIENT_SECRET}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
 }
 ",
   },
@@ -817,7 +984,12 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: every application of a realm with what it owns, the shared script and circle once: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Script 'Partner Adapter' of application 'Matrix Partner' is not a JavaScript script and cannot be pulled; the same holds for 'pull scripts'.",
+application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.matrix.idp.identityprovider.advanced.saeconfiguration.applicati.d81cea5a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion HR': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
 `;
@@ -843,8 +1015,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'https://sp.matrix.example.com/saml'&_fields=*",
     "GET /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA",
     "GET /am/saml2/jsp/exportmetadata.jsp?entityid=https://sp.matrix.example.com/saml&realm=alpha",
-    "GET /json/realms/root/realms/alpha/scripts/attributes-script",
-    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
     "GET /openidm/managed/alpha_application/partner-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:partner:idp'&_fields=*",
@@ -854,13 +1026,11 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:partner:idp'&_fields=*",
     "GET /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOnBhcnRuZXI6aWRw",
     "GET /am/saml2/jsp/exportmetadata.jsp?entityid=urn:partner:idp&realm=alpha",
-    "GET /json/realms/root/realms/alpha/scripts/groovy-script",
-    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot",
     "GET /openidm/managed/alpha_application/hr-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/config/sync",
     "GET /openidm/config?_queryFilter=_id sw 'mapping'",
-    "GET /openidm/config/provisioner.openicf/ZionHR",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /openidm/config/sync",
     "GET /openidm/config?_queryFilter=_id sw 'mapping'",
     "GET /openidm/managed/alpha_application/mobile-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -869,18 +1039,13 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=name+eq+"zion-lib"",
     "GET /json/realms/root/realms/alpha/scripts/default-script",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile",
-    "GET /json/realms/root/realms/alpha/scripts/claims-script",
-    "GET /json/realms/root/realms/alpha/scripts/lib-script",
     "GET /openidm/managed/alpha_application/payroll-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/managed/alpha_application/portal-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal",
     "GET /json/realms/root/realms/alpha/scripts/claims-script",
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=name+eq+"zion-lib"",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal",
-    "GET /json/realms/root/realms/alpha/scripts/claims-script",
-    "GET /json/realms/root/realms/alpha/scripts/lib-script",
     "GET /openidm/managed/alpha_application/wiki-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
   ],
   "untouched": [],
@@ -918,7 +1083,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
         "saeConfiguration": {
           "applicationSecurityConfiguration": [
             {
-              "secret": "<sae secret>",
+              "secret": "&{esv.saml.provider.alpha.urn.matrix.idp.identityprovider.advanced.saeconfiguration.applicati.d81cea5a}",
               "url": "https://sae.example.com"
             }
           ]
@@ -997,13 +1162,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "_id": "provisioner.openicf/ZionHR",
   "_rev": "3",
   "configurationProperties": {
-    "clientSecret": "<hr client secret>",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {}
-      }
-    },
+    "clientSecret": "&{esv.connector.zionhr.clientsecret}",
+    "password": "&{esv.connector.zionhr.password}",
     "serviceAddress": "https://hr.zion.example.com/\\\\\${tenant}",
     "username": "frodo"
   },
@@ -1103,13 +1263,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "_id": "provisioner.openicf/ZionHR",
   "_rev": "3",
   "configurationProperties": {
-    "clientSecret": "<hr client secret>",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {}
-      }
-    },
+    "clientSecret": "&{esv.connector.zionhr.clientsecret}",
+    "password": "&{esv.connector.zionhr.password}",
     "serviceAddress": "https://hr.zion.example.com/\\\\\${tenant}",
     "username": "frodo"
   },
@@ -1163,7 +1318,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "accessTokenModificationScript": "claims-script",
     "oidcClaimsScript": "[Empty]"
   },
-  "userpassword": "\${APP_ZION_PORTAL_CLIENT_SECRET}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
 }
 ",
     "realms/alpha/applications/Zion Wiki/application.json": "{
@@ -1187,7 +1342,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "collection": true,
     "name": "Circle of Trust"
   },
-  "description": "Matrix \${circle}",
+  "description": "Matrix \\\\\${circle}",
   "status": "active",
   "trustedProviders": [
     "urn:matrix:idp|saml2",
@@ -1220,6 +1375,18 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   }
 }
 ",
+    "realms/alpha/scripts/scripts-config/groovy-script.json": "{
+  "_id": "groovy-script",
+  "context": "SAML2_IDP_ADAPTER",
+  "default": false,
+  "description": "",
+  "language": "GROOVY",
+  "name": "Partner Adapter",
+  "script": {
+    "file": "scripts-content/SAML2_IDP_ADAPTER/Partner Adapter.groovy"
+  }
+}
+",
     "realms/alpha/scripts/scripts-config/lib-script.json": "{
   "_id": "lib-script",
   "context": "LIBRARY",
@@ -1236,6 +1403,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 ",
     "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js": "var lib = require("zion-lib");
 lib.claims("\${scope}");
+",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ADAPTER/Partner Adapter.groovy": "// groovy
 ",
     "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js": "// attributes
 ",
@@ -1302,9 +1471,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: of two names that differ only in case the first is pulled, the second is a collision: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Application 'Zion Wiki' of realm 'alpha' would share a folder with 'zion wiki'.
+application 'alpha/zion wiki': another application has the same folder name (the name is kept by 'alpha/Zion Wiki')
 1 of 3 applications failed:
-  - alpha/Zion Wiki: its folder name collides with the application 'zion wiki'",
+  - alpha/zion wiki: another application has the same folder name",
   "stdout": "",
 }
 `;
@@ -1317,6 +1486,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "requests": [
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/w3?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/alpha_application/w1?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/alpha_application/w2?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
   ],
   "untouched": [],
@@ -1324,6 +1494,19 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "frodo-config-manager.json": "{
   "applications": "folders",
   "formatVersion": 1
+}
+",
+    "realms/alpha/applications/Zion Wiki/application.json": "{
+  "authoritative": false,
+  "description": "",
+  "icon": "",
+  "mappingNames": [],
+  "name": "Zion Wiki",
+  "ssoEntities": {},
+  "templateName": "web",
+  "templateVersion": "1.0",
+  "uiConfig": {},
+  "url": ""
 }
 ",
     "realms/alpha/applications/Zion/application.json": "{
@@ -1339,31 +1522,20 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "url": ""
 }
 ",
-    "realms/alpha/applications/zion wiki/application.json": "{
-  "authoritative": false,
-  "description": "",
-  "icon": "",
-  "mappingNames": [],
-  "name": "zion wiki",
-  "ssoEntities": {},
-  "templateName": "web",
-  "templateVersion": "1.0",
-  "uiConfig": {},
-  "url": ""
-}
-",
   },
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: two names that share a variable get the same placeholder: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: two names that had one variable have two: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion-Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: two names that share a variable get the same placeholder: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: two names that had one variable have two: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
@@ -1403,7 +1575,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       "openid"
     ]
   },
-  "userpassword": "\${APP_ZION_PORTAL_CLIENT_SECRET}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
 }
 ",
     "realms/alpha/applications/Zion-Portal/oauth2-client.json": "{
@@ -1430,7 +1602,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       "openid"
     ]
   },
-  "userpassword": "\${APP_ZION_PORTAL_CLIENT_SECRET}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}"
 }
 ",
   },
@@ -1440,7 +1612,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: --allow-failures keeps the exit code at 0: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 1 of 1 application failed:
   - alpha/Zion Portal: No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 The exit code stays 0 because --allow-failures was given.",
@@ -1453,9 +1627,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "bodies": [],
   "code": 0,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Zion Portal/application.json",
     "realms/alpha/applications/Zion Portal/oauth2-client.json",
@@ -1473,7 +1645,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i of an application whose name another one of the realm has is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Application with id 'wiki-id' of realm 'alpha': 2 applications of the realm are named 'Zion Wiki' (ids 'wiki-id', 'other-wiki-id'): a push matches an application by its name, so it is ambiguous: nothing was written for it.",
+Error pushing application 'alpha/Zion Wiki'
+Error processing alpha/Zion Wiki
+  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
   "stdout": "",
 }
 `;
@@ -1568,6 +1742,166 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
     "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
     "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications'
+The applications of the realm alpha could not be pushed
+  Error reading alpha realm applications
+    Error reading managed alpha_application objects
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i when the applications of the realm cannot be listed fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Application 'Zion Wiki' was not pushed: the root realm of a Cloud tenant has no applications.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/root/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n matches the name of the record, not the name of the folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n matches the name of the record, not the name of the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
+        "_id": "wiki-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Renamed/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of a name that two applications of the realm have fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Wiki'
+Error processing alpha/Zion Wiki
+  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of a name that two applications of the realm have fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Application 'Zion Nobody' has no folder in realm alpha.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails when another folder cannot be used: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications/A/application.json'
+Error processing realms/alpha/applications/A/application.json
+  Error parsing JSON from realms/alpha/applications/A/application.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Application 'Zion Nobody' has no folder in realm alpha.
+1 of 1 application failed:
+  - realms/alpha/applications/A/application.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails when another folder cannot be used: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/A/application.json",
   ],
   "written": {},
 }
@@ -1745,81 +2079,81 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust as a pull writes it, with \${ in a text, fails every application of the realm: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n without a realm takes the only realm folder that holds applications: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No value found for placeholder "circle"
-No value found for placeholder "circle"
-2 of 2 applications failed:
-  - alpha/Matrix Federation: No value found for placeholder "circle"
-  - alpha/Zion Wiki: No value found for placeholder "circle"",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust as a pull writes it, with \${ in a text, fails every application of the realm: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n without a realm takes the only realm folder that holds applications: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
-      "PUT /json/realms/root/realms/alpha/scripts/attributes-script #432b5489f8": {
-        "_id": "attributes-script",
-        "context": "SAML2_IDP_ATTRIBUTE_MAPPER",
-        "language": "JAVASCRIPT",
-        "name": "Matrix Attributes",
-        "script": "Ly8gYXR0cmlidXRlcwo=",
+      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
+        "_id": "wiki-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
       },
     },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+    "realms/bravo/scripts/scripts-config/keep.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust with an unescaped \${ in a text, as an earlier pull wrote it, fails the applications with a provider: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Matrix Federation'
+Error processing alpha/Matrix Federation
+  A circle of trust of the realm cannot be used, so the circles of the providers cannot be told: realms/alpha/realm-config/saml/COT/matrix-cot.json
+    No value found for placeholder "circle"
+1 of 2 applications failed:
+  - alpha/Matrix Federation: No value found for placeholder "circle"",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust with an unescaped \${ in a text, as an earlier pull wrote it, fails the applications with a provider: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
     {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734": {
-        "_id": "dXJuOm1hdHJpeDppZHA",
-        "_rev": "1",
-        "entityId": "urn:matrix:idp",
-        "identityProvider": {
-          "assertionProcessing": {
-            "attributeMapper": {
-              "attributeMapperScript": "attributes-script",
-            },
-          },
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734": {
-        "_id": "dXJuOm1hdHJpeDppZHA",
-        "_rev": "1",
-        "entityId": "urn:matrix:idp",
-        "identityProvider": {
-          "assertionProcessing": {
-            "attributeMapper": {
-              "attributeMapperScript": "attributes-script",
-            },
-          },
-        },
-      },
-    },
-    {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9": {
-        "standardMetadata": "PEVudGl0eURlc2NyaXB0b3IgZW50aXR5SUQ9Imh0dHBzOi8vc3AubWF0cml4LmV4YW1wbGUuY29tL3NhbWwiLz4",
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1": {
-        "_id": "aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA",
-        "_rev": "1",
-        "entityId": "https://sp.matrix.example.com/saml",
-        "note": "\${kept}",
-        "serviceProvider": {},
+      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
+        "_id": "wiki-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
       },
     },
   ],
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/scripts/attributes-script #432b5489f8",
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734",
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1",
+    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
   ],
   "untouched": [
     "realms/alpha/applications/Matrix Federation/application.json",
@@ -1838,64 +2172,24 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a client file that names another client than the record is written: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a client file that names another client than the record is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  The file realms/alpha/applications/Zion Portal/oauth2-client.json is not the object that ssoEntities.oidcId of the record names.
+1 of 1 application failed:
+  - alpha/Zion Portal: The file realms/alpha/applications/Zion Portal/oauth2-client.json is not the object that ssoEntities.oidcId of the record names.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a client file that names another client than the record is written: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a client file that names another client than the record is refused: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/other-client #9b12b9d05f": {
-        "_type": {
-          "_id": "OAuth2Client",
-          "collection": true,
-          "name": "OAuth2Client",
-        },
-        "advancedOAuth2ClientConfig": {
-          "descriptions": [
-            "Zion \${not-a-placeholder}",
-          ],
-        },
-        "coreOAuth2ClientConfig": {
-          "clientType": "Confidential",
-          "redirectionUris": [
-            "https://zion-portal.example.com/callback",
-          ],
-        },
-        "overrideOAuth2ClientConfig": {
-          "accessTokenModificationScript": "claims-script",
-        },
-        "userpassword": "<portal secret>",
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
-        "_id": "portal-id",
-        "authoritative": false,
-        "description": "Sign in \${at} the portal",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Portal",
-        "ssoEntities": {
-          "oidcId": "zion-portal",
-        },
-        "templateName": "web",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/other-client #9b12b9d05f",
-    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Zion Portal/application.json",
     "realms/alpha/applications/Zion Portal/oauth2-client.json",
@@ -1910,63 +2204,24 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a confidential client file without a secret is written: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a confidential client file without a secret is refused, nothing of its application is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}" there. Nothing was written for the application.
+1 of 1 application failed:
+  - alpha/Zion Portal: The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}" there. Nothing was written for the application.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a confidential client file without a secret is written: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a confidential client file without a secret is refused, nothing of its application is written: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #2cc979531f": {
-        "_type": {
-          "_id": "OAuth2Client",
-          "collection": true,
-          "name": "OAuth2Client",
-        },
-        "advancedOAuth2ClientConfig": {
-          "descriptions": [
-            "Zion \${not-a-placeholder}",
-          ],
-        },
-        "coreOAuth2ClientConfig": {
-          "clientType": "Confidential",
-          "redirectionUris": [
-            "https://zion-portal.example.com/callback",
-          ],
-        },
-        "overrideOAuth2ClientConfig": {
-          "accessTokenModificationScript": "claims-script",
-        },
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
-        "_id": "portal-id",
-        "authoritative": false,
-        "description": "Sign in \${at} the portal",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Portal",
-        "ssoEntities": {
-          "oidcId": "zion-portal",
-        },
-        "templateName": "web",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #2cc979531f",
-    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Zion Portal/application.json",
     "realms/alpha/applications/Zion Portal/oauth2-client.json",
@@ -1981,71 +2236,28 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are written: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Matrix Partner'
+Error processing alpha/Matrix Partner
+  The file realms/alpha/applications/Matrix Partner/saml/idp.json is not the object that ssoEntities of the record names.
+Error pushing application 'alpha/Zion Payroll'
+Error processing alpha/Zion Payroll
+  The file realms/alpha/applications/Zion Payroll/connector.json is not the object that connectorId of the record names.
+2 of 2 applications failed:
+  - alpha/Matrix Partner: The file realms/alpha/applications/Matrix Partner/saml/idp.json is not the object that ssoEntities of the record names.
+  - alpha/Zion Payroll: The file realms/alpha/applications/Zion Payroll/connector.json is not the object that connectorId of the record names.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are written: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are refused: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #c6a7e94095": {
-        "_id": "dXJuOm90aGVyOmlkcA",
-        "_rev": "1",
-        "entityId": "urn:other:idp",
-        "identityProvider": {},
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/partner-id #fbf2d6be5d": {
-        "_id": "partner-id",
-        "authoritative": false,
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Matrix Partner",
-        "ssoEntities": {
-          "idpPrivateId": "dXJuOnBhcnRuZXI6aWRw",
-        },
-        "templateName": "saml",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "",
-      },
-    },
-    {
-      "PUT /openidm/config/provisioner.openicf/Other #67117d08e6": {
-        "_id": "provisioner.openicf/Other",
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/payroll-id #97e57b48c7": {
-        "_id": "payroll-id",
-        "authoritative": false,
-        "connectorId": "ZionHR",
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Payroll",
-        "ssoEntities": {},
-        "templateName": "scripted.rest",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #c6a7e94095",
-    "PUT /openidm/managed/alpha_application/partner-id #fbf2d6be5d",
-    "PUT /openidm/config/provisioner.openicf/Other #67117d08e6",
-    "PUT /openidm/managed/alpha_application/payroll-id #97e57b48c7",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Matrix Partner/application.json",
     "realms/alpha/applications/Matrix Partner/saml/idp.json",
@@ -2059,18 +2271,19 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector that cannot be written leaves its record unwritten: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing connector ZionHR of application 'Zion HR'
-Error importing connectors
-  Error updating connector ZionHR
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/ZionHR
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
-connector ZionHR: fake tenant operation failed; the application record was not written
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  The connector could not be pushed, so the application record was not written
+    Error processing provisioner.openicf/ZionHR
+      Error updating connector ZionHR
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/ZionHR
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 1 application failed:
-  - alpha/Zion HR: connector ZionHR: fake tenant operation failed; the application record was not written",
+  - alpha/Zion HR: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -2109,59 +2322,49 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file of an application that is a link out of the tree is read through: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file Application.json is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications/Zion Wiki/application.json'
+Error processing realms/alpha/applications/Zion Wiki/application.json
+  Error reading file realms/alpha/applications/Zion Wiki/application.json
+    The path 'realms/alpha/applications/Zion Wiki/Application.json' is spelled otherwise than 'realms/alpha/applications/Zion Wiki/application.json', which is what a push reads: rename it.
+1 of 1 application failed:
+  - realms/alpha/applications/Zion Wiki/application.json: The path 'realms/alpha/applications/Zion Wiki/Application.json' is spelled otherwise than 'realms/alpha/applications/Zion Wiki/application.json', which is what a push reads: rename it.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file of an application that is a link out of the tree is read through: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file Application.json is refused by its spelling: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #9b12b9d05f": {
-        "_type": {
-          "_id": "OAuth2Client",
-          "collection": true,
-          "name": "OAuth2Client",
-        },
-        "advancedOAuth2ClientConfig": {
-          "descriptions": [
-            "Zion \${not-a-placeholder}",
-          ],
-        },
-        "coreOAuth2ClientConfig": {
-          "clientType": "Confidential",
-          "redirectionUris": [
-            "https://zion-portal.example.com/callback",
-          ],
-        },
-        "overrideOAuth2ClientConfig": {
-          "accessTokenModificationScript": "claims-script",
-        },
-        "userpassword": "<portal secret>",
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
-        "_id": "portal-id",
-        "authoritative": false,
-        "description": "Sign in \${at} the portal",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Portal",
-        "ssoEntities": {
-          "oidcId": "zion-portal",
-        },
-        "templateName": "web",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "",
-      },
-    },
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/Application.json",
   ],
-  "code": 0,
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file of an application that is a link out of the tree fails its application: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  Error reading file realms/alpha/applications/Zion Portal/oauth2-client.json
+    The link 'realms/alpha/applications/Zion Portal/oauth2-client.json' leads out of the folder of the file set.
+1 of 1 application failed:
+  - alpha/Zion Portal: The link 'realms/alpha/applications/Zion Portal/oauth2-client.json' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file of an application that is a link out of the tree fails its application: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "elsewhere/client.json": "{
@@ -2189,10 +2392,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 ",
   },
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #9b12b9d05f",
-    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Zion Portal/application.json",
     "realms/alpha/applications/Zion Portal/oauth2-client.json",
@@ -2207,14 +2407,133 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Applications is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications'
+The applications of the realm alpha could not be pushed
+  Error listing the folder realms/alpha/applications
+    The path 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.
+1 of 1 application failed:
+  - realms/alpha/applications: The path 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Applications is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/Applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Realms is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+The path 'Realms' is spelled otherwise than 'realms', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Realms is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "Realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Scripts-Config is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  Error listing the folder realms/alpha/scripts/scripts-config
+    The path 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what a push reads: rename it.
+1 of 1 application failed:
+  - alpha/Zion Portal: The path 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Scripts-Config is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Portal/application.json",
+    "realms/alpha/applications/Zion Portal/oauth2-client.json",
+    "realms/alpha/scripts/Scripts-Config/attributes-script.json",
+    "realms/alpha/scripts/Scripts-Config/claims-script.json",
+    "realms/alpha/scripts/Scripts-Config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder cot of the circles of trust is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Matrix Federation'
+Error processing alpha/Matrix Federation
+  Error listing the folder realms/alpha/realm-config/saml/COT
+    The path 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what a push reads: rename it.
+1 of 1 application failed:
+  - alpha/Matrix Federation: The path 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder cot of the circles of trust is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Matrix Federation/application.json",
+    "realms/alpha/applications/Matrix Federation/saml/idp.json",
+    "realms/alpha/applications/Matrix Federation/saml/sp.json",
+    "realms/alpha/realm-config/saml/cot/matrix-cot.json",
+    "realms/alpha/scripts/scripts-config/attributes-script.json",
+    "realms/alpha/scripts/scripts-config/claims-script.json",
+    "realms/alpha/scripts/scripts-config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that lacks files that its record names is refused and names them: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-the folder is incomplete: the record names objects whose files are missing (saml/idp.json, saml/sp.json); nothing was pushed for it
-the folder is incomplete: the record names objects whose files are missing (connector.json, mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json, mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json); nothing was pushed for it
+Error pushing application 'alpha/Matrix Federation'
+Error processing alpha/Matrix Federation
+  The folder realms/alpha/applications/Matrix Federation is incomplete: the record names objects whose files are missing (saml/idp.json, saml/sp.json).
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  The folder realms/alpha/applications/Zion HR is incomplete: the record names objects whose files are missing (connector.json, the mapping systemZionHR_user_managedAlpha_user, the mapping managedAlpha_user_systemZionHR).
 2 of 2 applications failed:
-  - alpha/Matrix Federation: the folder is incomplete: the record names objects whose files are missing (saml/idp.json, saml/sp.json); nothing was pushed for it
-  - alpha/Zion HR: the folder is incomplete: the record names objects whose files are missing (connector.json, mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json, mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json); nothing was pushed for it",
+  - alpha/Matrix Federation: The folder realms/alpha/applications/Matrix Federation is incomplete: the record names objects whose files are missing (saml/idp.json, saml/sp.json).
+  - alpha/Zion HR: The folder realms/alpha/applications/Zion HR is incomplete: the record names objects whose files are missing (connector.json, the mapping systemZionHR_user_managedAlpha_user, the mapping managedAlpha_user_systemZionHR).",
   "stdout": "",
 }
 `;
@@ -2224,9 +2543,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Matrix Federation/application.json",
     "realms/alpha/applications/Zion HR/application.json",
@@ -2235,18 +2552,52 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that the folding of Unicode takes for applications is refused by its spelling: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications'
+The applications of the realm alpha could not be pushed
+  Error listing the folder realms/alpha/applications
+    The path 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.
+1 of 1 application failed:
+  - realms/alpha/applications: The path 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that the folding of Unicode takes for applications is refused by its spelling: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applicationſ/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder without a record, a record without a name, a client without an id, a provider without an entity id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-the folder has no application.json
-application.json has no name
-oauth2-client.json has no _id
-saml/idp.json has no config with an entityId
+Error pushing application 'realms/alpha/applications/A/application.json'
+Error processing realms/alpha/applications/A/application.json
+  The folder realms/alpha/applications/A has no application.json.
+Error pushing application 'realms/alpha/applications/B/application.json'
+Error processing realms/alpha/applications/B/application.json
+  The file realms/alpha/applications/B/application.json cannot be used: the application has no name that is a text.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  The file realms/alpha/applications/C/oauth2-client.json holds no _id.
+Error pushing application 'alpha/Matrix Partner'
+Error processing alpha/Matrix Partner
+  The file realms/alpha/applications/D/saml/idp.json holds no config.entityId that is a text.
 4 of 4 applications failed:
-  - alpha/A: the folder has no application.json
-  - alpha/B: application.json has no name
-  - alpha/Zion Portal: oauth2-client.json has no _id
-  - alpha/Matrix Partner: saml/idp.json has no config with an entityId",
+  - realms/alpha/applications/A/application.json: The folder realms/alpha/applications/A has no application.json.
+  - realms/alpha/applications/B/application.json: The file realms/alpha/applications/B/application.json cannot be used: the application has no name that is a text.
+  - alpha/Zion Portal: The file realms/alpha/applications/C/oauth2-client.json holds no _id.
+  - alpha/Matrix Partner: The file realms/alpha/applications/D/saml/idp.json holds no config.entityId that is a text.",
   "stdout": "",
 }
 `;
@@ -2256,9 +2607,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/A/notes.txt",
     "realms/alpha/applications/B/application.json",
@@ -2282,7 +2631,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "bodies": [
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #55fce2a122": {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #3aedb998ea": {
         "_type": {
           "_id": "OAuth2Client",
           "collection": true,
@@ -2298,6 +2647,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
           "redirectionUris": [
             "https://zion-portal.example.com/callback",
           ],
+          "userpassword": "<portal secret>",
         },
         "overrideOAuth2ClientConfig": {
           "accessTokenModificationScript": "claims-script",
@@ -2305,7 +2655,6 @@ exports[`config pull, push and migrate of the applications against a fake tenant
         "signEncOAuth2ClientConfig": {
           "jwkSet": "{"keys":[{"kty":"RSA","n":"modulus","e":"AQAB","d":"<private exponent>"}]}",
         },
-        "userpassword": "<portal secret>",
       },
     },
     {
@@ -2329,7 +2678,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #55fce2a122",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #3aedb998ea",
     "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
   ],
   "untouched": [
@@ -2346,14 +2695,46 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others, which are written anew with it: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of an application whose script reference goes up is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  Error reading file realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json
+    The file reference '../../../decoy.js' must stay inside the config folder.
+1 of 1 application failed:
+  - alpha/Zion HR: The file reference '../../../decoy.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of an application whose script reference goes up is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion HR/application.json",
+    "realms/alpha/applications/Zion HR/connector.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.onUpdate.js",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js",
+    "realms/alpha/applications/decoy.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others, which are written anew with it: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -2370,32 +2751,6 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /openidm/config/sync #ccc11c37d3": {
-        "mappings": [
-          {
-            "_id": "sync/systemZionHR_user_managedAlpha_user",
-            "name": "systemZionHR_user_managedAlpha_user",
-            "onCreate": {
-              "source": "target.note = "\${hr}";
-",
-              "type": "text/javascript",
-            },
-            "source": "system/ZionHR/user",
-            "target": "managed/alpha_user",
-          },
-          {
-            "_id": "sync/managedAlpha_user_systemOther",
-            "name": "managedAlpha_user_systemOther",
-            "source": "managed/alpha_user",
-            "syncAfter": [
-              "systemZionHR_user_managedAlpha_user",
-            ],
-            "target": "system/Other/user",
-          },
-        ],
-      },
-    },
-    {
       "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed": {
         "_id": "mapping/managedAlpha_user_systemZionHR",
         "name": "managedAlpha_user_systemZionHR",
@@ -2406,6 +2761,28 @@ exports[`config pull, push and migrate of the applications against a fake tenant
         },
         "source": "managed/alpha_user",
         "target": "system/ZionHR/user",
+      },
+    },
+    {
+      "PUT /openidm/config/sync #5d3ef181f9": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "systemZionHR_user_managedAlpha_user",
+            "onCreate": {
+              "source": "target.note = "\${hr}";
+",
+              "type": "text/javascript",
+            },
+            "source": "system/ZionHR/user",
+            "target": "managed/alpha_user",
+          },
+          {
+            "name": "managedAlpha_user_systemOther",
+            "source": "managed/alpha_user",
+            "target": "system/Other/user",
+          },
+        ],
       },
     },
     {
@@ -2432,8 +2809,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
-    "PUT /openidm/config/sync #ccc11c37d3",
     "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed",
+    "PUT /openidm/config/sync #5d3ef181f9",
     "PUT /openidm/managed/alpha_application/hr-id #226cfe33de",
   ],
   "untouched": [
@@ -2448,12 +2825,46 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping whose script reference goes up once its variable is filled is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  Error reading file realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json
+    The file reference '../../../decoy.js' must stay inside the config folder.
+1 of 1 application failed:
+  - alpha/Zion HR: The file reference '../../../decoy.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping whose script reference goes up once its variable is filled is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion HR/application.json",
+    "realms/alpha/applications/Zion HR/connector.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.onUpdate.js",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js",
+    "realms/alpha/applications/decoy.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a name that two applications of the realm have is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-2 applications of the realm are named 'Zion Wiki' (ids 'wiki-id', 'other-wiki-id'): a push matches an application by its name, so it is ambiguous; nothing was written for this application
+Error pushing application 'alpha/Zion Wiki'
+Error processing alpha/Zion Wiki
+  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.
 1 of 1 application failed:
-  - alpha/Zion Wiki: 2 applications of the realm are named 'Zion Wiki' (ids 'wiki-id', 'other-wiki-id'): a push matches an application by its name, so it is ambiguous; nothing was written for this application",
+  - alpha/Zion Wiki: More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
   "stdout": "",
 }
 `;
@@ -2468,6 +2879,48 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   ],
   "untouched": [
     "realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a realm folder that is a link out of the tree fails: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications'
+The applications of the realm alpha could not be pushed
+  Error listing the folder realms/alpha/applications
+    The link 'realms/alpha' leads out of the folder of the file set.
+1 of 1 application failed:
+  - realms/alpha/applications: The link 'realms/alpha' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a realm folder that is a link out of the tree fails: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "elsewhere/applications/Zion Wiki/application.json": "{
+  "name": "Zion Wiki",
+  "description": "",
+  "authoritative": false,
+  "icon": "",
+  "templateName": "bookmark",
+  "templateVersion": "1.0",
+  "url": "https://wiki.zion.example.com",
+  "uiConfig": {},
+  "mappingNames": [],
+  "ssoEntities": {}
+}
+",
+  },
+  "requests": [],
+  "untouched": [
+    "realms/alpha",
+    "realms/bravo/keep.txt",
   ],
   "written": {},
 }
@@ -2494,16 +2947,81 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a record that names a mapping by a path is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Wiki'
+Error processing alpha/Zion Wiki
+  The folder realms/alpha/applications/Zion Wiki is incomplete: the record names objects whose files are missing (the mapping ../decoy).
+Error pushing application 'realms/alpha/applications/decoy/application.json'
+Error processing realms/alpha/applications/decoy/application.json
+  The folder realms/alpha/applications/decoy has no application.json.
+2 of 2 applications failed:
+  - alpha/Zion Wiki: The folder realms/alpha/applications/Zion Wiki is incomplete: the record names objects whose files are missing (the mapping ../decoy).
+  - realms/alpha/applications/decoy/application.json: The folder realms/alpha/applications/decoy has no application.json.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a record that names a mapping by a path is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+    "realms/alpha/applications/decoy/decoy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a script of an application whose file reference goes up is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  the script refers to a file that is not inside the folder of the scripts.
+1 of 1 application failed:
+  - alpha/Zion Portal: the script refers to a file that is not inside the folder of the scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a script of an application whose file reference goes up is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Portal/application.json",
+    "realms/alpha/applications/Zion Portal/oauth2-client.json",
+    "realms/alpha/decoy.js",
+    "realms/alpha/scripts/scripts-config/attributes-script.json",
+    "realms/alpha/scripts/scripts-config/claims-script.json",
+    "realms/alpha/scripts/scripts-config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a script of the tree that names an ESV that the tenant lacks fails at its write, the record is not written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing script lib-script of application 'Zion Portal'
-Error updating alpha realm script
-  Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  A script that the application uses could not be pushed, so the application record was not written
+    Error processing alpha/lib-script
+      Error updating alpha realm script
+        Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
-script lib-script: Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).; the application record was not written
 1 of 1 application failed:
-  - alpha/Zion Portal: script lib-script: Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).; the application record was not written",
+  - alpha/Zion Portal: Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).",
   "stdout": "",
 }
 `;
@@ -2549,24 +3067,171 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value with a quote and a backslash for a variable: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value with a quote and a backslash for a variable arrives as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error parsing JSON from ./realms/alpha/applications/Zion Portal/oauth2-client.json
-  The text is not valid JSON at position 486, counted in the text after its placeholders are filled.
-1 of 1 application failed:
-  - alpha/Zion Portal: Error parsing JSON from ./realms/alpha/applications/Zion Portal/oauth2-client.json",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value with a quote and a backslash for a variable: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value with a quote and a backslash for a variable arrives as it is: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #5c68c1cac3": {
+        "_type": {
+          "_id": "OAuth2Client",
+          "collection": true,
+          "name": "OAuth2Client",
+        },
+        "advancedOAuth2ClientConfig": {
+          "descriptions": [
+            "Zion \${not-a-placeholder}",
+          ],
+        },
+        "coreOAuth2ClientConfig": {
+          "clientType": "Confidential",
+          "redirectionUris": [
+            "https://zion-portal.example.com/callback",
+          ],
+          "userpassword": "<a"b\\c>",
+        },
+        "overrideOAuth2ClientConfig": {
+          "accessTokenModificationScript": "claims-script",
+        },
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
+        "_id": "portal-id",
+        "authoritative": false,
+        "description": "Sign in \${at} the portal",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Portal",
+        "ssoEntities": {
+          "oidcId": "zion-portal",
+        },
+        "templateName": "web",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #5c68c1cac3",
+    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion Portal/application.json",
+    "realms/alpha/applications/Zion Portal/oauth2-client.json",
+    "realms/alpha/scripts/scripts-config/attributes-script.json",
+    "realms/alpha/scripts/scripts-config/claims-script.json",
+    "realms/alpha/scripts/scripts-config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value without quotes is one JSON value; one that adds a member and a placeholder as a member name fail their applications: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  The file realms/alpha/applications/Zion HR/connector.json holds a placeholder in the name of a member.
+Error pushing application 'alpha/Zion Payroll'
+Error processing alpha/Zion Payroll
+  The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.
+2 of 3 applications failed:
+  - alpha/Zion HR: The file realms/alpha/applications/Zion HR/connector.json holds a placeholder in the name of a member.
+  - alpha/Zion Payroll: The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value without quotes is one JSON value; one that adds a member and a placeholder as a member name fail their applications: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94": {
+        "_id": "lib-script",
+        "context": "LIBRARY",
+        "language": "JAVASCRIPT",
+        "name": "zion-lib",
+        "script": "Ly8gbGliCg==",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/claims-script #ac9fe31bec": {
+        "_id": "claims-script",
+        "context": "OAUTH2_ACCESS_TOKEN_MODIFICATION",
+        "language": "JAVASCRIPT",
+        "name": "Zion Claims",
+        "script": "dmFyIGxpYiA9IHJlcXVpcmUoInppb24tbGliIik7Cg==",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #020409451c": {
+        "_type": {
+          "_id": "OAuth2Client",
+          "collection": true,
+          "name": "OAuth2Client",
+        },
+        "advancedOAuth2ClientConfig": {
+          "descriptions": [
+            "Zion \${not-a-placeholder}",
+          ],
+        },
+        "coreOAuth2ClientConfig": {
+          "clientType": "Confidential",
+          "redirectionUris": [
+            "https://zion-portal.example.com/callback",
+          ],
+          "userpassword": "<portal secret>",
+        },
+        "overrideOAuth2ClientConfig": {
+          "accessTokenModificationScript": "claims-script",
+        },
+        "refreshTokenLifetime": 60,
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
+        "_id": "portal-id",
+        "authoritative": false,
+        "description": "Sign in \${at} the portal",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Portal",
+        "ssoEntities": {
+          "oidcId": "zion-portal",
+        },
+        "templateName": "web",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94",
+    "PUT /json/realms/root/realms/alpha/scripts/claims-script #ac9fe31bec",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #020409451c",
+    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
+  ],
   "untouched": [
+    "realms/alpha/applications/Zion HR/application.json",
+    "realms/alpha/applications/Zion HR/connector.json",
+    "realms/alpha/applications/Zion Payroll/application.json",
+    "realms/alpha/applications/Zion Payroll/connector.json",
     "realms/alpha/applications/Zion Portal/application.json",
     "realms/alpha/applications/Zion Portal/oauth2-client.json",
     "realms/alpha/scripts/scripts-config/attributes-script.json",
@@ -2583,7 +3248,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a variable without a value fails that application, nothing of it is written, the others are pushed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 1 of 2 applications failed:
   - alpha/Zion Portal: No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"",
   "stdout": "",
@@ -2630,47 +3297,25 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an ESV that the tenant lacks in the record and the connector is written: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an ESV that the tenant lacks in the record and the connector refuses the application: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Payroll'
+Error processing alpha/Zion Payroll
+  Configuration names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 application failed:
+  - alpha/Zion Payroll: Configuration names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an ESV that the tenant lacks in the record and the connector is written: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an ESV that the tenant lacks in the record and the connector refuses the application: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/provisioner.openicf/ZionHR #3c64463760": {
-        "_id": "provisioner.openicf/ZionHR",
-        "configurationProperties": {
-          "serviceAddress": "&{esv.zion.host}",
-        },
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/payroll-id #f01228ba3a": {
-        "_id": "payroll-id",
-        "authoritative": false,
-        "connectorId": "ZionHR",
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Payroll",
-        "ssoEntities": {},
-        "templateName": "scripted.rest",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "https://&{esv.zion.host}/",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/provisioner.openicf/ZionHR #3c64463760",
-    "PUT /openidm/managed/alpha_application/payroll-id #f01228ba3a",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/applications/Zion Payroll/application.json",
     "realms/alpha/applications/Zion Payroll/connector.json",
@@ -2679,20 +3324,38 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link inside the tree is not pushed: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link inside the tree is pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No applications found to push.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link inside the tree is not pushed: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link inside the tree is pushed: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
+        "_id": "wiki-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
+      },
+    },
+  ],
   "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
+  ],
   "untouched": [
     "realms/alpha/applications/Zion Wiki",
     "realms/alpha/applications/keep.txt",
@@ -2702,18 +3365,23 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link out of the tree is not pushed: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link out of the tree fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No applications found to push.",
+Error pushing application 'realms/alpha/applications/Zion Wiki/application.json'
+Error processing realms/alpha/applications/Zion Wiki/application.json
+  Error reading file realms/alpha/applications/Zion Wiki/application.json
+    The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.
+1 of 1 application failed:
+  - realms/alpha/applications/Zion Wiki/application.json: The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link out of the tree is not pushed: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link out of the tree fails: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "elsewhere/application.json": "{
@@ -2739,11 +3407,42 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: into a tenant that holds none of it, every object is written, the record of each application last: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, --allow-failures keeps the exit code: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No change in script zion-lib - skipping update
-No change in script Zion Claims - skipping update",
+Error pushing application 'alpha/applications'
+Error processing alpha/applications
+  No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
+1 of 1 application failed:
+  - alpha/applications: No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, --allow-failures keeps the exit code: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/applications/application.json",
+    "realms/alpha/applications/applications/oauth2-client.json",
+    "realms/alpha/scripts/scripts-config/attributes-script.json",
+    "realms/alpha/scripts/scripts-config/claims-script.json",
+    "realms/alpha/scripts/scripts-config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: into a tenant that holds none of it, every object is written, the record of each application last: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -2890,23 +3589,6 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /openidm/config/sync #c93f641edb": {
-        "mappings": [
-          {
-            "_id": "sync/systemZionHR_user_managedAlpha_user",
-            "name": "systemZionHR_user_managedAlpha_user",
-            "onCreate": {
-              "source": "target.note = "\${hr}";
-",
-              "type": "text/javascript",
-            },
-            "source": "system/ZionHR/user",
-            "target": "managed/alpha_user",
-          },
-        ],
-      },
-    },
-    {
       "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed": {
         "_id": "mapping/managedAlpha_user_systemZionHR",
         "name": "managedAlpha_user_systemZionHR",
@@ -2917,6 +3599,23 @@ exports[`config pull, push and migrate of the applications against a fake tenant
         },
         "source": "managed/alpha_user",
         "target": "system/ZionHR/user",
+      },
+    },
+    {
+      "PUT /openidm/config/sync #127b9d833c": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "systemZionHR_user_managedAlpha_user",
+            "onCreate": {
+              "source": "target.note = "\${hr}";
+",
+              "type": "text/javascript",
+            },
+            "source": "system/ZionHR/user",
+            "target": "managed/alpha_user",
+          },
+        ],
       },
     },
     {
@@ -3018,7 +3717,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #9b12b9d05f": {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #f83fdbe63d": {
         "_type": {
           "_id": "OAuth2Client",
           "collection": true,
@@ -3034,11 +3733,11 @@ exports[`config pull, push and migrate of the applications against a fake tenant
           "redirectionUris": [
             "https://zion-portal.example.com/callback",
           ],
+          "userpassword": "<portal secret>",
         },
         "overrideOAuth2ClientConfig": {
           "accessTokenModificationScript": "claims-script",
         },
-        "userpassword": "<portal secret>",
       },
     },
     {
@@ -3094,9 +3793,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "PUT /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot #e074dc5082",
     "PUT /openidm/managed/alpha_application/<uuid-2> #4bd04bfca2",
     "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
-    "GET /openidm/config/sync",
-    "PUT /openidm/config/sync #c93f641edb",
     "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed",
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #127b9d833c",
     "PUT /openidm/managed/alpha_application/<uuid-3> #90244efe78",
     "GET /json/realms/root/realms/alpha/scripts/lib-script",
     "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94",
@@ -3108,7 +3807,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "PUT /openidm/managed/alpha_application/<uuid-5> #dfa1215ef7",
     "GET /json/realms/root/realms/alpha/scripts/lib-script",
     "GET /json/realms/root/realms/alpha/scripts/claims-script",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #9b12b9d05f",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #f83fdbe63d",
     "PUT /openidm/managed/alpha_application/<uuid-6> #a65d8a3a57",
     "PUT /openidm/managed/alpha_application/<uuid-7> #418e22d1fb",
   ],
@@ -3319,40 +4018,81 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: on a disk that ignores case a circle of trust in a folder cot is read: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: on ForgeOps the root realm is pushed from realms/root: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: on a disk that ignores case a circle of trust in a folder cot is read: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: on ForgeOps the root realm is pushed from realms/root: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
-      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #ac45d611b8": {
-        "_id": "matrix-cot",
-        "description": "Matrix \${circle}",
-        "status": "active",
-        "trustedProviders": [
-          "urn:matrix:idp|saml2",
-          "https://sp.matrix.example.com/saml|saml2",
-        ],
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/federation-id #99bc88d0d5": {
-        "_id": "federation-id",
+      "PUT /openidm/managed/application/<uuid-1> #4a00a9db9e": {
+        "_id": "<uuid-1>",
         "authoritative": false,
         "description": "",
         "icon": "",
         "mappingNames": [],
-        "name": "Matrix Federation",
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/managed/application/<uuid-1> #4a00a9db9e",
+  ],
+  "untouched": [
+    "realms/root/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: one provider for both SAML ids needs saml/idp.json only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: one provider for both SAML ids needs saml/idp.json only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #4064009ad1": {
+        "_id": "dXJuOnBhcnRuZXI6aWRw",
+        "_rev": "1",
+        "entityId": "urn:partner:idp",
+        "identityProvider": {},
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOnBhcnRuZXI6aWRw #4064009ad1": {
+        "_id": "dXJuOnBhcnRuZXI6aWRw",
+        "_rev": "1",
+        "entityId": "urn:partner:idp",
+        "identityProvider": {},
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/partner-id #faaab5cafd": {
+        "_id": "partner-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Matrix Partner",
         "ssoEntities": {
-          "idpLocation": "hosted",
-          "idpPrivateId": "dXJuOm1hdHJpeDppZHA=",
-          "spLocation": "remote",
-          "spPrivateId": "aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA==",
+          "idpPrivateId": "dXJuOnBhcnRuZXI6aWRw",
+          "spPrivateId": "dXJuOnBhcnRuZXI6aWRw",
         },
         "templateName": "saml",
         "templateVersion": "1.0",
@@ -3364,14 +4104,59 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #ac45d611b8",
-    "PUT /openidm/managed/alpha_application/federation-id #99bc88d0d5",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #4064009ad1",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOnBhcnRuZXI6aWRw #4064009ad1",
+    "PUT /openidm/managed/alpha_application/partner-id #faaab5cafd",
   ],
   "untouched": [
-    "realms/alpha/applications/Matrix Federation/application.json",
-    "realms/alpha/applications/Matrix Federation/saml/idp.json",
-    "realms/alpha/applications/Matrix Federation/saml/sp.json",
-    "realms/alpha/realm-config/saml/cot/matrix-cot.json",
+    "realms/alpha/applications/Matrix Partner/application.json",
+    "realms/alpha/applications/Matrix Partner/saml/idp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: the applications of a realm that cannot be listed are not pushed and each is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion Portal'
+Error processing alpha/Zion Portal
+  Error reading alpha realm applications
+    Error reading managed alpha_application objects
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+Error pushing application 'alpha/Zion Wiki'
+Error processing alpha/Zion Wiki
+  Error reading alpha realm applications
+    Error reading managed alpha_application objects
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+2 of 2 applications failed:
+  - alpha/Zion Portal: fake tenant operation failed
+  - alpha/Zion Wiki: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: the applications of a realm that cannot be listed are not pushed and each is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Portal/application.json",
+    "realms/alpha/applications/Zion Portal/oauth2-client.json",
+    "realms/alpha/applications/Zion Wiki/application.json",
     "realms/alpha/scripts/scripts-config/attributes-script.json",
     "realms/alpha/scripts/scripts-config/claims-script.json",
     "realms/alpha/scripts/scripts-config/lib-script.json",
@@ -3383,105 +4168,46 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: on a disk that ignores case a file Application.json is read as application.json: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: on a disk that ignores case a file Application.json is read as application.json: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [
-    {
-      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
-        "_id": "wiki-id",
-        "authoritative": false,
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Wiki",
-        "ssoEntities": {},
-        "templateName": "bookmark",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "https://wiki.zion.example.com",
-      },
-    },
-  ],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
-  ],
-  "untouched": [
-    "realms/alpha/applications/Zion Wiki/Application.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: on a disk that ignores case a folder Applications is read as applications: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: on a disk that ignores case a folder Applications is read as applications: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [
-    {
-      "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291": {
-        "_id": "wiki-id",
-        "authoritative": false,
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Wiki",
-        "ssoEntities": {},
-        "templateName": "bookmark",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "https://wiki.zion.example.com",
-      },
-    },
-  ],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "PUT /openidm/managed/alpha_application/wiki-id #ca4f464291",
-  ],
-  "untouched": [
-    "realms/alpha/Applications/Zion Wiki/application.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: one provider for both SAML ids needs saml/idp.json and saml/sp.json: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: the later of two folders that hold one name is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-the folder is incomplete: the record names objects whose files are missing (saml/sp.json); nothing was pushed for it
-1 of 1 application failed:
-  - alpha/Matrix Partner: the folder is incomplete: the record names objects whose files are missing (saml/sp.json); nothing was pushed for it",
+Error pushing application 'realms/alpha/applications/B/application.json'
+Error processing realms/alpha/applications/B/application.json
+  The file realms/alpha/applications/B/application.json holds the name of the application of realms/alpha/applications/A/application.json: one application is not pushed twice.
+1 of 2 applications failed:
+  - realms/alpha/applications/B/application.json: The file realms/alpha/applications/B/application.json holds the name of the application of realms/alpha/applications/A/application.json: one application is not pushed twice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: one provider for both SAML ids needs saml/idp.json and saml/sp.json: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: the later of two folders that hold one name is refused: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/managed/alpha_application/<uuid-1> #4a00a9db9e": {
+        "_id": "<uuid-1>",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Wiki",
+        "ssoEntities": {},
+        "templateName": "bookmark",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "https://wiki.zion.example.com",
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "PUT /openidm/managed/alpha_application/<uuid-1> #4a00a9db9e",
   ],
   "untouched": [
-    "realms/alpha/applications/Matrix Partner/application.json",
-    "realms/alpha/applications/Matrix Partner/saml/idp.json",
+    "realms/alpha/applications/A/application.json",
+    "realms/alpha/applications/B/application.json",
   ],
   "written": {},
 }
@@ -3522,62 +4248,6 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "untouched": [
     "realms/alpha/applications/Zion Wiki/application.json",
     "realms/root/applications/Root Wiki/application.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: two folders that hold one name are both written: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: two folders that hold one name are both written: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [
-    {
-      "PUT /openidm/managed/alpha_application/<uuid-1> #4a00a9db9e": {
-        "_id": "<uuid-1>",
-        "authoritative": false,
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Wiki",
-        "ssoEntities": {},
-        "templateName": "bookmark",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "https://wiki.zion.example.com",
-      },
-    },
-    {
-      "PUT /openidm/managed/alpha_application/<uuid-2> #7fd763a842": {
-        "_id": "<uuid-2>",
-        "authoritative": false,
-        "description": "",
-        "icon": "",
-        "mappingNames": [],
-        "name": "Zion Wiki",
-        "ssoEntities": {},
-        "templateName": "bookmark",
-        "templateVersion": "1.0",
-        "uiConfig": {},
-        "url": "https://wiki.zion.example.com",
-      },
-    },
-  ],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "PUT /openidm/managed/alpha_application/<uuid-1> #4a00a9db9e",
-    "PUT /openidm/managed/alpha_application/<uuid-2> #7fd763a842",
-  ],
-  "untouched": [
-    "realms/alpha/applications/A/application.json",
-    "realms/alpha/applications/B/application.json",
   ],
   "written": {},
 }

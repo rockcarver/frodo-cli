@@ -2,13 +2,10 @@ import fs from 'fs';
 import {
   frodo,
   state,
-  type CircleOfTrustSkeleton,
   type FileSetEntry,
   type FileSetReader,
   type PullFinding,
   type PullResult,
-  type Saml2ExportInterface,
-  type Saml2ProviderSkeleton,
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
 import {
@@ -23,15 +20,10 @@ import {
 } from '../ops/FileSetRuns';
 import { asObject, scannedEntry } from '../ops/ObjectFolderNarrowing';
 import { causeOf } from '../utils/advice/ErrorCause';
-import {
-  escapePlaceholders,
-  realmList,
-  replaceAllInJson,
-} from '../utils/configtree/FrConfig';
+import { realmList, replaceAllInJson } from '../utils/configtree/FrConfig';
 import {
   isOneSafeSegment,
   nameInFolder,
-  objectFilePath,
   pulledFilePath,
   PulledPaths,
   realmFolderOf,
@@ -46,78 +38,8 @@ import {
   stopProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
-  frodo.utils;
+const { getWorkingDirectory } = frodo.utils;
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
-const { exportSaml2Provider, importSaml2Providers } =
-  frodo.saml2.entityProvider;
-const { exportCircleOfTrust, importCirclesOfTrust } =
-  frodo.saml2.circlesOfTrust;
-
-/**
- * Write one circle of trust in config-manager format:
- * `realms/<realm>/realm-config/saml/COT/<id>.json`. Shared by `pull saml` and
- * by the commands that pull a circle of trust because an application uses it.
- * @param {string} cotId id of the circle of trust
- * @param {string} realm the realm of the circle of trust (`/` is written as `root`); it must be the current realm of the state
- * @param {PulledPaths} pulledPaths Optional. The files of this pull, to refuse a file that another one replaces on a file system that ignores case
- * @throws {Error} if the realm or the id is not a name that a file can have
- * @throws {FrodoError} if the circle of trust cannot be read or its file cannot be written
- */
-export async function exportCircleOfTrustToFile(
-  cotId: string,
-  realm: string,
-  pulledPaths?: PulledPaths
-): Promise<void> {
-  // the tenant names the realm and the circle of trust: each is one name here, never a path
-  const realmDir = realmFolderOf(realm);
-  const fileName = nameInFolder(cotId);
-  if (pulledPaths) pulledPaths.owner = cotId;
-  const cotResult = await exportCircleOfTrust(cotId);
-  const fileDirectory = `realms/${realmDir}/realm-config/saml/COT`;
-  saveJsonToFile(
-    cotResult.saml.cot[cotId],
-    getFilePath(
-      pulledFilePath(`${fileDirectory}/${fileName}.json`, pulledPaths),
-      true
-    ),
-    false,
-    true
-  );
-}
-
-/**
- * Read one SAML provider in the shape of the files of config-manager: the
- * configuration of the hosted or remote provider and its metadata. Placeholders
- * in the content are escaped (`${` stays literal), as `pull saml` does.
- * @param {string} entityId entity id of the provider
- * @returns {Promise<{ location: 'hosted' | 'remote'; config: Saml2ProviderSkeleton; metadata: string }>} where the provider lives, its configuration and its metadata
- * @throws {FrodoError} if the provider cannot be exported, or is neither hosted nor remote
- */
-export async function readSamlProviderForFile(entityId: string): Promise<{
-  location: 'hosted' | 'remote';
-  config: Saml2ProviderSkeleton;
-  metadata: string;
-}> {
-  const result = escapePlaceholders(
-    await exportSaml2Provider(entityId, { deps: false })
-  );
-  const hosted = Object.values(result.saml.hosted);
-  const remote = Object.values(result.saml.remote);
-  if (hosted.length === 0 && remote.length === 0) {
-    throw new Error(
-      `SAML provider ${entityId} is neither a hosted nor a remote provider.`
-    );
-  }
-  const metadata = Object.values(result.saml.metadata)[0];
-  return {
-    location: hosted.length > 0 ? 'hosted' : 'remote',
-    config: (hosted.length > 0
-      ? hosted[0]
-      : remote[0]) as Saml2ProviderSkeleton,
-    metadata: Array.isArray(metadata) ? metadata.join('\n') : metadata,
-  };
-}
 
 /**
  * What the library says of a named object that is not there: of a provider that the realm does not
@@ -450,85 +372,6 @@ export async function configManagerExportSaml(
     printError(err, `Error exporting SAML`);
   }
   return false;
-}
-
-/**
- * Import one SAML provider from the content of a file of config-manager format
- * (`{ config, metadata }`, as `pull saml` and `pull apps` write it).
- * Shared by the commands that push a provider because an application owns it.
- * @param {{ config: Saml2ProviderSkeleton; metadata: string }} file the configuration of the provider and its metadata
- * @param {'hosted' | 'remote'} location where the provider lives
- * @throws {FrodoError} if the provider cannot be imported
- */
-export async function importSamlProviderFromFile(
-  file: { config: Saml2ProviderSkeleton; metadata: string },
-  location: 'hosted' | 'remote'
-): Promise<void> {
-  const entityId = file.config.entityId;
-  const saml: Saml2ExportInterface['saml'] = {
-    hosted: {},
-    remote: {},
-    metadata: { [entityId]: [file.metadata] },
-  };
-  saml[location][entityId] = file.config;
-  await importSaml2Providers({ script: {}, saml }, { deps: false });
-}
-
-/**
- * Find the circles of trust in the files of a realm that have one of the given
- * providers as a member.
- * @param {string} realm the realm of the circles of trust (`/` is read from `root`)
- * @param {string[]} entityIds entity ids of SAML providers
- * @returns {string[]} the ids of the circles of trust, sorted; none if the realm has no circle of trust files
- * @throws {FrodoError} if a circle of trust file cannot be read
- */
-export function findCirclesOfTrustOfProviders(
-  realm: string,
-  entityIds: string[]
-): string[] {
-  const realmDir = realm === '/' ? 'root' : realm;
-  const cotDir = `${getWorkingDirectory()}/realms/${realmDir}/realm-config/saml/COT`;
-  if (!fs.existsSync(cotDir)) return [];
-  const members = new Set(entityIds.map((id) => `${id}|saml2`.toLowerCase()));
-  const found: string[] = [];
-  for (const file of fs.readdirSync(cotDir).sort()) {
-    if (!file.endsWith('.json')) continue;
-    const cot = readJsonFile(`${cotDir}/${file}`) as CircleOfTrustSkeleton;
-    if (
-      (cot.trustedProviders ?? []).some((member) =>
-        members.has(String(member).toLowerCase())
-      )
-    ) {
-      found.push(cot._id);
-    }
-  }
-  return found;
-}
-
-/**
- * Import one circle of trust from its file,
- * `realms/<realm>/realm-config/saml/COT/<id>.json`. The library adds the members
- * of the file to the circle that exists (it never removes one) and ignores
- * members that are not providers of the tenant, so import the providers first.
- * @param {string} cotId id of the circle of trust
- * @param {string} realm the realm of the circle of trust (`/` is read from `root`); it must be the current realm of the state
- * @throws {FrodoError} if the file cannot be read or the circle of trust cannot be imported
- */
-export async function importCircleOfTrustFromFile(
-  cotId: string,
-  realm: string
-): Promise<void> {
-  const realmDir = realm === '/' ? 'root' : realm;
-  const cot = readJsonFile(
-    objectFilePath(
-      `${getWorkingDirectory()}/realms/${realmDir}/realm-config/saml/COT`,
-      cotId
-    )
-  ) as CircleOfTrustSkeleton;
-  await importCirclesOfTrust({
-    script: {},
-    saml: { hosted: {}, remote: {}, metadata: {}, cot: { [cot._id]: cot } },
-  });
 }
 
 /**

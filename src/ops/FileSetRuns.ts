@@ -55,7 +55,7 @@ import { type PushSurroundings } from './ObjectFolderNarrowing';
  * @param {PullFinding} finding what the pull found and left out of the file set
  * @param {string} what the type, as a message names it
  */
-function printFinding(finding: PullFinding, what: string): void {
+export function printFinding(finding: PullFinding, what: string): void {
   const subject =
     finding.id === undefined
       ? what
@@ -89,7 +89,7 @@ function isNotice(finding: PullFinding): boolean {
  * @param {PullFinding} finding what the pull found
  * @returns {boolean} true if the run fails for it
  */
-function failsTheRun(finding: PullFinding): boolean {
+export function failsTheRun(finding: PullFinding): boolean {
   return !isNotice(finding);
 }
 
@@ -107,7 +107,7 @@ function nameOfFinding(finding: PullFinding): string {
  * of an object of the tenant, so each line is written out: no control or format character reaches a terminal raw.
  * @param {FrodoError} error the error that the writer gave for the file
  */
-function printFailedFile(error: FrodoError): void {
+export function printFailedFile(error: FrodoError): void {
   // the lines of the message stay lines: only what is inside a line is written out
   printMessage(
     String(error.getCombinedMessage()).split('\n').map(printable).join('\n'),

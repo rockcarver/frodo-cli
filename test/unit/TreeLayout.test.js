@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -544,9 +545,22 @@ describe('the folder of an application', () => {
     expect(() => applicationFolderName('')).toThrow(/no usable folder name/);
   });
 
+  it('shortens a name that does not fit in a file name, with a checksum of the whole name, as the library does', () => {
+    const long = `Zion ${'long '.repeat(60)}`;
+    const folder = applicationFolderName(long);
+    expect(Buffer.byteLength(folder)).toBeLessThanOrEqual(255);
+    expect(folder).toMatch(/~[0-9a-f]{8}$/);
+    expect(applicationFolderName(`${long}x`)).not.toBe(folder);
+    // the rule of the library, which the pull writes the folders by
+    expect(folder).toBe(
+      `${long.slice(0, 246)}~${createHash('sha256').update(long, 'utf16le').digest('hex').slice(0, 8)}`
+    );
+  });
+
   it('never points out of the tree or into a nested path', () => {
-    expect(applicationFolderName('..')).toBe('_');
-    expect(applicationFolderName('.')).toBe('_');
+    // the library gives these two no folder, and a pull of such an application fails
+    expect(() => applicationFolderName('..')).toThrow(/no usable folder name/);
+    expect(() => applicationFolderName('.')).toThrow(/no usable folder name/);
     expect(applicationFolderName('../up')).not.toMatch(/[\\/]/);
     expect(applicationFolderName('a\\b/c')).toBe('a_b_c');
   });
