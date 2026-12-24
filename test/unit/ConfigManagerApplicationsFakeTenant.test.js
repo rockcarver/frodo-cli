@@ -916,6 +916,44 @@ add(
   },
   {
     ...PUSH,
+    id: 'apps push: a key set is filled from its variable as JSON text',
+    args: ['push', 'apps', 'alpha'],
+    env: { ...SECRET, APP_ZION_PORTAL_JWKSET: JSON.stringify(PRIVATE_JWKS) },
+    files: {
+      ...portalFiles({
+        ...PORTAL_CLIENT,
+        signEncOAuth2ClientConfig: { jwkSet: '${APP_ZION_PORTAL_JWKSET}' },
+      }),
+      ...sharedFiles(),
+    },
+    focus: { requests: AGENT_OR_RECORD_WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a mapping of sync goes into a tenant that holds others, which are written anew with it',
+    args: ['push', 'apps', 'alpha'],
+    files: hrFiles(),
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a connector file and a provider file that name other objects than the record are written',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      [`${folder('Zion Payroll')}/application.json`]: record(PAYROLL()),
+      [`${folder('Zion Payroll')}/connector.json`]: json({
+        _id: 'provisioner.openicf/Other',
+      }),
+      [`${folder('Matrix Partner')}/application.json`]: record(PARTNERAPP()),
+      [`${folder('Matrix Partner')}/saml/idp.json`]: providerFile(
+        'urn:other:idp',
+        { identityProvider: {} }
+      ),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
     skip: !FOLDS,
     id: 'apps push: on a disk that ignores case a folder Applications is read as applications',
     args: ['push', 'apps', 'alpha'],
