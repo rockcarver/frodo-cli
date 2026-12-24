@@ -571,6 +571,13 @@ macOS binaries are signed **immediately after** `--build-sea` (its output is
 unsigned) and the ditto zip is notarized with `xcrun notarytool submit
 --wait` before upload.
 
+Each binary job writes `THIRD-PARTY-NOTICES.txt` with
+`tools/third-party-notices.mjs --binary` and puts it into the zip beside the
+executable. In the Linux and Windows zips it lies in the same folder, so that
+the zip keeps one top folder, which the Homebrew formula relies on. The `Build`
+job writes the file of the npm package into its artifact, and `npm-release`
+fails before it publishes when the file is missing.
+
 ### npm-release
 
 `npm-release` runs for manual release executions and uses trusted publishing

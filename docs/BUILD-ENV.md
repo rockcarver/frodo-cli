@@ -481,12 +481,19 @@ variable is an internal switch, not an option; the decision record [A web consol
 ## 7. npm package contents
 
 `files` allowlist: `dist/**/*.cjs` and `dist/**/*.cjs.map` (every built
-`.cjs` and its map, at any depth), LICENSE, README.md, CHANGELOG.md; npm adds
-`package.json`. Previously (2026-10) the tarball shipped `.eslintcache`,
+`.cjs` and its map, at any depth), LICENSE, README.md, CHANGELOG.md and
+THIRD-PARTY-NOTICES.txt; npm adds `package.json`. Previously (2026-10) the tarball shipped `.eslintcache`,
 `testResults.json`, `tools/reports/*.json` (~700 KB of MCP assessment output)
 and a stray debug log. The allowlist matters even though consumers use
 `dist/`: `npm pack` is the supply-chain surface, and junk in the tarball is
 junk in every install.
+
+`THIRD-PARTY-NOTICES.txt` holds the name, version and licence text of every
+package whose code is in the bundle, read from the source maps as in the daily
+check, followed by the notices file of the bundled library.
+`tools/third-party-notices.mjs` writes it: the `Build` job for the npm package,
+which `npm-release` refuses to publish without, and each binary job for the
+zip of its binary, with the licence of the Node.js that the binary is made of.
 
 The globs must reach below `dist/` because the web shell's worker is built to
 `dist/cli/shell/engine-worker.cjs` (`frodo shell --web` spawns it). Until the
