@@ -298,6 +298,32 @@ describe('the issue', () => {
     expect(cell('@someone `x` | <img>\n# y')).toBe('`@someone x <img> # y`');
   });
 
+  it('links to the release notes of nodejs.org and to no other address of the file', () => {
+    const notes = 'https://nodejs.org/en/blog/release/v26.9.0';
+    expect(renderBody([finding('node-1', { url: notes })])).toContain(
+      `[node-1](${notes})`
+    );
+    for (const url of [
+      'https://example.com) @octocat **bold** [x](y',
+      `${notes}) @octocat`,
+      `${notes}\n@octocat`,
+      'http://nodejs.org/en/blog/release/v26.9.0',
+      'javascript:alert(1)',
+      '',
+      null,
+      [notes],
+    ]) {
+      const findings = [finding('node-1', { url })];
+      const written = [
+        renderBody(findings),
+        ...plan(issue([one]), findings).map((o) => o.body ?? ''),
+      ].join('\n');
+      expect(written).toContain('`node-1`');
+      expect(written).not.toContain('@octocat');
+      expect(written).not.toContain('[node-1](');
+    }
+  });
+
   it('is made for findings, left alone while they stay and closed when they are gone', () => {
     expect(plan(null, [])).toEqual([]);
     expect(plan(null, [one]).map((o) => o.op)).toEqual(['create']);
