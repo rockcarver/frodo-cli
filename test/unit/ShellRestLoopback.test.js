@@ -1049,6 +1049,74 @@ describe('L11 an error does not print what it was sent with', () => {
     expect($.last).toBe(error.result);
   });
 
+  test('an HTTP error shows the headers of the answer as the view of its request error does', async () => {
+    bearer();
+    const cookie = 'made-up-cookie-value';
+    const code = 'made-up-code-value';
+    const key = 'made-up-api-key-value';
+    tenant.reply(
+      400,
+      { code: 400, message: 'Bad Request' },
+      {
+        'set-cookie': `${COOKIE_NAME}=${cookie}; Path=/`,
+        location: `https://app.example.com/callback?code=${code}&state=s`,
+        'x-api-key': key,
+        'x-seen': 'yes',
+      }
+    );
+    const error = await rejection($.get('/openidm/reply'));
+    expectNoSecrets(error, [cookie, code, key]);
+    for (const text of [
+      JSON.stringify(describeNode(buildRoot(error), 0)),
+      toJson(error).text,
+      util.inspect({ nested: [error] }, { depth: 8 }),
+    ])
+      for (const value of [cookie, code, key])
+        expect(text).not.toContain(value);
+    const { headers } = JSON.parse(JSON.stringify(error)).result;
+    expect(headers).toEqual(
+      JSON.parse(JSON.stringify(error.cause)).response.headers
+    );
+    expect(headers['content-type']).toBe('application/json');
+    // they stay as the server sent them for a script that asks for them
+    expect(error.result.headers.location).toContain(code);
+    expect(error.result.headers['x-api-key']).toBe(key);
+    expect(error.result.headers['set-cookie']).toContain(cookie);
+  });
+
+  test('an HTTP error without that view shows no header of the answer', async () => {
+    const headers = { 'x-api-key': 'made-up-api-key-value' };
+    jest.spyOn(frodo.factory, 'generateIdmApi').mockReturnValue({
+      request: async () => {
+        throw Object.assign(new Error('refused'), {
+          isAxiosError: true,
+          response: {
+            status: 400,
+            statusText: 'Bad Request',
+            headers,
+            data: {},
+          },
+        });
+      },
+    });
+    const error = await rejection($.get('/openidm/reply'));
+    expect(JSON.parse(JSON.stringify(error)).result.headers).toEqual({});
+    expect(error.result.headers).toEqual(headers);
+  });
+
+  test('an HTTP error below the shown depth is written by its name, and its JSON names it first', async () => {
+    bearer();
+    tenant.reply(400, { code: 400, message: 'Bad Request' });
+    const error = await rejection($.get('/openidm/reply'));
+    expect(util.inspect({ list: [error] }, { depth: 1 })).toBe(
+      '{ list: [ [ShellRestError] ] }'
+    );
+    expect(Object.keys(JSON.parse(JSON.stringify(error)))).toEqual([
+      'name',
+      'result',
+    ]);
+  });
+
   test('an error with no answer, with a bearer token', async () => {
     bearer();
     const down = await closedPort();
