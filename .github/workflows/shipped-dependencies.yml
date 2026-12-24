@@ -66,8 +66,9 @@ jobs:
           mkdir -p "${zips}" "${binaries}"
           gh release download "${tag}" --pattern 'frodo-*.zip' --dir "${zips}"
           for zip in "${zips}"/*.zip; do
-            # Each zip holds one file; it is written under a name of our own.
-            python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); [e] = [i for i in z.infolist() if not i.is_dir()]; open(sys.argv[2], "wb").write(z.read(e))' \
+            # The executable of the zip, whatever else it holds; it is written
+            # under a name of our own.
+            python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); [e] = [i for i in z.infolist() if i.filename.rsplit("/", 1)[-1] in ("frodo", "frodo.exe")]; open(sys.argv[2], "wb").write(z.read(e))' \
               "${zip}" "${binaries}/$(basename "${zip}" .zip)"
           done
 
