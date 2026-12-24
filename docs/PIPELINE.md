@@ -19,6 +19,8 @@ flowchart TD
     B --> T["Test (26, 1) to (26, 4)<br/>(the Jest suites, four shards in parallel)"]
     B --> X["Cross-Platform Tests<br/>(credential file permissions)"]
     T --> TG["Test gate<br/>required check"]
+    B --> TR["Test (lockfile refresh)<br/>(that branch only, no secret)"]
+    TR --> TG
     G --> TG
     PR -->|"workflow_dispatch only (release)"| RELPATH["Release path"]
 
@@ -118,6 +120,33 @@ otherwise stays where it is until something else moves it.
   ([core 0023](decisions/core/0023-dependency-updates-arrive-late-and-only-tooling-merges-without-a-person.md)).
 - A commit of a person on the open pull request stops the updates of it until
   it is merged or closed.
+
+### What the CI of the refresh pull request gets
+
+The pull request brings dependency versions that nobody has looked at yet, and
+its checks run them. So `pipeline.yml` treats the branch
+`automated/lockfile-refresh` as GitHub treats a Dependabot pull request: **no
+secret, and a token that only reads**.
+
+- `Test` (which gets `FRODO_MASTER_KEY`) is skipped for the branch and
+  `Test (lockfile refresh)` runs the same suites in the same shards without it.
+  Suites that need the master key skip, as on a Dependabot pull request. It is
+  a job of its own because a job that is skipped is sent no secret, while a
+  condition around the value of one step would still send it to the runner.
+- `Test gate` expects the one of the two that belongs to the run to have passed
+  and the other to be skipped.
+- `linux-x64-binary-release` builds the binary without waiting for tests on
+  this branch. It does not need the new job: a skipped job further up would
+  skip the release jobs.
+- `Build`, both test jobs and the binary job have `contents: read` and no
+  `id-token` on every run.
+- The other workflows of a pull request either run code of `main` only or do
+  not start for a change of `package-lock.json`.
+- **Do not dispatch the pipeline on this branch**: a dispatched run is not a
+  pull request and gets the secrets.
+
+`test/unit/PipelineClassification.test.js` fails when a job that runs for the
+branch refers to a secret, or runs `npm` with a token that can write.
 
 ## Pipeline Jobs
 
@@ -561,6 +590,9 @@ Node version added or retired, and every shard added, would require a ruleset
 edit. Instead the ruleset requires the single, stable name `Test gate`, whose
 outcome is derived from the whole matrix — so the Node version list and the
 number of shards can change freely without ever touching repository settings.
+
+On the branch of the lockfile refresh the matrix is `Test (lockfile refresh)`
+and the `Test` matrix is skipped (see [Lockfile refresh](#lockfile-refresh-scheduled)).
 
 The job uses `if: ${{ !cancelled() }}` so it still runs (and fails) when a
 matrix leg is cancelled or skipped, which a plain `needs` alone would
