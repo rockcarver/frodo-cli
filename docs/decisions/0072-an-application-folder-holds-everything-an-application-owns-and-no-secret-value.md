@@ -17,6 +17,7 @@ issues:
   - rockcarver/frodo-lib#965
   - rockcarver/frodo-lib#966
   - rockcarver/frodo-lib#1426
+  - rockcarver/frodo-lib#1441
 supersedes:
   - 0042
 ---
@@ -25,7 +26,7 @@ supersedes:
 
 ## Context and problem statement
 
-On 2026-12-23 the maintainers decided how secrets are written into an application folder, whose files the library makes ([core 0028](core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md)). That changes one rule of [everything an application owns is in one folder](0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md). An accepted record is not edited, so this record replaces that one and carries over every decision of it. Commands have the names of [the configuration command group](0066-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration.md).
+On 2026-12-23 the maintainers decided how secrets are written into an application folder, whose files the library makes ([core 0028](core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md)). That changes one rule of [everything an application owns is in one folder](0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md). An accepted record is not edited, so this record replaces that one and carries over every decision of it. It also states how a push writes an application, for the core record on file sets. Commands have the names of [the configuration command group](0066-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration.md).
 
 ## Decision
 
@@ -42,6 +43,10 @@ On 2026-12-23 the maintainers decided how secrets are written into an applicatio
 - **Carried over: moving a tree is a deliberate step.** A migration command, with a preview, moves the owned objects into application folders and updates the marker. It is a breaking change for trees that hold them at their kind paths, so trees without the new kind keep working unchanged.
 - **Carried over: a delete removes the application and what it owns.** The record goes first, then the owned objects, never the shared pieces; an owned object that another application still names is kept. It asks first and offers a preview ([bulk deletes](0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)), and each removal is one operation of the run. A provisioning application whose connector is active is not deleted: the refusal names the command that switches the application off, and there is no override option.
 - **Carried over: other records apply.** Run all, one summary, `--allow-failures` ([fail late](0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)); a named application that does not exist fails the command whatever the flag says ([plain form](0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md)). New command code lives in `src/ops`.
+- **New: a push reads and checks an application before its first write:** its files, the scripts and circles of trust that it shares and the ESVs that its objects name (the text of a script, when the script is written). A file that names another object than the record, the later of two folders with one name, and a name that two applications of the target have are refused; the other applications are pushed. One provider that both SAML ids of the record name needs `saml/idp.json` only.
+- **New: the order of the writes** is scripts (libraries first), the connector, its mappings, the OAuth2 client, the SAML providers, the circles of trust and, last, the record. A step that fails ends the application, and its record is not written. Nothing is deleted, and a circle of trust only gains providers.
+- **New: each object is written by its own type:** the OAuth2 client with the update of its type (an attribute that the server refuses as invalid is left out and the client sent again), the record with the create or update of an application, and every other object by the push of its type. A mapping of the `sync` configuration goes in without its other entries being written anew.
+- **New: the client secret of the file** (`userpassword`) is sent as `coreOAuth2ClientConfig.userpassword`; a file with two different secrets is refused.
 
 ## Consequences
 
