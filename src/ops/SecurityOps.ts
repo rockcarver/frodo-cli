@@ -19,6 +19,7 @@ import {
   type SecurityRisk,
   type SecurityScanReport,
   type SecuritySourceReader,
+  type SecuritySubjectListers,
   type SecurityVersions,
 } from '@rockcarver/frodo-lib';
 import sanitizeFilename from 'sanitize-filename';
@@ -76,6 +77,8 @@ export interface SecurityOptions {
   expires?: string;
   config?: string;
   readSource?: SecuritySourceReader;
+  /** Test seam: the lists of the subjects that `describe` searches, as `readSource` stands for what is read of them. */
+  listers?: SecuritySubjectListers;
   /** Test seam for host-independent multi-realm composition. */
   readRealms?: () => Promise<{ name: string; parentPath: string | null }[]>;
   /** The realm to look at. Without one (or with the default that stands for none), every realm is. */
@@ -1007,14 +1010,27 @@ function realmPathOf(realm: {
     : `${realm.parentPath ?? ''}/${realm.name}`.replace(/^\/\//, '/');
 }
 
+/** What a run over the realms needs of the answer of a realm: a scan report holds it, and so does what `describe` asks. */
+type RealmAnswer = Pick<SecurityScanReport, 'findings' | 'exitCode'>;
+
 /** What a run over the realms did. */
-interface RealmRun {
-  /** The report of every realm that was scanned, in the order of the realms. */
-  reports: SecurityScanReport[];
+interface RealmRun<Answer extends RealmAnswer = SecurityScanReport> {
+  /** The answer of every realm that was looked at, in the order of the realms. */
+  reports: Answer[];
   /** How many realms the run was to scan. */
   total: number;
   /** Whether a realm could not be scanned: its error is printed and named in the summary. */
   failed: boolean;
+}
+
+/** What a run over the realms asks of each of them, and when it stops. */
+interface RealmQuestion<Answer extends RealmAnswer> {
+  ask: (path: string) => Promise<Answer>;
+  /** Called with the answer of a realm right after it was given. */
+  onAnswer?: (answer: Answer) => void;
+  /** The run stops after the first realm whose answer this accepts. */
+  stopWhen?: (answer: Answer) => boolean;
+  allowFailures?: boolean;
 }
 
 /** What a run over the realms asks of each scan. */
@@ -1091,9 +1107,7 @@ function printScanError(error: Error, message?: string): void {
 }
 
 /**
- * Scans the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
- * The scan of one realm is independent of the others: one that fails does not stop the run, and the
- * run ends in one summary of what failed (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+ * Scans the realms, one after the other (see {@link overRealms}).
  * @param options the options of the command
  * @param local the local files, read once before the run
  * @param settings what each scan asks for
@@ -1104,6 +1118,39 @@ async function scanRealms(
   local: LocalOptions,
   settings: RealmRunSettings
 ): Promise<RealmRun | { refused: 1 | 2 }> {
+  let baseline = settings.baseline;
+  return overRealms(options, local, {
+    ask: async (path) => {
+      const report = withMaskedHost(
+        await frodo.security.scan({
+          ...scanArguments(local, options, path),
+          ...settings.scan,
+          baseline,
+        })
+      );
+      if (settings.chain) baseline = report.nextBaseline;
+      return report;
+    },
+    onAnswer: settings.onReport,
+    stopWhen: settings.stopWhen,
+    allowFailures: settings.allowFailures,
+  });
+}
+
+/**
+ * Looks at the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
+ * A realm is independent of the others: one that fails does not stop the run, and the
+ * run ends in one summary of what failed (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+ * @param options the options of the command
+ * @param local the local files, read once before the run
+ * @param question what is asked of each realm
+ * @returns what the run did, or the exit code of a run that could not start
+ */
+async function overRealms<Answer extends RealmAnswer>(
+  options: SecurityOptions,
+  local: LocalOptions,
+  question: RealmQuestion<Answer>
+): Promise<RealmRun<Answer> | { refused: 1 | 2 }> {
   const unknown = unknownSelection(options, local);
   if (unknown.length) {
     printMessage(
@@ -1129,9 +1176,8 @@ async function scanRealms(
     }
     paths = discovered.map(realmPathOf);
   }
-  const reports: SecurityScanReport[] = [];
+  const reports: Answer[] = [];
   const outcomes: { path: string; failure?: string }[] = [];
-  let baseline = settings.baseline;
   // One indicator for the run, on stderr, at a terminal and not under --verbose or --debug: a bar over the realms,
   // or a spinner for the one realm there is. It names the realm that is being scanned and counts those that are
   // done, and it is stopped before anything is summed up, whatever ended the run.
@@ -1149,16 +1195,9 @@ async function scanRealms(
         verboseMessage(
           `Scanning security configuration in realm "${realm}" ${place}...`
         );
-        const report = withMaskedHost(
-          await frodo.security.scan({
-            ...scanArguments(local, options, path),
-            ...settings.scan,
-            baseline,
-          })
-        );
-        reports.push(report);
-        if (settings.chain) baseline = report.nextBaseline;
-        settings.onReport?.(report);
+        const answer = await question.ask(path);
+        reports.push(answer);
+        question.onAnswer?.(answer);
         outcomes.push({ path });
       } catch (error) {
         // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
@@ -1171,7 +1210,7 @@ async function scanRealms(
           ? `Scanned realm "${realm}" ${place}.`
           : `Could not scan realm "${realm}" ${place}.`
       );
-      if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
+      if (reports.length && question.stopWhen?.(reports[reports.length - 1]))
         break;
     }
   } finally {
@@ -1183,7 +1222,7 @@ async function scanRealms(
   const run = new OperationRun({
     unit: 'realm',
     allowFailures:
-      !!settings.allowFailures &&
+      !!question.allowFailures &&
       reports.length > 0 &&
       reports.every((report) => report.exitCode === 0),
   });
@@ -1947,7 +1986,68 @@ function printDescription(
 }
 
 /**
- * Describe one finding in full by rescanning the realm it belongs to: the realm that is named, or every
+ * Whether the baseline holds a record of another journey check about the journey of this finding that is not gone
+ * yet: the finding may then take the place of that record, which a scan of the realm says (`Supersedes`) and a
+ * search by id does not. The realm is not compared: a record may write it in another way than a finding does
+ * (`alpha`, `/alpha/`), and a record of another realm costs no more than a scan that was not needed.
+ */
+function mayTakeThePlaceOfARecord(
+  finding: SecurityComparedFinding,
+  baseline: SecurityBaseline | null
+): boolean {
+  if (finding.subject.type !== 'journey') return false;
+  return Object.values(baseline?.findings ?? {}).some(
+    (record) =>
+      record.check !== finding.check &&
+      record.subject?.type === 'journey' &&
+      record.subject.id === finding.subject.id &&
+      !record.gone
+  );
+}
+
+/**
+ * What `describe` asks of one realm: the library's `find`, which searches the finding that the id names and reads what
+ * that finding needs, not the whole realm. The finding is the one that a scan makes, with its status against the
+ * baseline; a finding that may take the place of a record of another journey check is taken from a scan instead.
+ */
+async function findInRealm(
+  options: SecurityOptions,
+  local: LocalOptions,
+  realm: string,
+  baseline: SecurityBaseline | null
+): Promise<RealmAnswer> {
+  const found = await frodo.security.find(options.findingId, {
+    realm,
+    baseline,
+    layers: local.layers,
+    policy: local.policy,
+    allowCustomAutomatic: local.allowCustomAutomatic,
+    versions: runtimeVersions(options),
+    readSource: options.readSource,
+    listers: options.listers,
+  });
+  // the findings of exactly this id, as the filter of a scan takes them: digits that fit two findings name neither
+  const findings = found.findings.filter(
+    (finding) => finding.id === options.findingId
+  );
+  // a check of a layer can have subjects that are in no list that the library searches by id: the scan answers then.
+  // A check that comes with Frodo is not searched only when its list cannot be read, which stops a scan too
+  if (
+    findings.some((finding) => mayTakeThePlaceOfARecord(finding, baseline)) ||
+    (!findings.length &&
+      local.layers.length > 0 &&
+      found.located.unsearched?.length)
+  )
+    return frodo.security.scan({
+      ...scanArguments(local, options, realm),
+      baseline,
+      findingIds: [options.findingId],
+    });
+  return { findings, exitCode: 0 };
+}
+
+/**
+ * Describe one finding in full by looking it up in the realm it belongs to: the realm that is named, or every
  * realm in turn when none is (a finding id does not say which realm it is in).
  */
 export async function describeSecurityFinding(
@@ -1967,13 +2067,28 @@ export async function describeSecurityFinding(
     return false;
   }
   if (baseline && !belongsToThisEnvironment(baseline, options)) return false;
-  const run = await scanRealms(options, local, {
-    baseline: baseline?.data ?? null,
-    scan: { findingIds: [options.findingId] },
-    stopWhen: (report) => report.findings.length > 0,
+  const run = await overRealms(options, local, {
+    ask: (path) => findInRealm(options, local, path, baseline?.data ?? null),
+    stopWhen: (answer) => answer.findings.length > 0,
   });
   if ('refused' in run) return false;
-  printRunNotes(run.reports, local);
+  if (run.reports.length) {
+    try {
+      // what a scan says besides its findings, the catalogue and the deployment type: a scan of no check reads nothing
+      printRunNotes(
+        [
+          await frodo.security.scan({
+            ...scanArguments(local, options, namedRealm(options)),
+            checks: [],
+          }),
+        ],
+        local
+      );
+    } catch (error) {
+      printScanError(error, `Error describing finding ${options.findingId}`);
+      return false;
+    }
+  }
   const report = run.reports.find((candidate) => candidate.findings.length);
   if (!report) {
     printMessage(`Finding not found: ${options.findingId}`, 'error');

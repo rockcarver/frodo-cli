@@ -146,7 +146,9 @@ const realmList = [
 ];
 
 const realScan = frodo.security.scan;
+const realFind = frodo.security.find;
 let scanSpy;
+let findSpy;
 
 /** Makes the library answer like the library of the pull request that adds the fields these tests show. */
 const libraryReports = (change) => {
@@ -155,6 +157,20 @@ const libraryReports = (change) => {
     .spyOn(frodo.security, 'scan')
     .mockImplementation(async (scanOptions) =>
       change(await realScan(scanOptions))
+    );
+  libraryFinds(change);
+};
+
+/**
+ * The same for what `describe` asks of a realm, a search for one finding by its id. `asked` is the id that the library
+ * searches, when a test prints another one.
+ */
+const libraryFinds = (change, asked) => {
+  findSpy?.mockRestore();
+  findSpy = jest
+    .spyOn(frodo.security, 'find')
+    .mockImplementation(async (id, findOptions) =>
+      change(await realFind(asked ?? id, findOptions))
     );
 };
 
@@ -206,6 +222,8 @@ beforeEach(() => {
 afterEach(() => {
   scanSpy?.mockRestore();
   scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   state.setFrodoVersion(previousVersion);
   state.setDirectory(previousDirectory);
   state.setConnectionProfilesPath(undefined);
@@ -328,6 +346,89 @@ test('baseline create, known scan, update, and accept persist pure data', async 
     owner: 'security-owner',
     expires: '2027-03-31',
   });
+});
+
+test('describe looks the finding up by its id and reads only its source', async () => {
+  await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
+  const id = JSON.parse(stdout()).findings[0].id;
+  const reads = [];
+  const scans = jest.spyOn(frodo.security, 'scan');
+  const searches = jest.spyOn(frodo.security, 'find');
+  await expect(
+    describeSecurityFinding({
+      ...options(),
+      checks: undefined,
+      findingId: id,
+      readSource: (name) => {
+        reads.push(name);
+        return source(name);
+      },
+    })
+  ).resolves.toBe(true);
+  expect(reads).toEqual(['authn-settings']);
+  expect(searches.mock.calls.map(([asked]) => asked)).toEqual([id]);
+  // the one scan is of no check, for what a scan says besides its findings
+  expect(scans.mock.calls.map(([asked]) => asked.checks)).toEqual([[]]);
+  scans.mockRestore();
+  searches.mockRestore();
+});
+
+test('describe looks at a realm with a scan when a layer is in use and a check cannot be searched by id', async () => {
+  const journey = {
+    _id: 'Sample',
+    enabled: true,
+    innerTreeOnly: false,
+    transactionalOnly: false,
+    noSession: false,
+    mustRun: false,
+    verdict: 'UNGATED_DEFINITE',
+    identitySource: true,
+    createsAccount: false,
+    sessionBound: false,
+    denyReachesSuccess: false,
+    callers: 0,
+    path: ['Platform Username[ValidatedUsernameNode]outcome'],
+    opaqueNodes: 0,
+  };
+  const run = {
+    ...options(),
+    checks: ['journey.session-not-gated'],
+    readSource: () => [journey],
+    // the list of the journeys cannot be read by the search
+    listers: {
+      journeys: () => {
+        throw new Error('synthetic listing failure');
+      },
+    },
+  };
+  await expect(scanSecurity({ ...run, json: true })).resolves.toBe(1);
+  const id = JSON.parse(stdout()).findings[0].id;
+  clear();
+  const scans = jest.spyOn(frodo.security, 'scan');
+  const layered = {
+    ...run,
+    catalogue: [writeLevelsLayer()],
+    customLayerWarning: false,
+  };
+  await expect(
+    describeSecurityFinding({ ...layered, findingId: id })
+  ).resolves.toBe(true);
+  expect(stdout().split('\n')[0]).toContain(`${id}: `);
+  expect(scans.mock.calls.map(([asked]) => asked.findingIds)).toEqual([
+    [id],
+    undefined,
+  ]);
+  // without a layer every check is one of Frodo: what cannot be listed, a scan cannot read either
+  clear();
+  scans.mockClear();
+  await expect(
+    describeSecurityFinding({ ...run, findingId: id })
+  ).resolves.toBe(false);
+  expect(stderr()).toContain(`Finding not found: ${id}`);
+  expect(scans.mock.calls.map(([asked]) => asked.findingIds)).toEqual([
+    undefined,
+  ]);
+  scans.mockRestore();
 });
 
 test('describe obtains the current stable finding id', async () => {
@@ -1400,9 +1501,10 @@ describe('a baseline covers the realms that the scan covers', () => {
     const ids = JSON.parse(stdout()).map((report) => report.findings[0].id);
     expect(ids[0]).not.toBe(ids[1]);
 
+    // a search by id reads only the realm whose subject the id can name
     for (const [index, expectedReads] of [
       [0, 1],
-      [1, 2],
+      [1, 1],
     ]) {
       clear();
       reads = 0;
@@ -1416,7 +1518,7 @@ describe('a baseline covers the realms that the scan covers', () => {
         )
       ).resolves.toBe(true);
       expect(JSON.parse(stdout()).id).toBe(ids[index]);
-      // the realms are looked at in turn, and the run ends in the realm that has the finding
+      // the realms are looked at in turn, and only the one that has the finding is read
       expect(reads).toBe(expectedReads);
     }
     clear();
@@ -2352,7 +2454,7 @@ const describedFinding = async (layerFile, shape = () => ({})) => {
   clear();
   await scanSecurity({ ...run, json: true });
   const found = JSON.parse(stdout()).findings[0];
-  libraryReports((report) => ({
+  const change = (report) => ({
     ...report,
     findings: report.findings.map((finding) => ({
       ...finding,
@@ -2360,9 +2462,12 @@ const describedFinding = async (layerFile, shape = () => ({})) => {
       evidence: evidenceOfEverySort,
       ...shape(finding),
     })),
-  }));
+  });
+  libraryReports(change);
+  // the id that is printed is the one of this test: the library searches the id that it really gives the finding
+  libraryFinds(change, found.id);
   clear();
-  return { ...run, findingId: found.id };
+  return { ...run, findingId: 'SEC-XAT-1CDA7C61' };
 };
 
 /** The plans of the levels of the layer above, without the texts of the library: its warning and its sentence for the hard stop. */
@@ -4741,6 +4846,13 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
       ...options(),
       checks: [checkId],
       readSource: () => data,
+      // the list that the search by id reads (the clients or the journeys), as the source has it
+      listers: Object.fromEntries(
+        ['oauth2-clients', 'journeys'].map((source) => [
+          source,
+          () => ({ ids: [data].flat().map((item) => item._id) }),
+        ])
+      ),
       customLayerWarning: false,
     };
     clear();
