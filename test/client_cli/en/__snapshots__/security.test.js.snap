@@ -70,10 +70,10 @@ create and update scan the tenant themselves.
      frodo security baseline update scans the tenant itself and writes the
      baseline: a new finding becomes known, a reopened one becomes known and
      loses its acceptance, an acceptance that has not ended stays, and
-     --prune drops the resolved findings. A scan alone never changes the
-     baseline, so a new finding stays new until update adds it. Run update
-     first, then accept what you decided to accept. Do not run update
-     blindly in CI.
+     --prune drops the resolved and superseded records and keeps the
+     withdrawn ones. A scan alone never changes the baseline, so a new
+     finding stays new until update adds it. Run update first, then accept
+     what you decided to accept. Do not run update blindly in CI.
 
 Full guide:
   https://github.com/rockcarver/frodo-cli/blob/main/docs/SECURITY_WORKFLOW.md

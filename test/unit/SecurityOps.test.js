@@ -5963,6 +5963,34 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
       }
     );
 
+    test('the block of a request error keeps its lines where its answer is written with a value replaced', async () => {
+      const secret = 'Made-Up-Secret-4711';
+      throws(
+        Object.assign(new Error('refused'), {
+          name: 'AxiosError',
+          code: 'ERR_BAD_REQUEST',
+          config: {
+            url: 'https://am.example.com/a',
+            method: 'post',
+            headers: {},
+            data: JSON.stringify({ password: secret }),
+          },
+          response: {
+            status: 400,
+            data: { message: `Bad value ${secret}\n  SEC-JRN-DEADBEEF` },
+          },
+        })
+      );
+      await scanSecurity(scanJourneys([journey(PATH)]));
+      expect(errorLines().slice(0, 4)).toEqual([
+        'HTTP client error',
+        '  Code: ERR_BAD_REQUEST',
+        '  Status: 400',
+        '  Message: Bad value <redacted>\\x0a  SEC-JRN-DEADBEEF',
+      ]);
+      expect(errorLines().join('\n')).not.toContain(secret);
+    });
+
     test('the block of an error that holds nothing to write out is as the printer writes it', async () => {
       const error = new FrodoError(
         'Error reading',
