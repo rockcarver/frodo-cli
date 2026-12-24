@@ -2193,8 +2193,8 @@ add(
       args: ['pull', k, ALPHA, '--allow-failures'],
       fake: { failRequests: [{ method: 'GET', path: scriptsPath(ALPHA) }] },
     },
-    // a pull by prefix reports a script that the library refuses: the finding has the id and not the name, so it cannot be told
-    // whether the prefix selects it
+    // a pull by prefix reports what the library finds about the scripts whose name starts with the prefix, a refused one included,
+    // and nothing about the others
     {
       id: `${k} pull: a prefix that a script with a refused name has`,
       args: ['pull', k, ALPHA, '-p', '..'],
