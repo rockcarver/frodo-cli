@@ -2287,7 +2287,7 @@ exports[`config pull and push of the global CORS configuration against a fake te
 {
   "bodies": [
     {
-      "PUT /openidm/config/servletfilter/cors #bfb78f30e3": {
+      "PUT /openidm/config/servletfilter/cors #6cd6ab5f52": {
         "_id": "servletfilter/cors",
         "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
         "initParams": {
@@ -2348,7 +2348,7 @@ exports[`config pull and push of the global CORS configuration against a fake te
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/servletfilter/cors #bfb78f30e3",
+    "PUT /openidm/config/servletfilter/cors #6cd6ab5f52",
     "PUT /json/global-config/services/CorsService #d6667ab24c",
     "PUT /json/global-config/services/CorsService/configuration/cors #5b6e7367fc",
   ],

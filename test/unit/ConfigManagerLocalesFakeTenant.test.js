@@ -1531,7 +1531,7 @@ suite(
         );
 
         it(
-          'a name that -E or --env-file holds a value for is filled in again, and one that only the environment of the process holds is not',
+          'a name that -E, --env-file or the environment of the process holds a value for stays text',
           async () => {
             const started = await tenant({
               entities: { 'uilocale/fr': TEXTS },
@@ -1552,8 +1552,8 @@ suite(
               0, 0, 0,
             ]);
             expect(bodiesOf(started).map((body) => body.note)).toEqual([
-              'a from-flag b',
-              'a from-file b',
+              'a ${LOC_TEXT} b',
+              'a ${LOC_TEXT} b',
               'a ${LOC_TEXT} b',
             ]);
           },

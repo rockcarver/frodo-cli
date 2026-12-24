@@ -10,21 +10,25 @@ mappings). The scripts and circles of trust that an application uses are
 exported where "pull scripts" and "pull saml" export them. In the place of each
 encrypted value of a connector or a SAML provider, and of each text at or below
 a member named secret, password, sharedKey, clientSecret, apiKey, accessToken,
-bindPassword, keyStorePassword, ldapPassword, privateKey or token in the
-configuration properties of a connector (there also key) or in the configuration
-of a SAML provider, a reference to an ESV is written, as "pull connectors" and
-"pull saml" write it; a number, a boolean, null, an empty text and a reference
-without a default stay in the file as they are. The secret of the OAuth2 client
-of a confidential application is the placeholder
-\${APP_<REALM>_<NAME>_CLIENT_SECRET} (the realm and the name of the application
-in upper case; a checksum ends it when the name holds anything but letters,
-digits and hyphens, the realm anything but letters and digits, or it would be
-longer than 100 characters). Members, owners and roles of an application, and
-the glossary values and request forms of Identity Governance tenants, are not
-exported. A key set of the OAuth2 client that holds a private or secret key is
-not written: oauth2-client.json has \${APP_<REALM>_<NAME>_JWKSET} in its place
-(as the variable of the client secret is named) and a warning says so.
-(formerly: applications)
+bindPassword, keyStorePassword, ldapPassword, privateKey, token, proxyPassword,
+httpProxyPassword, trustStorePassword, alternateKeyStorePassword,
+clientCertPassword, domainConnectPassword, keyPassword, passphrase, credentials,
+customSensitiveConfiguration, secretKey, secretAccessKey, refreshToken,
+authToken, bearerToken, oauthClientSecret, oauthRefreshToken, adminApiKey,
+aicClientPrivateKey, jwtKey, jwtPem or toolsInventoryUrl in the configuration
+properties of a connector (there also key) or in the configuration of a SAML
+provider, a reference to an ESV is written, as "pull connectors" and "pull saml"
+write it; a number, a boolean, null, an empty text and a reference without a
+default stay in the file as they are. The secret of the OAuth2 client of a
+confidential application is the placeholder \${APP_<REALM>_<NAME>_CLIENT_SECRET}
+(the realm and the name of the application in upper case; a checksum ends it
+when the name holds anything but letters, digits and hyphens, the realm anything
+but letters and digits, or it would be longer than 100 characters). Members,
+owners and roles of an application, and the glossary values and request forms of
+Identity Governance tenants, are not exported. A key set of the OAuth2 client
+that holds a private or secret key is not written: oauth2-client.json has
+\${APP_<REALM>_<NAME>_JWKSET} in its place (as the variable of the client secret
+is named) and a warning says so. (formerly: applications)
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
