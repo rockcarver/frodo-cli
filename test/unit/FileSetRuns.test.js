@@ -1590,7 +1590,7 @@ const STEP_TYPES = [
     folder: 'kba',
     sites: [
       [14, 'journeys', 'locales'],
-      [12, 'journeys', 'locales'],
+      [13, 'journeys', 'locales'],
       [12, 'endpoints', 'locales'],
       [11, 'idm-authentication', 'locales'],
       [13, 'endpoints', 'locales'],
@@ -1641,7 +1641,7 @@ const STEP_TYPES = [
     folder: 'ui',
     sites: [
       [30, 'themes', 'variables'],
-      [25, 'themes', 'oauth-cimd-profiles'],
+      [26, 'themes', 'oauth-cimd-profiles'],
       [22, 'themes', 'secretstore-mappings'],
       [20, 'themes', 'scripts'],
       [23, 'themes', 'secretstore-mappings'],
@@ -1658,7 +1658,7 @@ const STEP_TYPES = [
     folder: 'locales',
     sites: [
       [15, 'kba', 'managed-objects'],
-      [13, 'kba', 'managed-objects'],
+      [14, 'kba', 'managed-objects'],
       [13, 'kba', 'managed-objects'],
       [12, 'kba', 'managed-objects'],
       [14, 'kba', 'managed-objects'],
@@ -1692,7 +1692,7 @@ const STEP_TYPES = [
     folder: 'sync/rcs',
     sites: [
       [21, 'remote-proxies', 'schedules'],
-      [18, 'raw', 'schedules'],
+      [19, 'raw', 'schedules'],
       [18, 'remote-proxies', 'schedules'],
       [16, 'password-policy', 'schedules'],
       [19, 'remote-proxies', 'schedules'],
@@ -1707,10 +1707,10 @@ const STEP_TYPES = [
     id: 'authentication',
     file: 'idm-authentication-config/authentication.json',
     folder: 'idm-authentication-config',
-    // in no `pull all`, and in the two static lists of ForgeOps only
+    // on ForgeOps only, in `pull all` and in the two static lists
     sites: [
       null,
-      null,
+      [10, 'endpoints', 'internal-roles'],
       null,
       [10, 'endpoints', 'kba'],
       null,
@@ -1768,7 +1768,7 @@ const STEP_TYPES = [
     folder: 'terms-conditions',
     sites: [
       [28, 'services', 'themes'],
-      [23, 'services', 'themes'],
+      [24, 'services', 'themes'],
       [20, 'schedules', 'themes'],
       [18, 'schedules', 'themes'],
       [21, 'schedules', 'themes'],
@@ -1788,7 +1788,7 @@ const STEP_TYPES = [
     // the roles are dynamic: only the two lists of `pull all` have the step, and no list pushes it
     sites: [
       [12, 'endpoints', 'journeys'],
-      [10, 'endpoints', 'journeys'],
+      [11, 'idm-authentication', 'journeys'],
     ],
   },
 ];

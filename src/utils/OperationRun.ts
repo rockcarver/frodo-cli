@@ -225,6 +225,7 @@ export class OperationRun {
   private readonly notAttempted: string[] = [];
   private readonly builtInRolesSkipped: string[] = [];
   private stopped = false;
+  private unforgiven = false;
 
   constructor({
     unit = 'operation',
@@ -417,6 +418,14 @@ export class OperationRun {
     return [...this.builtInRolesSkipped];
   }
 
+  /**
+   * Says that something that `--allow-failures` does not forgive went wrong (the one object that a command names was not
+   * delivered): the run fails if anything failed, and the summary does not say that the exit code stays 0.
+   */
+  doNotAllowFailures(): void {
+    this.unforgiven = true;
+  }
+
   /** True if any operation failed or was not attempted. */
   get hasFailures(): boolean {
     return this.failures.length > 0 || this.notAttempted.length > 0;
@@ -431,7 +440,8 @@ export class OperationRun {
   finish(): boolean {
     if (!this.hasFailures) return true;
     const stoppedByFailure = this.stopped;
-    const succeeded = this.allowFailures && !stoppedByFailure;
+    const succeeded =
+      this.allowFailures && !stoppedByFailure && !this.unforgiven;
     const lines = [
       `${this.failures.length} of ${this.total} ${pluralOf(this.unit, this.total)} failed` +
         (this.notAttempted.length > 0

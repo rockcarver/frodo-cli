@@ -36866,6 +36866,77 @@ exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2
 }
 `;
 
+exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2e/fr-config-manager-pull-config -D allDir2 -m forgeops": should export all config in fr-config-manager style": allDir2/idm-authentication-config/authentication.json 1`] = `
+{
+  "_id": "authentication",
+  "rsFilter": {
+    "anonymousUserMapping": {
+      "executeAugmentationScript": false,
+      "localUser": "internal/user/anonymous",
+      "roles": [
+        "internal/role/openidm-reg",
+      ],
+    },
+    "augmentSecurityContext": {
+      "source": "require('auth/orgPrivileges').assignPrivilegesToUser(resource, security, properties, subjectMapping, privileges, 'privileges', 'privilegeAssignments');
+",
+      "type": "text/javascript",
+    },
+    "cache": {
+      "maxTimeout": "300 seconds",
+    },
+    "clientId": "idm-resource-server",
+    "clientSecret": "&{rs.client.secret|password}",
+    "scopes": [
+      "fr:idm:*",
+    ],
+    "staticUserMapping": [
+      {
+        "executeAugmentationScript": false,
+        "localUser": "internal/user/openidm-admin",
+        "roles": [
+          "internal/role/openidm-authorized",
+          "internal/role/openidm-admin",
+        ],
+        "subject": "amadmin",
+      },
+      {
+        "executeAugmentationScript": false,
+        "localUser": "internal/user/idm-provisioning",
+        "roles": [
+          "internal/role/openidm-admin",
+        ],
+        "subject": "idm-provisioning",
+      },
+      {
+        "localUser": "internal/user/connector-server-client",
+        "roles": [
+          "rcsclient-authorized",
+        ],
+        "subject": "rcs",
+      },
+    ],
+    "subjectMapping": [
+      {
+        "additionalUserFields": [
+          "adminOfOrg",
+          "ownerOfOrg",
+        ],
+        "defaultRoles": [
+          "internal/role/openidm-authorized",
+        ],
+        "propertyMapping": {
+          "sub": "_id",
+        },
+        "queryOnResource": "managed/user",
+        "userRoles": "authzRoles/*",
+      },
+    ],
+    "tokenIntrospectUrl": "http://am/am/oauth2/introspect",
+  },
+}
+`;
+
 exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2e/fr-config-manager-pull-config -D allDir2 -m forgeops": should export all config in fr-config-manager style": allDir2/internal-roles/frodo-test-internal-role.json 1`] = `
 {
   "_id": "ead77711-0eed-48ab-b427-0d72aca8c42f",
@@ -45239,77 +45310,6 @@ exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2
     "accept": "*/*",
   },
   "url": "\${TEST_WEBHOOK_URL}",
-}
-`;
-
-exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2e/fr-config-manager-pull-config -D allDir2 -m forgeops": should export all config in fr-config-manager style": allDir2/raw/openidm/config/authentication.json 1`] = `
-{
-  "_id": "authentication",
-  "rsFilter": {
-    "anonymousUserMapping": {
-      "executeAugmentationScript": false,
-      "localUser": "internal/user/anonymous",
-      "roles": [
-        "internal/role/openidm-reg",
-      ],
-    },
-    "augmentSecurityContext": {
-      "source": "require('auth/orgPrivileges').assignPrivilegesToUser(resource, security, properties, subjectMapping, privileges, 'privileges', 'privilegeAssignments');
-",
-      "type": "text/javascript",
-    },
-    "cache": {
-      "maxTimeout": "300 seconds",
-    },
-    "clientId": "idm-resource-server",
-    "clientSecret": "&{rs.client.secret|password}",
-    "scopes": [
-      "fr:idm:*",
-    ],
-    "staticUserMapping": [
-      {
-        "executeAugmentationScript": false,
-        "localUser": "internal/user/openidm-admin",
-        "roles": [
-          "internal/role/openidm-authorized",
-          "internal/role/openidm-admin",
-        ],
-        "subject": "amadmin",
-      },
-      {
-        "executeAugmentationScript": false,
-        "localUser": "internal/user/idm-provisioning",
-        "roles": [
-          "internal/role/openidm-admin",
-        ],
-        "subject": "idm-provisioning",
-      },
-      {
-        "localUser": "internal/user/connector-server-client",
-        "roles": [
-          "rcsclient-authorized",
-        ],
-        "subject": "rcs",
-      },
-    ],
-    "subjectMapping": [
-      {
-        "additionalUserFields": [
-          "adminOfOrg",
-          "ownerOfOrg",
-        ],
-        "defaultRoles": [
-          "internal/role/openidm-authorized",
-        ],
-        "propertyMapping": {
-          "sub": "_id",
-        },
-        "queryOnResource": "managed/user",
-        "userRoles": "authzRoles/*",
-      },
-    ],
-    "tokenIntrospectUrl": "http://am/am/oauth2/introspect",
-  },
 }
 `;
 

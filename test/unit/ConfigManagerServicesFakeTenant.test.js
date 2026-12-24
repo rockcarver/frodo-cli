@@ -188,6 +188,7 @@ add(
   },
   {
     id: 'services pull: a service by its id that the realm does not have, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', 'alpha', '-i', 'session', '--allow-failures'],
   },
   {
@@ -1187,6 +1188,7 @@ add(
   },
   {
     id: 'services pull: the service that is named cannot be read, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', 'alpha', '-i', 'oauth-oidc', '--allow-failures'],
     fake: { failRequests: [{ method: 'GET', path: '/services/oauth-oidc' }] },
   },
@@ -1247,6 +1249,224 @@ add(
     files: treeOf('alpha', [oauth, service('id-repositories')]),
     outside: { 'outside-next/one.json': json(descendent('one', 'T')) },
     links: { 'realms/alpha/services/id-repositories': 'outside-next' },
+  }
+);
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// named pulls and pushes next to what cannot be used (recorded before the pull and the push use the selector of the library)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** Two realms that both have the service `email`. */
+const emailInBoth = () => ({
+  alpha: alphaServices(),
+  bravo: [service('email', { body: { port: 587 } })],
+});
+
+/** The files of two services of the realm alpha. */
+const fewFiles = treeOf('alpha', [oauth, email]);
+
+/** A realm with two small services. */
+const fewServices = () => ({
+  alpha: [service('email', { body: { port: 25 } }), service('session')],
+  bravo: [],
+});
+
+/** A file of a service whose JSON holds no id of a type. */
+const noTypeFile = { _id: '', port: 1 };
+
+add(
+  {
+    id: 'services pull: a service whose id is a path is named, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'services', 'alpha', '-i', 'a/b', '--allow-failures'],
+    world: { alpha: [service('a/b'), service('email')] },
+  },
+  {
+    id: 'services pull: a service that is named has a next descendent whose id is a path, with --allow-failures',
+    exit: 1,
+    args: [
+      'pull',
+      'services',
+      'alpha',
+      '-i',
+      'id-repositories',
+      '--allow-failures',
+    ],
+    world: {
+      alpha: [
+        service('id-repositories', {
+          nextDescendents: [descendent('a/b', 'T'), descendent('ok', 'T')],
+        }),
+      ],
+    },
+  },
+  {
+    id: 'services pull: a service is named whose file name another service keeps, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'services', 'alpha', '-i', 'email', '--allow-failures'],
+    world: { alpha: [service('Email'), service('email')] },
+  },
+  {
+    id: 'services pull: a service is named that keeps the file name of another service',
+    args: ['pull', 'services', 'alpha', '-i', 'Email'],
+    world: { alpha: [service('Email'), service('email')] },
+  },
+  {
+    id: 'services pull: a service by its id that no realm has, with --allow-failures',
+    exit: 1,
+    world: fewServices(),
+    args: ['pull', 'services', '-i', 'nothing', '--allow-failures'],
+  },
+  {
+    id: 'services pull: a named service, the list of the services of one realm of two cannot be read, with --allow-failures',
+    exit: 0,
+    world: fewServices(),
+    args: ['pull', 'services', '-i', 'email', '--allow-failures'],
+    fake: {
+      failRequests: [
+        {
+          method: 'POST',
+          path: '/realms/bravo/realm-config/services?_action=nextdescendents',
+        },
+      ],
+    },
+  },
+  {
+    id: 'services pull: a named service that only the realm that cannot be listed may have, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'services', '-i', 'session', '--allow-failures'],
+    world: { alpha: [service('email')], bravo: [service('session')] },
+    fake: {
+      failRequests: [
+        {
+          method: 'POST',
+          path: '/realms/bravo/realm-config/services?_action=nextdescendents',
+        },
+      ],
+    },
+  },
+  {
+    id: 'services pull: a named service that cannot be read in one of two realms that have it, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'services', '-i', 'email', '--allow-failures'],
+    world: emailInBoth(),
+    fake: {
+      failRequests: [
+        { method: 'GET', path: '/realms/bravo/realm-config/services/email' },
+      ],
+    },
+  },
+  {
+    id: 'services pull: a service is named and its file cannot be written, with --allow-failures',
+    exit: 0,
+    world: fewServices(),
+    args: ['pull', 'services', 'alpha', '-i', 'email', '--allow-failures'],
+    dirs: ['realms/alpha/services/email.json'],
+  },
+  {
+    id: 'services pull: a service is named, the list of realms cannot be read, with --allow-failures',
+    args: ['pull', 'services', '-i', 'email', '--allow-failures'],
+    fake: { failRequests: [{ method: 'GET', path: 'global-config/realms' }] },
+  },
+  {
+    id: 'services push: a service by its id, a file next to it holds no id of a type',
+    args: ['push', 'services', 'alpha', '-i', 'email'],
+    files: {
+      ...fewFiles,
+      'realms/alpha/services/bad.json': json(noTypeFile),
+    },
+  },
+  {
+    id: 'services push: a service by its id that no file holds, a file holds no id of a type, with --allow-failures',
+    exit: 1,
+    args: ['push', 'services', 'alpha', '-i', 'nothing', '--allow-failures'],
+    files: {
+      ...fewFiles,
+      'realms/alpha/services/bad.json': json(noTypeFile),
+    },
+  },
+  {
+    id: 'services push: a service by its id that no file holds, a file cannot be read, with --allow-failures',
+    args: ['push', 'services', 'alpha', '-i', 'nothing', '--allow-failures'],
+    files: {
+      ...fewFiles,
+      'realms/alpha/services/bad.json': '{ not json',
+    },
+  },
+  {
+    id: 'services push: a folder of next descendents is named like the service that is named and has no file',
+    args: ['push', 'services', 'alpha', '-i', 'email'],
+    files: {
+      'realms/alpha/services/email/one.json': json(descendent('one', 'T')),
+      ...treeOf('alpha', [oauth]),
+    },
+  },
+  {
+    id: 'services push: a service by its id, two other files hold one id of a type',
+    args: ['push', 'services', 'alpha', '-i', 'oauth-oidc'],
+    files: {
+      ...treeOf('alpha', [oauth, email]),
+      'realms/alpha/services/copy.json': json({
+        _id: '',
+        _type: typeOf('email'),
+        port: 2,
+      }),
+    },
+  },
+  {
+    id: 'services push: a service by its id, a next descendent of it leaves the tree, with --allow-failures',
+    args: [
+      'push',
+      'services',
+      'alpha',
+      '-i',
+      'id-repositories',
+      '--allow-failures',
+    ],
+    files: treeOf('alpha', [idRepositories]),
+    outside: { 'outside-next.json': json(descendent('Out', 'T')) },
+    links: {
+      'realms/alpha/services/id-repositories/Out.json': 'outside-next.json',
+    },
+  },
+  {
+    id: 'services push: the write of the service that is named is refused by the tenant, with --allow-failures',
+    args: ['push', 'services', 'alpha', '-i', 'oauth-oidc', '--allow-failures'],
+    files: fewFiles,
+    fake: { failRequests: [{ method: 'PUT', path: '/services/oauth-oidc' }] },
+  },
+  {
+    id: 'services push: a service by its id, every realm, one of them has no folder of services',
+    args: ['push', 'services', '-i', 'oauth-oidc'],
+    files: {
+      ...treeOf('alpha', [oauth]),
+      'realms/bravo/notes.txt': 'keep\n',
+    },
+  },
+  {
+    id: 'services push: a service named like a member of an object',
+    args: ['push', 'services', 'alpha', '-i', '__proto__'],
+    files: {
+      'realms/alpha/services/p.json': json({
+        _id: '',
+        _type: typeOf('__proto__'),
+      }),
+      'realms/alpha/services/c.json': json({
+        _id: '',
+        _type: typeOf('constructor'),
+      }),
+    },
+  },
+  {
+    id: 'services push: every realm, the folders of the realms in the order of their names with the root realm',
+    args: ['push', 'services'],
+    deploy: 'forgeops',
+    files: {
+      ...treeOf('zulu', [oauth]),
+      ...treeOf('alpha', [email]),
+      ...treeOf('root', [oneRoot()]),
+    },
+    fake: { failRequests: [{ method: 'PUT', path: '/services/' }] },
   }
 );
 
