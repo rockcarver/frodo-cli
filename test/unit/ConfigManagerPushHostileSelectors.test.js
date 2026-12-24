@@ -116,6 +116,9 @@ const lib = {
       realLib.frodo.utils.getFilePath(file, mkdirs),
     getWorkingDirectory: () => realLib.frodo.utils.getWorkingDirectory(),
     assertFileSetPath: (file) => realLib.frodo.utils.assertFileSetPath(file),
+    // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+    fillFileSetPlaceholders: (content) =>
+      realLib.frodo.utils.fillFileSetPlaceholders(content),
     readJsonFile: (file) => realLib.frodo.utils.readJsonFile(file),
     saveJsonToFile: (data, file) => {
       fs.mkdirSync(path.dirname(file), { recursive: true });

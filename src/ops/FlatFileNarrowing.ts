@@ -7,8 +7,8 @@ import {
 import {
   listedAfterScan,
   scannedEntry,
+  type FillAsPushed,
   type JsonObject,
-  type PlaceholderValues,
   type PushScan,
   type ScannedEntry,
 } from './ObjectFolderNarrowing';
@@ -111,13 +111,13 @@ export const nothingSeenOfFiles = (): FilesSeen => ({
  * and so is a file that `scan.refusal` refuses. A file that cannot be read, filled and parsed, or that is no JSON object, is
  * the library's to fail, unless the push names an object that was found in another file (`scan.named`): then the file is left
  * alone and named in `seen.leftOut`. Which object a file holds is decided on the text that the library will parse, that is, on
- * the text with its placeholders filled from the same values (`-E`, `--env-file`). Entries that are not `.json` files go
- * through, because the library leaves them alone.
+ * the text with its placeholders filled as the push fills them (`fill`). Entries that are not `.json` files go through, because
+ * the library leaves them alone.
  * @param {FileSetReader} reader the reader of the working directory
  * @param {string} folder the folder of the type in the file set (`remote-proxies`)
  * @param {((object: JsonObject) => { keep: boolean; found: boolean }) | undefined} choose says for the JSON of an object whether the push reads it (`keep`) and whether it is the object that was named (`found`); undefined when nothing narrows the push
  * @param {FilesSeen} seen where the reader tells what it met
- * @param {PlaceholderValues} values where the values of the placeholders are (the state of the library)
+ * @param {FillAsPushed} fill fills the text of a file as the push does (`pushSurroundings().fill`)
  * @param {PushScan} scan what else the caller says about the files: that an object was named, and why a file is refused
  * @returns {FileSetReader} the reader for the library
  */
@@ -127,7 +127,7 @@ export function readerOfFiles(
   choose:
     ((object: JsonObject) => { keep: boolean; found: boolean }) | undefined,
   seen: FilesSeen,
-  values: PlaceholderValues,
+  fill: FillAsPushed,
   scan: PushScan = {}
 ): FileSetReader {
   const refused = new Map<string, string>();
@@ -163,7 +163,7 @@ export function readerOfFiles(
           continue;
         }
         scanned.push(
-          await scannedEntry(reader, entry, `${folder}/${entry.name}`, values)
+          await scannedEntry(reader, entry, `${folder}/${entry.name}`, fill)
         );
       }
       const listedAfter = listedAfterScan(scanned, choose, scan, seen);

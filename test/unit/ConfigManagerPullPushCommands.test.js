@@ -9,8 +9,8 @@ import { Command } from 'commander';
  * adds the shared `--allow-failures` option (`.multiOp()`), hands its value to
  * the ops function, and exits 1 when the ops function reports a failure or when
  * the login fails.
- * What the ops functions do is covered by BulkConfigManagerFailures.test.js and
- * RemoteProxyOps.test.js.
+ * What the ops functions do is covered by ConfigManagerVariablesFakeTenant.test.js
+ * (variables), RemoteProxyOps.test.js and the fake-tenant tables of the other types.
  */
 
 const getTokens = jest.fn();

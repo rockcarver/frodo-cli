@@ -23,7 +23,7 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 35 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * the 36 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
  * each; the ten imports and `config push` apps and scripts are not in it, because the library checks their
  * script text only. A second table shows the path of `config push oauth2-agents` that the library does not check yet (the
  * OAuth2 clients): their files are written, which its help says.
@@ -958,6 +958,22 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: [['PUT', '/openidm/config/schedule/sch1']],
     },
     {
+      command: 'saml',
+      files: {
+        'realms/alpha/realm-config/saml/hosted/idp.json': {
+          config: {
+            _id: Buffer.from('urn:zion:idp').toString('base64url'),
+            entityId: 'urn:zion:idp',
+            identityProvider: { note: MISSING_IN('uses') },
+          },
+          metadata: '<md/>',
+        },
+      },
+      // the SAML side of the fake tenant, which holds no provider (test/utils/FakeAmSaml.mjs)
+      samlTenant: {},
+      writes: [['POST', `${ALPHA}/realm-config/saml2/hosted/`]],
+    },
+    {
       command: 'services',
       files: {
         'realms/alpha/services/svc.json': {
@@ -1100,10 +1116,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 35 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(35);
+    it('the table names 36 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(36);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(35);
+      expect(new Set(names).size).toBe(36);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1116,6 +1132,16 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         ...more,
       ];
       const tenant = row.tenant ?? {};
+
+      // the fake tenant reads the SAML configuration that a row gives it from its environment
+      beforeEach(() => {
+        if (row.samlTenant) {
+          process.env.FAKE_AM_SAML_TENANT = JSON.stringify(row.samlTenant);
+        }
+      });
+      afterEach(() => {
+        delete process.env.FAKE_AM_SAML_TENANT;
+      });
 
       it(
         'refuses an object that names an ESV the tenant does not hold: exit 1, nothing written, the message and the way out name the option, the ESVs are read once',

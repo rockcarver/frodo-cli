@@ -5,7 +5,6 @@ import {
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
 import { referencedFilePath } from '../utils/ConfigTreePath';
-import type { PlaceholderEnvironment } from './AgentKeySets';
 
 /**
  * Two helpers for a configuration type whose objects each have a folder of their own (custom nodes, endpoints, schedules, and
@@ -18,8 +17,8 @@ import type { PlaceholderEnvironment } from './AgentKeySets';
  * the library turns configuration into file sets). The narrowing goes when the library takes the name itself.
  *
  * Both are pure but for what the reader reads: no file system, no output, no call of the library. What a push needs from the
- * library and the working directory (the values that fill a placeholder, the test for a link that cannot be followed) comes in as
- * a parameter ({@link PushSurroundings}).
+ * library and the working directory (the fill of the text of a file as the push fills it, the test for a link that cannot be
+ * followed) comes in as a parameter ({@link PushSurroundings}).
  */
 
 /** A JSON object as the files of a file set hold it. */
@@ -48,72 +47,17 @@ export function unescapedText(text: string): string {
   return text.replace(/\\\\\${/g, '${');
 }
 
-/** A placeholder in the text of a file, with the backslashes in front of it that escape it (the library's pattern). */
-const PLACEHOLDER_IN_TEXT = /\\*?\${.*?}/g;
-
 /**
- * The value that fills a placeholder: the value that the state holds for the name and, only when the state's switch is on and
- * the state holds none, the variable of that name in the environment of the process. `${BASE64:NAME}` is decoded from Base64.
- * @param {string} placeholder the placeholder as the text holds it (`${NAME}`)
- * @param {PlaceholderValues} values where the values are
- * @returns {string} the value
- * @throws {Error} if there is no value for the name
- */
-function valueOfPlaceholder(
-  placeholder: string,
-  values: PlaceholderValues
-): string {
-  let name = placeholder.replace(/\${(.*)}/, '$1');
-  const decode = name.startsWith('BASE64:');
-  if (decode) name = name.substring('BASE64:'.length);
-  let value: unknown = values.getEnv(name);
-  if (
-    value === undefined &&
-    values.getUseProcessEnvironmentForPlaceholders?.() === true &&
-    Object.prototype.hasOwnProperty.call(process.env, name)
-  ) {
-    value = process.env[name];
-  }
-  if (typeof value !== 'string') {
-    throw new Error(`No value found for placeholder "${name}"`);
-  }
-  return decode ? Buffer.from(value, 'base64').toString('utf-8') : value;
-}
-
-/**
- * The text of a file of a push with its placeholders filled, as the library fills them before it parses the file: `${NAME}` is
- * replaced by the value of the state (`-E`, `--env-file`; the process environment only when the state's switch is on), a
- * placeholder that is escaped with two backslashes in front is not filled and is written without them, and a value is put in
- * as it is (it is not read again).
+ * The text of a file of a push with its placeholders filled, as the library's push of a file set fills them before it parses
+ * the file: the library's `frodo.utils.fillFileSetPlaceholders`, which the caller passes in (see `pushSurroundings` in
+ * `FileSetRuns.ts`). It throws for a placeholder that has no value.
  *
- * The library does not give this function out (its facade has `readJsonFile`, which reads a file of the disk, and
- * `unescapePlaceholders`, not the fill of a text), and the narrowing has to decide on the text that the library will parse: a
- * file whose `${X}` stands where a number, a boolean or a list does is not JSON until `-E` has filled it. The copy is pinned
- * against `frodo.utils.readJsonFile` in `test/unit/ObjectFolderNarrowing.test.js`.
- * @param {string} text the text of a file
- * @param {PlaceholderValues} values where the values of the placeholders are
- * @returns {string} the text with the placeholders filled
- * @throws {Error} if a placeholder has no value
+ * The narrowing decides which files the library is given, so it has to read exactly what the library will parse. A file that it
+ * takes for one that cannot be read is left for the library to fail: if the library could parse it after all, a push that
+ * names one object would write another, and a replacement that deletes mappings would not ask. So the CLI keeps no fill of its
+ * own here.
  */
-export function filledText(text: string, values: PlaceholderValues): string {
-  let filled = '';
-  let from = 0;
-  for (const found of text.matchAll(PLACEHOLDER_IN_TEXT)) {
-    const placeholder = found[0];
-    filled += unescapedText(text.slice(from, found.index));
-    filled += placeholder.startsWith('\\\\')
-      ? unescapedText(placeholder)
-      : valueOfPlaceholder(placeholder, values);
-    from = found.index + placeholder.length;
-  }
-  return filled + unescapedText(text.slice(from));
-}
-
-/** Where the values that fill a placeholder are: the state of the library (`frodo.state`). */
-export type PlaceholderValues = Pick<
-  PlaceholderEnvironment,
-  'getEnv' | 'getUseProcessEnvironmentForPlaceholders'
->;
+export type FillAsPushed = (text: string) => string;
 
 /**
  * The object that a parsed text is, or undefined for a value that is not a JSON object.
@@ -130,7 +74,7 @@ export function asObject(value: unknown): JsonObject | undefined {
  * Parses the text of a file that a pull gave as one JSON object, the way the library reads it: a `${` that the file holds as
  * `\\${` is the text `${` (the first of the three differences that the library's file sets have, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md),
  * so a name that holds one is compared as the library will push it. A pull gives no placeholder that a value fills (it writes
- * every `${` escaped), so nothing is filled here; a push fills the text first ({@link filledText}).
+ * every `${` escaped), so nothing is filled here; a push fills the text first ({@link FillAsPushed}).
  * @param {string | undefined} text the text of the file
  * @returns {JsonObject | undefined} the object, or undefined when the text is not there, is not JSON or is not an object
  */
@@ -313,25 +257,25 @@ export type ScannedEntry = {
 };
 
 /**
- * Reads the file of an object as the library will parse it, and tells what it holds. The text is read and filled from the same
- * values (`-E`, `--env-file`) that the library fills it from: no value for a placeholder, or no JSON, is the library's to fail
- * (`broken`); a file that is not there is nothing to push for the library (not `broken`).
+ * Reads the file of an object as the library will parse it, and tells what it holds. The text is read and filled as the push
+ * fills it ({@link FillAsPushed}): no value for a placeholder, or no JSON, is the library's to fail (`broken`); a file that is
+ * not there is nothing to push for the library (not `broken`).
  * @param {FileSetReader} reader the reader of the working directory
  * @param {FileSetEntry} entry the entry of the listing
  * @param {string} path the path of the JSON file of the object
- * @param {PlaceholderValues} values where the values of the placeholders are
+ * @param {FillAsPushed} fill fills the text of a file as the push does
  * @returns {Promise<ScannedEntry>} what the scan saw
  */
 export async function scannedEntry(
   reader: FileSetReader,
   entry: FileSetEntry,
   path: string,
-  values: PlaceholderValues
+  fill: FillAsPushed
 ): Promise<ScannedEntry> {
   try {
     const text = await reader.readFile(path);
     if (text === undefined) return { entry, path, broken: false };
-    const object = asObject(JSON.parse(filledText(text, values)));
+    const object = asObject(JSON.parse(fill(text)));
     return { entry, path, object, broken: object === undefined };
   } catch {
     return { entry, path, broken: true };
@@ -425,8 +369,8 @@ export function leftAloneWords(path: string, noun: string): string {
 
 /** What the reader of a push needs from outside this module. */
 export interface PushSurroundings {
-  /** Where the values are that fill the placeholders of a file: the state of the library. */
-  values: PlaceholderValues;
+  /** Fills the placeholders of the text of a file as the push does. */
+  fill: FillAsPushed;
   /**
    * Whether an entry of the folder of the type is a link that the reader cannot follow (it leaves the folder of the file set,
    * leads nowhere or loops).
@@ -451,7 +395,7 @@ export interface PushSurroundings {
  * keeps, and the folders whose JSON cannot be read, filled and parsed (the library fails those, so that a broken file next to
  * the named one still fails the run), and nothing else: a folder that holds another object is not listed, so the library never
  * reads it. Which object a folder holds is decided on the text that the library will parse, that is, on the text with its
- * placeholders filled from the same values (`-E`, `--env-file`): a file that is JSON only once `-E` has filled an unquoted
+ * placeholders filled as the push fills them ({@link FillAsPushed}): a file that is JSON only once `-E` has filled an unquoted
  * `${X}` is the object that it holds, and is left out when it is not the named one. A file whose placeholder has no value, or
  * that is no JSON object even when filled, is kept and fails in the library. Entries that are not directories go through,
  * because the library leaves them alone.
@@ -459,7 +403,7 @@ export interface PushSurroundings {
  * @param {string} folder the folder of the type in the file set (`endpoints`)
  * @param {((object: JsonObject) => { keep: boolean; found: boolean }) | undefined} choose says for the JSON of an object whether the push reads it (`keep`) and whether it is the object that was named (`found`); undefined when nothing narrows the push
  * @param {ObjectFolderSeen} seen where the reader tells what it met
- * @param {PushSurroundings} surroundings the values that fill a placeholder, and the test for a link that cannot be followed
+ * @param {PushSurroundings} surroundings the fill of a text, and the test for a link that cannot be followed
  * @returns {FileSetReader} the reader for the library
  */
 export function readerOfObjectFolders(
@@ -471,7 +415,7 @@ export function readerOfObjectFolders(
   surroundings: PushSurroundings,
   scan?: PushScan
 ): FileSetReader {
-  const { values, isLinkThatCannotBeFollowed } = surroundings;
+  const { fill, isLinkThatCannotBeFollowed } = surroundings;
   const refused = new Map<string, string>();
   /** An entry that is a link that cannot be followed is a folder, so that the library lists it and fails it. */
   const namedIfLinked = async (entry: FileSetEntry): Promise<FileSetEntry> => {
@@ -511,7 +455,7 @@ export function readerOfObjectFolders(
             reader,
             entry,
             `${folder}/${entry.name}/${entry.name}.json`,
-            values
+            fill
           )
         );
       }

@@ -94,7 +94,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * written either.
  * @param {Record<string, unknown>} config the object in the plain shape, after the overrides were merged; it is changed
  * @param {string} id the id of the object, which names the variable
- * @param {string} [variable] the variable of the first key set, for a kind that has its own convention for the names of its variables (the application folder, `APP_<NAME>_JWKSET`); default: the one that the id names
+ * @param {string} [variable] the variable of the first key set, for a caller that has its own convention for the names of its variables; default: the one that the id names
  * @returns {RedactedKeySet[]} what was replaced, none if the object holds no private key material
  */
 export function redactKeySets(

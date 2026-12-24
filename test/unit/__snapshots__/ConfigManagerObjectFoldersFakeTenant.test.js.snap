@@ -256,9 +256,9 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an id that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 email templates failed:
-  - emailTemplate/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - emailTemplate/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -2532,9 +2532,9 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an id that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 endpoints failed:
-  - endpoint/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - endpoint/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -3056,14 +3056,14 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of one object is a file next to an id that is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting custom endpoints
 Error writing endpoints/zion-echo/zion-echo.js
   The path 'endpoints/zion-echo' is a file, not a folder.
 Error writing endpoints/zion-echo/zion-echo.json
   The path 'endpoints/zion-echo' is a file, not a folder.
 2 of 4 endpoints failed:
-  - endpoint/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - endpoint/\${ZION_ID}: its id holds a placeholder opener, which an id never holds
   - zion-echo: The path 'endpoints/zion-echo' is a file, not a folder.",
   "stdout": "",
 }
@@ -3244,7 +3244,7 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of the type is a file next to an id that is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting custom endpoints
 Error writing endpoints/matrix-groovy/matrix-groovy.groovy
   The path 'endpoints' is a file, not a folder.
@@ -3259,7 +3259,7 @@ Error writing endpoints/zion-ping/zion-ping.js
 Error writing endpoints/zion-ping/zion-ping.json
   The path 'endpoints' is a file, not a folder.
 4 of 4 endpoints failed:
-  - endpoint/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - endpoint/\${ZION_ID}: its id holds a placeholder opener, which an id never holds
   - matrix-groovy: The path 'endpoints' is a file, not a folder.
   - zion-echo: The path 'endpoints' is a file, not a folder.
   - zion-ping: The path 'endpoints' is a file, not a folder.",
@@ -3324,9 +3324,9 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the only object is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 1 endpoint failed:
-  - endpoint/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - endpoint/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -4021,25 +4021,19 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
-Error processing endpoints/zion-echo/zion-echo.json
-  The file endpoints/zion-echo/zion-echo.json is not JSON until its placeholders are filled, so the references to its files cannot be checked.
-    Unexpected token '$', ...",
-  "zz": \${ZION_NUM"... is not valid JSON
-1 of 3 endpoints failed:
-  - endpoints/zion-echo/zion-echo.json: Unexpected token '$', ...",",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, every object: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/matrix-groovy {"_id":"endpoint/matrix-groovy","context":"endpoint/matrix-groovy","source":"// matrix-groovy\\nreturn { name: 'matrix-groovy' };\\n","type":"groovy"}",
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/matrix-groovy {"_id":"endpoint/matrix-groovy","context":"endpoint/matrix-groovy","type":"groovy","source":"// matrix-groovy\\nreturn { name: 'matrix-groovy' };\\n"}",
+    "PUT /openidm/config/endpoint/zion-echo {"_id":"endpoint/zion-echo","context":"endpoint/zion-echo","type":"text/javascript","zz":1,"source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/matrix-groovy/matrix-groovy.groovy",
@@ -4065,7 +4059,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/matrix-groovy/matrix-groovy.groovy",
@@ -4179,7 +4173,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-echo/zion-echo.json",
@@ -4255,7 +4249,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","description":"is filled","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","description":"is filled","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-ping/zion-ping.js",
@@ -4470,7 +4464,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","description":"is filled","source":"// filled \\\\filled\\nreturn \`\${1}\`;\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","description":"is \${ZION_NAME}","source":"// filled \\\\\${ZION_NAME}\\nreturn \`\${1}\`;\\n"}",
   ],
   "untouched": [
     "endpoints/zion-ping/zion-ping.js",
@@ -4492,8 +4486,8 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/filled {"_id":"endpoint/filled","context":"endpoint/zion-echo","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n","type":"text/javascript"}",
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/filled {"_id":"endpoint/filled","context":"endpoint/zion-echo","type":"text/javascript","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/byplaceholder/byplaceholder.json",
@@ -4754,23 +4748,18 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the named object is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
-Error processing endpoints/zion-ping/zion-ping.json
-  The file endpoints/zion-ping/zion-ping.json is not JSON until its placeholders are filled, so the references to its files cannot be checked.
-    Unexpected token '$', ...",
-  "zz": \${ZION_NUM"... is not valid JSON
-1 of 1 endpoint failed:
-  - endpoints/zion-ping/zion-ping.json: Unexpected token '$', ...",",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the named object is JSON only once -E has filled it: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","zz":1,"source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
+  ],
   "untouched": [
     "endpoints/matrix-groovy/matrix-groovy.groovy",
     "endpoints/matrix-groovy/matrix-groovy.json",
@@ -5222,9 +5211,9 @@ return { name: 'zero​width' };
 exports[`the types with a folder for each object against a fake tenant nodes pull: a named object whose id holds a placeholder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener: an id is never filled from a placeholder
+custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 1 of 1 custom node failed:
-  - \${ZION_ID}-1: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -5265,9 +5254,9 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 exports[`the types with a folder for each object against a fake tenant nodes pull: an id that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener: an id is never filled from a placeholder
+custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 1 of 2 custom nodes failed:
-  - \${ZION_ID}-1: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -5924,14 +5913,14 @@ return { name: 'Zion Check' };
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of one object is a file next to an id that is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener: an id is never filled from a placeholder
+custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
   The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
 2 of 4 custom nodes failed:
-  - \${ZION_ID}-1: its id holds a placeholder opener: an id is never filled from a placeholder
+  - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds
   - Matrix Check: The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.",
   "stdout": "",
 }
@@ -6154,7 +6143,7 @@ return { name: 'Zion Check' };
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of the type is a file next to an id that is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener: an id is never filled from a placeholder
+custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes' is a file, not a folder.
@@ -6169,7 +6158,7 @@ Error writing custom-nodes/nodes/Zion Check/Zion Check.js
 Error writing custom-nodes/nodes/Zion Check/Zion Check.json
   The path 'custom-nodes' is a file, not a folder.
 4 of 4 custom nodes failed:
-  - \${ZION_ID}-1: its id holds a placeholder opener: an id is never filled from a placeholder
+  - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds
   - Matrix Check: The path 'custom-nodes' is a file, not a folder.
   - Oracle Check: The path 'custom-nodes' is a file, not a folder.
   - Zion Check: The path 'custom-nodes' is a file, not a folder.",
@@ -6234,9 +6223,9 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 exports[`the types with a folder for each object against a fake tenant nodes pull: the only object is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener: an id is never filled from a placeholder
+custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 1 of 1 custom node failed:
-  - \${ZION_ID}-1: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -8468,9 +8457,9 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules pull: an id that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 schedules failed:
-  - schedule/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - schedule/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -9089,14 +9078,14 @@ return { name: 'zion-run' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of one object is a file next to an id that is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting schedules
 Error writing schedules/zion-scan/zion-scan.js
   The path 'schedules/zion-scan' is a file, not a folder.
 Error writing schedules/zion-scan/zion-scan.json
   The path 'schedules/zion-scan' is a file, not a folder.
 2 of 4 schedules failed:
-  - schedule/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - schedule/\${ZION_ID}: its id holds a placeholder opener, which an id never holds
   - zion-scan: The path 'schedules/zion-scan' is a file, not a folder.",
   "stdout": "",
 }
@@ -9325,7 +9314,7 @@ return { name: 'zion-scan' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of the type is a file next to an id that is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting schedules
 Error writing schedules/zion-plain/zion-plain.json
   The path 'schedules' is a file, not a folder.
@@ -9338,7 +9327,7 @@ Error writing schedules/zion-scan/zion-scan.js
 Error writing schedules/zion-scan/zion-scan.json
   The path 'schedules' is a file, not a folder.
 4 of 4 schedules failed:
-  - schedule/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - schedule/\${ZION_ID}: its id holds a placeholder opener, which an id never holds
   - zion-plain: The path 'schedules' is a file, not a folder.
   - zion-run: The path 'schedules' is a file, not a folder.
   - zion-scan: The path 'schedules' is a file, not a folder.",
@@ -9445,9 +9434,9 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules pull: the only object is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 1 schedule failed:
-  - schedule/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - schedule/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -10221,25 +10210,19 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
-Error processing schedules/zion-scan/zion-scan.json
-  The file schedules/zion-scan/zion-scan.json is not JSON until its placeholders are filled, so the references to its files cannot be checked.
-    Unexpected token '$', ...",
-  "zz": \${ZION_NUM"... is not valid JSON
-1 of 3 schedules failed:
-  - schedules/zion-scan/zion-scan.json: Unexpected token '$', ...",",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, every object: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-plain {"_id":"schedule/zion-plain","enabled":true,"invokeContext":{"action":"reconcile","mapping":"zion"},"invokeService":"sync","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-plain {"_id":"schedule/zion-plain","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"sync","invokeContext":{"action":"reconcile","mapping":"zion"}}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
+    "PUT /openidm/config/schedule/zion-scan {"_id":"schedule/zion-scan","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"taskscanner","invokeContext":{"waitForCompletion":false,"scan":{"object":"managed/user","_queryFilter":"true"},"task":{"script":{"type":"text/javascript","source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n"}}},"zz":1}",
   ],
   "untouched": [
     "schedules/zion-plain/zion-plain.json",
@@ -10264,7 +10247,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/zion-plain/zion-plain.json",
@@ -10374,7 +10357,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -10450,7 +10433,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","description":"is filled","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}},"description":"is filled"}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -10756,7 +10739,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","description":"is filled","enabled":true,"invokeContext":{"script":{"source":"// filled \\\\filled\\nreturn \`\${1}\`;\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// filled \\\\\${ZION_NAME}\\nreturn \`\${1}\`;\\n"}},"description":"is \${ZION_NAME}"}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -10778,8 +10761,8 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/filled {"_id":"schedule/filled","enabled":true,"invokeContext":{"scan":{"_queryFilter":"true","object":"managed/user"},"task":{"script":{"source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n","type":"text/javascript"}},"waitForCompletion":false},"invokeService":"taskscanner","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/filled {"_id":"schedule/filled","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"taskscanner","invokeContext":{"waitForCompletion":false,"scan":{"object":"managed/user","_queryFilter":"true"},"task":{"script":{"type":"text/javascript","source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n"}}}}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/byplaceholder/byplaceholder.json",
@@ -11067,23 +11050,18 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the named object is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
-Error processing schedules/zion-run/zion-run.json
-  The file schedules/zion-run/zion-run.json is not JSON until its placeholders are filled, so the references to its files cannot be checked.
-    Unexpected token '$', ...",
-  "zz": \${ZION_NUM"... is not valid JSON
-1 of 1 schedule failed:
-  - schedules/zion-run/zion-run.json: Unexpected token '$', ...",",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the named object is JSON only once -E has filled it: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}},"zz":1}",
+  ],
   "untouched": [
     "schedules/zion-plain/zion-plain.json",
     "schedules/zion-run/zion-run.js",

@@ -306,12 +306,22 @@ export function successMessage(message: string | object, newline = true) {
  * Prints an error message from an error object and an optional custom message
  *
  * @param error error object
+ * @param message a line to print before it
+ * @param write how the text of the error itself is written; as it is by default. The advice of the command line that
+ *   follows it is not passed through it.
  */
-export function printError(error: Error, message?: string) {
+export function printError(
+  error: Error,
+  message?: string,
+  write: (text: string) => string = (text) => text
+) {
   if (message) printMessage('' + message, 'error');
   switch (error.name) {
     case 'FrodoError':
-      printMessage('' + (error as FrodoError).getCombinedMessage(), 'error');
+      printMessage(
+        write('' + (error as FrodoError).getCombinedMessage()),
+        'error'
+      );
       // An air-gapped refusal of the library states the fact and names no
       // option of this command line: the advice is ours (cli#1307).
       {
@@ -336,16 +346,13 @@ export function printError(error: Error, message?: string) {
     case 'AxiosError': {
       const code = error['code'];
       const status = error['response'] ? error['response'].status : null;
-      const message = error['response']
-        ? error['response'].data
-          ? error['response'].data.message
-          : null
+      // the body of the answer as the library writes it into its own messages
+      const data = error['response']
+        ? (frodo.utils.getPrintableResponseData(error) as
+            { message?: unknown; detail?: unknown } | null | undefined)
         : null;
-      const detail = error['response']
-        ? error['response'].data
-          ? error['response'].data.detail
-          : null
-        : null;
+      const message = data ? data.message : null;
+      const detail = data ? data.detail : null;
       let errorMessage = 'HTTP client error';
       errorMessage += code ? `\n  Code: ${code}` : '';
       errorMessage += status ? `\n  Status: ${status}` : '';
@@ -353,12 +360,12 @@ export function printError(error: Error, message?: string) {
       errorMessage += detail
         ? `\n  Detail: ${typeof detail === 'object' ? JSON.stringify(detail) : detail}`
         : '';
-      printMessage(errorMessage, 'error');
+      printMessage(write(errorMessage), 'error');
       break;
     }
 
     default:
-      printMessage(error.message, 'error');
+      printMessage(write(error.message), 'error');
       break;
   }
 }

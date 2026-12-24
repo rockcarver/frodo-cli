@@ -4114,22 +4114,22 @@ exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2
   "useInPlaceholders": false,
   "versions": [
     {
-      "status": "ENABLED",
+      "status": "DISABLED",
       "valueBase64": "\${ESV_TEST_SECRET_4_1}",
       "version": "1",
     },
     {
-      "status": "ENABLED",
+      "status": "DISABLED",
       "valueBase64": "\${ESV_TEST_SECRET_4_2}",
       "version": "2",
     },
     {
-      "status": "DISABLED",
+      "status": "ENABLED",
       "valueBase64": "\${ESV_TEST_SECRET_4_3}",
       "version": "3",
     },
     {
-      "status": "DISABLED",
+      "status": "ENABLED",
       "valueBase64": "\${ESV_TEST_SECRET_4_4}",
       "version": "4",
     },

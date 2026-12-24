@@ -1012,6 +1012,115 @@ describe('L11 an error does not print what it was sent with', () => {
     expectNoSecrets(error, [SESSION]);
   });
 
+  test('an HTTP error whose answer repeats a value of the request', async () => {
+    bearer();
+    const password = 'made-up-password-value';
+    const answer = {
+      code: 400,
+      message: `Invalid password ${password}`,
+      detail: { given: password },
+    };
+    tenant.reply(400, answer);
+    const error = await rejection($.post('/openidm/reply', { password }));
+    expect(error.message).toBe('HTTP 400: Invalid password <redacted>');
+    expectNoSecrets(error, [password]);
+    // the web console and its copy of the result read the same
+    const node = describeNode(buildRoot(error), 0);
+    for (const text of [JSON.stringify(node), toJson(error).text])
+      expect(text).not.toContain(password);
+    // what is written still holds the status and the body, with the value replaced
+    expect(JSON.parse(JSON.stringify(error))).toEqual({
+      name: 'ShellRestError',
+      result: {
+        status: 400,
+        statusText: 'Bad Request',
+        headers: expect.any(Object),
+        data: {
+          code: 400,
+          message: 'Invalid password <redacted>',
+          detail: { given: '<redacted>' },
+        },
+      },
+    });
+    expect(util.inspect(error)).toMatch(/^ShellRestError: HTTP 400: /);
+    expect(util.inspect(error, { depth: 8 })).toContain("given: '<redacted>'");
+    // the answer stays as the server sent it for a script that asks for it
+    expect(error.result.data).toEqual(answer);
+    expect($.last).toBe(error.result);
+  });
+
+  test('an HTTP error shows the headers of the answer as the view of its request error does', async () => {
+    bearer();
+    const cookie = 'made-up-cookie-value';
+    const code = 'made-up-code-value';
+    const key = 'made-up-api-key-value';
+    tenant.reply(
+      400,
+      { code: 400, message: 'Bad Request' },
+      {
+        'set-cookie': `${COOKIE_NAME}=${cookie}; Path=/`,
+        location: `https://app.example.com/callback?code=${code}&state=s`,
+        'x-api-key': key,
+        'x-seen': 'yes',
+      }
+    );
+    const error = await rejection($.get('/openidm/reply'));
+    expectNoSecrets(error, [cookie, code, key]);
+    for (const text of [
+      JSON.stringify(describeNode(buildRoot(error), 0)),
+      toJson(error).text,
+      util.inspect({ nested: [error] }, { depth: 8 }),
+    ])
+      for (const value of [cookie, code, key])
+        expect(text).not.toContain(value);
+    const { headers } = JSON.parse(JSON.stringify(error)).result;
+    expect(headers).toEqual(
+      JSON.parse(JSON.stringify(error.cause)).response.headers
+    );
+    expect(headers['content-type']).toBe('application/json');
+    // they stay as the server sent them for a script that asks for them
+    expect(error.result.headers.location).toContain(code);
+    expect(error.result.headers['x-api-key']).toBe(key);
+    expect(error.result.headers['set-cookie']).toContain(cookie);
+  });
+
+  test('an HTTP error without that view shows no header of the answer', async () => {
+    const headers = { 'x-api-key': 'made-up-api-key-value' };
+    jest.spyOn(frodo.factory, 'generateIdmApi').mockReturnValue({
+      request: async () => {
+        throw Object.assign(new Error('refused'), {
+          isAxiosError: true,
+          response: {
+            status: 400,
+            statusText: 'Bad Request',
+            headers,
+            data: {},
+          },
+        });
+      },
+    });
+    const error = await rejection($.get('/openidm/reply'));
+    expect(JSON.parse(JSON.stringify(error)).result.headers).toEqual({});
+    expect(error.result.headers).toEqual(headers);
+  });
+
+  test('an HTTP error below the shown depth is written by its name, and its JSON names it first', async () => {
+    bearer();
+    tenant.reply(400, { code: 400, message: 'Bad Request' });
+    const error = await rejection($.get('/openidm/reply'));
+    expect(util.inspect({ list: [error] }, { depth: 1 })).toBe(
+      '{ list: [ [ShellRestError] ] }'
+    );
+    // an error at the shown depth has its result named, not opened: the depth that is left is passed on
+    expect(util.inspect({ list: [error] }, { depth: 2 })).toContain(
+      'result: [Object]'
+    );
+    expect(Object.keys(JSON.parse(JSON.stringify(error)))).toEqual([
+      'name',
+      'result',
+    ]);
+  });
+
   test('an error with no answer, with a bearer token', async () => {
     bearer();
     const down = await closedPort();

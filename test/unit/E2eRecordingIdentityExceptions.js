@@ -236,6 +236,9 @@ const OPTIONS_RECORD_WHY =
 const SELECTORS_RECORD_WHY =
   'the selector of the command was renamed to -i, --<type>-id by https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md (options of the configuration commands); -n and --name stay as its alias, and the recording keeps its name';
 
+const TELEMETRY_ID_RECORD_WHY =
+  'the selector of the command is -i, --exporter-id and it takes the id of the exporter and no longer the name of its file, since the command runs on the library (MIGRATION.md); the exporter of this id is the one that was recorded, so its one write is the recorded one, body included, and the recording is kept';
+
 const DEPENDENCIES_RECORD_WHY =
   'journeys are pulled and pushed with their dependencies by default, and --no-deps turns that off (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md, options of the configuration commands); the command was recorded when the dependencies were off by default, or with the option that turned them on, and the recording keeps its name';
 
@@ -613,13 +616,6 @@ export const RENAMED = [
     why: SELECTORS_RECORD_WHY,
   },
   {
-    file: 'config-manager-pull-remote-proxies.e2e.test.js',
-    cmd: 'frodo config-manager pull remote-proxies -i zz-e2e-proxy -D testDir25',
-    was: 'frodo config-manager pull remote-proxies -n zz-e2e-proxy -D testDir25',
-    pin: '0_n_D',
-    why: SELECTORS_RECORD_WHY,
-  },
-  {
     file: 'config-manager-push-telemetry.e2e.test.js',
     cmd: 'frodo config-manager push telemetry -c otlp -i test-otlp -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=test-value -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=test-value -D test/e2e/exports/fr-config-manager/cloud',
     was: 'frodo config-manager push telemetry -c otlp -n test-otlp -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_KEY=test-value -E TELEMETRY_HEADER_OTLP_TEST_OTLP_API_SECRET=test-value -D test/e2e/exports/fr-config-manager/cloud',
@@ -628,10 +624,10 @@ export const RENAMED = [
   },
   {
     file: 'config-manager-push-telemetry.e2e.test.js',
-    cmd: 'frodo config-manager push telemetry -c splunk --exporter-id test -D test/e2e/exports/fr-config-manager/cloud',
+    cmd: 'frodo config-manager push telemetry -c splunk --exporter-id frodo-test-splunk-1 -D test/e2e/exports/fr-config-manager/cloud',
     was: 'frodo config-manager push telemetry -c splunk --name test -D test/e2e/exports/fr-config-manager/cloud',
     pin: '0_c_name_D',
-    why: SELECTORS_RECORD_WHY,
+    why: TELEMETRY_ID_RECORD_WHY,
   },
   {
     file: 'config-manager-push-journeys.e2e.test.js',

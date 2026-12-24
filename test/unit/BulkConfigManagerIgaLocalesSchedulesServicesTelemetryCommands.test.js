@@ -7,8 +7,9 @@ import { Command } from 'commander';
  * several operations: each one adds the shared `--allow-failures` option
  * (`.multiOp()`), hands its value to the ops function, and exits 1 when the ops
  * function reports a failure or when the login fails (a failed login ends the
- * command with the login error only). What the ops functions do is covered by
- * BulkConfigManagerIgaLocalesSchedulesServicesTelemetryFailures.test.js.
+ * command with the login error only). What the ops functions do is covered by the
+ * tables that run the real commands (ConfigManagerIgaWorkflowsFakeTenant.test.js
+ * and the tables of the other types).
  */
 
 const OPS = [

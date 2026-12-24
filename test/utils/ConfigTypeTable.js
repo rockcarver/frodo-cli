@@ -26,7 +26,8 @@ const {
  * login with a user and a password, and the root realm among the realms of the tenant), `deploy: 'classic'` (a Classic login with a
  * user and a password), `world` (what the tenant holds, as the table
  * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
- * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
+ * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `innerLinks` (a link made
+ * in the working directory to a file or a folder of the working directory itself), `outside` (files next
  * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file or a folder of the scenario; the superuser is not stopped by a mode, so a scenario with it is left out when the tests run as the superuser), `env`
  * (more environment variables), `unordered` (the requests are sorted: a command that sends requests together, as a pull that reads the
  * nodes of a journey, does not send them in one order; without it the snapshot holds the requests in the order in which they arrived),
@@ -40,13 +41,17 @@ const {
  * requests that match `requests`, the files below the working directory whose path matches `files` (and the folders and the files that
  * stayed as they were), and the blocks of printed lines that match `words` (a block is a line and the indented lines below it); all are
  * regular expressions, written as text. The exit code, which is the one of every step, is replaced by whether the step named by `step` is
- * among the steps that the summary lists as failed (`step failed`, otherwise `step ran`).
+ * among the steps that the summary lists as failed (`step failed`, otherwise `step ran`). `uuids: true` writes every UUID of the requests,
+ * the bodies, the files and the printed lines as `<uuid-N>`, numbered in the order of first appearance (a command that makes new ids makes
+ * the same snapshot on every run). `skip: true` leaves a scenario out, for a row that needs a disk that the machine does not have.
  *
  * No tenant, no secret, no master key, no terminal; the values that look like secrets are made up. A temporary HOME and working
  * directory keep it away from real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
  */
 
 const TIMEOUT = 120000;
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
@@ -139,7 +144,7 @@ function emptyFoldersOf(root) {
  * @param {string} title the title of the suite
  * @param {object[]} scenarios the scenarios (see the head of this file)
  * @param {(scenario: object, forgeops: boolean) => object} fakeOf the options of the fake tenant for a scenario: what the type holds (`scenario.world` or the default of the type), with the realms of the deployment; the scenario's own `fake` is added after them
- * @param {{ controls?: boolean }} [options] `controls`: the snapshot writes a raw control character out as `<U+XXXX>` (see `visible`); a table whose snapshot holds such a character already leaves it out
+ * @param {{ controls?: boolean, neverShown?: string[] }} [options] `controls`: the snapshot writes a raw control character out as `<U+XXXX>` (see `visible`); a table whose snapshot holds such a character already leaves it out. `neverShown`: texts that no run may have in a file that it wrote or in a line that it printed
  */
 export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
   const suite = process.platform === 'win32' ? describe.skip : describe;
@@ -203,6 +208,10 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
         fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
         fs.symlinkSync(path.join(home, target), path.join(work, link));
       }
+      for (const [link, target] of Object.entries(scenario.innerLinks ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+        fs.symlinkSync(path.join(work, target), path.join(work, link));
+      }
       for (const [file, mode] of Object.entries(scenario.chmod ?? {})) {
         fs.chmodSync(path.join(work, file), mode);
       }
@@ -260,16 +269,29 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       const focus = scenario.focus;
       const focused = (key, text) =>
         !focus?.[key] || new RegExp(focus[key], 'u').test(text);
+      // a command that makes new ids: the ids of one run are numbered as they first appear
+      const numbers = new Map();
+      const numbered = (text) =>
+        scenario.uuids
+          ? text.replace(UUID, (id) => {
+              if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
+              return `<uuid-${numbers.get(id)}>`;
+            })
+          : text;
       const sent = readRequests(record)
         .filter(({ url }) => !LOGIN.test(url))
-        .map(({ method, url, body }) => ({
-          line: `${method} ${decodeURIComponent(url).replace(/^.*\/(json|openidm)\//, '/$1/')}${
-            body
-              ? ` #${createHash('sha256').update(body).digest('hex').slice(0, 10)}`
-              : ''
-          }`,
-          body: body ? JSON.parse(body) : undefined,
-        }));
+        .map(({ method, url, body }) => {
+          const sentTo = numbered(decodeURIComponent(url));
+          const text = body && numbered(body);
+          return {
+            line: `${method} ${sentTo.replace(/^.*\/(json|openidm)\//, '/$1/')}${
+              text
+                ? ` #${createHash('sha256').update(text).digest('hex').slice(0, 10)}`
+                : ''
+            }`,
+            body: text ? JSON.parse(text) : undefined,
+          };
+        });
       const arrived = sent.map(({ line }) => line);
       if (scenario.unordered) sent.sort((a, b) => a.line.localeCompare(b.line));
       const after = treeOf(work);
@@ -278,12 +300,14 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       );
       // what the run wrote or changed, not what the scenario put there
       const files = Object.fromEntries(
-        Object.entries(after).filter(
-          ([file, text]) => before[file] !== text && focused('files', file)
-        )
+        Object.entries(after)
+          .filter(
+            ([file, text]) => before[file] !== text && focused('files', file)
+          )
+          .map(([file, text]) => [file, numbered(text)])
       );
       const scrub = (text) =>
-        text
+        numbered(text)
           .split(fs.realpathSync(work))
           .join('<work>')
           .split(work)
@@ -393,6 +417,11 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
           done.requests.filter((line) => new RegExp(pattern).test(line))
         ).toEqual([]);
       }
+      // nor a text that is never in what a run wrote or printed (a value that a command holds and must not show)
+      const shown = JSON.stringify([done.files, done.stdout, done.stderr]);
+      expect(
+        (options.neverShown ?? []).filter((text) => shown.includes(text))
+      ).toEqual([]);
     };
     // the superuser is not stopped by a file or a folder whose mode a scenario took away: those scenarios are left out for it
     const superuser =
@@ -400,8 +429,10 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
     const rows = scenarios.map((scenario) => [scenario.id, scenario]);
     const takesMode = ([, scenario]) =>
       Object.keys(scenario.chmod ?? {}).length > 0;
-    const owned = rows.filter(takesMode);
-    const others = rows.filter((row) => !takesMode(row));
+    const skipped = rows.filter(([, scenario]) => scenario.skip);
+    const owned = rows.filter((row) => !row[1].skip && takesMode(row));
+    const others = rows.filter((row) => !row[1].skip && !takesMode(row));
+    if (skipped.length) it.skip.each(skipped)('%s', check, TIMEOUT);
     if (others.length) it.each(others)('%s', check, TIMEOUT);
     if (owned.length)
       (superuser ? it.skip : it).each(owned)('%s', check, TIMEOUT);

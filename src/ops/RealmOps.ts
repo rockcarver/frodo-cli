@@ -100,7 +100,10 @@ export async function listRealms(long = false) {
   } catch (error) {
     printMessage(error, 'error');
     printMessage(`Error listing realms: ${error.message}`, 'error');
-    printMessage(error.response?.data, 'error');
+    printMessage(
+      frodo.utils.getPrintableResponseData(error) as string | object,
+      'error'
+    );
   }
 }
 

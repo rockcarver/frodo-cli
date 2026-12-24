@@ -55,7 +55,7 @@ import { type PushSurroundings } from './ObjectFolderNarrowing';
  * @param {PullFinding} finding what the pull found and left out of the file set
  * @param {string} what the type, as a message names it
  */
-function printFinding(finding: PullFinding, what: string): void {
+export function printFinding(finding: PullFinding, what: string): void {
   const subject =
     finding.id === undefined
       ? what
@@ -89,7 +89,7 @@ function isNotice(finding: PullFinding): boolean {
  * @param {PullFinding} finding what the pull found
  * @returns {boolean} true if the run fails for it
  */
-function failsTheRun(finding: PullFinding): boolean {
+export function failsTheRun(finding: PullFinding): boolean {
   return !isNotice(finding);
 }
 
@@ -107,7 +107,7 @@ function nameOfFinding(finding: PullFinding): string {
  * of an object of the tenant, so each line is written out: no control or format character reaches a terminal raw.
  * @param {FrodoError} error the error that the writer gave for the file
  */
-function printFailedFile(error: FrodoError): void {
+export function printFailedFile(error: FrodoError): void {
   // the lines of the message stay lines: only what is inside a line is written out
   printMessage(
     String(error.getCombinedMessage()).split('\n').map(printable).join('\n'),
@@ -116,13 +116,15 @@ function printFailedFile(error: FrodoError): void {
 }
 
 /**
- * What `readerOfObjectFolders` needs from the library and the working directory for a push: the values of the state that fill
- * a placeholder (`-E`, `--env-file`), and the test for a link of the working directory that cannot be followed.
- * @returns {PushSurroundings} the values and the test
+ * What the narrowing of a push needs from the library and the working directory: the fill of the text of a file as the push of
+ * a file set fills it (the values of `-E` and `--env-file`), and the test for a link of the working directory that cannot be
+ * followed. The fill is the library's own, so that what the narrowing reads is what the push will parse. None of the types that
+ * are narrowed has key sets, so `keySets` is not set (only agents, CIMD profiles and trusted JWT issuers have it).
+ * @returns {PushSurroundings} the fill and the test
  */
 export function pushSurroundings(): PushSurroundings {
   return {
-    values: frodo.state,
+    fill: (text) => frodo.utils.fillFileSetPlaceholders(text),
     isLinkThatCannotBeFollowed: (setPath) =>
       isLinkThatCannotBeFollowed(frodo.utils.getWorkingDirectory(), setPath),
   };
@@ -162,6 +164,8 @@ export interface PullRunOptions extends OperationRunOptions {
 export interface PullWriteOptions {
   /** True to remove what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed). */
   clean?: boolean;
+  /** Told the paths of the files that were written, for a caller that prints something about them. */
+  onWritten?: (paths: readonly string[]) => void;
 }
 
 /**
@@ -252,7 +256,7 @@ function countWritten(
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: an object (or, without `objectFolder`, a file) that was written is one operation that succeeded, a failing finding and an object or a file that failed are failures. Without it nothing is counted and the answer says what happened
  * @param {string | ObjectsOfPaths} objectFolder the folder of the file set below which each object has a folder of its own, or the rule that names the object of a path: with it the run counts one operation for each object and not for each file
- * @param {PullWriteOptions} writeOptions how the set is written: `clean` removes what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed)
+ * @param {PullWriteOptions} writeOptions how the set is written: `clean` removes what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed); `onWritten` is told the paths of the files that were written
  * @returns {Promise<boolean | undefined>} `undefined` when the pull threw or the set could not be written at all (it is printed, and the caller fails whatever the run says); otherwise true if the pull read the tenant, every file was written and no finding fails the run
  */
 export async function pullIntoFolder(
@@ -282,6 +286,7 @@ export async function pullIntoFolder(
     const result = await fsFileSetWriter(
       frodo.utils.getWorkingDirectory()
     ).write(fileSet, { clean: writeOptions.clean === true });
+    writeOptions.onWritten?.(result.written);
     if (result.failed.length > 0) {
       printMessage(header, 'error');
       for (const { error } of result.failed) {
@@ -322,24 +327,26 @@ export async function pullToFolder(
 }
 
 /**
- * The reader of a push, with one difference: in the listing of one folder, a link that cannot be followed (it leaves the folder
+ * The reader of a push, with one difference: in the listing of one folder (or of the folders that a pattern names), a link that cannot be followed (it leaves the folder
  * of the file set, leads nowhere or loops) is listed as a folder. The reader lists such a link as a name that is not a directory,
  * and the library takes a name that is not a directory for a file that is not its own and leaves it alone, so the folder of a
  * realm that is a link out of the tree would be skipped, with exit code 0 and nothing pushed for the realm. Listed as a folder,
  * the library lists it, the reader rejects with the words of the link, and the realm is one failed result that names it, as it is
  * when the realm is named; the other realms are pushed.
  * @param {FileSetReader} reader the reader of the file set
- * @param {string} folder the folder whose listing names such a link as a folder (`realms`)
+ * @param {string | RegExp} folder the folder whose listing names such a link as a folder (`realms`), or the pattern of them
  * @returns {FileSetReader} the reader to hand to the library
  */
 export function namingLinkedFolders(
   reader: FileSetReader,
-  folder: string
+  folder: string | RegExp
 ): FileSetReader {
+  const named = (setPath: string) =>
+    typeof folder === 'string' ? setPath === folder : folder.test(setPath);
   return {
     async listDirectory(setPath) {
       const entries = await reader.listDirectory(setPath);
-      if (entries === undefined || setPath !== folder) return entries;
+      if (entries === undefined || !named(setPath)) return entries;
       return Promise.all(
         entries.map(async (entry) =>
           !entry.isDirectory &&
@@ -367,15 +374,17 @@ export function namingLinkedFolders(
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: each outcome is one operation. Without it nothing is counted and the answer says what happened
+ * @param {(outcome: PushOutcome) => void} report Optional. Told each outcome before its error is printed, for a type whose outcomes say what was done
  * @returns {Promise<boolean | undefined>} `undefined` when the push threw (it is printed, and the caller fails whatever the run says); otherwise true if no outcome has an error
  */
-export async function pushIntoFolder(
-  push: (reader: FileSetReader) => Promise<PushOutcome[]>,
+export async function pushIntoFolder<T extends PushOutcome = PushOutcome>(
+  push: (reader: FileSetReader) => Promise<T[]>,
   what: string,
-  run?: OperationRun
+  run?: OperationRun,
+  report?: (outcome: T) => void
 ): Promise<boolean | undefined> {
   const header = `Error importing ${what}`;
-  let outcomes: PushOutcome[];
+  let outcomes: T[];
   try {
     outcomes = await push(fsFileSetReader(frodo.utils.getWorkingDirectory()));
   } catch (error) {
@@ -384,6 +393,7 @@ export async function pushIntoFolder(
   }
   let succeeded = true;
   for (const outcome of outcomes) {
+    report?.(outcome);
     if (outcome.error) {
       printError(outcome.error, header);
       run?.recordFailure(

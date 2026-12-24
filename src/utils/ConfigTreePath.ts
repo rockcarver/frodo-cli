@@ -177,6 +177,30 @@ function shortenedName(id: string, name: string, room: number): string {
 }
 
 /**
+ * The name of an object whose files are called with `_` for every character that a file name cannot hold, as the library
+ * calls the folder of an application: the name as it is when the sanitizer cut nothing of it and it fits with the suffix,
+ * else a shortened name (the start of the name, `~` and the checksum of the complete id), as `nameInFolder` shortens one.
+ * @param {string} id the complete id
+ * @param {string} suffix Optional. The longest suffix that the type puts after the name; default: none
+ * @returns {string} the name, which is empty for a value that leaves no name
+ */
+export function underscoredName(id: string, suffix: string = ''): string {
+  const room = roomForCut(suffix);
+  // how many bytes the replacements take off the id, so that the length of the name is known before the sanitizer cuts it
+  let shorter = 0;
+  const name = sanitize(id, {
+    replacement: (piece) => {
+      shorter += Buffer.byteLength(piece) - 1;
+      return '_';
+    },
+  });
+  return Buffer.byteLength(id) - shorter + Buffer.byteLength(suffix) <=
+    MAX_PATH_SEGMENT_BYTES
+    ? name
+    : shortenedName(id, name, room);
+}
+
+/**
  * What the sanitizer makes of a text, and how many bytes the encoded name had before the sanitizer took out its `*` and the
  * dots at its end and cut it at 255 bytes (a space at the end is written `%20` and stays). The length is measured on the real
  * call: every piece of text that the sanitizer replaces (a character of a path, a control character, a device name or a name of

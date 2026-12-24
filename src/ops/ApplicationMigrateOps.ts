@@ -14,6 +14,7 @@ import {
   sameOnAnyFileSystem,
 } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   applicationFolderName,
   hasKindPathContent,
@@ -26,7 +27,11 @@ import {
   printMessage,
   verboseMessage,
 } from '../utils/terminal/Console';
-import { applicationFolderPath, pullApplication } from './ApplicationConfigOps';
+import {
+  applicationFolderPath,
+  pullRealmApplications,
+  type RealmPull,
+} from './ApplicationConfigOps';
 
 const { getWorkingDirectory } = frodo.utils;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -129,6 +134,14 @@ function describeObject(object: OwnedObject): string {
 // what the tenant says
 // ---------------------------------------------------------------------------
 
+/** Records in the order in which the library takes them: by name, then by id, by the order of their characters. */
+function byNameThenId(a: ApplicationRecord, b: ApplicationRecord): number {
+  const of = (one: ApplicationRecord) => [String(one.name), String(one._id)];
+  const [left, right] = [of(a), of(b)];
+  const at = left.findIndex((part, index) => part !== right[index]);
+  return at < 0 ? 0 : left[at] < right[at] ? -1 : 1;
+}
+
 /**
  * Read the applications of the realms to move and the ownership of every realm
  * that can hold an object they share. A realm whose applications or ownership
@@ -162,9 +175,8 @@ async function readTenant(
     let ownership: Ownership;
     try {
       if (inScope) {
-        records = [...(await frodo.app.readApplications())].sort((a, b) =>
-          a.name.localeCompare(b.name)
-        );
+        // the order in which the library takes the applications, so that both give a shared folder name to the same one
+        records = [...(await frodo.app.readApplications())].sort(byNameThenId);
       }
       ownership = await frodo.app.readApplicationOwnership();
     } catch (error) {
@@ -191,7 +203,8 @@ async function readTenant(
           planned.folder = applicationFolderPath(realm, folderName);
         }
       } catch (error) {
-        planned.problem = causeOf(error);
+        // the sentence of the problem is ended where it is printed
+        planned.problem = causeOf(error).replace(/\.$/, '');
       }
       applications.push(planned);
     }
@@ -671,10 +684,28 @@ export async function configManagerMigrateApplications(
       return reportDryRun(treeDir, tenant, movable, limited, allowFailures);
     }
 
-    // 1. the folders
-    let mappings: any[] | undefined;
-    const readMappingsOnce = async () =>
-      (mappings ??= await frodo.idm.mapping.readMappings());
+    // 1. the folders: one pull of a realm writes the applications of it that can be moved, with what they share
+    const pulls = new Map<string, RealmPull | string>();
+    const pullOfRealm = async (realm: string): Promise<RealmPull | string> => {
+      let pulled = pulls.get(realm);
+      if (pulled !== undefined) return pulled;
+      const names = new Set(
+        movable.filter((a) => a.realm === realm).map((a) => a.record.name)
+      );
+      try {
+        pulled = await pullRealmApplications(realm, {
+          takes: (name) => names.has(name),
+        });
+        for (const failed of pulled.failures) {
+          run.recordFailure(printable(failed.name), printable(failed.reason));
+        }
+      } catch (error) {
+        printError(error, `Error pulling the applications of realm '${realm}'`);
+        pulled = causeOf(error);
+      }
+      pulls.set(realm, pulled);
+      return pulled;
+    };
     const moved = new Set<string>();
     for (const application of tenant.applications) {
       if (application.problem) {
@@ -685,21 +716,22 @@ export async function configManagerMigrateApplications(
         run.recordFailure(application.label, application.problem);
         continue;
       }
-      state.setRealm(application.realm);
-      const ok = await run.run(`application ${application.label}`, () =>
-        pullApplication(
-          application.record,
-          application.realm,
-          application.folder,
-          readMappingsOnce
-        )
-      );
-      if (ok) {
+      const pulled = await pullOfRealm(application.realm);
+      const written =
+        typeof pulled === 'string'
+          ? { failure: pulled }
+          : pulled.applications.get(application.record.name);
+      if (written && 'folder' in written && written.failure === undefined) {
+        run.recordSuccess();
         moved.add(`${application.realm}\0${application.record.name}`);
         printMessage(
-          `Wrote ${application.folder} (application "${application.record.name}")`
+          `Wrote ${written.folder} (application "${application.record.name}")`
         );
       } else {
+        run.recordFailure(
+          `application ${application.label}`,
+          printable(written?.failure ?? 'it was not read from the tenant')
+        );
         printMessage(
           `The files of application "${application.record.name}" stay where they are: its folder is incomplete.`,
           'warn'

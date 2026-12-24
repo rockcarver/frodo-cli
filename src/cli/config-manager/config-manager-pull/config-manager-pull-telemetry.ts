@@ -19,7 +19,7 @@ export default function setup() {
     .description('Export telemetry exporters.')
     .option(
       '-c, --category <category>',
-      'Telemetry category to export (e.g. otlp, splunk).'
+      'Telemetry category to export (otlp or splunk).'
     )
     .addOption(
       selectorOption(
