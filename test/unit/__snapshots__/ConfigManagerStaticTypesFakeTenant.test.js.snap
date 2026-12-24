@@ -13390,7 +13390,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "bodies": [
     {
-      "PUT /openidm/config/alphaOrgPrivileges #da8ac1c11c": {
+      "PUT /openidm/config/alphaOrgPrivileges #2f34466814": {
         "_id": "alphaOrgPrivileges",
         "_rev": "2",
         "description": "uses filled",
@@ -13415,7 +13415,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/alphaOrgPrivileges #da8ac1c11c",
+    "PUT /openidm/config/alphaOrgPrivileges #2f34466814",
   ],
   "untouched": [
     "org-privileges/alphaOrgPrivileges.json",
@@ -17684,7 +17684,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "bodies": [
     {
-      "PUT /openidm/config/fieldPolicy/alpha_user #c5850b9b01": {
+      "PUT /openidm/config/fieldPolicy/alpha_user #9669dca305": {
         "_id": "fieldPolicy/alpha_user",
         "_rev": "3",
         "description": "uses filled",
@@ -17713,7 +17713,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/fieldPolicy/alpha_user #c5850b9b01",
+    "PUT /openidm/config/fieldPolicy/alpha_user #9669dca305",
   ],
   "untouched": [
     "realms/alpha/password-policy/alpha_user-password-policy.json",

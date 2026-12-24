@@ -4556,7 +4556,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 {
   "bodies": [
     {
-      "PUT /openidm/config/managed #ec75111cca": {
+      "PUT /openidm/config/managed #044ab0853f": {
         "_id": "managed",
         "objects": [
           {
@@ -4682,7 +4682,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/managed #ec75111cca",
+    "PUT /openidm/config/managed #044ab0853f",
   ],
   "untouched": [
     "managed-objects/alpha_group/alpha_group.json",

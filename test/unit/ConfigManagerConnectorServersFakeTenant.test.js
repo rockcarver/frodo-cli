@@ -942,10 +942,9 @@ suite(
       const LOUD = ['--verbose', '--debug', '--curlirize'];
       /** A key that is a number, which a search for the marker text cannot find: its digits are looked for instead. */
       const NUMBER = 424242424242;
-      /** What is in the first column is what the key of the entry is: a value that is neither absent, a reference nor an encrypted value. */
+      /** What is in the first column is what the key of the entry is: a value that is neither absent, `null`, an empty text, a reference nor an encrypted value. */
       const REFUSED = [
         ['a clear text', MARKER, MARKER],
-        ['an empty text', '', undefined],
         ['an empty reference', '&{}', undefined],
         [
           'a reference with a default that holds a text',
@@ -966,7 +965,6 @@ suite(
         ],
         ['a number', NUMBER, String(NUMBER)],
         ['true', true, undefined],
-        ['null', null, undefined],
         ['a list', [MARKER], MARKER],
         ['an object that is not an encrypted value', { clear: MARKER }, MARKER],
         ['$crypto that is a text', { $crypto: MARKER }, MARKER],
@@ -1089,6 +1087,8 @@ suite(
       // these hold before and after: the keys that may be written
       it.each([
         ['absent', undefined],
+        ['null', null],
+        ['an empty text', ''],
         [
           'a reference of letters, digits, a dot, a hyphen and an underscore',
           '&{a_b-c.d}',
@@ -1583,7 +1583,7 @@ suite(
       );
     });
 
-    describe('a ${NAME} that a pull wrote is text, and a push fills in only what -E or --env-file holds', () => {
+    describe('a ${NAME} that a pull wrote is text, and no push fills it in', () => {
       const tenantWithNote = () =>
         tenant({
           entity: { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
@@ -1613,7 +1613,7 @@ suite(
       );
 
       it(
-        'pull then push with -E: the name that has a value is filled in again',
+        'pull then push with -E: the name that has a value stays text',
         async () => {
           const started = await tenantWithNote();
 
@@ -1622,14 +1622,14 @@ suite(
 
           expect(pushed.code).toBe(0);
           expect(bodiesOf(started)).toEqual([
-            { _id: ID, note: 'a filled b', price: '$5 {x}' },
+            { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
           ]);
         },
         TIMEOUT
       );
 
       it(
-        'pull then push with --env-file: the name that the file holds a value for is filled in again',
+        'pull then push with --env-file: the name that the file holds a value for stays text',
         async () => {
           const started = await tenantWithNote();
           const variables = path.join(work, 'variables.env');
@@ -1640,7 +1640,7 @@ suite(
 
           expect(pushed.code).toBe(0);
           expect(bodiesOf(started)).toEqual([
-            { _id: ID, note: 'a from-file b', price: '$5 {x}' },
+            { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
           ]);
         },
         TIMEOUT

@@ -4031,9 +4031,9 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/matrix-groovy {"_id":"endpoint/matrix-groovy","context":"endpoint/matrix-groovy","source":"// matrix-groovy\\nreturn { name: 'matrix-groovy' };\\n","type":"groovy"}",
-    "PUT /openidm/config/endpoint/zion-echo {"_id":"endpoint/zion-echo","context":"endpoint/zion-echo","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n","type":"text/javascript","zz":1}",
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/matrix-groovy {"_id":"endpoint/matrix-groovy","context":"endpoint/matrix-groovy","type":"groovy","source":"// matrix-groovy\\nreturn { name: 'matrix-groovy' };\\n"}",
+    "PUT /openidm/config/endpoint/zion-echo {"_id":"endpoint/zion-echo","context":"endpoint/zion-echo","type":"text/javascript","zz":1,"source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/matrix-groovy/matrix-groovy.groovy",
@@ -4059,7 +4059,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/matrix-groovy/matrix-groovy.groovy",
@@ -4173,7 +4173,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-echo/zion-echo.json",
@@ -4249,7 +4249,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","description":"is filled","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","description":"is filled","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-ping/zion-ping.js",
@@ -4464,7 +4464,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","description":"is filled","source":"// filled \\\\filled\\nreturn \`\${1}\`;\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","description":"is \${ZION_NAME}","source":"// filled \\\\\${ZION_NAME}\\nreturn \`\${1}\`;\\n"}",
   ],
   "untouched": [
     "endpoints/zion-ping/zion-ping.js",
@@ -4486,8 +4486,8 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/filled {"_id":"endpoint/filled","context":"endpoint/zion-echo","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n","type":"text/javascript"}",
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+    "PUT /openidm/config/endpoint/filled {"_id":"endpoint/filled","context":"endpoint/zion-echo","type":"text/javascript","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n"}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/byplaceholder/byplaceholder.json",
@@ -4758,7 +4758,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript","zz":1}",
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","zz":1,"source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/matrix-groovy/matrix-groovy.groovy",
@@ -10220,9 +10220,9 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-plain {"_id":"schedule/zion-plain","enabled":true,"invokeContext":{"action":"reconcile","mapping":"zion"},"invokeService":"sync","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
-    "PUT /openidm/config/schedule/zion-scan {"_id":"schedule/zion-scan","enabled":true,"invokeContext":{"scan":{"_queryFilter":"true","object":"managed/user"},"task":{"script":{"source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n","type":"text/javascript"}},"waitForCompletion":false},"invokeService":"taskscanner","persisted":true,"schedule":"0 0 2 * * ?","type":"cron","zz":1}",
+    "PUT /openidm/config/schedule/zion-plain {"_id":"schedule/zion-plain","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"sync","invokeContext":{"action":"reconcile","mapping":"zion"}}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
+    "PUT /openidm/config/schedule/zion-scan {"_id":"schedule/zion-scan","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"taskscanner","invokeContext":{"waitForCompletion":false,"scan":{"object":"managed/user","_queryFilter":"true"},"task":{"script":{"type":"text/javascript","source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n"}}},"zz":1}",
   ],
   "untouched": [
     "schedules/zion-plain/zion-plain.json",
@@ -10247,7 +10247,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/zion-plain/zion-plain.json",
@@ -10357,7 +10357,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -10433,7 +10433,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","description":"is filled","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}},"description":"is filled"}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -10739,7 +10739,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","description":"is filled","enabled":true,"invokeContext":{"script":{"source":"// filled \\\\filled\\nreturn \`\${1}\`;\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// filled \\\\\${ZION_NAME}\\nreturn \`\${1}\`;\\n"}},"description":"is \${ZION_NAME}"}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -10761,8 +10761,8 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/filled {"_id":"schedule/filled","enabled":true,"invokeContext":{"scan":{"_queryFilter":"true","object":"managed/user"},"task":{"script":{"source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n","type":"text/javascript"}},"waitForCompletion":false},"invokeService":"taskscanner","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+    "PUT /openidm/config/schedule/filled {"_id":"schedule/filled","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"taskscanner","invokeContext":{"waitForCompletion":false,"scan":{"object":"managed/user","_queryFilter":"true"},"task":{"script":{"type":"text/javascript","source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n"}}}}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/byplaceholder/byplaceholder.json",
@@ -11060,7 +11060,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron","zz":1}",
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}},"zz":1}",
   ],
   "untouched": [
     "schedules/zion-plain/zion-plain.json",

@@ -2705,7 +2705,7 @@ suite(
         );
 
         it(
-          'a name in the text that -E or --env-file holds a value for is filled in by the push, also behind a backslash that is not taken for an escape; a name without a value stays as typed',
+          'a name in the text that -E or --env-file holds a value for is filled in by the push, and one behind a backslash stays as typed, as does a name without a value',
           async () => {
             const started = await none();
             const html = 'a ${T_FLAG} b ${T_FILE} c ${T_UNSET} d \\${T_FLAG}';
@@ -2721,7 +2721,7 @@ suite(
 
             expect(code).toBe(0);
             expect(jsonOf(started)[0].versions[0].termsTranslations.en).toBe(
-              'a flag-value b file-value c ${T_UNSET} d \\flag-value'
+              'a flag-value b file-value c ${T_UNSET} d \\${T_FLAG}'
             );
           },
           TIMEOUT

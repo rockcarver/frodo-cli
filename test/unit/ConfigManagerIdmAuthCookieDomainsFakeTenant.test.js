@@ -1502,10 +1502,8 @@ suite(
 
       it.each([
         ['a clear text', MARKER, MARKER],
-        ['an empty text', '', undefined],
         ['a number', 424242424242, '424242424242'],
         ['true', true, undefined],
-        ['null', null, undefined],
         ['a list', [MARKER], MARKER],
         ['an object that is not an encrypted value', { clear: MARKER }, MARKER],
         [
@@ -1575,6 +1573,8 @@ suite(
 
       it.each([
         ['absent', undefined],
+        ['null', null],
+        ['an empty text', ''],
         [
           'a reference of letters, digits, a dot, a hyphen and an underscore',
           '&{a_b-c.d}',
