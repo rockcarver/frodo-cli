@@ -242,4 +242,27 @@ suite('frodo security describe, through the CLI against a fake tenant', () => {
     },
     TIMEOUT
   );
+
+  test(
+    'reads only what the finding needs: the settings of its realm, not every source of every check',
+    () => {
+      const id = findingId();
+      const recorded = path.join(home, 'requests.jsonl');
+      fs.writeFileSync(recorded, '');
+      const result = run(['security', 'describe', '-i', id, ...login()]);
+      expect(result.status).toBe(0);
+      const asked = fs
+        .readFileSync(recorded, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => new URL(JSON.parse(line).url, host()).pathname);
+      // beside the login, one read: the authentication settings of the realm
+      const reads = asked.filter((url) => url.includes('/realm-config/'));
+      expect(reads).toEqual([
+        '/am/json/realms/root/realms/alpha/realm-config/authentication',
+      ]);
+      expect(asked.filter((url) => url.startsWith('/openidm/'))).toEqual([]);
+    },
+    TIMEOUT
+  );
 });

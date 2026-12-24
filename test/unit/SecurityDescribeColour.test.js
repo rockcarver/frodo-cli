@@ -39,7 +39,7 @@ let c;
 let work;
 let logSpy;
 let errorSpy;
-let scanSpy;
+let findSpy;
 let saved;
 
 beforeAll(async () => {
@@ -74,8 +74,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  scanSpy?.mockRestore();
-  scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   logSpy.mockRestore();
   errorSpy.mockRestore();
   state.setConnectionProfilesPath(undefined);
@@ -98,17 +98,17 @@ const stderr = () => errorSpy.mock.calls.map((call) => call[0]).join('\n');
 
 /** Finds the id of the one finding, then describes it as a library would report it after `change`. */
 const describeChanged = async (change) => {
-  scanSpy?.mockRestore();
-  scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   logSpy.mockClear();
   errorSpy.mockClear();
-  const realScan = frodo.security.scan;
+  const realFind = frodo.security.find;
   await scanSecurity({ ...options(), json: true });
   const id = JSON.parse(stdout()).findings[0].id;
-  scanSpy = jest
-    .spyOn(frodo.security, 'scan')
-    .mockImplementation(async (scanOptions) => {
-      const real = await realScan(scanOptions);
+  findSpy = jest
+    .spyOn(frodo.security, 'find')
+    .mockImplementation(async (asked, findOptions) => {
+      const real = await realFind(asked, findOptions);
       return {
         ...real,
         findings: real.findings.map((finding) => ({

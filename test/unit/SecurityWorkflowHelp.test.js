@@ -818,13 +818,12 @@ describe('the page of docs', () => {
     expect(rows.get('describe').reads).toContain(
       'the baseline file if there is one'
     );
+    // describe looks one finding up: it reads what that finding needs
+    expect(rows.get('describe').reads).toContain(
+      '(the lists and the subject of the finding)'
+    );
     // a command that reads the tenant for a comparison or a baseline makes a scan of its own
-    for (const key of [
-      'describe',
-      'baseline create',
-      'baseline update',
-      'baseline diff',
-    ])
+    for (const key of ['baseline create', 'baseline update', 'baseline diff'])
       expect([
         key,
         rows.get(key).reads.includes('(it makes its own scan)'),
@@ -862,7 +861,8 @@ describe('the page of docs', () => {
       '`baseline diff` adds the lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; a layer that you added since the baseline was made gets no such line.',
       '**`scan` is a look, not a step that feeds the others.** It compares the tenant with the baseline file if there is one, and prints the report. It writes no result and no file in your project.',
       'It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.',
-      '**`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `describe` and `baseline diff` also make their own scan; `baseline accept` needs no tenant, only the baseline file.',
+      '**`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `baseline diff` also makes its own scan.',
+      '`describe` looks its finding up by the id. It scans a realm only where the search cannot say what a scan says: when the finding may take the place of a record of another journey check in the baseline (`Supersedes`), and when the search finds nothing, you gave a layer of your own, and a check (of any layer, the bundled one included) could not be searched by id (its subjects are in no list that can be searched, or the list could not be read).',
       '`baseline accept` needs no tenant, only the baseline file.',
       'A scan never changes the baseline. A finding that appeared after the baseline was made therefore stays `new` in every later scan, and makes the scan exit 1 when it is at or above `--fail-on`, until `baseline update` writes it into the baseline as known.',
     ])
@@ -1006,7 +1006,7 @@ describe('the page of docs', () => {
     const section = page().split(/^## What each command reads and writes$/m)[1];
     for (const key of ['scan', 'describe', 'baseline diff'])
       expect(section).toContain(
-        `| \`frodo security ${key}\` | ${key === 'scan' ? 'the tenant, and the baseline file if there is one' : key === 'describe' ? 'the tenant (it makes its own scan), and the baseline file if there is one' : 'the tenant (it makes its own scan), and the baseline file'} | no result and no file in your project |`
+        `| \`frodo security ${key}\` | ${key === 'scan' ? 'the tenant, and the baseline file if there is one' : key === 'describe' ? 'the tenant (the lists and the subject of the finding), and the baseline file if there is one' : 'the tenant (it makes its own scan), and the baseline file'} | no result and no file in your project |`
       );
     for (const key of ['list', 'describe', 'status', 'validate'])
       expect(section).toMatch(
