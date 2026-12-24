@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'config pull endpoints' should be expected english 1`] = `
 "Usage: frodo config pull endpoints [options] [host] [realm] [username] [password]
 
-[Experimental] Export custom endpoints.
+[Experimental] Export custom endpoints. The built-in endpoints of Identity
+Governance are not exported.
 
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To

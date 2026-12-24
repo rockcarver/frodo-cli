@@ -21,7 +21,9 @@ export default function setup() {
   );
 
   program
-    .description('Export custom endpoints.')
+    .description(
+      'Export custom endpoints. The built-in endpoints of Identity Governance are not exported.'
+    )
     .addOption(
       selectorOption(
         '-i, --endpoint-id <id>',
