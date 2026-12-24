@@ -9,6 +9,7 @@ import {
   scannedEntry,
   type FillAsPushed,
   type JsonObject,
+  type NamedPaths,
   type PushScan,
   type ScannedEntry,
 } from './ObjectFolderNarrowing';
@@ -126,7 +127,7 @@ export function readerOfFiles(
   folder: string,
   choose:
     ((object: JsonObject) => { keep: boolean; found: boolean }) | undefined,
-  seen: FilesSeen,
+  seen: FilesSeen & NamedPaths,
   fill: FillAsPushed,
   scan: PushScan = {}
 ): FileSetReader {
