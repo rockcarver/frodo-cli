@@ -1981,6 +1981,81 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #c6a7e94095": {
+        "_id": "dXJuOm90aGVyOmlkcA",
+        "_rev": "1",
+        "entityId": "urn:other:idp",
+        "identityProvider": {},
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/partner-id #fbf2d6be5d": {
+        "_id": "partner-id",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Matrix Partner",
+        "ssoEntities": {
+          "idpPrivateId": "dXJuOnBhcnRuZXI6aWRw",
+        },
+        "templateName": "saml",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+    {
+      "PUT /openidm/config/provisioner.openicf/Other #67117d08e6": {
+        "_id": "provisioner.openicf/Other",
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/payroll-id #97e57b48c7": {
+        "_id": "payroll-id",
+        "authoritative": false,
+        "connectorId": "ZionHR",
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Payroll",
+        "ssoEntities": {},
+        "templateName": "scripted.rest",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #c6a7e94095",
+    "PUT /openidm/managed/alpha_application/partner-id #fbf2d6be5d",
+    "PUT /openidm/config/provisioner.openicf/Other #67117d08e6",
+    "PUT /openidm/managed/alpha_application/payroll-id #97e57b48c7",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Matrix Partner/application.json",
+    "realms/alpha/applications/Matrix Partner/saml/idp.json",
+    "realms/alpha/applications/Zion Payroll/application.json",
+    "realms/alpha/applications/Zion Payroll/connector.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector that cannot be written leaves its record unwritten: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
@@ -2191,6 +2266,183 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "realms/alpha/applications/C/oauth2-client.json",
     "realms/alpha/applications/D/application.json",
     "realms/alpha/applications/D/saml/idp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a key set is filled from its variable as JSON text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a key set is filled from its variable as JSON text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #55fce2a122": {
+        "_type": {
+          "_id": "OAuth2Client",
+          "collection": true,
+          "name": "OAuth2Client",
+        },
+        "advancedOAuth2ClientConfig": {
+          "descriptions": [
+            "Zion \${not-a-placeholder}",
+          ],
+        },
+        "coreOAuth2ClientConfig": {
+          "clientType": "Confidential",
+          "redirectionUris": [
+            "https://zion-portal.example.com/callback",
+          ],
+        },
+        "overrideOAuth2ClientConfig": {
+          "accessTokenModificationScript": "claims-script",
+        },
+        "signEncOAuth2ClientConfig": {
+          "jwkSet": "{"keys":[{"kty":"RSA","n":"modulus","e":"AQAB","d":"<private exponent>"}]}",
+        },
+        "userpassword": "<portal secret>",
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/portal-id #79c4e70175": {
+        "_id": "portal-id",
+        "authoritative": false,
+        "description": "Sign in \${at} the portal",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Portal",
+        "ssoEntities": {
+          "oidcId": "zion-portal",
+        },
+        "templateName": "web",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #55fce2a122",
+    "PUT /openidm/managed/alpha_application/portal-id #79c4e70175",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion Portal/application.json",
+    "realms/alpha/applications/Zion Portal/oauth2-client.json",
+    "realms/alpha/scripts/scripts-config/attributes-script.json",
+    "realms/alpha/scripts/scripts-config/claims-script.json",
+    "realms/alpha/scripts/scripts-config/lib-script.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js",
+    "realms/alpha/scripts/scripts-content/SAML2_IDP_ATTRIBUTE_MAPPER/Matrix Attributes.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others, which are written anew with it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others, which are written anew with it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c": {
+        "_id": "provisioner.openicf/ZionHR",
+        "_rev": "3",
+        "configurationProperties": {
+          "clientSecret": "<hr client secret>",
+          "serviceAddress": "https://hr.zion.example.com/\${tenant}",
+        },
+        "connectorRef": {
+          "bundleName": "scriptedrest",
+        },
+      },
+    },
+    {
+      "PUT /openidm/config/sync #ccc11c37d3": {
+        "mappings": [
+          {
+            "_id": "sync/systemZionHR_user_managedAlpha_user",
+            "name": "systemZionHR_user_managedAlpha_user",
+            "onCreate": {
+              "source": "target.note = "\${hr}";
+",
+              "type": "text/javascript",
+            },
+            "source": "system/ZionHR/user",
+            "target": "managed/alpha_user",
+          },
+          {
+            "_id": "sync/managedAlpha_user_systemOther",
+            "name": "managedAlpha_user_systemOther",
+            "source": "managed/alpha_user",
+            "syncAfter": [
+              "systemZionHR_user_managedAlpha_user",
+            ],
+            "target": "system/Other/user",
+          },
+        ],
+      },
+    },
+    {
+      "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed": {
+        "_id": "mapping/managedAlpha_user_systemZionHR",
+        "name": "managedAlpha_user_systemZionHR",
+        "onUpdate": {
+          "source": "logger.info("up");
+",
+          "type": "text/javascript",
+        },
+        "source": "managed/alpha_user",
+        "target": "system/ZionHR/user",
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/hr-id #226cfe33de": {
+        "_id": "hr-id",
+        "authoritative": false,
+        "connectorId": "ZionHR",
+        "description": "",
+        "icon": "",
+        "mappingNames": [
+          "systemZionHR_user_managedAlpha_user",
+          "managedAlpha_user_systemZionHR",
+        ],
+        "name": "Zion HR",
+        "ssoEntities": {},
+        "templateName": "scripted.rest",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
+    "PUT /openidm/config/sync #ccc11c37d3",
+    "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed",
+    "PUT /openidm/managed/alpha_application/hr-id #226cfe33de",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion HR/application.json",
+    "realms/alpha/applications/Zion HR/connector.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.onUpdate.js",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js",
   ],
   "written": {},
 }
