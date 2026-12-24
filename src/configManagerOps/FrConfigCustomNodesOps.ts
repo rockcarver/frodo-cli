@@ -1,11 +1,11 @@
-import { frodo, FrodoError } from '@rockcarver/frodo-lib';
+import { frodo, FrodoError, type ObjectSelector } from '@rockcarver/frodo-lib';
 import {
   pullToFolder,
   pushIntoFolder,
   pushSurroundings,
 } from '../ops/FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ops/ListSelection';
 import {
-  narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
   textOf,
@@ -31,11 +31,10 @@ const { readCustomNode, readCustomNodes, deleteCustomNode, deleteCustomNodes } =
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
  * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
- * call, for two reasons: the file holds the delete, which is not a file-set function and stays, and the library has no way
- * to name one custom node (`-i`, `-n`) or to filter the scripts of a push, so the CLI narrows what the library gives
- * (a pull keeps the folder and the findings of the named node) and what the library may read (a push lists the folders
- * of the nodes that the command chose). The narrowing is `src/ops/ObjectFolderNarrowing.ts`, and goes when the library
- * takes the name itself.
+ * call. The library takes the custom node that `-i` or `-n` names, so the CLI only reads its answer
+ * (`src/ops/ListSelection.ts`). It has no way to filter the scripts of a push by the name of their file, so
+ * `--filename-filter` narrows what the library may read (`src/ops/ObjectFolderNarrowing.ts`). The file holds the delete too,
+ * which is not a file-set function and stays.
  */
 
 /** The folder of the custom nodes in the file set of the library. */
@@ -58,22 +57,19 @@ export async function configManagerExportCustomNodes(
   allowFailures: boolean = false,
   id?: string
 ): Promise<boolean> {
+  const select: ObjectSelector | undefined =
+    id !== undefined ? { id } : name ? { name } : undefined;
   let named = true;
   const succeeded = await pullToFolder(
     async () => {
       const pulled = withoutNotOfType(
-        await frodo.authn.node.pullCustomNodesConfig()
+        await frodo.authn.node.pullCustomNodesConfig(select)
       );
-      if (id === undefined && !name) return pulled;
-      const narrowed = narrowedObjectPull(
-        pulled,
-        NODES_FOLDER,
-        id !== undefined
-          ? { matches: (node) => node._id === id, findingId: id }
-          : { matches: (node) => node.displayName === name }
-      );
-      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
-      return narrowed;
+      if (!select) return pulled;
+      // a node that is named by its display name shows no finding: it is "not found"
+      const mine = findingsOfId(pulled, id);
+      named = mine.fileSet.files.length + mine.findings.length > 0;
+      return mine;
     },
     'custom nodes',
     { unit: 'custom node', allowFailures, objectFolder: NODES_FOLDER }
@@ -102,7 +98,7 @@ export async function configManagerExportCustomNodes(
  * @param {string} name Optional display name of a custom node to import. If not provided, all custom nodes will be imported.
  * @param {string} filenameFilter Optional filter to filter which scripts are imported.
  * @param {boolean} allowFailures True to succeed although some custom nodes could not be imported (the failures are still summarised)
- * @param {string} id Optional id (`_id`) of the custom node to import instead of a display name. An empty id selects nothing, so it is not found (the command refuses an empty value before it connects); an id that no custom node folder has fails the command.
+ * @param {string} id Optional id (`_id`) of the custom node to import instead of a display name. An empty id selects nothing and fails the command (the command refuses an empty value before it connects); an id that no custom node folder has fails the command.
  * @returns {Promise<boolean>} True if import was successful
  */
 export async function configManagerImportCustomNodes(
@@ -119,35 +115,38 @@ export async function configManagerImportCustomNodes(
     printError(error, 'Error importing custom nodes');
     return false;
   }
+  const select: ObjectSelector | undefined =
+    id !== undefined ? { id } : nodeName ? { name: nodeName } : undefined;
   const seen = nothingSeen();
-  const narrowed =
-    id !== undefined || !!nodeName || filenameFilter !== undefined;
+  let missing = false;
   const succeeded = await pushIntoFolder(
-    (reader) =>
-      frodo.authn.node.pushCustomNodesConfig(
-        readerOfObjectFolders(
-          reader,
-          NODES_FOLDER,
-          narrowed
-            ? (node) => {
-                // the name or the id that was given, and then the filter on the file of the script
-                const chosen =
-                  (id !== undefined
-                    ? node._id === id
-                    : !nodeName || node.displayName === nodeName) &&
-                  fileFilter(
+    async (reader) => {
+      const result = withoutMissing(
+        await frodo.authn.node.pushCustomNodesConfig(
+          readerOfObjectFolders(
+            reader,
+            NODES_FOLDER,
+            filenameFilter === undefined
+              ? undefined
+              : (node) => ({
+                  keep: fileFilter(
                     textOf(
                       (node.script as { file?: unknown } | undefined)?.file
                     ),
                     filenameFilter
-                  );
-                return { keep: chosen, found: chosen };
-              }
-            : undefined,
-          seen,
-          pushSurroundings()
+                  ),
+                  // a named node that the filter leaves out is not found
+                  found: false,
+                }),
+            seen,
+            pushSurroundings()
+          ),
+          select
         )
-      ),
+      );
+      missing = result.missing;
+      return result.outcomes;
+    },
     'custom nodes',
     run
   );
@@ -160,7 +159,7 @@ export async function configManagerImportCustomNodes(
     return false;
   }
   // a folder that could not be read may have been the named one: its failure says so
-  if ((id !== undefined || nodeName) && !seen.found && !run.hasFailures) {
+  if (missing && !run.hasFailures) {
     printError(
       new FrodoError(
         id !== undefined

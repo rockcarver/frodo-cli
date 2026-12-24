@@ -10347,12 +10347,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
 Error processing email-templates/welcome/welcome.json
-  Error reading file email-templates/welcome/welcome.json
-    The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
+  The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
 Error importing email templates
 Error processing email-templates/welcome-old/welcome-old.json
-  Error reading file email-templates/welcome-old/welcome-old.json
-    The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.
+  The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.
 2 of 2 email templates failed:
   - email-templates/welcome/welcome.json: The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
   - email-templates/welcome-old/welcome-old.json: The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.",

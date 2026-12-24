@@ -7,16 +7,17 @@ import {
 import { referencedFilePath } from '../utils/ConfigTreePath';
 
 /**
- * Two helpers for a configuration type whose objects each have a folder of their own (custom nodes, endpoints, schedules, and
- * later the email templates): the library's pull gives every object of the type and its push takes every folder of the type,
- * and neither can name one object, so a command that names one (`-i`, `-n`) narrows what the library gives
- * ({@link narrowedObjectPull}) and what the library is given to read ({@link readerOfObjectFolders}). The same narrowing
- * serves the four types, because their file sets have the same shape: `<folder of the type>/<name>/<name>.json` for the
- * object and the files that the JSON refers to next to it, in the same folder
+ * Two helpers for a configuration type whose objects each have a folder of their own, where the command line still narrows
+ * something itself: what the library's pull gives, for a type that the library cannot name yet (the managed objects and the
+ * connector mappings, {@link narrowedObjectPull}), and what the library is given to read
+ * ({@link readerOfObjectFolders}), for such a type, for `--filename-filter`, and for the checks of the files that a push of
+ * the other types makes. The file sets have the same shape: `<folder of the type>/<name>/<name>.json` for the object and the
+ * files that the JSON refers to next to it, in the same folder
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
- * the library turns configuration into file sets). The narrowing goes when the library takes the name itself.
+ * the library turns configuration into file sets). The narrowing of a pull goes when the library takes the name itself.
  *
- * The scripts, the themes and the services are selected by the library. Their pushes still take the reader of this module or of
+ * The custom nodes, endpoints, schedules, locales, internal roles and email templates are selected by the library, and so are
+ * the scripts, the themes and the services. The pushes of those three still take the reader of this module or of
  * `FlatFileNarrowing.ts`, which narrows nothing for them: it refuses a file whose id another file holds too (the library would
  * write one of the two), lists a link that cannot be followed, and tells which files hold the object that was named.
  *

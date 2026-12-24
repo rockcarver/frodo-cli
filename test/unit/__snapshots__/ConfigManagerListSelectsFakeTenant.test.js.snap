@@ -2,7 +2,8 @@
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant email-templates push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+The file email-templates/oracle/oracle.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -37,12 +38,10 @@ exports[`what -i and -n name in config pull and push of the list types, against 
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
 Error processing email-templates/copy/copy.json
-  Error reading file email-templates/copy/copy.json
-    The file email-templates/copy/copy.json holds the same _id as the file email-templates/zion/zion.json.
+  The file email-templates/copy/copy.json holds the same _id as the file email-templates/zion/zion.json.
 Error importing email templates
 Error processing email-templates/zion/zion.json
-  Error reading file email-templates/zion/zion.json
-    The file email-templates/zion/zion.json holds the same _id as the file email-templates/copy/copy.json.
+  The file email-templates/zion/zion.json holds the same _id as the file email-templates/copy/copy.json.
 2 of 2 email templates failed:
   - email-templates/copy/copy.json: The file email-templates/copy/copy.json holds the same _id as the file email-templates/zion/zion.json.
   - email-templates/zion/zion.json: The file email-templates/zion/zion.json holds the same _id as the file email-templates/copy/copy.json.",
@@ -72,8 +71,6 @@ Error writing endpoints/zion/zion.js
   The path 'endpoints' is a file, not a folder.
 Error writing endpoints/zion/zion.json
   The path 'endpoints' is a file, not a folder.
-Error creating the folder endpoints
-  The path 'endpoints' is a file, not a folder.
 1 of 1 endpoint failed:
   - zion: The path 'endpoints' is a file, not a folder.",
   "stdout": "",
@@ -97,7 +94,12 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Error importing custom endpoints
+Error processing endpoints/oracle/oracle.json
+  The file endpoints/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.
+1 of 2 endpoints failed:
+  - endpoints/oracle/oracle.json: The file endpoints/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -114,7 +116,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion #e4af2d31a6",
@@ -131,7 +133,12 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints push: -i beside a folder with a placeholder in a member name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Error importing custom endpoints
+Error processing endpoints/oracle/oracle.json
+  The file endpoints/oracle/oracle.json holds a placeholder in the name of a member.
+1 of 2 endpoints failed:
+  - endpoints/oracle/oracle.json: The file endpoints/oracle/oracle.json holds a placeholder in the name of a member.",
   "stdout": "",
 }
 `;
@@ -148,7 +155,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion #e4af2d31a6",
@@ -228,7 +235,10 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles pull: -n, a second role of that name that the library refuses: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.
+internal roles 'b/2': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 internal roles failed:
+  - b/2: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -236,7 +246,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles pull: -n, a second role of that name that the library refuses: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/internal/role?_queryFilter=true&_pageSize=1000&_fields=condition,description,name,privileges,temporalConstraints",
@@ -266,8 +276,6 @@ exports[`what -i and -n name in config pull and push of the list types, against 
   "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.
 Error exporting internal roles
 Error writing internal-roles/zion.json
-  The path 'internal-roles' is a file, not a folder.
-Error creating the folder internal-roles
   The path 'internal-roles' is a file, not a folder.
 1 of 1 internal role failed:
   - internal-roles/zion.json: The path 'internal-roles' is a file, not a folder.",
@@ -314,8 +322,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles push: -i, the named file is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.
-Internal role with id 'a1' not found in ./internal-roles.",
+  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -332,7 +339,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/internal/role/a1 #a3d89e3e7f",
@@ -346,18 +353,27 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles push: -n, a file whose name a placeholder fills to the named role: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.
-Internal role zion not found in ./internal-roles.",
+  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles push: -n, a file whose name a placeholder fills to the named role: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /openidm/internal/role/a1 #a4c5078a97": {
+        "_id": "a1",
+        "name": "zion",
+        "privileges": [],
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/internal/role/a1 #a4c5078a97",
+  ],
   "untouched": [
     "internal-roles/x.json",
   ],
@@ -382,20 +398,11 @@ exports[`what -i and -n name in config pull and push of the list types, against 
         "privileges": [],
       },
     },
-    {
-      "PUT /openidm/internal/role/b2 #4a79f59c5e": {
-        "_id": "b2",
-        "n": 1,
-        "name": "oracle",
-        "privileges": [],
-      },
-    },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/internal/role/a1 #a4c5078a97",
-    "PUT /openidm/internal/role/b2 #4a79f59c5e",
   ],
   "untouched": [
     "internal-roles/oracle.json",
@@ -410,8 +417,6 @@ exports[`what -i and -n name in config pull and push of the list types, against 
   "stderr": "Experimental feature in use: 'frodo config pull locales'. This feature may change without notice.
 Error exporting locales
 Error writing locales/fr.json
-  The path 'locales' is a file, not a folder.
-Error creating the folder locales
   The path 'locales' is a file, not a folder.
 1 of 1 locale failed:
   - locales/fr.json: The path 'locales' is a file, not a folder.",
@@ -467,18 +472,25 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, a file whose _id a placeholder fills to the named locale: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr
-Locale 'fr' not found in ./locales",
+Updating locale fr",
   "stdout": "",
 }
 `;
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, a file whose _id a placeholder fills to the named locale: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /openidm/config/uilocale/fr #28c65fb9e0": {
+        "_id": "uilocale/fr",
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/config/uilocale/fr #28c65fb9e0",
+  ],
   "untouched": [
     "locales/x.json",
   ],
@@ -502,18 +514,11 @@ exports[`what -i and -n name in config pull and push of the list types, against 
         "_id": "uilocale/fr",
       },
     },
-    {
-      "PUT /openidm/config/uilocale/ko #ffef5ec774": {
-        "_id": "uilocale/ko",
-        "n": 1,
-      },
-    },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/uilocale/fr #28c65fb9e0",
-    "PUT /openidm/config/uilocale/ko #ffef5ec774",
   ],
   "untouched": [
     "locales/fr.json",
@@ -526,7 +531,12 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, the named file and a second file that a placeholder fills to the same locale: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr",
+Updating locale fr
+Error importing locales
+Error processing locales/fr.json
+  The file locales/fr.json holds the same _id as the file locales/a.json.
+1 of 2 locales failed:
+  - locales/fr.json: The file locales/fr.json holds the same _id as the file locales/a.json.",
   "stdout": "",
 }
 `;
@@ -535,15 +545,16 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 {
   "bodies": [
     {
-      "PUT /openidm/config/uilocale/fr #28c65fb9e0": {
+      "PUT /openidm/config/uilocale/fr #3b958da9cb": {
         "_id": "uilocale/fr",
+        "from": "a",
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/uilocale/fr #28c65fb9e0",
+    "PUT /openidm/config/uilocale/fr #3b958da9cb",
   ],
   "untouched": [
     "locales/a.json",
@@ -556,8 +567,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, the named file is JSON only once -E has filled it: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr
-Locale 'fr' not found in ./locales",
+Updating locale fr",
   "stdout": "",
 }
 `;
@@ -572,7 +582,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/uilocale/fr #ad0b264a88",
@@ -691,7 +701,12 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes push: -n beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Error importing custom nodes
+Error processing custom-nodes/nodes/oracle/oracle.json
+  The file custom-nodes/nodes/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.
+1 of 2 custom nodes failed:
+  - custom-nodes/nodes/oracle/oracle.json: The file custom-nodes/nodes/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -708,7 +723,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/node-designer/node-type #e51db1bd33",
@@ -725,7 +740,12 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant schedules push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Error importing schedules
+Error processing schedules/oracle/oracle.json
+  The file schedules/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.
+1 of 2 schedules failed:
+  - schedules/oracle/oracle.json: The file schedules/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -747,7 +767,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/schedule/zion #4c794e4f2a",

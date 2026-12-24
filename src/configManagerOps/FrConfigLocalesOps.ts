@@ -1,11 +1,6 @@
-import {
-  frodo,
-  type FileSetEntry,
-  type FileSetReader,
-  type PullResult,
-  type VirtualFile,
-} from '@rockcarver/frodo-lib';
+import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
 import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ops/ListSelection';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { refuseListedId } from '../utils/ListedId';
@@ -23,10 +18,8 @@ const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with
  * the names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
- * call, for two reasons: the file holds `configManagerDeleteLocales`, which is not a file-set function and stays, and
- * the library has no way to name one locale (`-i`, `-n`), so the CLI narrows what the library gives: a pull keeps the
- * files and the findings of the named id, and a push hands the library a reader that lists the named file only. The
- * narrowing goes when the library takes the id itself.
+ * call, for one reason: the file holds `configManagerDeleteLocales`, which is not a file-set function and stays. The library
+ * takes the locale that `-i` names, so the CLI only reads its answer (`src/ops/ListSelection.ts`).
  */
 
 /** The start of the id of a locale in the IDM configuration: `uilocale/en`. */
@@ -38,101 +31,28 @@ const LOCALES_FOLDER = 'locales';
 /** The id of the locale that a name stands for: `uilocale/fr`. */
 const idOfLocale = (name: string): string => `${LOCALE_ID_PREFIX}${name}`;
 
-/**
- * The id that a file of a pull holds, which is what says whose file it is: the name of a file is shortened for a long id and
- * is never read back as the id.
- * @param {VirtualFile} file one file of the set that the library gave
- * @returns {string | undefined} the text of `_id`, or undefined when the file holds none
- */
-function idOfPulledFile(file: VirtualFile): string | undefined {
-  try {
-    const id = (JSON.parse(file.content) as { _id?: unknown })._id;
-    return typeof id === 'string' ? id : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * What a pull gave, cut down to the one locale that was named: its file, or the finding about its id (a run that names
- * a locale shows no finding about another entry). The folder is kept for a file that is left, so that the file is
- * written where the set puts it.
- * @param {PullResult} pulled what the library gave for every locale
- * @param {string} name the locale that was named (`fr`)
- * @returns {PullResult} the file and the findings of that locale, none if the tenant has no such locale
- */
-function narrowedPull(pulled: PullResult, name: string): PullResult {
-  const wanted = idOfLocale(name);
-  const files = pulled.fileSet.files.filter(
-    (file) => idOfPulledFile(file) === wanted
-  );
-  return {
-    fileSet: {
-      files,
-      ownedFolders: files.length > 0 ? pulled.fileSet.ownedFolders : [],
-    },
-    findings: pulled.findings.filter((finding) => finding.id === wanted),
-  };
-}
-
 /** What the reader of a push saw of the folder `locales`, for the message after the push. */
 type Seen = {
   /** The push asked for the folder and there is none. */
   folderMissing: boolean;
-  /** A file that holds the id of the named locale was listed. */
-  found: boolean;
-  /** The push threw (the folder cannot be listed, say): its error is the whole answer, and nothing is "not found". */
-  threw: boolean;
 };
 
 /**
- * The reader that a push of the locales is given. It is the reader of the folder, and it tells `seen` when the folder
- * `locales` is not there. When a locale is named, the listing of that folder holds the files that hold its id and the
- * files that cannot be read or parsed (the library fails those, so that a broken file next to the named one still fails
- * the run), and nothing else: a file that holds another id or none is not listed, so the library never reads it.
- * Entries that are not `.json` files go through, because the library leaves them alone.
+ * The reader that a push of the locales is given: the reader of the folder, which tells `seen` when the folder `locales` is
+ * not there.
  * @param {FileSetReader} reader the reader of the working directory
- * @param {string | undefined} name the locale that was named, or undefined for all
  * @param {Seen} seen where the reader tells what it met
  * @returns {FileSetReader} the reader for the library
  */
-function readerOfLocales(
-  reader: FileSetReader,
-  name: string | undefined,
-  seen: Seen
-): FileSetReader {
-  const wanted = name === undefined ? undefined : idOfLocale(name);
+function readerOfLocales(reader: FileSetReader, seen: Seen): FileSetReader {
   return {
     readFile: (filePath) => reader.readFile(filePath),
     listDirectory: async (folder) => {
       const entries = await reader.listDirectory(folder);
-      if (folder !== LOCALES_FOLDER) return entries;
-      if (entries === undefined) {
+      if (folder === LOCALES_FOLDER && entries === undefined) {
         seen.folderMissing = true;
-        return entries;
       }
-      if (wanted === undefined) return entries;
-      const kept: FileSetEntry[] = [];
-      for (const entry of entries) {
-        if (entry.isDirectory || !entry.name.endsWith('.json')) {
-          kept.push(entry);
-          continue;
-        }
-        let id: unknown;
-        try {
-          const text = await reader.readFile(`${folder}/${entry.name}`);
-          id = text === undefined ? undefined : JSON.parse(text)?._id;
-        } catch {
-          // a file that cannot be read or parsed is the library's to fail
-          kept.push(entry);
-          continue;
-        }
-        if (id === wanted) {
-          seen.found = true;
-          kept.push(entry);
-        }
-      }
-      return kept;
+      return entries;
     },
   };
 }
@@ -150,11 +70,13 @@ export async function configManagerExportLocales(
   let named = true;
   const succeeded = await pullToFolder(
     async () => {
-      const pulled = await frodo.idm.config.pullLocalesConfig();
+      const pulled = await frodo.idm.config.pullLocalesConfig(
+        name ? { name } : undefined
+      );
       if (!name) return pulled;
-      const narrowed = narrowedPull(pulled, name);
-      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
-      return narrowed;
+      const mine = findingsOfId(pulled, idOfLocale(name));
+      named = mine.fileSet.files.length + mine.findings.length > 0;
+      return mine;
     },
     'locales',
     { unit: 'locale', allowFailures }
@@ -184,17 +106,18 @@ export async function configManagerImportLocales(
     return false;
   }
   printMessage(`Updating locale${name ? ` ${name}` : 's'}`);
-  const seen: Seen = { folderMissing: false, found: false, threw: false };
+  const seen: Seen = { folderMissing: false };
+  let missing = false;
   const succeeded = await pushFromFolder(
     async (reader) => {
-      try {
-        return await frodo.idm.config.pushLocalesConfig(
-          readerOfLocales(reader, name, seen)
-        );
-      } catch (error) {
-        seen.threw = true;
-        throw error;
-      }
+      const result = withoutMissing(
+        await frodo.idm.config.pushLocalesConfig(
+          readerOfLocales(reader, seen),
+          name ? { name } : undefined
+        )
+      );
+      missing = result.missing;
+      return result.outcomes;
     },
     'locales',
     { unit: 'locale', allowFailures }
@@ -204,7 +127,7 @@ export async function configManagerImportLocales(
     printMessage(`Locales folder not found: ${localesDir}`, 'error');
     return false;
   }
-  if (name && !seen.found && !seen.threw) {
+  if (missing) {
     printMessage(`Locale '${name}' not found in ${localesDir}`, 'error');
     return false;
   }
