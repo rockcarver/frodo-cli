@@ -710,13 +710,13 @@ exports[`config pull and push of the variables against a fake tenant variables p
   "stderr": "Experimental feature in use: 'frodo config pull variables'. This feature may change without notice.
 ✔ Successfully retrieved 4 variables
 variables 'esv a': its placeholder is not made of capital letters, digits and underscores
-variables 'esv-\${x}': its id holds a placeholder opener: an id is never filled from a placeholder
+variables 'esv-\${x}': its id holds a placeholder opener, which an id never holds
 variables 'esv-a.b': its placeholder is not made of capital letters, digits and underscores
 variables 'esv-line\\u000abreak': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Some variables could not be exported.
 4 of 4 variables failed:
   - esv a: its placeholder is not made of capital letters, digits and underscores
-  - esv-\${x}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - esv-\${x}: its id holds a placeholder opener, which an id never holds
   - esv-a.b: its placeholder is not made of capital letters, digits and underscores
   - esv-line\\u000abreak: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",

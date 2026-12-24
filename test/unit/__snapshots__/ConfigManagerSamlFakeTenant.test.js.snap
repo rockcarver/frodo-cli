@@ -706,11 +706,11 @@ exports[`config pull and push of the SAML providers and circles of trust against
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
 SAML provider 'alpha/urn:zion:\\u0007bell': its id holds a control character or a character that is not text
-SAML provider 'alpha/urn:zion:\${x}': its id holds a placeholder opener: an id is never filled from a placeholder
+SAML provider 'alpha/urn:zion:\${x}': its id holds a placeholder opener, which an id never holds
 SAML provider 'alpha/urn:zion:�lone': its id holds a control character or a character that is not text
 3 of 9 items failed:
   - alpha/urn:zion:\\u0007bell: its id holds a control character or a character that is not text
-  - alpha/urn:zion:\${x}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - alpha/urn:zion:\${x}: its id holds a placeholder opener, which an id never holds
   - alpha/urn:zion:�lone: its id holds a control character or a character that is not text",
   "stdout": "",
 }
@@ -2318,29 +2318,35 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file, and so does one that stands for a whole value: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file, and one that stands for a whole value is filled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
 Error importing SAML providers
 Error processing realms/alpha/realm-config/saml/hosted/a.json
   No value found for placeholder "ZION_NOBODY"
-Error importing SAML providers
-Error processing realms/alpha/realm-config/saml/hosted/b.json
-  The file realms/alpha/realm-config/saml/hosted/b.json is not JSON until its placeholders are filled, so its entity id cannot be checked.
 ✖ SAML import finished with errors.
-2 of 2 items failed:
-  - realms/alpha/realm-config/saml/hosted/a.json: No value found for placeholder "ZION_NOBODY"
-  - realms/alpha/realm-config/saml/hosted/b.json: The file realms/alpha/realm-config/saml/hosted/b.json is not JSON until its placeholders are filled, so its entity id cannot be checked.",
+1 of 2 items failed:
+  - realms/alpha/realm-config/saml/hosted/a.json: No value found for placeholder "ZION_NOBODY"",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file, and so does one that stands for a whole value: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a placeholder without a value fails that file, and one that stands for a whole value is filled: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #76a00781b7": {
+        "_id": "dXJuOnppb246Yg",
+        "enabled": true,
+        "entityId": "urn:zion:b",
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #76a00781b7",
+  ],
   "untouched": [
     "realms/alpha/realm-config/saml/hosted/a.json",
     "realms/alpha/realm-config/saml/hosted/b.json",

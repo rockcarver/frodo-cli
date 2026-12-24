@@ -937,6 +937,22 @@ suite(
         TIMEOUT
       );
 
+      // changed with frodo-lib 5.0.0-90: before, a file whose id a placeholder made was refused
+      it(
+        'a placeholder makes the id of a locale: the locale of the filled id is written',
+        async () => {
+          const started = await tenant({ entities: {} });
+          writeFile('locales/fr.json', '{"_id":"uilocale/${LOC}","a":1}');
+
+          const { code, stderr } = await push(started, ['-E', 'LOC=fr-zion']);
+
+          expect(code).toBe(0);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([put('fr-zion')]);
+        },
+        TIMEOUT
+      );
+
       it(
         'a placeholder has no value: that file is a failed locale, and nothing is sent for it',
         async () => {
@@ -1784,10 +1800,16 @@ suite(
             { _id: 'uilocale/..', a: 1 },
             NOT_IN_FILE,
           ],
+          // changed with frodo-lib 5.0.0-90: a placeholder can make an id, so the opener has to be escaped to stay in it
           [
-            'an id that holds ${',
-            { _id: 'uilocale/a${x}', a: 1 },
+            'an id that holds ${ once filled',
+            { _id: 'uilocale/a\\${x}', a: 1 },
             'holds an _id with a placeholder opener',
+          ],
+          [
+            'an id that is made by a placeholder without a value',
+            { _id: 'uilocale/a${x}', a: 1 },
+            'No value found for placeholder "x"',
           ],
           ['no id', { a: 1 }, 'holds no _id'],
         ])(
