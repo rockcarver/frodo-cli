@@ -1111,6 +1111,10 @@ describe('L11 an error does not print what it was sent with', () => {
     expect(util.inspect({ list: [error] }, { depth: 1 })).toBe(
       '{ list: [ [ShellRestError] ] }'
     );
+    // an error at the shown depth has its result named, not opened: the depth that is left is passed on
+    expect(util.inspect({ list: [error] }, { depth: 2 })).toContain(
+      'result: [Object]'
+    );
     expect(Object.keys(JSON.parse(JSON.stringify(error)))).toEqual([
       'name',
       'result',

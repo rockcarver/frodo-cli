@@ -663,6 +663,8 @@ exchange for each call. A credential that has expired and cannot be renewed ends
 the call with a longer message that starts as before (`Cached bearer token has
 expired and cannot be silently refreshed`), and nothing is sent.
 
+**Changed: the response headers in the printed error of a REST call in `frodo shell`**: the printed error and its JSON show the values of `content-type`, `content-length`, `content-encoding`, `date`, `retry-after`, `cache-control`, `allow`, `x-forgerock-transactionid` and the `ratelimit-*` and `x-ratelimit-*` headers, the URL of `location`, `content-location`, `link` and `refresh` with its sensitive values replaced, the scheme of `www-authenticate`, and `<redacted>` for a header that holds a credential, such as `set-cookie` (a cookie keeps its name). Every other header is named with `<omitted>` in place of its value, so its value is no longer shown there. `error.result.headers` holds every header as the server sent it.
+
 **A request path that leaves its route is refused before it is sent: `config pull
 raw --path` and the console's `$` in `frodo shell`**: frodo-lib 5.0.0-66 and later
 ([5.0.0-66](https://github.com/rockcarver/frodo-lib/releases/tag/v5.0.0-66) is the
