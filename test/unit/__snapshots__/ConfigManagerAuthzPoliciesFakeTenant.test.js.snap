@@ -1579,14 +1579,14 @@ exports[`config pull and push of authorization policies against a fake tenant au
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
 authorization policies 'alpha/policies/ pad ': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
-authorization policies 'alpha/policies/\${name}': its id holds a placeholder opener: an id is never filled from a placeholder
+authorization policies 'alpha/policies/\${name}': its id holds a placeholder opener, which an id never holds
 authorization policies 'alpha/policies/100%': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 authorization policies 'alpha/policies/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 authorization policies 'alpha/policies/two\\u000alines': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Finished exporting policy sets with errors.
 5 of 7 objects failed:
   - alpha/policies/ pad : its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
-  - alpha/policies/\${name}: its id holds a placeholder opener: an id is never filled from a placeholder
+  - alpha/policies/\${name}: its id holds a placeholder opener, which an id never holds
   - alpha/policies/100%: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
   - alpha/policies/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
   - alpha/policies/two\\u000alines: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",

@@ -1014,7 +1014,8 @@ for (const spec of Object.values(SPECS)) {
   }
   if (!isEmail) {
     // a file that is JSON only once a value has filled a placeholder that stands where a number does: the push decides which
-    // object a folder holds on the text as the library will parse it, filled
+    // object a folder holds on the text as the library will parse it, filled. Changed with frodo-lib 5.0.0-90: an endpoint or
+    // a schedule with such a file is sent, as a custom node was before (from the move to that version the library refused it)
     const unquoted = (text) =>
       text.replace(/\n}\n$/, ',\n  "zz": ${ZION_NUM}\n}\n');
     const filledFiles = (...names) => {
