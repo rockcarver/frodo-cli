@@ -525,37 +525,24 @@ describe('the step of pull all', () => {
     src('configManagerOps/FrConfigAllOps.ts'),
     'utf8'
   );
-  const upToStatic = source.slice(
-    0,
-    source.indexOf('export const deploymentMapAllStatic')
+  // the entry of the applications among the steps of the types of the library
+  const entry = source.slice(
+    source.indexOf('  applications: {'),
+    source.indexOf('  aiagents: {')
   );
-  const fromStatic = source.slice(
-    source.indexOf('export const deploymentMapAllStatic'),
-    source.indexOf('export interface ConfigManagerAllOptions')
-  );
-  const maps = {};
-  for (const match of upToStatic.matchAll(
-    /\[(\w+)_DEPLOYMENT_TYPE_KEY\]: \[([\s\S]*?)\n {2}\],/g
-  )) {
-    maps[match[1]] = [...match[2].matchAll(/step\(\s*'([\w-]+)'/g)].map(
-      (m) => m[1]
-    );
-  }
 
-  test('is the last step of the Cloud and of the ForgeOps map, and not a step of Classic', () => {
-    expect(Object.keys(maps).sort()).toEqual(['CLASSIC', 'CLOUD', 'FORGEOPS']);
-    expect(maps.CLASSIC).not.toContain('apps');
-    for (const key of ['CLOUD', 'FORGEOPS']) {
-      expect(maps[key].at(-1)).toBe('apps');
-      expect(maps[key].filter((n) => n === 'apps')).toHaveLength(1);
-    }
+  test('runs after all the other steps of pull all, and is not a step of pull all-static', () => {
+    expect(entry).toMatch(/all: step\('apps'/);
+    expect(entry).toContain('last: true');
+    expect(entry).not.toContain('allStatic');
+    // the order of the whole list, for each deployment type: ConfigManagerAggregateSteps.test.js
   });
 
-  test('is quiet, does not pass the realm filter away and gets the decision made before the first step, on both maps', () => {
-    const calls = upToStatic.match(
+  test('is quiet, does not pass the realm filter away and gets the decision made before the first step', () => {
+    const calls = source.match(
       /configManagerExportApplications\(\s*undefined,\s*options\.realm,\s*true,\s*false,\s*options\.applicationLayout\s*\)/g
     );
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
   });
 
   test('the runner decides the layout of the tree once, before it runs the first step', () => {
@@ -571,9 +558,5 @@ describe('the step of pull all', () => {
     expect(runner).toMatch(
       /steps\.some\(\(s\) => s\.name === 'apps'\)/
     );
-  });
-
-  test('is not a step of pull all-static', () => {
-    expect(fromStatic).not.toMatch(/'apps'/);
   });
 });
