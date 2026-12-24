@@ -12,8 +12,11 @@ high.
 
 Where this fits: run it before frodo security baseline update. It scans the
 tenant again and prints the same report as frodo security scan, so look at the
-new, reopened and resolved counts. It needs a baseline: frodo security baseline
-create makes one.
+new, reopened, resolved, withdrawn and superseded counts; it also lists the
+records that are gone: withdrawn when nothing that the check read changed and a
+newer catalogue or a changed policy reports the finding no more, superseded when
+another check reports the journey now, and resolved otherwise. It needs a
+baseline: frodo security baseline create makes one.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.

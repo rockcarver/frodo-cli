@@ -287,6 +287,19 @@ describe('the notes of every command', () => {
     );
   });
 
+  it('say what becomes of a record that is gone, and when an accepted finding is reopened', () => {
+    const text = (key) => helpAt(commands.get(key), '-h').replace(/\s+/g, ' ');
+    expect(text('baseline diff')).toContain(
+      'it also lists the records that are gone: withdrawn when nothing that the check read changed and a newer catalogue or a changed policy reports the finding no more, superseded when another check reports the journey now, and resolved otherwise.'
+    );
+    expect(text('baseline accept')).toContain(
+      'reopened the day after its expiry (--expires, default 90 days), when its risk rises, or, for a journey, when a new way to Success that no gate stops appears; where the baseline records no ways, when its evidence changes.'
+    );
+    expect(SECURITY_WORKFLOW_HELP.replace(/\s+/g, ' ')).toContain(
+      '--prune drops the resolved and superseded records and keeps the withdrawn ones.'
+    );
+  });
+
   it('say what update does to a new, a reopened and an acceptance that has not ended', () => {
     const text = helpAt(commands.get('baseline update'), '-h').replace(
       /\s+/g,
@@ -362,7 +375,7 @@ describe('the notes of every command', () => {
       'Named with a realm, it works on that realm only: it adds the realm to the file if it is not in it yet, and leaves the records of the other realms as they are.'
     );
     expect(text('baseline update')).toContain(
-      '--prune also drops the resolved findings of the scanned realm.'
+      '--prune also drops the resolved and superseded records of the scanned realm, and keeps the withdrawn ones.'
     );
     expect(flat(SECURITY_WORKFLOW_HELP)).not.toMatch(/so run it once\./);
   });
@@ -675,7 +688,7 @@ describe('the page of docs', () => {
     const words = new Map(
       [
         ...page().matchAll(
-          /^\| `(new|known|acknowledged|reopened|resolved)` \|/gm
+          /^\| `(new|known|acknowledged|reopened|resolved|withdrawn|superseded)` \|/gm
         ),
       ].map((match) => [match[1], true])
     );
@@ -689,8 +702,25 @@ describe('the page of docs', () => {
     expect(update.get('resolved')).toContain(
       'unless you give `--prune`, which removes the resolved findings of the realms that were scanned'
     );
+    expect(update.get('superseded')).toContain(
+      'unless you give `--prune`, which removes the superseded ones too'
+    );
+    expect(update.get('withdrawn')).toContain('also with `--prune`');
     // the old advice, that an update makes every finding known, is not on the page
     expect(page()).not.toMatch(/makes every finding of the scan known/);
+  });
+
+  it('says what becomes of a finding that is gone and what reopens an accepted one', () => {
+    const text = page().replace(/\s+/g, ' ');
+    for (const sentence of [
+      'The same holds for a `withdrawn` and a `superseded` one, which the line names when there are any.',
+      '`baseline diff` lists the records of all three, and so does the list `gone` with `--json`.',
+      '**A new way** to Success reopens an accepted journey finding, also a new way inside an inner journey.',
+      'A renamed step reopens nothing.',
+      'keeps the acceptance, and the line of an accepted finding ends with `(changed since you reviewed it)` until you accept it again.',
+      '**Ways that are gone** keep the status, and the line of the finding ends with `(reduced)`.',
+    ])
+      expect(text).toContain(sentence);
   });
 
   it('says that a resolved finding is counted and not printed, and a known one is printed', () => {
@@ -869,7 +899,7 @@ describe('the page of docs', () => {
       'The baseline file belongs to the connection, or to the file that you name with `-b`; it does not belong to a realm. The default file name has no realm in it, so, by default, every realm of one connection uses the same file. Each record in the file carries its realm, and the file lists the realms that it covers.',
       '`baseline create` makes the file once: for the realm that you name, or for every realm of the tenant when you name none. A second `baseline create` for another realm is refused (`Baseline already exists: <file>. To add a realm to it, use baseline update.`, exit code 1), and nothing is written.',
       'To add a realm later, run `baseline update` with that realm. It adds the findings of that realm as known, leaves the records of the realms that are already in the file as they are, and adds the realm to the realms that the file covers, also when the realm has no finding.',
-      'A `scan`, a `baseline diff` or a `baseline update` that names a realm works on that realm only. The records of the other realms are not counted as `resolved`, and an update leaves them as they are, also with `--prune`, which removes only the resolved findings of the realm that was scanned.',
+      'A `scan`, a `baseline diff` or a `baseline update` that names a realm works on that realm only. The records of the other realms are not counted as `resolved`, and an update leaves them as they are, also with `--prune`, which removes only the resolved and superseded records of the realm that was scanned.',
       'A scan of every realm compares each realm with the records that the file holds for it. A finding for which the file holds no record is `new`, also when its realm is not one that the file covers.',
       'To keep a separate file for each realm, give `-b` a different file for each realm, in every command that reads or writes it.',
     ])
@@ -957,7 +987,7 @@ describe('the page of docs', () => {
       // --check, --realm and --expires
       '`--check` accepts every finding of one check; when the baseline holds several realms, `--realm` says which one. `--expires` takes a day as `YYYY-MM-DD`, today or later, and ends the acceptance on that day instead of after 90 days.',
       // an accept before the update
-      'To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the evidence changed, and the update drops it.',
+      'To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the finding was reopened for something that changed, and the update drops it.',
       // one realm or all
       'Without one they work on every realm of the tenant: `describe` searches the realms in turn until one holds the finding, and a baseline of every realm holds the findings of each. With one, they work on that realm only; a baseline of several realms keeps the records of the others unchanged.',
     ])

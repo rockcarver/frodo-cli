@@ -671,14 +671,17 @@ function shortened(
  * node, unless that is the only one the node has. A step of another shape (the mark of a path that the library cut) is
  * shown as it is. `ordinary` says that the step may be cut from a path that is too long.
  */
-function pathStep(step: string): {
+function pathStep(
+  step: string,
+  nameLength = SUMMARY_NAME_LENGTH
+): {
   text: string;
   cut: boolean;
   ordinary: boolean;
 } {
   const [, displayName = step, nodeType = '', outcome = ''] =
     /^([\s\S]*)\[([\w.-]+)\]([\s\S]*)$/.exec(step) ?? [];
-  const name = shortened(oneLine(displayName) || nodeType, SUMMARY_NAME_LENGTH);
+  const name = shortened(oneLine(displayName) || nodeType, nameLength);
   const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
   if (!taken || (taken === SOLE_OUTCOME && !HAS_OTHER_OUTCOMES.test(nodeType)))
     return { ...name, ordinary: true };
@@ -744,15 +747,126 @@ function summaryPath(
   };
 }
 
+/** What the library puts before the node by which a journey is entered; that label has no outcome after the node. */
+const ENTRY_STEP = '[entry]';
+
+/**
+ * One new step of a way to Success, as `scan`, `update` and `describe` write it: the node and the outcome by which the
+ * way leaves it, or, for the way into a journey, `start ->` and the first node. The name of an inner journey stands
+ * before its steps. A step is shown with more of its name than in a path, because it is one line of its own.
+ */
+function newStepText(step: string): string {
+  // any other step ends with the outcome by which its node is left, so a node named like the mark is not taken for it
+  const at = step.endsWith(']') ? step.indexOf(ENTRY_STEP) : -1;
+  if (at < 0) return pathStep(step, SUMMARY_PATH_LENGTH).text;
+  const node = pathStep(
+    step.slice(at + ENTRY_STEP.length),
+    SUMMARY_PATH_LENGTH
+  ).text;
+  return `${oneLine(step.slice(0, at))} start${STEP_ARROW}${node}`.trim();
+}
+
+/** What a comparison with the baseline says of a finding beside its status. */
+function baselineMarks(finding: SecurityComparedFinding): string[] {
+  return [
+    ...(finding.reduced ? ['reduced'] : []),
+    ...(finding.changed?.length ? ['changed since you reviewed it'] : []),
+  ];
+}
+
+/** The line of one finding: its id, risk and status, its title, and what the baseline marks. */
+function findingLine(finding: SecurityComparedFinding): string {
+  const severity = formatRisk(
+    finding.risk,
+    `[${finding.risk.toUpperCase()}/${finding.status}]`
+  );
+  const marks = baselineMarks(finding);
+  return `  ${finding.id} ${severity} ${shortened(oneLine(finding.title), SUMMARY_TITLE_LENGTH).text}${overrideMark(finding.riskOverriddenBy)}${marks.length ? ` (${marks.join(', ')})` : ''}`;
+}
+
+/** The lines under a finding line for the new steps of a reopened journey and for the records it takes the place of. */
+function printComparisonDetail(finding: SecurityComparedFinding): void {
+  for (const step of finding.newSteps ?? [])
+    printMessage(`    new step: ${newStepText(step)}`, 'data');
+  if (finding.supersedes?.length)
+    printMessage(
+      `    supersedes: ${finding.supersedes.map(oneLine).join(', ')}`,
+      'data'
+    );
+}
+
+/**
+ * The accepted journey findings that have more than one way to Success, when the baseline takes in their ways: the
+ * acceptance then covers all of them, so they are worth reading once.
+ */
+function printMultipleWays(ids: string[]): void {
+  if (!ids.length) return;
+  printMessage(
+    `  ${ids.length} accepted journey ${ids.length === 1 ? 'finding has' : 'findings have'} more than one way to Success; the acceptance in the baseline covers all of them as they are now: ${ids.map(oneLine).join(', ')}`,
+    'data'
+  );
+}
+
+/** How to accept a reopened finding again: the update comes first, because the baseline still holds what was accepted. */
+function printAcceptAgain(path: string): void {
+  printMessage(
+    c.muted(
+      `  Accept a reopened finding again: frodo security baseline update -b <file> <connection> ${path}, then frodo security baseline accept -i <finding-id> -b <file> --reason <text> --owner <who>`
+    ),
+    'data'
+  );
+}
+
+/**
+ * The counts of the outcome lines: what is new, reopened and resolved, and, when a record is one of them, what is
+ * withdrawn and superseded.
+ */
+function comparisonCounts(
+  count: (status: SecurityComparisonStatus) => number
+): string {
+  return (['new', 'reopened', 'resolved', 'withdrawn', 'superseded'] as const)
+    .filter(
+      (status) =>
+        (status !== 'withdrawn' && status !== 'superseded') || count(status)
+    )
+    .map((status) => `${count(status)} ${status}`)
+    .join(', ');
+}
+
+/** The records of the baseline that no finding is about any more, each with what became of it. */
+function printGoneRecords(records: SecurityScanReport['gone']): void {
+  if (!records.length) return;
+  printMessage(
+    c.heading(
+      `Gone from the scan — ${records.length} ${records.length === 1 ? 'record' : 'records'}`
+    ),
+    'data'
+  );
+  for (const record of records) {
+    const by = record.gone.check
+      ? `, now reported by ${oneLine(record.gone.check)}`
+      : '';
+    printMessage(
+      `  ${oneLine(record.id)} [${record.gone.outcome}] ${oneLine(record.check)} ${oneLine(subjectText(record.subject))}${by}`,
+      'data'
+    );
+  }
+}
+
+/**
+ * The report of one realm. `listGone` adds the list of the records that are gone, which `baseline diff` shows and
+ * `scan` only counts.
+ */
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
-  references = false
+  references = false,
+  listGone = false
 ): void {
   const path = oneLine(report.environment.realms.join(', '));
   printMessage(c.realmHeading(`Security scan: ${path}`), 'data');
   printMessage(
-    `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
+    `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
     'data'
   );
   const { coverage } = report;
@@ -797,11 +911,6 @@ function printScanReport(
     group.push(finding);
     groups.set(finding.check, group);
   }
-  const severity = (finding: SecurityComparedFinding): string =>
-    formatRisk(
-      finding.risk,
-      `[${finding.risk.toUpperCase()}/${finding.status}]`
-    );
   for (const findings of groups.values()) {
     // --risk hides lines, not counts; a group with no line left has no heading and no guides to show
     const shown = findings.filter(
@@ -818,22 +927,23 @@ function printScanReport(
           subject.guide?.map((reference) => ({ reference }))
       );
     for (const finding of shown) {
-      printMessage(
-        `  ${finding.id} ${severity(finding)} ${shortened(oneLine(finding.title), SUMMARY_TITLE_LENGTH).text}${overrideMark(finding.riskOverriddenBy)}`,
-        'data'
-      );
+      printMessage(findingLine(finding), 'data');
       const route = summaryPath(finding);
-      if (!route) continue;
-      printMessage(`    path: ${route.text}`, 'data');
-      if (route.cut)
-        printMessage(
-          c.muted(
-            `    Whole path: frodo security describe -i ${finding.id} <connection> ${path}`
-          ),
-          'data'
-        );
+      if (route) {
+        printMessage(`    path: ${route.text}`, 'data');
+        if (route.cut)
+          printMessage(
+            c.muted(
+              `    Whole path: frodo security describe -i ${finding.id} <connection> ${path}`
+            ),
+            'data'
+          );
+      }
+      printComparisonDetail(finding);
     }
   }
+  printMultipleWays(report.multipleWays);
+  if (listGone) printGoneRecords(report.gone);
   if (
     report.findings.some(
       (finding) => finding.status === 'new' || finding.status === 'reopened'
@@ -846,6 +956,8 @@ function printScanReport(
       'data'
     );
   }
+  if (report.findings.some((finding) => finding.status === 'reopened'))
+    printAcceptAgain(path);
 }
 
 function printOverallScanReport(
@@ -856,7 +968,7 @@ function printOverallScanReport(
     reports.reduce((sum, report) => sum + report.summary.byStatus[status], 0);
   printMessage(c.heading('Overall scan result'), 'data');
   printMessage(
-    `  Realms scanned: ${reports.length}/${discoveredRealms}; findings: ${reports.reduce((sum, report) => sum + report.summary.total, 0)} (${total('new')} new, ${total('reopened')} reopened, ${total('resolved')} resolved); incomplete coverage: ${reports.filter((report) => report.exitCode === 2).length} realm(s)`,
+    `  Realms scanned: ${reports.length}/${discoveredRealms}; findings: ${reports.reduce((sum, report) => sum + report.summary.total, 0)} (${comparisonCounts(total)}); incomplete coverage: ${reports.filter((report) => report.exitCode === 2).length} realm(s)`,
     reports.some((report) => report.exitCode === 2) ? 'warn' : 'data'
   );
 }
@@ -1506,8 +1618,23 @@ function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
   };
 }
 
+/**
+ * What a comparison with the baseline says of a finding beside its status, as a section of its own: nothing when it
+ * says nothing more, so that a finding without a baseline is described as before.
+ */
+function baselineSection(finding: SecurityComparedFinding): DocumentPart[] {
+  const rows: Rows = [];
+  if (finding.newSteps?.length)
+    rows.push(['New steps', finding.newSteps.map(newStepText)]);
+  if (finding.changed?.length) rows.push(['Changed', finding.changed]);
+  if (finding.supersedes?.length) rows.push(['Supersedes', finding.supersedes]);
+  if (!finding.reduced && !rows.length) return [];
+  const status = [finding.status, ...baselineMarks(finding)].join(', ');
+  return [{ section: 'Baseline', rows: [['Status', status], ...rows] }];
+}
+
 /** The document of a finding. */
-function findingParts(finding: SecurityFinding): DocumentPart[] {
+function findingParts(finding: SecurityComparedFinding): DocumentPart[] {
   const block: Rows = [['Check', finding.check]];
   if (finding.familyLabel) block.push(['Family', finding.familyLabel]);
   block.push(
@@ -1520,6 +1647,7 @@ function findingParts(finding: SecurityFinding): DocumentPart[] {
     { heading: `${finding.id}: ${finding.title}` },
     // a section without a title: the layout puts a block directly under the heading, the mocks leave a blank line
     { section: '', rows: block },
+    ...baselineSection(finding),
     evidenceSection(finding.evidence),
     ...planSections(finding.mitigation),
     ...guidesSection(
@@ -1631,7 +1759,10 @@ export async function describeSecurityFinding(
     return false;
   }
   try {
-    const description = frodo.security.describe(report.findings[0]);
+    // the description is a copy of the finding, with what the comparison with the baseline said of it
+    const description = frodo.security.describe(
+      report.findings[0]
+    ) as SecurityComparedFinding;
     if (options.json)
       printMessage(JSON.stringify(description, null, 2), 'data');
     else {
@@ -1843,13 +1974,16 @@ function refusalToWrite(
 /**
  * Scans the realms for a baseline that is written: the realms are chained, so that the baseline of the last
  * scan holds the records of every realm.
+ * @returns the baseline to write and the report of each realm, or undefined when nothing may be written
  */
 async function scanForBaselineWrite(
   options: SecurityOptions,
   local: LocalOptions,
   baseline: SecurityBaseline | null,
   verb: 'create' | 'update'
-): Promise<SecurityBaseline | undefined> {
+): Promise<
+  { baseline: SecurityBaseline; reports: SecurityScanReport[] } | undefined
+> {
   const run = await scanRealms(options, local, {
     baseline,
     chain: true,
@@ -1862,7 +1996,43 @@ async function scanForBaselineWrite(
     printMessage(refusal, 'error');
     return undefined;
   }
-  return run.reports[run.reports.length - 1].nextBaseline;
+  return {
+    baseline: run.reports[run.reports.length - 1].nextBaseline,
+    reports: run.reports,
+  };
+}
+
+/**
+ * What an update changed that a person has to know, for each realm that has something: the findings that are reopened,
+ * with the new steps, which the baseline holds from now on, and the findings that another record was superseded by;
+ * how many records are gone; and the accepted findings that have more than one way.
+ */
+function printUpdateChanges(reports: SecurityScanReport[]): void {
+  for (const report of reports) {
+    const findings = report.findings.filter(
+      (finding) => finding.status === 'reopened' || finding.supersedes?.length
+    );
+    if (!findings.length && !report.gone.length && !report.multipleWays.length)
+      continue;
+    const path = oneLine(report.environment.realms.join(', '));
+    printMessage(c.realmHeading(`Baseline update: ${path}`), 'data');
+    printMessage(
+      `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
+      'data'
+    );
+    for (const finding of findings) {
+      printMessage(findingLine(finding), 'data');
+      printComparisonDetail(finding);
+    }
+    printMultipleWays(report.multipleWays);
+    if (findings.length)
+      printMessage(
+        c.muted(
+          '  To accept one of these findings: frodo security baseline accept -i <finding-id> -b <file> --reason <text> --owner <who>'
+        ),
+        'data'
+      );
+  }
 }
 
 /** Create a baseline from a fresh scan, refusing to overwrite an existing file. */
@@ -1879,9 +2049,9 @@ export async function createSecurityBaseline(
       return false;
     }
     const local = localOptions(options);
-    const baseline = await scanForBaselineWrite(options, local, null, 'create');
-    if (!baseline) return false;
-    const saved = await saveBaseline(baseline, options);
+    const scanned = await scanForBaselineWrite(options, local, null, 'create');
+    if (!scanned) return false;
+    const saved = await saveBaseline(scanned.baseline, options);
     printMessage(`Created security baseline: ${saved}`, 'data');
     return true;
   } catch (error) {
@@ -1890,7 +2060,7 @@ export async function createSecurityBaseline(
   }
 }
 
-/** Update an existing baseline from a fresh scan, optionally pruning resolved records. */
+/** Update an existing baseline from a fresh scan, optionally pruning resolved and superseded records. */
 export async function updateSecurityBaseline(
   options: SecurityOptions
 ): Promise<boolean> {
@@ -1905,14 +2075,15 @@ export async function updateSecurityBaseline(
     }
     if (!belongsToThisEnvironment(previous, options)) return false;
     const local = localOptions(options);
-    const baseline = await scanForBaselineWrite(
+    const scanned = await scanForBaselineWrite(
       options,
       local,
       previous.data,
       'update'
     );
-    if (!baseline) return false;
-    const saved = await saveBaseline(baseline, options);
+    if (!scanned) return false;
+    const saved = await saveBaseline(scanned.baseline, options);
+    printUpdateChanges(scanned.reports);
     printMessage(`Updated security baseline: ${saved}`, 'data');
     return true;
   } catch (error) {
@@ -1971,7 +2142,7 @@ export async function diffSecurityBaseline(
   const run = await scanRealms(options, local, {
     baseline: baseline.data,
     onReport: (report) => {
-      if (!options.json) printScanReport(report);
+      if (!options.json) printScanReport(report, undefined, false, true);
     },
   });
   if ('refused' in run) {
