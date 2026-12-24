@@ -60,7 +60,7 @@ The workflow runs on:
   and a `dry-run` flag (off by default; see [Dry run](#dry-run)). `premajor`
   starts (or continues) an `X.0.0-1` prerelease train for the next major. A
   release is dispatched on `main`: a real one (neither `ci-only` nor a dry
-  run) from any other ref is refused by the first step of the `Build` job.
+  run) from any other ref is refused by the `Build` job before the checkout.
 
 All releases are manual. There is no PR-label-based release-type logic.
 
@@ -142,11 +142,14 @@ secret, and a token that only reads**.
   `id-token` on every run.
 - The other workflows of a pull request either run code of `main` only or do
   not start for a change of `package-lock.json`.
-- **Do not dispatch the pipeline on this branch**: a dispatched run is not a
-  pull request and gets the secrets.
+- A run on the branch that is not a pull request, a push or a dispatch of any
+  kind, fails in the first step of the `Build` job: it would not be treated as
+  above. Every job that gets a secret needs `Build`, directly or through
+  another job, so all of them are skipped.
 
 `test/unit/PipelineClassification.test.js` fails when a job that runs for the
-branch refers to a secret, or runs `npm` with a token that can write.
+branch refers to a secret, or runs `npm` with a token that can write, and when
+a job with a secret could run after a failed `Build`.
 
 ## Pipeline Jobs
 
@@ -715,9 +718,9 @@ The version it reports is the one the next real release would take.
 
 A real release is the opposite: it publishes what the dispatched ref contains,
 and [core 0005](decisions/core/0005-releases-are-started-by-a-maintainer-through-the-pipeline.md)
-makes a release a dispatch on `main`. The first step of the `Build` job,
-`Refuse a release that is not dispatched from main`, fails a dispatch from any
-other ref that is neither `ci-only` nor a dry run. Every release job needs
+makes a release a dispatch on `main`. A step of the `Build` job in front of the
+checkout, `Refuse a release that is not dispatched from main`, fails a dispatch
+from any other ref that is neither `ci-only` nor a dry run. Every release job needs
 `Build`, so the run stops after a few seconds with an error that says to
 dispatch again with `--ref main`, and nothing is built or published. The
 refusal makes `Build` and `Test gate` fail on that run; when the ref has a pull

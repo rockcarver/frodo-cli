@@ -880,9 +880,9 @@ describe('pipeline.yml ci-only (workflow_dispatch with release-type = ci-only)',
 /**
  * A release publishes what the dispatched ref contains, and core 0005 makes a
  * release a dispatch on `main`. Nothing in the release jobs checks the ref, so
- * the first step of `build` (which every release job needs) refuses a real
- * release from any other ref. Dry runs and `ci-only` publish nothing and stay
- * possible from a branch. docs/PIPELINE.md, "Dry run".
+ * a step of `build` (which every release job needs) in front of the checkout
+ * refuses a real release from any other ref. Dry runs and `ci-only` publish
+ * nothing and stay possible from a branch. docs/PIPELINE.md, "Dry run".
  */
 describe('pipeline.yml refuses a release that is not dispatched from main', () => {
   const REFUSAL = 'Refuse a release that is not dispatched from main';
@@ -899,8 +899,10 @@ describe('pipeline.yml refuses a release that is not dispatched from main', () =
     return Boolean(new Function('values', `return ${js};`)(values));
   }
 
-  it('is the first step of the build job, so nothing is checked out, built or signed before it', () => {
-    expect(steps('build')[0]).toBe(refusal());
+  it('comes before the checkout of the build job, so nothing is checked out, built or signed before it', () => {
+    // Only the refusal of the lockfile refresh branch is in front of it.
+    expect(steps('build')[1]).toBe(refusal());
+    expect(steps('build')[2]).toContain('uses: actions/checkout@');
   });
 
   it('fails the job with a message that says what to do, and reads the ref from the environment', () => {
@@ -1230,5 +1232,56 @@ describe('pipeline.yml and the branch of the lockfile refresh', () => {
   it('puts no job that a release needs behind the job that every other run skips', () => {
     const others = jobIds().filter((id) => id !== 'test-gate' && id !== 'test-refresh');
     expect(others.filter((id) => code(id).split('    steps:')[0].includes('test-refresh'))).toEqual([]);
+  });
+
+  describe('a run on the branch that is not a pull request', () => {
+    const REFUSAL = 'Refuse a run on the lockfile refresh branch that is not a pull request';
+    const refusal = () => steps('build').find((s) => s.includes(`name: ${REFUSAL}`));
+    const ref = `refs/heads/${BRANCH}`;
+
+    /** Evaluates the `if:` of the refusal step for one run. */
+    function refuses(values) {
+      const condition = refusal().match(/\n\s+if: (.+)\n/)[1];
+      const js = condition.replace(/github\.event_name|github\.ref/g, (name) => `values[${JSON.stringify(name)}]`);
+      const leftover = js.replace(/values\["[a-z_.]+"\]|'[^']*'|==|!=|&&|\s/g, '');
+      if (leftover) throw new Error(`the condition uses something this test does not evaluate: ${leftover}`);
+      return Boolean(new Function('values', `return ${js};`)(values));
+    }
+
+    it('fails in the first step of the build job', () => {
+      expect(steps('build')[0]).toBe(refusal());
+      expect(refusal()).toContain('exit 1');
+      expect(refusal()).not.toContain('continue-on-error');
+      expect(header('build')).not.toContain('continue-on-error');
+    });
+
+    it.each(['push', 'workflow_dispatch'])('refuses a %s on the branch', (event) => {
+      expect(refuses({ 'github.event_name': event, 'github.ref': ref })).toBe(true);
+    });
+
+    it('lets its pull request, and every run of another ref, through', () => {
+      expect(refuses({ 'github.event_name': 'pull_request', 'github.ref': 'refs/pull/1/merge' })).toBe(false);
+      expect(refuses({ 'github.event_name': 'push', 'github.ref': 'refs/heads/main' })).toBe(false);
+      expect(refuses({ 'github.event_name': 'workflow_dispatch', 'github.ref': 'refs/heads/main' })).toBe(false);
+      expect(refuses({ 'github.event_name': 'workflow_dispatch', 'github.ref': 'refs/heads/feature' })).toBe(false);
+    });
+
+    it('leaves no job with a secret or an id-token that runs when the build job failed', () => {
+      const needs = (id) => {
+        const found = header(id).match(/^ {4}needs:\s*(\[[^\]]*\]|[a-z0-9-]+)/m);
+        return found ? found[1].match(/[a-z0-9-]+/g) : [];
+      };
+      // A job is skipped when a job it needs failed or was skipped, unless its
+      // own condition asks for the status (always, cancelled, failure).
+      const skippedWithBuild = (id) =>
+        !/^ {4}if:.*\b(always|cancelled|failure)\(\)/m.test(header(id)) &&
+        needs(id).some((need) => need === 'build' || skippedWithBuild(need));
+      // `release` and `npm-release` take the token of the workflow, which can write.
+      const trusted = jobIds().filter((id) => /\bsecrets\s*[.[]/.test(code(id)) || id === 'npm-release');
+      expect(trusted).toEqual(
+        expect.arrayContaining(['test', 'test-live', 'release', 'npm-release', 'macos-intel-binary-release', 'macos-arm64-binary-release'])
+      );
+      expect(trusted.filter((id) => !skippedWithBuild(id))).toEqual([]);
+    });
   });
 });

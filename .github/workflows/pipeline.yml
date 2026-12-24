@@ -200,15 +200,28 @@ jobs:
     permissions:
       contents: read
     steps:
+      # The branch of the lockfile refresh (lockfile-refresh.yml) brings
+      # dependency versions that nobody has looked at yet. Its pull request is
+      # tested without a secret; a push or a dispatch on the branch would run
+      # those versions in jobs that get secrets. Each of those jobs needs this
+      # job, directly or through others, so failing here skips all of them.
+      # test/unit/PipelineClassification.test.js checks both. Keep this the
+      # first step.
+      - name: Refuse a run on the lockfile refresh branch that is not a pull request
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/automated/lockfile-refresh'
+        run: |
+          echo "::error::automated/lockfile-refresh holds dependency versions that nobody has reviewed, so it only runs as a pull request, which gets no secret. Nothing was built or published."
+          exit 1
+
       # A release publishes what the dispatched ref contains, and core 0005
       # makes a release a dispatch on main. Every release job needs this job,
       # so refusing here stops the whole run in seconds, before anything is
       # built or signed. A dry run publishes nothing and may run from any
       # branch (that is how a change to this file is tried before it is
       # merged), and so may ci-only. test/unit/PipelineClassification.test.js
-      # evaluates this condition. Keep this the first step, and keep reading
-      # the boolean as inputs.dry-run: github.event.inputs.dry-run is the
-      # string 'false', which is truthy.
+      # evaluates this condition. Keep this in front of the checkout, and keep
+      # reading the boolean as inputs.dry-run: github.event.inputs.dry-run is
+      # the string 'false', which is truthy.
       - name: Refuse a release that is not dispatched from main
         if: github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' && !inputs.dry-run && github.ref != 'refs/heads/main'
         env:
