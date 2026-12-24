@@ -16,6 +16,11 @@
  * What the bundled library holds is in the notices file of the installed
  * library, which is added as it is. A package that ships no licence file is
  * listed with what its package.json declares.
+ *
+ * Outside a release it never fails: when the file cannot be written there is
+ * none and a warning says why. With NOTICES_REQUIRED=true, which pipeline.yml
+ * sets for the binaries of a release, it fails. The npm package is guarded by
+ * `npm-release`, which refuses to publish without the file.
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -199,6 +204,8 @@ function main(args) {
   if (i < 0 || !args[i + 1]) throw new Error('--out <file> is needed');
   const out = resolve(args[i + 1]);
   const binary = args.includes('--binary');
+  // A file of an earlier run must not stand in for one that fails now.
+  rmSync(out, { force: true });
   const root = process.cwd();
   const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
   const { name, version } = read('package.json');
@@ -244,7 +251,12 @@ if (
   try {
     main(process.argv.slice(2));
   } catch (error) {
-    console.error(error.message);
-    process.exit(1);
+    if (process.env.NOTICES_REQUIRED === 'true') {
+      console.error(error.message);
+      process.exit(1);
+    }
+    console.log(
+      `::warning::the third-party notices were not written: ${error.message}`
+    );
   }
 }

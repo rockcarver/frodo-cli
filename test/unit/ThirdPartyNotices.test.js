@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -126,6 +127,42 @@ describe('the notices file of the CLI', () => {
   });
 });
 
+describe('a run that cannot write the file', () => {
+  /** Runs the script in a folder with no build, with an earlier file there. */
+  function run(required) {
+    const root = makeTemp();
+    write(path.join(root, 'package.json'), '{"name":"x","version":"1.0.0"}');
+    write(path.join(root, 'package-lock.json'), '{"packages":{}}');
+    write(path.join(root, 'out.txt'), 'of an earlier run');
+    const result = spawnSync(
+      process.execPath,
+      [path.join(ROOT, 'tools/third-party-notices.mjs'), '--out', 'out.txt'],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, NOTICES_REQUIRED: required },
+      }
+    );
+    return { ...result, left: fs.existsSync(path.join(root, 'out.txt')) };
+  }
+
+  it.each(['', 'false'])(
+    'warns and passes outside a release (NOTICES_REQUIRED "%s")',
+    (required) => {
+      const result = run(required);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('::warning::');
+      expect(result.left).toBe(false);
+    }
+  );
+
+  it('fails in a release', () => {
+    const result = run('true');
+    expect(result.status).toBe(1);
+    expect(result.left).toBe(false);
+  });
+});
+
 describe('the release workflow', () => {
   const workflow = fs.readFileSync(
     path.join(ROOT, '.github/workflows/pipeline.yml'),
@@ -176,6 +213,9 @@ describe('the release workflow', () => {
       'node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt'
     );
     expect(written).toBeGreaterThan(0);
+    expect(text).toContain(
+      "NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}"
+    );
     expect(
       text
         .slice(written)

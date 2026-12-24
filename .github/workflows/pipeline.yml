@@ -969,6 +969,9 @@ jobs:
           ./dist-sea/frodo journey export -h
 
       - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
         run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
       # The notices lie beside the executable.
@@ -1059,6 +1062,9 @@ jobs:
           ./dist-sea/frodo journey export -h
 
       - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
         run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
       # The notices lie beside the executable.
@@ -1106,6 +1112,9 @@ jobs:
           ./dist-sea/frodo journey export -h
 
       - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
         run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Archive distribution binary
@@ -1150,6 +1159,9 @@ jobs:
           ./dist-sea/frodo journey export -h
 
       - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
         run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Archive distribution binary
@@ -1202,6 +1214,9 @@ jobs:
           ./dist-sea/frodo.exe journey export -h
 
       - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
         run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Archive distribution binary

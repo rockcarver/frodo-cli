@@ -578,6 +578,10 @@ the zip keeps one top folder, which the Homebrew formula relies on. The `Build`
 job writes the file of the npm package into its artifact, and `npm-release`
 fails before it publishes when the file is missing.
 
+Outside a release a run that cannot write the file passes with a warning. In a
+release the binary jobs fail for it (`NOTICES_REQUIRED`), and so does
+`npm-release`.
+
 ### npm-release
 
 `npm-release` runs for manual release executions and uses trusted publishing
