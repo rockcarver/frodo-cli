@@ -62,8 +62,12 @@ function pullOf(realm) {
   // the folders, as the library gives them: the first of two names that share one keeps it (names in the order of their characters)
   const taken = new Set();
   const findings = [];
+  // as the library writes a file: every `${` of a value escaped
   const file = (path, content) =>
-    files.push({ path, content: `${JSON.stringify(content, null, 2)}\n` });
+    files.push({
+      path,
+      content: `${JSON.stringify(content, null, 2).replace(/\$\{/g, '\\\\${')}\n`,
+    });
   if (world.listFails.has(realm)) {
     findings.push({
       kind: 'unreadable',
@@ -104,7 +108,9 @@ function pullOf(realm) {
           file(`${folder}/saml/${role}.json`, { entityId: id });
         } else if (kind === 'connector') {
           // an application of these tests may name two connectors, which no record can
-          const suffix = files.some((f) => f.path === `${folder}/connector.json`)
+          const suffix = files.some(
+            (f) => f.path === `${folder}/connector.json`
+          )
             ? `-${files.length}`
             : '';
           file(`${folder}/connector${suffix}.json`, { connector: id });
@@ -482,6 +488,18 @@ describe('moving a kind-path tree', () => {
     for (const file of kept) expect(exists(file)).toBe(true);
   });
 
+  test('moves an application whose name holds ${, which its file has escaped', async () => {
+    const named = app('Zion ${x}');
+    world.apps.alpha = [named];
+    refs(named, [owned('connector', 'Zion', 'connectorId')]);
+    put('sync/connectors/Zion.json', {});
+
+    expect(await configManagerMigrateApplications()).toBe(true);
+
+    expect(exists('sync/connectors/Zion.json')).toBe(false);
+    expect(messages()).toMatch(/application "Zion \$\{x\}"/);
+  });
+
   test('writes the application folders, removes exactly the owned files, keeps the rest, and marks the tree', async () => {
     tenant();
     legacyTree();
@@ -838,22 +856,27 @@ describe('an application that cannot be written', () => {
     ['the ligature of f, f and i and ffi', 'o\ufb03ce', 'office'],
     ['an n with a leading apostrophe and its two letters', '\u0149', '\u02bcn'],
     ['a final sigma and a sigma', '\u03c2', '\u03c3'],
-  ])('names that a disk that folds case in full takes for one folder are a collision, and one is not moved: %s', async (_what, one, other) => {
-    tenant();
-    legacyTree();
-    const first = app(one);
-    const second = app(other);
-    world.apps.alpha = [first, second];
-    refs(first, [owned('connector', 'One', 'connectorId')]);
-    refs(second, [owned('connector', 'Two', 'connectorId')]);
-    put('sync/connectors/One.json', {});
-    put('sync/connectors/Two.json', {});
+  ])(
+    'names that a disk that folds case in full takes for one folder are a collision, and one is not moved: %s',
+    async (_what, one, other) => {
+      tenant();
+      legacyTree();
+      const first = app(one);
+      const second = app(other);
+      world.apps.alpha = [first, second];
+      refs(first, [owned('connector', 'One', 'connectorId')]);
+      refs(second, [owned('connector', 'Two', 'connectorId')]);
+      put('sync/connectors/One.json', {});
+      put('sync/connectors/Two.json', {});
 
-    expect(await configManagerMigrateApplications()).toBe(false);
+      expect(await configManagerMigrateApplications()).toBe(false);
 
-    expect(messages()).toMatch(/its folder name collides with the application '/);
-    expect(exists(MARKER)).toBe(false);
-  });
+      expect(messages()).toMatch(
+        /its folder name collides with the application '/
+      );
+      expect(exists(MARKER)).toBe(false);
+    }
+  );
 
   test('a file that cannot be removed fails the command, names the file, and the marker is not written', async () => {
     tenant();
