@@ -14,7 +14,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. For a journey finding it also shows the way to Success and what the verdict means (see [The path and the verdict of a journey finding](#the-path-and-the-verdict-of-a-journey-finding)). Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
@@ -68,6 +68,34 @@ Each command that needs the tenant looks at the tenant itself, when you run it. 
 | `superseded` | The baseline holds the finding, and another journey check reports the journey now. The new finding needs an acceptance of its own. |
 
 A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding at or above `--fail-on`, which is `high` unless you say otherwise. `known` and `acknowledged` findings are still printed, with their status (unless `--risk` hides their line), and never make it exit 1. A `resolved` finding is not printed: the scan only counts it (`N resolved` in the line `Outcome:`, and `summary.byStatus.resolved` with `--json`). The same holds for a `withdrawn` and a `superseded` one, which the line names when there are any. `baseline diff` lists the records of all three, and so does the list `gone` with `--json`. A finding that is gone never makes a scan exit 1.
+
+## The path and the verdict of a journey finding
+
+`describe` shows the way that a journey finding rests on under `Journey path`: `Start`, then each step with its node, its node type and the outcome that leaves it, and `Success` with how it is reached. On a terminal too narrow for the columns, each step is two lines: its node, then its node type and outcome. A long way is cut in the middle (`[n steps not shown]`). A journey that the scan could not follow shows the reason instead, with no `Success`. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
+
+```text
+Journey path
+  Node                    Node type                 Outcome
+  Start
+  Platform Username       ValidatedUsernameNode     outcome
+  Identify Existing User  IdentifyExistingUserNode  false
+  Not Found               MessageNode               true
+  Success: reached with no proof of who is asking
+```
+
+Under `Evidence`, the verdict of the journey has its meaning beside it. A proof is a step that proves who is asking, such as a password that Identity Store Decision checks.
+
+| Verdict | Means |
+| ------- | ----- |
+| `GATED` | Every way to Success passes a step that proves who is asking. |
+| `PROBABLY_GATED` | Every way to Success that no known proof guards passes a custom step that seems to decide (a script or a custom node whose outcomes look like a decision). |
+| `UNGATED_POSSIBLE` | A way to Success that no known proof guards passes a step that the scan cannot judge (such as a script that does not look like a decision, or a node that is unknown or cannot be read), or the journey is too large to follow. |
+| `UNGATED_DEFINITE` | A way reaches Success with no proof of who is asking, through steps that the scan understands. |
+| `EMAIL_LINK_NOT_BOUND` | The only proof on a way to Success is an emailed link that is not shown to belong to the account. |
+| `GATE_CONDITION` | Success is reached through a side exit of a proof step, such as for an expired password. |
+| `NO_SUCCESS_PATH` | The journey cannot reach Success. |
+
+When a journey has more than one way to Success, the verdict and the path are of the way that the checks rate highest. For the finding of a proof step outcome that should deny and leads to Success, the path is that way.
 
 ## What changed since the baseline
 
@@ -187,6 +215,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 - `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
 - `check describe <id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan.
+- A check may give a route in the console for a mitigation (`manual.console`). `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
 
