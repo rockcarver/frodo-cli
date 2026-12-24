@@ -7,11 +7,10 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * the order in which it arrived, the files that were written, and the lines that were printed (the warnings of a skipped step
  * and the summary of failed steps among them).
  *
- * The snapshot was recorded on the code that runs the steps from the two tables of `src/configManagerOps/FrConfigAllOps.ts`
- * (`deploymentMapAll` and `deploymentMapAllStatic`). A change that replaces those tables (for example with a list of types
- * that the library has) is to leave every row as it is: a row that changes is a change of behaviour, and the commit that
- * changes it says why. ConfigManagerAggregateSteps.test.js pins the steps and their arguments beside this, and
- * `push all-static` is pinned by ConfigManagerPushAllStatic.test.js and ConfigManagerPushAllStaticFakeTenant.test.js.
+ * A row that changes is a change of behaviour, also when a new version of the library moved it (the lists of steps of
+ * `src/configManagerOps/FrConfigAllOps.ts` are made from the types of the library), and the commit that changes it says why.
+ * ConfigManagerAggregateSteps.test.js pins the steps and their arguments beside this, and `push all-static` is pinned by
+ * ConfigManagerPushAllStatic.test.js and ConfigManagerPushAllStaticFakeTenant.test.js.
  *
  * The tenant is made up: two realms (and the root realm on a ForgeOps and a Classic deployment), and one object for some of
  * the types, so that the steps that read one object after the other have one to read.
