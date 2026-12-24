@@ -151,8 +151,11 @@ processes, 208 MB for one; measured on one machine). `FRODO_SOURCE_MAPS=1` takes
 about 120 MB of that back (327 MB), because Node then loads the maps.
 
 - **Source maps are off by default, and the opt-in is
-  `FRODO_SOURCE_MAPS=1`.** The npm package ships the maps (`dist/*.map`), but
-  Node only reads them when asked, and reading the maps of a 10 MB bundle takes
+  `FRODO_SOURCE_MAPS=1`.** The npm package ships the maps (`dist/*.map`), which
+  hold the line and column mapping and no source text
+  (`sourcemapExcludeSources` in `tsdown.config.ts`; the text was about half of
+  the download), so a trace names file, line and column and quotes no source
+  line. Node only reads them when asked, and reading the maps of a 10 MB bundle takes
   about 75 ms, a fifth of every start (and about 120 MB for an idle server).
   Without the opt-in a stack trace names lines of `dist/app.cjs` and the shared
   chunks, not the original TypeScript files; the issue template asks for a
@@ -493,7 +496,9 @@ The globs must reach below `dist/` because the web shell's worker is built to
 fix that introduced `dist/**`, the allowlist matched top-level files only and
 the published tarballs had no worker. `test/e2e/npm-pack.smoke.e2e.test.js`
 lists the tarball and fails when the worker, or any other built `.cjs` or map,
-is missing, or when anything outside the allowlist is in it.
+is missing, or when anything outside the allowlist is in it. It also fails when
+a shipped map embeds source text or no longer maps a line of the bundle to its
+line of the source.
 
 ---
 

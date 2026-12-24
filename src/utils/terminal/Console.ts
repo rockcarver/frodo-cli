@@ -792,8 +792,9 @@ export function getTableRowsFromArray(
  * The width to wrap a printed document at: the columns of the terminal when
  * stdout is a terminal, and nothing (no wrapping at all) for a pipe, a file or
  * `--output-file`, so that `| grep` and a saved file keep one line per value.
+ * A document that chooses between two forms by the width reads it here.
  */
-function documentWidth(): number | undefined {
+export function documentWidth(): number | undefined {
   if (state.getOutputFile()) return undefined;
   const columns = process.stdout.isTTY ? process.stdout.columns : undefined;
   return typeof columns === 'number' && columns > 0 ? columns : undefined;
