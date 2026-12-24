@@ -894,6 +894,7 @@ jobs:
           # node --build-sea needs >= 25.5; 26 is current. The build itself
           # runs on arm64; the x64 runtime binary is fetched separately.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1004,6 +1005,7 @@ jobs:
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1060,6 +1062,7 @@ jobs:
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1101,6 +1104,7 @@ jobs:
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1140,6 +1144,7 @@ jobs:
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
