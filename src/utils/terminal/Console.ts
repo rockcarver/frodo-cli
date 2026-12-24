@@ -346,16 +346,13 @@ export function printError(
     case 'AxiosError': {
       const code = error['code'];
       const status = error['response'] ? error['response'].status : null;
-      const message = error['response']
-        ? error['response'].data
-          ? error['response'].data.message
-          : null
+      // the body of the answer as the library writes it into its own messages
+      const data = error['response']
+        ? (frodo.utils.getPrintableResponseData(error) as
+            { message?: unknown; detail?: unknown } | null | undefined)
         : null;
-      const detail = error['response']
-        ? error['response'].data
-          ? error['response'].data.detail
-          : null
-        : null;
+      const message = data ? data.message : null;
+      const detail = data ? data.detail : null;
       let errorMessage = 'HTTP client error';
       errorMessage += code ? `\n  Code: ${code}` : '';
       errorMessage += status ? `\n  Status: ${status}` : '';

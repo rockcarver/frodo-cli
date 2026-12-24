@@ -11,10 +11,11 @@ Where this fits: run it for a finding that you decided to accept, after frodo
 security describe. The finding must already be in the baseline: frodo security
 baseline create makes the baseline the first time, and frodo security baseline
 update adds a finding that appeared later. For a reopened finding, run update
-first: an accept given before it has no effect when the evidence changed, and
-the update drops it. An accepted finding is shown as acknowledged, and reopened
-the day after its expiry (--expires, default 90 days) or when its evidence
-changes.
+first: an accept given before it has no effect when something about the finding
+changed, and the update drops it. An accepted finding is shown as acknowledged,
+and reopened the day after its expiry (--expires, default 90 days), when its
+risk rises, or, for a journey, when a new way to Success that no gate stops
+appears; where the baseline records no ways, when its evidence changes.
 
 Options:
   -b, --baseline <file>  Baseline file to update. This command has no connection
