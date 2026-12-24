@@ -166,12 +166,13 @@ describe('what fails the command whatever --allow-failures says', () => {
     ).toBe(false);
   });
 
-  test('the realm cannot be read', async () => {
+  test('the realm cannot be read, which is not an application that no folder holds', async () => {
     expect(
       await run([
         failed('realms/alpha/applications', 'the folder could not be listed'),
       ])
     ).toBe(false);
+    expect(messages()).not.toMatch(/has no folder/);
   });
 
   test('only folders that cannot be used are answered for the name', async () => {

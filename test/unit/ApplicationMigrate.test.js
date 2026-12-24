@@ -846,6 +846,10 @@ describe('an application that cannot be written', () => {
     expect(messages()).toMatch(
       /its folder name collides with the application 'A\/B'/
     );
+    // the command says why the application is not moved; what the pull found about it is not said again
+    expect(messages()).not.toMatch(
+      /another application has the same folder name/
+    );
     expect(exists(MARKER)).toBe(false);
   });
 
