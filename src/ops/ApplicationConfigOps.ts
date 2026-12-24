@@ -221,7 +221,7 @@ function applicationOfFinding(
  * the SAML providers, the connector and its mappings). The scripts and circles of
  * trust that an application shares with others are written where `pull scripts`
  * and `pull saml` write them. The files are the library's (`pullApplicationsConfig`),
- * which writes references to ESVs in the place of secrets of connectors and SAML providers, as the pulls of those types do.
+ * which writes references to ESVs as the pulls of connectors and of SAML providers do.
  *
  * A tree that uses the application layout is marked (`frodo-config-manager.json`
  * at its root). A new tree gets the marker, with the layout of the per-user
