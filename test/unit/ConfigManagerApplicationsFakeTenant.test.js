@@ -592,6 +592,12 @@ const tree = () => ({
  */
 const everything = () => ({
   ...tree(),
+  // a record file that holds what a push never sends, for an application that the push creates
+  [`${folder('Zion Wiki')}/application.json`]: json({
+    ...WIKI(),
+    _provider: 'somewhere',
+    glossary: { owner: 'someone' },
+  }),
   [`${folder('Zion Mobile')}/application.json`]: record(MOBILE()),
   [`${folder('Zion Mobile')}/oauth2-client.json`]: json({
     _id: 'zion-mobile',
