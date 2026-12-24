@@ -10,6 +10,7 @@ import {
   printPrunePlan,
   summarizePrunePlan,
 } from '../../../ops/cloud/SecretsOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import {
   checkBulkDelete,
   confirmBulkDelete,
@@ -35,7 +36,7 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --secret-id <id>',
-        'Secret id; import only the specified secret',
+        'Secret id; import only the specified secret (the id that a file holds)',
         ['-n', '--name']
       )
     )
@@ -43,7 +44,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--prune',
-        'Prunes old versions that are still enabled before importing the new version(s). This deletes versions for good: on a terminal it shows them and asks first when more than one would be deleted (see -y and --dry-run); without a terminal it refuses unless -y is given.'
+        'Prunes old versions that are still enabled before importing the new version(s). The active version and the loaded version are kept. This deletes versions for good: on a terminal it shows them and asks first when more than one would be deleted (see -y and --dry-run); without a terminal it refuses unless -y is given.'
       )
     )
     .addOption(
@@ -72,9 +73,14 @@ export default function setup() {
           `  $ frodo config push secrets --prune --dry-run ${s.connId}\n`
         ) +
         `  Import all secrets and delete their old versions that are still enabled. Deleted versions cannot be recovered. Without -y a terminal is asked first if more than one version would be deleted; -y is required without a terminal:\n` +
-        c.command(`  $ frodo config push secrets --prune -y ${s.connId}\n`)
+        c.command(`  $ frodo config push secrets --prune -y ${s.connId}\n`) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push secrets --allow-unresolved-esv ${s.connId}\n`
+        )
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

@@ -143,6 +143,15 @@
  * calls that delete a secret or add a version to one are answered `200`, and
  * reading one of them answers its skeleton.
  * A delete of a secret removes it from the list, as on a tenant, so a list that is read again no longer has it.
+ * FAKE_AM_ESV_SECRETS_FILE=<path> names a JSON array of environment secrets as the tenant holds them (`{ _id, description, encoding,
+ * useInPlaceholders, activeVersion, loadedVersion, loaded, lastChangeDate, versions: [{ version, status, loaded, valueBase64? }] }`,
+ * the versions newest first, as the tenant lists them), which the fake serves as a store that the writes change: the list
+ * (`GET /environment/secrets`, in the page shape of the tenant) and a read of one (`GET /environment/secrets/<id>`, `404` for
+ * an id that it does not hold), both without the versions; the versions (`GET .../<id>/versions`, without their values, and
+ * `GET .../<id>/versions/<number>`); a `PUT` of a secret (creates it with version 1; `400` when it is held already, as a tenant
+ * answers); `POST .../<id>/versions?_action=create` (answers the active version when the value is the one of it, as a tenant
+ * does for a value that it holds as the newest already, and else a new version that is active); and a `DELETE` of a version
+ * (marks it destroyed; `400` for the active one) or of a secret. A value is never answered. It wins over FAKE_AM_SECRETS.
  * FAKE_AM_VARIABLES=<id,id,...> does the same for the environment variables (`/environment/variables`, a cloud tenant): the
  * list answers with variables of those ids (an empty value: none; without it the routes answer 404), a read of one answers its
  * skeleton, and `DELETE /environment/variables/<id>` removes it.
@@ -585,6 +594,8 @@ const scriptStore = Array.isArray(scriptFile)
 const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
+// the stateful store of the environment secrets (FAKE_AM_ESV_SECRETS_FILE): the writes change it
+const esvSecretStore = readJson(process.env.FAKE_AM_ESV_SECRETS_FILE);
 const variables = idList(process.env.FAKE_AM_VARIABLES);
 // the stateful store of the environment variables (FAKE_AM_VARIABLES_FILE): a PUT changes it
 const variableStore = readJson(process.env.FAKE_AM_VARIABLES_FILE)?.map(
@@ -1637,6 +1648,96 @@ const passwordCallback = () => ({
   input: [{ name: 'IDToken2', value: '' }],
 });
 
+/** A secret of the store as the tenant answers it: everything but its versions. */
+const esvSecretAnswer = ({ versions, ...secret }) => secret;
+
+/** A version of a secret as the tenant answers it: never its value. */
+const esvVersionAnswer = ({ valueBase64, createDate, ...version }) => ({
+  createDate: createDate ?? '2020-01-01T00:00:00.000Z',
+  ...version,
+});
+
+/** Serves the environment secrets of the store (FAKE_AM_ESV_SECRETS_FILE, see the head of this file). */
+function serveEsvSecrets(req, pathname, body, send) {
+  const notFound = () => send(404, { code: 404, message: 'not found' });
+  const refused = (message) =>
+    send(400, { code: 400, reason: 'Bad Request', message });
+  const parts = pathname
+    .split('/environment/secrets')[1]
+    .split('/')
+    .filter(Boolean)
+    .map(decodeURIComponent);
+  if (parts.length === 0) {
+    return send(200, {
+      result: esvSecretStore.map(esvSecretAnswer),
+      pagedResultsCookie: null,
+      totalPagedResultsPolicy: 'EXACT',
+      totalPagedResults: esvSecretStore.length,
+      remainingPagedResults: -1,
+    });
+  }
+  const [id, part, number] = parts;
+  const held = esvSecretStore.find((secret) => secret._id === id);
+  if (part === undefined) {
+    if (req.method === 'PUT') {
+      if (held) return refused('Failed to create secret, the secret already exists');
+      const { valueBase64, ...posted } = JSON.parse(body);
+      const created = {
+        _id: id,
+        ...posted,
+        activeVersion: '1',
+        loadedVersion: '',
+        loaded: false,
+        lastChangeDate: '2020-01-01T00:00:00.000Z',
+        versions: [
+          { version: '1', status: 'ENABLED', loaded: false, valueBase64 },
+        ],
+      };
+      esvSecretStore.push(created);
+      return send(200, esvSecretAnswer(created));
+    }
+    if (!held) return notFound();
+    if (req.method === 'DELETE') {
+      esvSecretStore.splice(esvSecretStore.indexOf(held), 1);
+    }
+    return send(200, esvSecretAnswer(held));
+  }
+  if (!held || part !== 'versions') return notFound();
+  if (number === undefined) {
+    if (req.method === 'GET') {
+      return send(200, held.versions.map(esvVersionAnswer));
+    }
+    const { valueBase64 } = JSON.parse(body);
+    const active = held.versions.find(
+      (version) => version.version === held.activeVersion
+    );
+    if (active && active.valueBase64 === valueBase64) {
+      return send(200, esvVersionAnswer(active));
+    }
+    const created = {
+      version: String(
+        1 + Math.max(0, ...held.versions.map((v) => Number(v.version)))
+      ),
+      status: 'ENABLED',
+      loaded: false,
+      valueBase64,
+    };
+    held.versions.unshift(created);
+    held.activeVersion = created.version;
+    held.loaded = false;
+    return send(200, esvVersionAnswer(created));
+  }
+  const version = held.versions.find((entry) => entry.version === number);
+  if (!version) return notFound();
+  if (req.method === 'DELETE') {
+    if (number === held.activeVersion) {
+      return refused('The active version cannot be destroyed');
+    }
+    version.status = 'DESTROYED';
+  }
+  return send(200, esvVersionAnswer(version));
+}
+
 const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (chunk) => (body += chunk));
@@ -2141,6 +2242,9 @@ const server = http.createServer((req, res) => {
             scopes: [],
           })
         : send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    }
+    if (esvSecretStore && /\/environment\/secrets(\/|$)/.test(pathname)) {
+      return serveEsvSecrets(req, pathname, body, send);
     }
     if (secrets && pathname.endsWith('/environment/secrets')) {
       return send(200, {

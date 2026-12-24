@@ -37,6 +37,8 @@ import {
  *
  * The service objects (the search value of an entry of the config file names the file) are not a family of this table either: `pull service-objects` runs through the file-set functions of the library, and the same spellings are rows of ConfigManagerServiceObjectsFakeTenant.test.js (`the hostile spellings of a search value are one name of a file each, or none`, `lone surrogates as search values`, `two search values that differ in case`, `a search value that is too long for a file name is shortened`), which run the real command.
  *
+ * The secrets are not a family of this table either: `pull secrets` runs through the file-set functions of the library, and the ids that are not names are rows of ConfigManagerSecretsFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id, ids that differ in case, and an id whose placeholder cannot be filled`, `hostile spellings of an id are one name of a file each, or none`), which run the real command.
+ *
  * The telemetry exporters are not a family of this table either: `pull telemetry` runs through the file-set functions of the library, and the ids and the categories that are not names are rows of ConfigManagerTelemetryFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id is shortened, ids that differ in case are a pair`, `a category that the tenant adds is a notice`, `a category whose name is a path`), which run the real command.
  *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies, the variables and the terms and conditions (a version, a language) are not families of this
@@ -121,7 +123,6 @@ const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
 const raw = await ops('FrConfigRawOps');
-const secrets = await ops('FrConfigSecretOps');
 const applications = await import('../../src/ops/ApplicationConfigOps.ts');
 
 const CONTEXT = 'AUTHENTICATION_TREE_DECISION_NODE';
@@ -514,18 +515,6 @@ const FAMILIES = [
     },
     run: () => raw.configManagerExportRaw(ctx.raw),
     files: (n) => [`raw/${n}.json`],
-  },
-  {
-    family: 'secrets',
-    under: 'esvs/secrets',
-    arrange: (values) => {
-      facade.cloud.secret.readSecrets.mockResolvedValue(
-        values.map((name) => ({ _id: name, description: 'd' }))
-      );
-      facade.cloud.secret.readVersionsOfSecret.mockResolvedValue([]);
-    },
-    run: () => secrets.configManagerExportSecrets(false, false),
-    files: (n) => [`esvs/secrets/${n}.json`],
   },
   {
     family: 'applications (an owned mapping)',

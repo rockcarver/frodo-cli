@@ -140,7 +140,7 @@ function emptyFoldersOf(root) {
  * @param {string} title the title of the suite
  * @param {object[]} scenarios the scenarios (see the head of this file)
  * @param {(scenario: object, forgeops: boolean) => object} fakeOf the options of the fake tenant for a scenario: what the type holds (`scenario.world` or the default of the type), with the realms of the deployment; the scenario's own `fake` is added after them
- * @param {{ controls?: boolean }} [options] `controls`: the snapshot writes a raw control character out as `<U+XXXX>` (see `visible`); a table whose snapshot holds such a character already leaves it out
+ * @param {{ controls?: boolean, neverShown?: string[] }} [options] `controls`: the snapshot writes a raw control character out as `<U+XXXX>` (see `visible`); a table whose snapshot holds such a character already leaves it out. `neverShown`: texts that no run may have in a file that it wrote or in a line that it printed
  */
 export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
   const suite = process.platform === 'win32' ? describe.skip : describe;
@@ -398,6 +398,11 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
           done.requests.filter((line) => new RegExp(pattern).test(line))
         ).toEqual([]);
       }
+      // nor a text that is never in what a run wrote or printed (a value that a command holds and must not show)
+      const shown = JSON.stringify([done.files, done.stdout, done.stderr]);
+      expect(
+        (options.neverShown ?? []).filter((text) => shown.includes(text))
+      ).toEqual([]);
     };
     // the superuser is not stopped by a file or a folder whose mode a scenario took away: those scenarios are left out for it
     const superuser =
