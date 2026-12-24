@@ -59,6 +59,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {{ enforced?: object, 'report-only'?: object }} [options.contentSecurityPolicy] the content security policies of a Cloud tenant (each a JSON object), which the fake serves as `GET /environment/content-security-policy/enforced` and `.../report-only` (a policy that the object does not hold answers 404), replaces with the body of a `PUT` to the same path (a `PUT` creates a policy that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body; the request log holds the body (default: the routes answer 404)
  * @param {string[]} [options.recordHeaders] names of request headers (`content-type`, `accept-api-version`, `if-match`, ...) whose values the request log adds to each line as `headers`, for the requests that carried them (default: the lines hold `method`, `url` and `body` only)
  * @param {Record<string, object>} [options.idmEntities] IDM configuration objects by config id (`sync`, `provisioner.openicf/xyz`, ...) the fake serves on a read, replaces on a write (`_id` taken from the URL) and removes on a delete (it answers the object, `404` for an id it does not hold), and lists as IDM does (`GET /openidm/config?_queryFilter=true` or `_id sw '<prefix>'`, a string prefix that is case sensitive, with an exact total and `_fields` for top-level fields; any other filter answers 400); the request log holds every body (default: they answer 404)
+ * @param {boolean} [options.managedObjectsStore] also serves one object of a type of `managedObjects` as a store: `GET /openidm/managed/<type>/<id>` (`404` for one that is not held) and a `PUT` of it, which replaces or creates (`412` when `If-None-Match: *` names one that is held), and lets the list take the filter `name eq '<name>'` (default: those requests are answered by the routes after it)
  * @param {Record<string, Record<string, object>>} [options.idmSchemaProperties] the relationship properties of the managed types, as `{ <type>: { <property>: <definition> } }`, which the fake serves as `GET /openidm/schema/managed/<type>/properties/<property>` and stores as `PUT` (the body replaces the definition; a type and a property that are not there are created; a request without `accept-api-version: resource=2.0` answers 400); `{}` is a tenant that holds none, and without the option the route answers 404, as an IDM below 7.5 does; a write that must fail is one of `failRequests` (default: 404)
  * @param {Record<string, object[]>} [options.managedObjects] managed objects by type name (`alpha_application`, the application records of realm alpha), as `{ <type>: [objects] }`, which the fake serves as `GET /openidm/managed/<type>?_queryFilter=true` with `_pageSize`, `_pagedResultsCookie` (the next offset, `null` on the last page) and `_fields` (the objects reduced to `_id`, `_rev` and those fields; every object is answered with a `_rev`, its own or a hash of its content); any other filter, a page size or a cookie that is not a number answers 400; a read of one object and every write are not served, and a type that is not in the object is answered by the routes after it (the users, then 404) (default: they answer as they do without the option)
  * @param {Record<string, Record<string, string>>} [options.journeys] journeys the fake serves, reads and deletes, as `{ <journey>: { <node id>: <node type> } }` (default: the routes answer 404)
@@ -131,6 +132,7 @@ export async function startFakeAm({
   recordHeaders,
   idmSchemaProperties,
   managedObjects,
+  managedObjectsStore,
   emptyCollections,
   acceptWrites,
   journeys,
@@ -351,6 +353,7 @@ export async function startFakeAm({
             ),
           }
         : {}),
+      ...(managedObjectsStore ? { FAKE_AM_MANAGED_OBJECTS_STORE: '1' } : {}),
       ...(emptyCollections ? { FAKE_AM_EMPTY_COLLECTIONS: '1' } : {}),
       ...(acceptWrites ? { FAKE_AM_ACCEPT_WRITES: '1' } : {}),
       ...(nodes ? { FAKE_AM_NODES_FILE: written('nodes.json', nodes) } : {}),
