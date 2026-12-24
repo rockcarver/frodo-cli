@@ -32,6 +32,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.scripts] script names the script list of the realm answers with (default: it answers 404)
  * @param {(string | { name: string, language?: string, context?: string, default?: boolean, _id?: string, text?: string })[] | Record<string, (string | object)[]>} [options.scriptStore] scripts (a name, or an object with `language`, `context`, `default`, `_id`, the plain `text` and any other member) that the fake serves as a store a delete or a PUT changes: the list, the lookup by name (which matches either case), `GET`, `PUT` and `DELETE .../scripts/<id>`; an object holds the scripts of each realm by its name (default: only `scripts` answers)
  * @param {string[]} [options.secrets] ids the list of environment secrets answers with (a cloud tenant; default: it answers 404)
+ * @param {{ _id: string, description?: string, encoding?: string, useInPlaceholders?: boolean, activeVersion?: string, loadedVersion?: string, loaded?: boolean, lastChangeDate?: string, versions: { version: string, status: string, loaded?: boolean, valueBase64?: string }[] }[]} [options.esvSecrets] the environment secrets of a Cloud tenant as it holds them (the versions newest first), which the fake serves as a store that the writes change: the list, a read of one, the versions (never a value), a `PUT` of a new secret, the create of a version and the delete of a version or of a secret; the request log holds every body; it wins over `secrets` (default: `secrets` answers, or the routes answer 404)
  * @param {string[]} [options.variables] ids the list of environment variables answers with, and a delete removes (a cloud tenant; an empty array is none; default: the routes answer 404)
  * @param {{ _id: string, description?: string, expressionType?: string, valueBase64?: string, loaded?: boolean, lastChangedBy?: string, lastChangeDate?: string }[]} [options.variableStore] the environment variables of a Cloud tenant as it holds them, which the fake serves as a store that a `PUT` changes: the list, a read of one (`404` for an id it does not hold) and a `PUT` (it answers `200` with the variable and `loaded: false`; the `expressionType` is taken on create only); the request log holds every body; it wins over `variables` (default: `variables` answers, or the routes answer 404)
  * @param {string[]} [options.serviceAccounts] ids of the service accounts a cloud tenant answers a read of `/openidm/managed/svcacct/<id>` for, which saving a connection profile with a service account asks for (default: every such read answers 404)
@@ -95,6 +96,7 @@ export async function startFakeAm({
   scripts,
   scriptStore,
   secrets,
+  esvSecrets,
   variables,
   variableStore,
   serviceAccounts,
@@ -197,6 +199,9 @@ export async function startFakeAm({
         ? { FAKE_AM_SCRIPTS_FILE: written('script-store.json', scriptStore) }
         : {}),
       ...(secrets ? { FAKE_AM_SECRETS: secrets.join(',') } : {}),
+      ...(esvSecrets
+        ? { FAKE_AM_ESV_SECRETS_FILE: written('esv-secrets.json', esvSecrets) }
+        : {}),
       ...(variables ? { FAKE_AM_VARIABLES: variables.join(',') } : {}),
       ...(variableStore
         ? {
