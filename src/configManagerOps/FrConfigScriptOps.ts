@@ -1,11 +1,9 @@
-import fs from 'fs';
 import {
   frodo,
   state,
   type FileSetReader,
   type PullFinding,
   type PullResult,
-  type ScriptSkeleton,
 } from '@rockcarver/frodo-lib';
 import {
   namingLinkedFolders,
@@ -28,15 +26,7 @@ import {
 } from '../ops/ObjectFolderNarrowing';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { fileFilter, realmList } from '../utils/configtree/FrConfig';
-import {
-  encodedName,
-  nameInFolder,
-  objectFilePath,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+import { encodedName, realmFolderOf } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import {
@@ -46,60 +36,8 @@ import {
   stopProgressIndicator,
 } from '../utils/terminal/Console';
 
-const {
-  getFilePath,
-  saveJsonToFile,
-  decodeBase64,
-  saveTextToFile,
-  readJsonFile,
-} = frodo.utils;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
-const { readScripts, updateScript, deleteScript } = frodo.script;
-
-/**
- * Write one script in config-manager format: the configuration as
- * `realms/<realm>/scripts/scripts-config/<id>.json` and the text of the script
- * as `realms/<realm>/scripts/scripts-content/<context>/<name>.js`. Shared by
- * `pull scripts` and by the commands that pull a script because something else
- * (an application) uses it.
- * @param {ScriptSkeleton} script the script, as the library reads it
- * @param {string} realm the realm the script belongs to (`/` is written as `root`)
- * @param {PulledPaths} pulledPaths Optional. The files of this pull, to refuse a script whose file another one replaces on a file system that ignores case
- * @throws {Error} if the realm, the id, the context or the name of the script is not a name that a file can have
- * @throws {FrodoError} if a file cannot be written
- */
-export function exportScriptToFiles(
-  script: ScriptSkeleton,
-  realm: string,
-  pulledPaths?: PulledPaths
-) {
-  const decodedScript = decodeBase64(
-    Array.isArray(script.script) ? script.script.join('\n') : script.script
-  );
-  // the tenant names the realm, the id, the context and the script: each is one name here, never a path
-  const realmDir = realmFolderOf(realm);
-  if (pulledPaths) pulledPaths.owner = script._id;
-  // the name of a script is the start of the name of its content file, which ends with `.js`
-  const scriptName = encodedName(script.name, '.js');
-  const relScriptPath = `scripts-content/${nameInFolder(script.context)}/${scriptName}.js`;
-  const fileObj = { file: relScriptPath };
-  const configFile = pulledFilePath(
-    `realms/${realmDir}/scripts/scripts-config/${nameInFolder(script._id)}.json`,
-    pulledPaths
-  );
-  const contentFile = pulledFilePath(
-    `realms/${realmDir}/scripts/${relScriptPath}`,
-    pulledPaths
-  );
-  saveJsonToFile(
-    { ...script, script: fileObj },
-    getFilePath(configFile, true),
-    false,
-    false,
-    true
-  );
-  saveTextToFile(decodedScript, getFilePath(contentFile, true));
-}
+const { readScripts, deleteScript } = frodo.script;
 
 /**
  * The realm that a command names, or undefined for every realm (the default realm key is no name).
@@ -400,40 +338,6 @@ export async function configManagerExportScripts(
     stopProgressIndicator(indicatorId, 'Error exporting scripts.', 'fail');
     printError(error, 'Error exporting scripts.');
     return false;
-  }
-}
-
-/**
- * Import one script from the files of config-manager format:
- * `realms/<realm>/scripts/scripts-config/<id>.json` and the text it refers to.
- * Shared by the commands that push a script because something else (an
- * application) uses it.
- * @param {string} scriptId the id of the script (the name of its configuration file)
- * @param {string} realm the realm of the script (`/` is read from `root`); it must be the current realm of the state
- * @throws {FrodoError} if the files cannot be read, the name of the script is blank or the script cannot be updated
- */
-export async function importScriptFromFiles(
-  scriptId: string,
-  realm: string
-): Promise<void> {
-  const realmDir = realm === '/' ? 'root' : realm;
-  const importData = readJsonFile(
-    getFilePath(
-      objectFilePath(`realms/${realmDir}/scripts/scripts-config`, scriptId)
-    )
-  ) as any;
-  if (!importData.name || importData.name.trim() === '') {
-    throw new Error(
-      `Script ${importData._id} must have a valid (non-blank) name!`
-    );
-  }
-  const fullScriptPath = getFilePath(
-    referencedFilePath(`realms/${realmDir}/scripts`, importData.script.file)
-  );
-  importData.script = fs.readFileSync(fullScriptPath, 'utf8');
-  const importedScript = await updateScript(importData._id, importData);
-  if (!importedScript) {
-    printMessage(`No change in script ${importData.name} - skipping update`);
   }
 }
 

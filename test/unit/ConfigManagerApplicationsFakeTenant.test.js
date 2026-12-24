@@ -9,19 +9,19 @@ import { ignoresCase } from './FsFileSetFixtures.js';
  * (login left out), the bodies of the writes, the files that the run wrote, and what the command printed.
  *
  * The scenarios were recorded on the code that existed before `apps` used the library's file-set functions of the applications. The
- * pull request that moves it re-records the rows that change and says why; the difference between the two snapshots is the
- * differential of the move.
+ * pull request that moved it re-recorded the rows that changed; the difference between the snapshot of that commit and the one
+ * before it is the differential of the move. A comment `changed by the move` above a scenario names what changed for it.
  *
  * The tenant holds in `world` the application records of each realm (with their members, owners and roles, which no file may hold),
  * their OAuth2 clients, the SAML configuration (see `test/utils/FakeAmSaml.mjs`), the IDM configuration with the connectors and the
  * mappings, and the scripts. All names and values are sample data; a value in angle brackets stands for a secret.
  */
 
+// a pull onto a folder of another spelling meets it only on a disk that ignores case (the default disk of macOS and Windows)
+const FOLDS = ignoresCase(os.tmpdir());
+
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const b64 = (text) => Buffer.from(text).toString('base64');
-
-// the rows about a name under another spelling need a disk that ignores case (the default disk of macOS and Windows)
-const FOLDS = ignoresCase(os.tmpdir());
 
 const IDP = 'urn:matrix:idp';
 const SP = 'https://sp.matrix.example.com/saml';
@@ -281,10 +281,12 @@ const CIRCLE_OR_RECORD_WRITES = `${WRITES}.*(circlesoftrust|/openidm/managed/)`;
 // pull: realms/<realm>/applications/<name>/..., shared scripts and circles of trust at the paths of their own types
 add(
   {
+    // changed by the move: secrets of connectors and SAML providers are ESV references, the variables of a client carry the\nrealm, a Groovy script is pulled, `${` is escaped in circle files, the applications are read in the order of their names
     id: 'apps pull: every application of a realm with what it owns, the shared script and circle once',
     args: ['pull', 'apps', 'alpha'],
   },
   {
+    // changed by the move: the list of the applications is read and then the named one (no query by the name)
     id: 'apps pull: -n pulls one application',
     args: ['pull', 'apps', 'alpha', '-n', 'Zion Mobile'],
     focus: { requests: `${RECORDS}|/agents/` },
@@ -367,7 +369,8 @@ add(
     focus: { files: 'oauth2-client' },
   },
   {
-    id: 'apps pull: two names that share a variable get the same placeholder',
+    // changed by the move: the realm and, for a name with other characters, a checksum are in the name of the variable
+    id: 'apps pull: two names that had one variable have two',
     args: ['pull', 'apps', 'alpha'],
     world: () => ({
       ...only(
@@ -387,6 +390,7 @@ add(
       only(app('w1', 'Zion Wiki'), app('w2', 'zion wiki'), app('w3', 'Zion')),
   },
   {
+    // changed by the move: `..` was written as `_`; a long name ends with a checksum of the whole name
     id: 'apps pull: a name of dots, a name with a slash and a long name get the names that a file can have',
     args: ['pull', 'apps', 'alpha'],
     world: () =>
@@ -413,7 +417,8 @@ add(
     },
   },
   {
-    id: 'apps pull: a link of an application folder that leads out of the tree is written through',
+    // changed by the move: the files were written through the link
+    id: 'apps pull: a link of an application folder that leads out of the tree fails its application, nothing is written outside',
     args: ['pull', 'apps', 'alpha'],
     world: () => only(WIKI()),
     files: {
@@ -629,6 +634,8 @@ const PUSH = { env: SECRET, uuids: true };
 
 add(
   {
+    // changed by the move: the secret of a client is sent in coreOAuth2ClientConfig, a mapping of its own is written
+    // before the sync configuration, whose entry is sent without an id
     ...PUSH,
     id: 'apps push: into a tenant that holds none of it, every object is written, the record of each application last',
     args: ['push', 'apps', 'alpha'],
@@ -698,16 +705,18 @@ add(
     files: { ...portalFiles(), ...sharedFiles() },
   },
   {
+    // changed by the move: the value is the content of its string (it broke the JSON of the file)
     ...PUSH,
-    id: 'apps push: a value with a quote and a backslash for a variable',
+    id: 'apps push: a value with a quote and a backslash for a variable arrives as it is',
     args: ['push', 'apps', 'alpha'],
     env: { APP_ZION_PORTAL_CLIENT_SECRET: '<a"b\\c>' },
     files: { ...portalFiles(), ...sharedFiles() },
     focus: { requests: AGENT_OR_RECORD_WRITES },
   },
   {
+    // changed by the move: the client was written without a secret
     ...PUSH,
-    id: 'apps push: a confidential client file without a secret is written',
+    id: 'apps push: a confidential client file without a secret is refused, nothing of its application is written',
     args: ['push', 'apps', 'alpha'],
     files: {
       ...portalFiles({ ...PORTAL_CLIENT, userpassword: undefined }),
@@ -716,8 +725,9 @@ add(
     focus: { requests: AGENT_OR_RECORD_WRITES },
   },
   {
+    // changed by the move: the client of the other id was written
     ...PUSH,
-    id: 'apps push: a client file that names another client than the record is written',
+    id: 'apps push: a client file that names another client than the record is refused',
     args: ['push', 'apps', 'alpha'],
     files: {
       ...portalFiles({ ...PORTAL_CLIENT, _id: 'other-client' }),
@@ -726,8 +736,9 @@ add(
     focus: { requests: AGENT_OR_RECORD_WRITES },
   },
   {
+    // changed by the move: both were written, which made two applications of one name
     ...PUSH,
-    id: 'apps push: two folders that hold one name are both written',
+    id: 'apps push: the later of two folders that hold one name is refused',
     args: ['push', 'apps', 'alpha'],
     world: empty,
     files: { ...wikiFiles('A'), ...wikiFiles('B') },
@@ -771,8 +782,9 @@ add(
     },
   },
   {
+    // changed by the move: saml/sp.json was demanded although a pull writes only saml/idp.json
     ...PUSH,
-    id: 'apps push: one provider for both SAML ids needs saml/idp.json and saml/sp.json',
+    id: 'apps push: one provider for both SAML ids needs saml/idp.json only',
     args: ['push', 'apps', 'alpha'],
     files: {
       [`${folder('Matrix Partner')}/application.json`]: record({
@@ -803,8 +815,9 @@ add(
     focus: { requests: WRITES },
   },
   {
+    // changed by the move: every object is checked for the ESVs that it names before anything is written
     ...PUSH,
-    id: 'apps push: an ESV that the tenant lacks in the record and the connector is written',
+    id: 'apps push: an ESV that the tenant lacks in the record and the connector refuses the application',
     args: ['push', 'apps', 'alpha'],
     files: {
       [`${folder('Zion Payroll')}/application.json`]: record({
@@ -843,8 +856,9 @@ add(
     files: { 'realms/alpha/applications/keep.txt': '' },
   },
   {
+    // changed by the move: the folder was left out without a word
     ...PUSH,
-    id: 'apps push: an application folder that is a link inside the tree is not pushed',
+    id: 'apps push: an application folder that is a link inside the tree is pushed',
     args: ['push', 'apps', 'alpha'],
     files: {
       'store/Zion Wiki/application.json': record(WIKI()),
@@ -853,16 +867,18 @@ add(
     innerLinks: { [folder('Zion Wiki')]: 'store/Zion Wiki' },
   },
   {
+    // changed by the move: the folder was left out without a word
     ...PUSH,
-    id: 'apps push: an application folder that is a link out of the tree is not pushed',
+    id: 'apps push: an application folder that is a link out of the tree fails',
     args: ['push', 'apps', 'alpha'],
     files: { 'realms/alpha/applications/keep.txt': '' },
     outside: { 'elsewhere/application.json': record(WIKI()) },
     links: { [folder('Zion Wiki')]: 'elsewhere' },
   },
   {
+    // changed by the move: the file outside the tree was read and written to the tenant
     ...PUSH,
-    id: 'apps push: a file of an application that is a link out of the tree is read through',
+    id: 'apps push: a file of an application that is a link out of the tree fails its application',
     args: ['push', 'apps', 'alpha'],
     files: {
       [`${folder('Zion Portal')}/application.json`]: record(PORTAL()),
@@ -875,8 +891,9 @@ add(
     focus: { requests: AGENT_OR_RECORD_WRITES },
   },
   {
+    // changed by the move: an application without a provider (the bookmark) is pushed, where every application of the realm failed
     ...PUSH,
-    id: 'apps push: a circle of trust as a pull writes it, with ${ in a text, fails every application of the realm',
+    id: 'apps push: a circle of trust with an unescaped ${ in a text, as an earlier pull wrote it, fails the applications with a provider',
     args: ['push', 'apps', 'alpha'],
     files: {
       ...federationFiles(),
@@ -888,6 +905,212 @@ add(
         description: 'Matrix ${circle}',
         trustedProviders: [`${IDP}|saml2`, `${SP}|saml2`],
       }),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    // changed by the move: on a disk that ignores case the folder was read
+    ...PUSH,
+    id: 'apps push: a folder Applications is refused by its spelling',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      'realms/alpha/Applications/Zion Wiki/application.json': record(WIKI()),
+    },
+  },
+  {
+    // changed by the move: on a disk that ignores case the folder was read
+    ...PUSH,
+    id: 'apps push: a folder cot of the circles of trust is refused by its spelling',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      ...Object.fromEntries(
+        Object.entries(federationFiles()).map(([file, text]) => [
+          file.replace('/COT/', '/cot/'),
+          text,
+        ])
+      ),
+      ...sharedFiles(),
+    },
+    focus: { requests: CIRCLE_OR_RECORD_WRITES },
+  },
+  {
+    // changed by the move: on a disk that ignores case the file was read
+    ...PUSH,
+    id: 'apps push: a file Application.json is refused by its spelling',
+    args: ['push', 'apps', 'alpha'],
+    files: { [`${folder('Zion Wiki')}/Application.json`]: record(WIKI()) },
+  }
+);
+
+// what the move added
+add(
+  {
+    ...PUSH,
+    id: 'apps push: -n of an application that no folder holds fails whatever --allow-failures says',
+    args: ['push', 'apps', 'alpha', '-n', 'Zion Nobody', '--allow-failures'],
+    files: wikiFiles(),
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -n of a name that two applications of the realm have fails whatever --allow-failures says',
+    args: ['push', 'apps', 'alpha', '-n', 'Zion Wiki', '--allow-failures'],
+    world: () => only(WIKI(), { ...WIKI(), _id: 'other-wiki-id' }),
+    files: wikiFiles(),
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -n of an application that no folder holds fails when another folder cannot be used',
+    args: ['push', 'apps', 'alpha', '-n', 'Zion Nobody', '--allow-failures'],
+    files: { [`${folder('A')}/application.json`]: '{ not json' },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a folder Scripts-Config is refused by its spelling',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      ...portalFiles(),
+      ...Object.fromEntries(
+        Object.entries(sharedFiles()).map(([file, text]) => [
+          file.replace('/scripts-config/', '/Scripts-Config/'),
+          text,
+        ])
+      ),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a realm folder that is a link out of the tree fails',
+    args: ['push', 'apps'],
+    files: { 'realms/bravo/keep.txt': '' },
+    outside: {
+      'elsewhere/applications/Zion Wiki/application.json': record(WIKI()),
+    },
+    links: { 'realms/alpha': 'elsewhere' },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a key set is filled from its variable as JSON text',
+    args: ['push', 'apps', 'alpha'],
+    env: {
+      ...SECRET,
+      APP_ZION_PORTAL_JWKSET: JSON.stringify(PRIVATE_JWKS),
+    },
+    files: {
+      ...portalFiles({
+        ...PORTAL_CLIENT,
+        signEncOAuth2ClientConfig: { jwkSet: '${APP_ZION_PORTAL_JWKSET}' },
+      }),
+      ...sharedFiles(),
+    },
+    focus: { requests: AGENT_OR_RECORD_WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -n matches the name of the record, not the name of the folder',
+    args: ['push', 'apps', 'alpha', '-n', 'Zion Wiki'],
+    files: wikiFiles('Renamed'),
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: the applications of a realm that cannot be listed are not pushed and each is named',
+    args: ['push', 'apps', 'alpha'],
+    files: { ...wikiFiles(), ...portalFiles(), ...sharedFiles() },
+    fake: {
+      failRequests: [
+        { method: 'GET', path: '/openidm/managed/alpha_application' },
+      ],
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    deploy: 'forgeops',
+    id: 'apps push: on ForgeOps the root realm is pushed from realms/root',
+    args: ['push', 'apps'],
+    realms: ['/'],
+    world: () => ({ ...empty(), apps: { '/': [] } }),
+    files: {
+      [`${folder('Zion Wiki', 'root')}/application.json`]: record(WIKI()),
+    },
+    focus: { requests: WRITES },
+  },
+  // a file reference and a name of a file stay in their folder: what they would reach is in the tree and is never sent
+  {
+    ...PUSH,
+    id: 'apps push: a script of an application whose file reference goes up is refused',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      ...portalFiles(),
+      ...sharedFiles(),
+      'realms/alpha/scripts/scripts-config/claims-script.json': json({
+        _id: 'claims-script',
+        name: 'Zion Claims',
+        context: 'OAUTH2_ACCESS_TOKEN_MODIFICATION',
+        language: 'JAVASCRIPT',
+        script: { file: '../decoy.js' },
+      }),
+      'realms/alpha/decoy.js': 'require("zion-lib"); // decoy',
+    },
+    focus: { requests: WRITES },
+    never: ['decoy'],
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a mapping of an application whose script reference goes up is refused',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      ...hrFiles(),
+      [`${folder('Zion HR')}/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json`]:
+        json({
+          name: 'systemZionHR_user_managedAlpha_user',
+          onCreate: { type: 'text/javascript', file: '../../../decoy.js' },
+        }),
+      'realms/alpha/applications/decoy.js': 'decoy();',
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: a record that names a mapping by a path is refused',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      [`${folder('Zion Wiki')}/application.json`]: record({
+        ...WIKI(),
+        mappingNames: ['../decoy'],
+      }),
+      'realms/alpha/applications/decoy/decoy.json': json({ name: 'decoy' }),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    // changed by the move: the other entries of the sync configuration are not written anew
+    ...PUSH,
+    id: 'apps push: a mapping of sync goes into a tenant that holds others',
+    args: ['push', 'apps', 'alpha'],
+    files: hrFiles(),
+    focus: { requests: WRITES },
+  },
+  {
+    // changed by the move: the objects of the other names were written
+    ...PUSH,
+    id: 'apps push: a connector file and a provider file that name other objects than the record are refused',
+    args: ['push', 'apps', 'alpha'],
+    files: {
+      [`${folder('Zion Payroll')}/application.json`]: record(PAYROLL()),
+      [`${folder('Zion Payroll')}/connector.json`]: json({
+        _id: 'provisioner.openicf/Other',
+      }),
+      [`${folder('Matrix Partner')}/application.json`]: record(PARTNERAPP()),
+      [`${folder('Matrix Partner')}/saml/idp.json`]: providerFile(
+        'urn:other:idp',
+        { identityProvider: {} }
+      ),
     },
     focus: { requests: WRITES },
   },
@@ -915,74 +1138,28 @@ add(
     focus: { requests: '/openidm/config', files: 'frodo|^sync/' },
   },
   {
-    ...PUSH,
-    id: 'apps push: a key set is filled from its variable as JSON text',
-    args: ['push', 'apps', 'alpha'],
-    env: { ...SECRET, APP_ZION_PORTAL_JWKSET: JSON.stringify(PRIVATE_JWKS) },
+    id: 'apps migrate: -d says what would be done and changes nothing',
+    args: ['migrate', 'apps', '-d'],
+    world: () => only(HR(), WIKI()),
     files: {
-      ...portalFiles({
-        ...PORTAL_CLIENT,
-        signEncOAuth2ClientConfig: { jwkSet: '${APP_ZION_PORTAL_JWKSET}' },
+      'sync/connectors/ZionHR.json': json({
+        _id: 'provisioner.openicf/ZionHR',
       }),
-      ...sharedFiles(),
     },
-    focus: { requests: AGENT_OR_RECORD_WRITES },
+    focus: { requests: '/openidm/config' },
   },
   {
-    ...PUSH,
-    id: 'apps push: a mapping of sync goes into a tenant that holds others, which are written anew with it',
-    args: ['push', 'apps', 'alpha'],
-    files: hrFiles(),
-    focus: { requests: WRITES },
-  },
-  {
-    ...PUSH,
-    id: 'apps push: a connector file and a provider file that name other objects than the record are written',
-    args: ['push', 'apps', 'alpha'],
+    id: 'apps pull: a folder that the tree spells otherwise than the pull writes it fails its application',
+    args: ['pull', 'apps', 'alpha'],
+    world: () => only(WIKI()),
     files: {
-      [`${folder('Zion Payroll')}/application.json`]: record(PAYROLL()),
-      [`${folder('Zion Payroll')}/connector.json`]: json({
-        _id: 'provisioner.openicf/Other',
+      'frodo-config-manager.json': json({
+        applications: 'folders',
+        formatVersion: 1,
       }),
-      [`${folder('Matrix Partner')}/application.json`]: record(PARTNERAPP()),
-      [`${folder('Matrix Partner')}/saml/idp.json`]: providerFile(
-        'urn:other:idp',
-        { identityProvider: {} }
-      ),
+      'realms/alpha/Applications/keep.txt': '',
     },
-    focus: { requests: WRITES },
-  },
-  {
-    ...PUSH,
     skip: !FOLDS,
-    id: 'apps push: on a disk that ignores case a folder Applications is read as applications',
-    args: ['push', 'apps', 'alpha'],
-    files: {
-      'realms/alpha/Applications/Zion Wiki/application.json': record(WIKI()),
-    },
-  },
-  {
-    ...PUSH,
-    skip: !FOLDS,
-    id: 'apps push: on a disk that ignores case a circle of trust in a folder cot is read',
-    args: ['push', 'apps', 'alpha'],
-    files: {
-      ...Object.fromEntries(
-        Object.entries(federationFiles()).map(([file, text]) => [
-          file.replace('/COT/', '/cot/'),
-          text,
-        ])
-      ),
-      ...sharedFiles(),
-    },
-    focus: { requests: CIRCLE_OR_RECORD_WRITES },
-  },
-  {
-    ...PUSH,
-    skip: !FOLDS,
-    id: 'apps push: on a disk that ignores case a file Application.json is read as application.json',
-    args: ['push', 'apps', 'alpha'],
-    files: { [`${folder('Zion Wiki')}/Application.json`]: record(WIKI()) },
   }
 );
 

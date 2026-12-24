@@ -29,7 +29,7 @@ export default function setup() {
       'Export applications, one folder per application with the objects it owns.'
     )
     .description(
-      'Export applications: one folder realms/<realm>/applications/<name>/ for each, with the application and the objects it owns (the OAuth2 client, the SAML providers, the connector and its mappings). The scripts and circles of trust that an application uses are exported where "pull scripts" and "pull saml" export them. Members, owners and roles of an application, and the glossary values and request forms of Identity Governance tenants, are not exported. ' +
+      'Export applications: one folder realms/<realm>/applications/<name>/ for each, with the application and the objects it owns (the OAuth2 client, the SAML providers, the connector and its mappings). The scripts and circles of trust that an application uses are exported where "pull scripts" and "pull saml" export them. No file holds a secret: the secrets of connectors and SAML providers are references to ESVs, as "pull connectors" and "pull saml" write them, and the secret of the OAuth2 client of a confidential application is the placeholder ${APP_<REALM>_<NAME>_CLIENT_SECRET} (the realm and the name of the application in upper case, with a checksum where one is needed to keep two names apart). Members, owners and roles of an application, and the glossary values and request forms of Identity Governance tenants, are not exported. ' +
         APPLICATION_KEY_SET_PULL_SENTENCE
     )
     .addOption(

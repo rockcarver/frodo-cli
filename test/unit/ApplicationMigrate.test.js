@@ -48,6 +48,84 @@ function dir(rel) {
   return target;
 }
 
+const realLib = await import('@rockcarver/frodo-lib');
+
+/**
+ * Stand-in for the library's pull of the applications of a realm: one folder for each application with what it owns, the
+ * shared scripts and circles of trust where the pulls of their types write them, and a finding instead of the object for
+ * each one that cannot be read (`world.failing`, `world.listFails`). What the files hold is not the library's: these
+ * tests are about which files the migration writes, keeps and removes.
+ */
+function pullOf(realm) {
+  const realmDir = realm === '/' ? 'root' : realm;
+  const files = [];
+  // the folders, as the library gives them: the first of two names that share one keeps it (names in the order of their characters)
+  const taken = new Set();
+  const findings = [];
+  const file = (path, content) =>
+    files.push({ path, content: `${JSON.stringify(content, null, 2)}\n` });
+  if (world.listFails.has(realm)) {
+    findings.push({
+      kind: 'unreadable',
+      id: realmDir,
+      message: `the realm could not be read`,
+    });
+  } else {
+    const apps = [...(world.apps[realm] ?? [])].sort((a, b) =>
+      a.name < b.name ? -1 : 1
+    );
+    for (const application of apps) {
+      const { _id, _rev, ...record } = application;
+      const folder = `realms/${realmDir}/applications/${application.name.replace(/[/\\?]/g, '_')}`;
+      if (taken.has(folder.toLowerCase())) {
+        findings.push({
+          kind: 'collision',
+          id: `${realmDir}/${application.name}`,
+          message: 'another application has the same folder name',
+        });
+        continue;
+      }
+      taken.add(folder.toLowerCase());
+      file(`${folder}/application.json`, record);
+      for (const reference of world.references[_id]?.references ?? []) {
+        const { kind, id } = reference;
+        world.readAt.push([id, realm]);
+        const key = `${kind === 'saml2Provider' ? 'saml' : kind === 'oauth2Client' ? 'agent' : kind}:${id}`;
+        if (world.failing.has(key)) {
+          findings.push({
+            kind: 'unreadable',
+            id: `${realmDir}/${application.name}`,
+            message: `cannot read ${key}`,
+          });
+        } else if (kind === 'oauth2Client') {
+          file(`${folder}/oauth2-client.json`, { _id: id });
+        } else if (kind === 'saml2Provider') {
+          const role = reference.from.endsWith('idpPrivateId') ? 'idp' : 'sp';
+          file(`${folder}/saml/${role}.json`, { entityId: id });
+        } else if (kind === 'connector') {
+          // an application of these tests may name two connectors, which no record can
+          const suffix = files.some((f) => f.path === `${folder}/connector.json`)
+            ? `-${files.length}`
+            : '';
+          file(`${folder}/connector${suffix}.json`, { connector: id });
+        } else if (kind === 'mapping') {
+          const name = id.replace(/[/\\]/g, '_').slice(0, 60);
+          file(`${folder}/mappings/${name}/${name}.json`, { name: id });
+        } else if (kind === 'script') {
+          file(`realms/${realmDir}/scripts/scripts-config/${id}.json`, {
+            name: reference.name,
+          });
+        } else if (kind === 'circleOfTrust') {
+          file(`realms/${realmDir}/realm-config/saml/COT/${id}.json`, {
+            cot: id,
+          });
+        }
+      }
+    }
+  }
+  return { fileSet: { files, ownedFolders: [] }, findings };
+}
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
   class FrodoError extends Error {
     constructor(message, original) {
@@ -72,14 +150,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           FORGEOPS_DEPLOYMENT_TYPE_KEY: 'forgeops',
         },
         getWorkingDirectory: () => tmp,
-        getFilePath: (rel) => dir(rel),
-        saveJsonToFile: (data, file) => {
-          events.push(['write', fs.existsSync(path.join(tmp, MARKER))]);
-          fs.writeFileSync(file, JSON.stringify(data, null, 2));
-        },
-        // as the library does: a literal ${ stays literal when the file is read
-        escapePlaceholders: (content) =>
-          JSON.parse(JSON.stringify(content).replace(/\$\{/g, '\\\\${')),
+        assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
       },
       realm: {
         readRealms: async () => world.realms.map((name) => ({ name })),
@@ -118,42 +189,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           }
           return { entries: [...entries.values()] };
         }),
-        readApplicationReferences: jest.fn(async (id) => {
-          const known = world.references[id];
-          return (
-            known ?? {
-              applicationId: id,
-              applicationName: '',
-              references: [],
-              problems: [],
-            }
-          );
-        }),
-      },
-      agent: {
-        readAgentByTypeAndId: jest.fn(async (type, id) => {
-          world.readAt.push([id, currentRealm]);
-          if (world.failing.has(`agent:${id}`)) {
-            throw new Error(`cannot read client ${id}`);
-          }
-          return structuredClone(world.agents[id] ?? { _id: id });
-        }),
-      },
-      idm: {
-        connector: {
-          readConnector: jest.fn(async (id) => {
-            if (world.failing.has(`connector:${id}`)) {
-              throw new Error(`cannot read connector ${id}`);
-            }
-            return structuredClone(world.connectors[id] ?? { _id: id });
-          }),
-        },
-        mapping: {
-          readMappings: jest.fn(async () => structuredClone(world.mappings)),
-        },
-      },
-      script: {
-        readScript: jest.fn(async (id) => structuredClone(world.scripts[id])),
+        pullApplicationsConfig: jest.fn(async (realm) => pullOf(realm)),
       },
     },
   };
@@ -172,57 +208,6 @@ jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
   getConfigManagerApplicationLayout: () => 'folders',
 }));
 
-const shared = {
-  readSamlProviderForFile: jest.fn(async (entityId) => {
-    if (world.failing.has(`saml:${entityId}`)) {
-      throw new Error(`cannot export provider ${entityId}`);
-    }
-    return structuredClone(world.providers[entityId]);
-  }),
-  exportCircleOfTrustToFile: jest.fn(async (cotId, realm) => {
-    const realmDir = realm === '/' ? 'root' : realm;
-    fs.writeFileSync(
-      dir(`realms/${realmDir}/realm-config/saml/COT/${cotId}.json`),
-      JSON.stringify({ cot: cotId })
-    );
-  }),
-  exportScriptToFiles: jest.fn((script, realm) => {
-    const realmDir = realm === '/' ? 'root' : realm;
-    fs.writeFileSync(
-      dir(`realms/${realmDir}/scripts/scripts-config/${script._id}.json`),
-      JSON.stringify({ name: script.name })
-    );
-  }),
-  // the file of a mapping has the name of its folder, as `exportMappingToDirectory` writes it
-  exportMappingToDirectory: jest.fn((mapping, mappingPath) => {
-    fs.writeFileSync(
-      dir(`${mappingPath}/${path.basename(mappingPath)}.json`),
-      JSON.stringify(mapping)
-    );
-  }),
-};
-jest.unstable_mockModule(src('configManagerOps/FrConfigSamlOps'), () => ({
-  readSamlProviderForFile: shared.readSamlProviderForFile,
-  exportCircleOfTrustToFile: shared.exportCircleOfTrustToFile,
-  findCirclesOfTrustOfProviders: jest.fn(),
-  importCircleOfTrustFromFile: jest.fn(),
-  importSamlProviderFromFile: jest.fn(),
-}));
-jest.unstable_mockModule(src('configManagerOps/FrConfigScriptOps'), () => ({
-  exportScriptToFiles: shared.exportScriptToFiles,
-  importScriptFromFiles: jest.fn(),
-}));
-jest.unstable_mockModule(
-  src('configManagerOps/FrConfigConnectorMappingOps'),
-  () => ({
-    exportMappingToDirectory: shared.exportMappingToDirectory,
-    // the folder of a mapping: its name, shortened when it does not fit in a file name
-    mappingFolderName: (mapping) => nameInFolder(mapping.name),
-    readMappingFromDirectory: jest.fn(),
-  })
-);
-
-const { nameInFolder } = await import(src('utils/ConfigTreePath.ts'));
 const { configManagerMigrateApplications } = await import(
   src('ops/ApplicationMigrateOps.ts')
 );
@@ -317,27 +302,6 @@ function tenant() {
     owned('mapping', 'legacy', 'mappingNames'),
     sharedRef('script', 's-1', { name: 'Transform' }),
   ]);
-  world.agents['zion-portal'] = {
-    _id: 'zion-portal',
-    coreOAuth2ClientConfig: { clientType: 'Confidential' },
-  };
-  world.providers[IDP] = {
-    location: 'hosted',
-    config: { entityId: IDP },
-    metadata: '<idp/>',
-  };
-  world.providers[SP] = {
-    location: 'remote',
-    config: { entityId: SP },
-    metadata: '<sp/>',
-  };
-  world.connectors.Entra = { _id: 'provisioner.openicf/Entra', enabled: true };
-  world.mappings = [{ _id: 'sync/legacy', name: 'legacy' }];
-  world.scripts['s-1'] = {
-    _id: 's-1',
-    name: 'Transform',
-    language: 'JAVASCRIPT',
-  };
 }
 
 /** The files `pull oauth2-agents`, `pull saml`, `pull connector-definitions` and `pull connector-mappings` wrote for the tenant, and others they wrote that no application owns. */
@@ -409,11 +373,6 @@ beforeEach(() => {
     realms: ['/', 'alpha'],
     apps: {},
     references: {},
-    agents: {},
-    providers: {},
-    connectors: {},
-    mappings: [],
-    scripts: {},
     failing: new Set(),
     listFails: new Set(),
     readIn: [],
@@ -450,15 +409,6 @@ describe('moving a kind-path tree', () => {
       owned('connector', CONNECTOR, 'connectorId'),
       owned('mapping', MAPPING, 'mappingNames'),
     ]);
-    world.agents[CLIENT] = {
-      _id: CLIENT,
-      coreOAuth2ClientConfig: { clientType: 'Confidential' },
-    };
-    world.connectors[CONNECTOR] = {
-      _id: `provisioner.openicf/${CONNECTOR}`,
-      enabled: true,
-    };
-    world.mappings = [{ _id: `sync/${MAPPING}`, name: MAPPING }];
     const agents = 'realms/alpha/realm-config/agents';
     const owned_ = [
       `${agents}/OAuth2Client/${CLIENT_NAME}.json`,
@@ -502,15 +452,6 @@ describe('moving a kind-path tree', () => {
       owned('connector', CONNECTOR, 'connectorId'),
       owned('mapping', MAPPING, 'mappingNames'),
     ]);
-    world.agents[CLIENT] = {
-      _id: CLIENT,
-      coreOAuth2ClientConfig: { clientType: 'Confidential' },
-    };
-    world.connectors[CONNECTOR] = {
-      _id: `provisioner.openicf/${CONNECTOR}`,
-      enabled: true,
-    };
-    world.mappings = [{ _id: `sync/${MAPPING}`, name: MAPPING }];
     const clients = 'realms/alpha/realm-config/agents/OAuth2Client';
     fs.mkdirSync(dir(clients), { recursive: true });
     fs.mkdirSync(dir('sync/connectors'), { recursive: true });
@@ -604,6 +545,11 @@ describe('moving a kind-path tree', () => {
   test('writes the marker last: nothing is written or removed after it exists', async () => {
     tenant();
     legacyTree();
+    const rename = fs.promises.rename.bind(fs.promises);
+    jest.spyOn(fs.promises, 'rename').mockImplementation((from, to) => {
+      events.push(['write', fs.existsSync(path.join(tmp, MARKER))]);
+      return rename(from, to);
+    });
     const rmSync = fs.rmSync.bind(fs);
     jest.spyOn(fs, 'rmSync').mockImplementation((file, ...rest) => {
       if (
@@ -686,19 +632,19 @@ describe('--dry-run', () => {
     );
     expect(text).toContain('Dry run: nothing was changed.');
     // nothing was written, so nothing was read from the objects themselves
-    expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalled();
+    expect(frodo.app.pullApplicationsConfig).not.toHaveBeenCalled();
   });
 
   test('names an application that could not be moved, and fails unless failures are allowed', async () => {
-    // sorted by name, 'A?B' comes first and takes the folder A_B
-    world.apps.alpha = [app('A/B'), app('A?B')];
+    // in the order of their characters 'A/B' comes first and takes the folder A_B
+    world.apps.alpha = [app('A?B'), app('A/B')];
     refs(world.apps.alpha[0], []);
     refs(world.apps.alpha[1], []);
     put('sync/connectors/Other.json', {});
 
     expect(await configManagerMigrateApplications(undefined, true)).toBe(false);
     expect(messages()).toMatch(
-      /Dry run: application "A\/B" of realm alpha would NOT be moved: its folder name collides with the application 'A\?B'/
+      /Dry run: application "A\?B" of realm alpha would NOT be moved: its folder name collides with the application 'A\/B'/
     );
     expect(messages()).toMatch(/1 application would not be moved/);
     expect(messages()).toMatch(/would not write the layout marker/);
@@ -866,9 +812,9 @@ describe('an application that cannot be written', () => {
   });
 
   test('two names with one folder: the second is a failed application and keeps its files', async () => {
-    // sorted by name, 'A?B' comes first and takes the folder A_B
-    const first = app('A?B');
-    const second = app('A/B');
+    // in the order of their characters 'A/B' comes first and takes the folder A_B
+    const first = app('A/B');
+    const second = app('A?B');
     world.apps.alpha = [first, second];
     refs(first, [owned('connector', 'One', 'connectorId')]);
     refs(second, [owned('connector', 'Two', 'connectorId')]);
@@ -880,7 +826,7 @@ describe('an application that cannot be written', () => {
     expect(exists('sync/connectors/One.json')).toBe(false);
     expect(exists('sync/connectors/Two.json')).toBe(true);
     expect(messages()).toMatch(
-      /its folder name collides with the application 'A\?B'/
+      /its folder name collides with the application 'A\/B'/
     );
     expect(exists(MARKER)).toBe(false);
   });
@@ -1051,11 +997,6 @@ describe('which files are the objects', () => {
       owned('connector', 'Plain', 'connectorId'),
       owned('mapping', 'plainmap', 'mappingNames'),
     ]);
-    world.connectors.Plain = {
-      _id: 'provisioner.openicf/Plain',
-      enabled: true,
-    };
-    world.mappings = [{ _id: 'sync/plainmap', name: 'plainmap' }];
     fs.mkdirSync(dir('sync/mappings/plainmap'), { recursive: true });
     fs.mkdirSync(dir('sync/mappings/other'), { recursive: true });
     // the file of the mapping holds no name: only the name of the folder says whose it is

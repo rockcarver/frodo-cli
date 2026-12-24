@@ -3,8 +3,7 @@ import path from 'path';
 import { FrodoError } from '@rockcarver/frodo-lib';
 import { OAUTH2_CLIENT_AGENT_TYPE } from '../../ops/AgentFamilies';
 import { DEDICATED_AGENT_KINDS } from '../../ops/DedicatedAgentKinds';
-import { safeFileNameUnderscore } from '../configtree/FrConfig';
-import { sameOnAnyFileSystem } from '../ConfigTreePath';
+import { sameOnAnyFileSystem, underscoredName } from '../ConfigTreePath';
 import {
   CONFIG_MANAGER_APPLICATION_LAYOUTS,
   ConfigManagerApplicationLayout,
@@ -285,16 +284,21 @@ export function decideApplicationLayout(
 }
 
 /**
- * The name of the folder of an application: its name made safe for a file
- * system. The folder is never the identity of an application (the name inside
- * `application.json` is), so two names that become one folder are a collision,
- * see findApplicationFolderCollisions.
+ * The name of the folder of an application, as the library names it: its name
+ * with `_` for every character that a file name cannot hold, shortened with a
+ * checksum of the complete name when it does not fit. The folder is never the
+ * identity of an application (the name inside `application.json` is), so two
+ * names that become one folder are a collision, see
+ * findApplicationFolderCollisions.
  * @param {string} applicationName the name of the application
  * @returns {string} the folder name
  * @throws {FrodoError} if nothing is left of the name
  */
 export function applicationFolderName(applicationName: string): string {
-  const folder = safeFileNameUnderscore(applicationName);
+  const folder =
+    applicationName === '.' || applicationName === '..'
+      ? ''
+      : underscoredName(applicationName);
   if (folder === '') {
     throw new FrodoError(
       `The application name ${JSON.stringify(applicationName)} leaves no usable folder name.`
@@ -324,7 +328,7 @@ export function findApplicationFolderCollisions(
 ): ApplicationFolderCollision[] {
   const byFolder = new Map<string, Set<string>>();
   for (const name of new Set(applicationNames)) {
-    const folder = sameOnAnyFileSystem(safeFileNameUnderscore(name));
+    const folder = sameOnAnyFileSystem(underscoredName(name));
     if (!byFolder.has(folder)) byFolder.set(folder, new Set());
     byFolder.get(folder).add(name);
   }

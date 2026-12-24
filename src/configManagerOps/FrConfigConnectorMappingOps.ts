@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 import {
   frodo,
   FrodoError,
@@ -30,16 +29,8 @@ import {
 } from '../ops/ObjectFolderNarrowing';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
-import { extractFrConfigDataToFile } from '../utils/Config';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import {
-  nameInFolder,
-  nameInStem,
-  objectFilePath,
-  pulledFilePath,
-  PulledPaths,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import {
   reasonOf,
   unreadableSources,
@@ -49,126 +40,10 @@ import { printable } from '../utils/PlainName';
 import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
 import { printError, printMessage } from '../utils/terminal/Console';
 
-const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
-  frodo.utils;
+const { getFilePath, getWorkingDirectory } = frodo.utils;
 
 /** The folder of the connector mappings in the file set of the library. */
 const MAPPINGS_FOLDER = 'sync/mappings';
-
-/**
- * The keys of the values of a mapping that are written to a file of their own: the script values.
- * @param {any} mapping the mapping
- * @returns {string[]} the keys
- */
-function scriptKeysOf(mapping: any): string[] {
-  return Object.entries(mapping)
-    .filter(([, value]: [string, any]) => isScript(value))
-    .map(([key]) => key);
-}
-
-/**
- * Whether a value of a mapping is a script that a pull writes to a file of its own.
- * @param {any} value the value
- * @returns {boolean} true for a script with a source
- */
-function isScript(value: any): boolean {
-  return (
-    value &&
-    typeof value === 'object' &&
-    value.type === 'text/javascript' &&
-    !!value.source
-  );
-}
-
-/**
- * The longest ending that a file of one mapping has after the name of the mapping: `.json` for the file of the mapping, and
- * `.<key>.js` for each script of it.
- * @param {any} mapping the mapping, as the tenant has it
- * @returns {string} the longest ending
- */
-function longestEnding(mapping: any): string {
-  return [
-    '.json',
-    ...scriptKeysOf(mapping).map((k) => `.${nameInFolder(k)}.js`),
-  ].reduce((longest, ending) =>
-    Buffer.byteLength(ending) > Buffer.byteLength(longest) ? ending : longest
-  );
-}
-
-/**
- * The name of the folder of a mapping, which is the name of every file in it: the name of the mapping, made once with the
- * longest ending of its files, so that the folder, the file of the mapping and its scripts have one name. The commands that pull
- * a mapping, and the applications that own one, all take the folder from here.
- * @param {any} mapping the mapping, as the tenant has it (with its `name` and its scripts)
- * @returns {string} the name of the folder
- * @throws {Error} if the name leaves no name, or a script has a key that leaves no name
- */
-export function mappingFolderName(mapping: any): string {
-  return nameInFolder(mapping.name, longestEnding(mapping));
-}
-
-/**
- * Write one mapping in fr-config-manager format: the script sources of the mapping
- * become files next to it (`<name>.<key>.js`, referenced by `file`) and the rest is
- * `<name>.json`, all in one directory. Shared by `pull connector-mappings` and by the
- * commands that pull a mapping because an application owns it. The mapping object is
- * changed: its script sources are replaced by the file references.
- * @param {any} mapping the mapping, with its `name`
- * @param {string} mappingPath the directory (relative to the working directory) that holds the files of this mapping
- * @param {PulledPaths} pulledPaths Optional. The files of this pull, to refuse a file that another one replaces on a file system that ignores case
- * @throws {Error} if the name of the mapping, or the name of a property that has a script, is not a name that a file can have
- * @throws {FrodoError} if a file cannot be written
- */
-export function exportMappingToDirectory(
-  mapping: any,
-  mappingPath: string,
-  pulledPaths?: PulledPaths
-): void {
-  // the tenant names the mapping and its properties: each is one name here, never a path
-  const ending = longestEnding(mapping);
-  const mappingName = nameInFolder(mapping.name, ending);
-  const fileName = `${mappingPath}/${mappingName}.json`;
-  const own = (owner: string) => {
-    if (pulledPaths) pulledPaths.owner = owner;
-  };
-  const scripts: { key: string; value: any; filename: string; text: string }[] =
-    [];
-  Object.entries(mapping).forEach(([key, value]: [string, any]) => {
-    if (isScript(value)) {
-      scripts.push({
-        key,
-        value,
-        // the reference starts with this name, so a leading drive letter is written as `%3A`
-        filename: `${nameInStem(mapping.name, ending)}.${nameInFolder(key)}.js`,
-        text: Array.isArray(value.source)
-          ? value.source.join('\n')
-          : value.source,
-      });
-    }
-  });
-  // every file is checked before the first one is written
-  for (const { key, filename } of scripts) {
-    own(`${mapping.name}.${key}`);
-    pulledFilePath(`${mappingPath}/${filename}`, pulledPaths);
-  }
-  own(mapping.name);
-  pulledFilePath(fileName, pulledPaths);
-
-  for (const { key, value, filename, text } of scripts) {
-    value.file = filename; // Replace source code with file reference
-    own(`${mapping.name}.${key}`);
-    extractFrConfigDataToFile(text, filename, mappingPath, pulledPaths);
-    delete value.source;
-  }
-
-  own(mapping.name);
-  saveJsonToFile(
-    mapping,
-    getFilePath(pulledFilePath(fileName, pulledPaths), true),
-    false,
-    true
-  );
-}
 
 /**
  * The connector mappings: pull, push and delete.
@@ -306,41 +181,6 @@ export async function configManagerExportMappings(
     printMessage('No connector mappings found to export.', 'info');
   }
   return succeeded;
-}
-
-/**
- * Helper that recursively reads in extracted files and stores them back in the connector
- * @param {Record<string, any>} obj The connector configuration
- * @param {string} connectorMappingDirectory The directory where the connector resides
- */
-function getExtractedFiles(obj: any, connectorMappingDirectory: string): void {
-  if (!obj || typeof obj !== 'object') return;
-  for (const key of Object.keys(obj)) {
-    const value = obj[key];
-    if (value?.type === 'text/javascript' && value.file) {
-      const scriptPath = referencedFilePath(
-        connectorMappingDirectory,
-        value.file
-      );
-      if (fs.existsSync(scriptPath)) {
-        value.source = fs.readFileSync(scriptPath, { encoding: 'utf-8' });
-        delete value.file;
-      }
-    } else if (typeof value === 'object') {
-      getExtractedFiles(value, connectorMappingDirectory);
-    }
-  }
-}
-
-/**
- * Helper that returns the import data for a connector mapping given the file where it is saved
- * @param {string} file The file where the connector mapping is saved
- * @returns {object} The connector mapping data from the file, including data from any extracted files
- */
-function getConnectorMappingImportData(file: string): object {
-  const importData = readJsonFile(file);
-  getExtractedFiles(importData, path.dirname(file));
-  return importData;
 }
 
 /**
@@ -804,25 +644,6 @@ export async function configManagerImportMappings(
     return false;
   }
   return finished(run.finish());
-}
-
-/**
- * Read one mapping from its directory, `<dir>/<name>.json` with the script
- * sources that it refers to put back in (the format `pull connector-mappings`
- * and `pull apps` write). Shared by the commands that push a mapping
- * because an application owns it.
- * @param {string} mappingPath the directory of the mapping (relative to the working directory)
- * @param {string} name the name of the mapping
- * @returns {any} the mapping, with the script sources inline
- * @throws {FrodoError} if a file cannot be read
- */
-export function readMappingFromDirectory(
-  mappingPath: string,
-  name: string
-): any {
-  return getConnectorMappingImportData(
-    getFilePath(objectFilePath(mappingPath, name))
-  );
 }
 
 /** What a delete of mappings needs to know besides the name, the dry run and `--allow-failures`. */

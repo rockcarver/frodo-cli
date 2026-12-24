@@ -31,7 +31,7 @@ const realLib = await import('@rockcarver/frodo-lib');
 const readRealms = jest.fn();
 const readApplications = jest.fn();
 const readApplicationOwnership = jest.fn();
-const readApplicationReferences = jest.fn();
+const pullApplicationsConfig = jest.fn();
 const printed = [];
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
@@ -43,7 +43,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       ...realLib.frodo.app,
       readApplications,
       readApplicationOwnership,
-      readApplicationReferences,
+      pullApplicationsConfig,
     },
   },
 }));
@@ -117,14 +117,17 @@ beforeEach(() => {
   readApplicationOwnership.mockReset().mockImplementation(async () => ({
     entries: structuredClone(tenant[realLib.state.getRealm()]?.owned ?? []),
   }));
-  readApplicationReferences
-    .mockReset()
-    .mockImplementation(async (id) => ({
-      applicationId: id,
-      applicationName: '',
-      references: [],
-      problems: [],
-    }));
+  // the pull writes the record of each application of the realm, which owns nothing that the pull would write
+  pullApplicationsConfig.mockReset().mockImplementation(async (realm) => ({
+    fileSet: {
+      files: (tenant[realm]?.apps ?? []).map(({ name }) => ({
+        path: `realms/${realm.replace(/^\//, '')}/applications/${name}/application.json`,
+        content: JSON.stringify({ name }),
+      })),
+      ownedFolders: [],
+    },
+    findings: [],
+  }));
 });
 
 afterEach(() => {
