@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * The steps of `config-manager pull all` that read a file from the config folder
@@ -33,6 +34,7 @@ let deploymentType = 'cloud';
 let workingDirectory = '.';
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       // where `pull all` says it writes
       getWorkingDirectory: () => workingDirectory,
