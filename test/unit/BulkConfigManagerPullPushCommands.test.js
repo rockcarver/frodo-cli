@@ -7,7 +7,8 @@ import { Command } from 'commander';
  * items: each one adds the shared `--allow-failures` option (`.multiOp()`),
  * hands its value to the ops function after the arguments it had before, and
  * exits 1 when the ops function reports a failure or when the login fails. What
- * the ops functions do is covered by BulkConfigManagerPullPushFailures.test.js.
+ * the ops functions of secrets do is covered by ConfigManagerSecretsFakeTenant.test.js; those of the others by their own
+ * tables.
  */
 
 const OPS = {

@@ -6,7 +6,12 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * one run of one command: its snapshot holds the exit code, the requests that reached the tenant in the order in which they
  * arrived (login left out), the bodies of the writes, the files that the run wrote, and what the command printed.
  *
- * The scenarios were recorded on the code that existed before the library's file-set functions of this type were used.
+ * The scenarios were recorded on the code that existed before the library's file-set functions of this type were used, and the
+ * rows that changed when the commands moved onto them were recorded again: the difference between the two snapshots is the
+ * differential of the move. A comment `changed in the move` above a scenario gives the reason why its requests, its files or its
+ * exit code changed. The other rows send the same requests and write the same files as the old code, byte for byte; what they
+ * print moved where the library says a thing in its own words and, for a push, where the lines of a secret are printed after all
+ * secrets are written.
  *
  * The tenant is a Cloud tenant whose environment secrets the fake holds as a store (`esvSecrets`): the list, a read of one, the
  * versions (the newest first, never a value), a `PUT` of a new secret, the create of a version and the delete of a version. All
@@ -114,6 +119,7 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
 // ---------------------------------------------------------------------------------------------------------------------------
 add(
   {
+    // changed in the move: the versions are numbered from the oldest, and the active one comes last
     id: 'secrets pull: two secrets are written, with one request for the versions of each',
     args: ['pull', 'secrets'],
   },
@@ -122,6 +128,7 @@ add(
     args: ['pull', 'secrets', '-a'],
   },
   {
+    // changed in the move: the versions are numbered from the oldest, and the active one comes last
     id: 'secrets pull: a version that is not the newest is the active one',
     args: ['pull', 'secrets'],
     world: [
@@ -142,6 +149,7 @@ add(
     ],
   },
   {
+    // changed in the move: a secret without a version that can be written is a failure, and no file (before: a file with an empty list)
     id: 'secrets pull: a secret whose versions are all destroyed',
     args: ['pull', 'secrets'],
     world: [
@@ -153,6 +161,7 @@ add(
     ],
   },
   {
+    // changed in the move: a ${ of a description is written escaped, so that a push reads it as text
     id: 'secrets pull: a description that holds a placeholder is escaped, and no member that holds a value is written',
     args: ['pull', 'secrets'],
     world: [
@@ -164,6 +173,7 @@ add(
     ],
   },
   {
+    // changed in the move: the versions are numbered from the oldest, and the active one comes last
     id: 'secrets pull: -i writes the one secret, from the list and its versions',
     args: ['pull', 'secrets', '-i', 'esv-zion-key'],
   },
@@ -185,6 +195,7 @@ add(
     },
   },
   {
+    // changed in the move: an id whose placeholder is not made of letters, digits and underscores is a finding, and no version is read
     id: 'secrets pull: -i of an id whose placeholder cannot be filled',
     args: ['pull', 'secrets', '-i', 'esv-b.c'],
     world: [held('esv-b.c')],
@@ -238,6 +249,7 @@ add(
     },
   },
   {
+    // changed in the move: a list that does not hold every secret is a failure (the secrets that it holds are written)
     id: 'secrets pull: a list that the tenant cuts',
     args: ['pull', 'secrets', '-a'],
     fake: {
@@ -262,11 +274,13 @@ add(
     },
   },
   {
+    // changed in the move: the folder esvs/secrets is made also when the tenant holds no secret
     id: 'secrets pull: a tenant without secrets writes nothing',
     args: ['pull', 'secrets'],
     world: [],
   },
   {
+    // changed in the move: an id that is not one name is a finding of the pull, and no request is sent for it
     id: 'secrets pull: ids that hold a path or leave no name',
     args: ['pull', 'secrets'],
     world: [
@@ -278,11 +292,14 @@ add(
     ],
   },
   {
+    // changed in the move: two ids that make one placeholder are a collision, and the one that sorts first keeps it, whatever the
+    // disk; an id whose placeholder cannot be filled is a finding and no file
     id: 'secrets pull: a long id, ids that differ in case, and an id whose placeholder cannot be filled',
     args: ['pull', 'secrets', '-a'],
     world: [held(LONG_ID), held('esv-a'), held('ESV-A'), held('esv-b.c')],
   },
   {
+    // changed in the move: an id whose placeholder cannot be filled is a finding and no file (before: every one of these got a file)
     id: 'secrets pull: hostile spellings of an id are one name of a file each, or none',
     args: ['pull', 'secrets', '-a'],
     world: [
@@ -314,6 +331,7 @@ add(
     chmod: { 'esvs/secrets': 0o555 },
   },
   {
+    // changed in the move: the link is replaced by the file (before: the file that it leads to was overwritten)
     id: 'secrets pull: a link at the place of a file, and a file of another secret',
     args: ['pull', 'secrets', '-a'],
     files: { 'esvs/secrets/esv-old.json': json(fileOf('esv-old')) },
@@ -321,6 +339,7 @@ add(
     outside: { 'keep.json': 'kept\n' },
   },
   {
+    // changed in the move: nothing is written through a link that leads out of the tree
     id: 'secrets pull: the folder esvs/secrets as a link out of the tree',
     args: ['pull', 'secrets', '-a', '-i', 'esv-zion-key'],
     links: { 'esvs/secrets': 'away' },
@@ -392,6 +411,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: -i selects by the id that a file holds, never by the name of the file
     id: 'secrets push: -i and a file whose name is not the id',
     args: ['push', 'secrets', '-i', 'esv-zion-key', ...NEW_VALUE],
     files: secretFile('zion', fileOf('esv-zion-key')),
@@ -417,6 +437,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: a secret that -i names and no usable file holds fails the command whatever the option says
     id: 'secrets push: -i with a file whose value is not given fails whatever --allow-failures says',
     args: ['push', 'secrets', '--allow-failures', '-i', 'esv-zion-key'],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
@@ -450,6 +471,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: the loaded version is kept, also when it is not the active one (before: it was deleted)
     id: 'secrets push: --prune --yes deletes the old versions that are enabled, but the loaded one too',
     args: ['push', 'secrets', '--prune', '--yes', ...NEW_VALUE],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
@@ -474,6 +496,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: the plan keeps the loaded version (before: it was in the plan)
     id: 'secrets push: --prune --dry-run shows what would be deleted and writes nothing, also with --yes',
     args: ['push', 'secrets', '--prune', '--dry-run', '--yes', ...NEW_VALUE],
     files: {
@@ -578,6 +601,7 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/environment/secrets' }] },
   },
   {
+    // changed in the move: the tenant is asked nothing when there is no file (before: the list of the secrets was read)
     id: 'secrets push: --prune --dry-run of a folder without secret files',
     args: ['push', 'secrets', '--prune', '--dry-run'],
     files: { 'esvs/secrets/readme.txt': 'not a secret' },
@@ -608,6 +632,7 @@ add(
     },
   },
   {
+    // changed in the move: nothing is selected when the tenant does not say which version is active (before: every version)
     id: 'secrets push: --prune --dry-run of a secret whose read names no active version',
     args: ['push', 'secrets', '--prune', '--dry-run', ...NEW_VALUE],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
@@ -635,6 +660,7 @@ add(
     },
   },
   {
+    // changed in the move: a file that cannot be used is refused before any request (before: the versions were deleted first)
     id: 'secrets push: --prune --yes of a file that has no value deletes and writes',
     args: ['push', 'secrets', '--prune', '--yes'],
     files: secretFile(
@@ -644,6 +670,7 @@ add(
     world: [held('esv-zion-key', { versions: [version(2), version(1)] })],
   },
   {
+    // changed in the move: nothing is deleted or written when the tenant does not say which version is active
     id: 'secrets push: --prune --yes of a secret whose read names no active version',
     args: ['push', 'secrets', '--prune', '--yes', ...NEW_VALUE],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
@@ -655,6 +682,7 @@ add(
     ],
   },
   {
+    // changed in the move: a secret is not created when a secret of the tenant has its placeholder
     id: 'secrets push: a new secret whose placeholder a secret of the tenant has',
     args: ['push', 'secrets', ...value('esv-a', 'sample-new-value')],
     files: secretFile('ESV-A', fileOf('ESV-A')),
@@ -670,12 +698,14 @@ add(
     world: [],
   },
   {
+    // changed in the move: an empty value is refused (before: a secret with an empty value was created)
     id: 'secrets push: an empty value',
     args: ['push', 'secrets', ...value('esv-zion-key', '')],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
     world: [],
   },
   {
+    // changed in the move: a file that a push cannot use is refused before any request (before: all but one were sent)
     id: 'secrets push: files that no secret can be made of',
     args: ['push', 'secrets', ...NEW_VALUE, ...values('esv-zion-key', 1, 2)],
     files: {
@@ -710,6 +740,14 @@ add(
     world: [],
   },
   {
+    // changed in the move: the folder is asked of the reader, which takes a name in another case for another name on every
+    // disk (before, a disk that ignores case read the folder)
+    id: 'secrets push: a folder of the secrets that is spelled in another case is not the folder, and the push does not succeed',
+    args: ['push', 'secrets', ...NEW_VALUE],
+    files: { 'esvs/Secrets/esv-zion-key.json': json(fileOf('esv-zion-key')) },
+    world: [],
+  },
+  {
     id: 'secrets push: a folder without secret files succeeds',
     args: ['push', 'secrets'],
     files: { 'esvs/secrets/readme.txt': 'not a secret' },
@@ -725,12 +763,14 @@ add(
     world: [],
   },
   {
+    // changed in the move: only files that end with .json are read
     id: 'secrets push: a file whose name ends with .JSON',
     args: ['push', 'secrets', ...NEW_VALUE],
     files: { 'esvs/secrets/esv-zion-key.JSON': json(fileOf('esv-zion-key')) },
     world: [],
   },
   {
+    // changed in the move: the later of two files with one id is refused before any request
     id: 'secrets push: two files with one id',
     args: ['push', 'secrets', ...NEW_VALUE],
     files: {
@@ -740,6 +780,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: a link that leads out of the tree is not followed, and a folder is passed over
     id: 'secrets push: a file that is a link out of the tree, and a folder with the name of a file',
     args: ['push', 'secrets', ...NEW_VALUE],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
@@ -753,6 +794,7 @@ add(
     world: [],
   },
   {
+    // changed in the move: a folder that is a link out of the tree is not followed (before: what it held was pushed)
     id: 'secrets push: the folder esvs/secrets as a link out of the tree',
     args: ['push', 'secrets', ...NEW_VALUE],
     outside: { 'away/esv-zion-key.json': json(fileOf('esv-zion-key')) },
@@ -808,6 +850,7 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/environment/secrets' }] },
   },
   {
+    // changed in the move: a secret is not created when the list does not hold every secret
     id: 'secrets push: a list that the tenant cuts, and a secret that it does not hold',
     args: ['push', 'secrets', ...NEW_VALUE],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
@@ -822,8 +865,20 @@ add(
     },
   },
   {
+    // changed in the move: the guard of the placeholders of ESVs reads the description of a secret that is created, unless
+    // --allow-unresolved-esv is given
     id: 'secrets push: a description that names an ESV that the tenant does not hold',
     args: ['push', 'secrets', ...NEW_VALUE],
+    files: secretFile(
+      'esv-zion-key',
+      fileOf('esv-zion-key', { description: 'uses &{esv.notthere}' })
+    ),
+    world: [],
+    fake: { variables: [] },
+  },
+  {
+    id: 'secrets push: --allow-unresolved-esv writes a description that names an ESV that the tenant does not hold',
+    args: ['push', 'secrets', '--allow-unresolved-esv', ...NEW_VALUE],
     files: secretFile(
       'esv-zion-key',
       fileOf('esv-zion-key', { description: 'uses &{esv.notthere}' })
@@ -843,6 +898,7 @@ add(
     fake: { variables: [] },
   },
   {
+    // changed in the move: a value is filled as the text of its string (before: a quote or a line break broke the file)
     id: 'secrets push: values with quotes, a backslash and lines arrive as they are, and encoded values are kept',
     args: [
       'push',
