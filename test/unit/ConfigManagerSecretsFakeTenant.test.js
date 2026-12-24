@@ -104,12 +104,29 @@ const value = (id, text) => ['-E', `${envName(id)}=${text}`];
 /** The id of 300 characters. */
 const LONG_ID = `esv-${'n'.repeat(296)}`;
 
-/** Every made-up value, as text and as base64: none of them may be in a file that a run wrote or in a printed line. */
+/** What the base64 of every text that starts with `text` starts with: the base64 of the whole groups of three bytes of `text`. */
+const startOfBase64 = (text) => {
+  const bytes = Buffer.from(text);
+  return bytes
+    .subarray(0, bytes.length - (bytes.length % 3))
+    .toString('base64');
+};
+
+/**
+ * Every made-up value, as text and as base64: none of them may be in a file that a run wrote or in a printed line. A request
+ * carries the base64 of a whole value, so what is looked for is what that base64 starts with.
+ */
 const NEVER_SHOWN = [
-  'sample-value-',
-  'sample-new-value',
-  'sample-pem-value',
-].flatMap((text) => [text, b64(text).replace(/=+$/, '')]);
+  // every value of the table starts with one of these, the PEM value apart
+  ...['sample-value', 'sample-new-value', 'sample-pem-value'].flatMap((text) => [
+    text,
+    startOfBase64(text),
+  ]),
+  // the PEM value is encoded as a whole, from its first line
+  startOfBase64('-----BEGIN ZION-----\n'),
+  // the value of the HMAC secret is base64 already and is encoded once more
+  startOfBase64(b64('sample-new-value')),
+];
 
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
@@ -275,7 +292,7 @@ add(
   },
   {
     // changed in the move: the folder esvs/secrets is made also when the tenant holds no secret
-    id: 'secrets pull: a tenant without secrets writes nothing',
+    id: 'secrets pull: a tenant without secrets writes no file, only the folder',
     args: ['pull', 'secrets'],
     world: [],
   },
@@ -472,7 +489,7 @@ add(
   },
   {
     // changed in the move: the loaded version is kept, also when it is not the active one (before: it was deleted)
-    id: 'secrets push: --prune --yes deletes the old versions that are enabled, but the loaded one too',
+    id: 'secrets push: --prune --yes deletes the old versions that are enabled and keeps the loaded one',
     args: ['push', 'secrets', '--prune', '--yes', ...NEW_VALUE],
     files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
     world: [
@@ -531,6 +548,21 @@ add(
       held('esv-zion-key', { versions: [version(2), version(1)] }),
       held('esv-matrix-pem'),
     ],
+  },
+  {
+    // the file of the named secret cannot be used: its error is printed before the last line, and the option does not keep
+    // the exit code at 0, in a dry run as in a push
+    id: 'secrets push: --prune --dry-run -i of a secret whose file cannot be used, with --allow-failures',
+    args: [
+      'push',
+      'secrets',
+      '--prune',
+      '--dry-run',
+      '--allow-failures',
+      '-i',
+      'esv-zion-key',
+    ],
+    files: secretFile('esv-zion-key', fileOf('esv-zion-key')),
   },
   {
     id: 'secrets push: --prune --dry-run -i that no file has',
@@ -661,7 +693,7 @@ add(
   },
   {
     // changed in the move: a file that cannot be used is refused before any request (before: the versions were deleted first)
-    id: 'secrets push: --prune --yes of a file that has no value deletes and writes',
+    id: 'secrets push: --prune --yes of a file that has no value is refused before any request',
     args: ['push', 'secrets', '--prune', '--yes'],
     files: secretFile(
       'esv-zion-key',
