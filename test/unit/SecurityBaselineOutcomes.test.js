@@ -143,6 +143,8 @@ const options = (records, changes = {}) => ({
   config: join(work, 'missing-config.json'),
   checks: JOURNEY_CHECKS,
   readSource: () => records,
+  // the list of the journeys that `describe` searches: the ones that the source gives
+  listers: { journeys: () => ({ ids: records.map((record) => record._id) }) },
   ...changes,
 });
 
