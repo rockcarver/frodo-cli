@@ -27,6 +27,52 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a shared script that cannot be written fails the run, and no marker is written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
+This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+Error writing realms/alpha/scripts/scripts-config/claims-script.json
+  The path 'realms/alpha/scripts/scripts-config/claims-script.json' is a folder, not a file.
+Wrote realms/alpha/applications/Zion Portal (application "Zion Portal")
+The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
+1 of 2 operations failed:
+  - realms/alpha/scripts/scripts-config/claims-script.json: The path 'realms/alpha/scripts/scripts-config/claims-script.json' is a folder, not a file.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a shared script that cannot be written fails the run, and no marker is written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/claims-script.json/keep",
+  ],
+  "written": {
+    "realms/alpha/scripts/scripts-config/lib-script.json": "{
+  "_id": "lib-script",
+  "context": "LIBRARY",
+  "default": false,
+  "description": "",
+  "language": "JAVASCRIPT",
+  "name": "zion-lib",
+  "script": {
+    "file": "scripts-content/LIBRARY/zion-lib.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js": "exports.claims = () => {};
+",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js": "var lib = require("zion-lib");
+lib.claims("\${scope}");
+",
+  },
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a tree of the paths of the types becomes one folder per application: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
@@ -362,6 +408,27 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 lib.claims("\${scope}");
 ",
   },
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
+Applications of realm 'alpha': the realm could not be read (HTTP 500)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n when the applications of the realm cannot be listed fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [],
+  "written": {},
 }
 `;
 
@@ -1504,10 +1571,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
 Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
-  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.
-1 of 1 application failed:
-  - alpha/Zion Wiki: More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.
-The exit code stays 0 because --allow-failures was given.",
+  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
   "stdout": "",
 }
 `;
@@ -1607,6 +1671,57 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'realms/alpha/applications'
+The applications of the realm alpha could not be pushed
+  Error reading alpha realm applications
+    Error reading managed alpha_application objects
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i when the applications of the realm cannot be listed fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/root/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n matches the name of the record, not the name of the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
@@ -1650,10 +1765,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
 Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
-  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.
-1 of 1 application failed:
-  - alpha/Zion Wiki: More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.
-The exit code stays 0 because --allow-failures was given.",
+  More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
   "stdout": "",
 }
 `;
@@ -1701,8 +1813,7 @@ Error processing realms/alpha/applications/A/application.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 Application 'Zion Nobody' has no folder in realm alpha.
 1 of 1 application failed:
-  - realms/alpha/applications/A/application.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/applications/A/application.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -2547,6 +2658,38 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.onUpdate.js",
     "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json",
     "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping whose script reference goes up once its variable is filled is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Error pushing application 'alpha/Zion HR'
+Error processing alpha/Zion HR
+  Error reading file realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json
+    The file reference '../../../decoy.js' must stay inside the config folder.
+1 of 1 application failed:
+  - alpha/Zion HR: The file reference '../../../decoy.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping whose script reference goes up once its variable is filled is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/applications/Zion HR/application.json",
+    "realms/alpha/applications/Zion HR/connector.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json",
+    "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.onUpdate.js",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json",
+    "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js",
+    "realms/alpha/applications/decoy.js",
   ],
   "written": {},
 }

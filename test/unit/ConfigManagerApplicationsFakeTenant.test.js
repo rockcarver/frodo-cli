@@ -281,7 +281,8 @@ const CIRCLE_OR_RECORD_WRITES = `${WRITES}.*(circlesoftrust|/openidm/managed/)`;
 // pull: realms/<realm>/applications/<name>/..., shared scripts and circles of trust at the paths of their own types
 add(
   {
-    // changed by the move: secrets of connectors and SAML providers are ESV references, the variables of a client carry the\nrealm, a Groovy script is pulled, `${` is escaped in circle files, the applications are read in the order of their names
+    // changed by the move: secrets of connectors and SAML providers are ESV references, the variables of a client carry the
+    // realm, a Groovy script is pulled, `${` is escaped in circle files, the applications are read in the order of their names
     id: 'apps pull: every application of a realm with what it owns, the shared script and circle once',
     args: ['pull', 'apps', 'alpha'],
   },
@@ -296,6 +297,7 @@ add(
     args: ['pull', 'apps', 'alpha', '-i', 'wiki-id'],
   },
   {
+    // changed by the move: the list of the applications is read (no query by the name), and the message is one line
     id: 'apps pull: -n of an application that the realm does not hold fails',
     args: ['pull', 'apps', 'alpha', '-n', 'Zion Nobody'],
   },
@@ -318,6 +320,7 @@ add(
     }),
   },
   {
+    // changed by the move: the library's words for the realm
     id: 'apps pull: a realm whose applications cannot be listed is one failure, the others are pulled',
     args: ['pull', 'apps'],
     realms: ['alpha', 'bravo'],
@@ -332,17 +335,31 @@ add(
     },
   },
   {
+    id: 'apps pull: -n when the applications of the realm cannot be listed fails whatever --allow-failures says',
+    args: ['pull', 'apps', 'alpha', '-n', 'Zion Wiki', '--allow-failures'],
+    world: () => only(WIKI()),
+    fake: {
+      failRequests: [
+        { method: 'GET', path: '/openidm/managed/alpha_application' },
+      ],
+    },
+  },
+  {
     id: 'apps pull: a realm without applications says so',
     args: ['pull', 'apps', 'alpha'],
     world: empty,
   },
   {
+    // changed by the move: the script is looked for in the list of the scripts of the realm (no read of that one), the variable
+    // of the client carries the realm, and the message is the library's
     id: 'apps pull: a reference to a script that does not exist is named, the rest of the application is written, exit 1',
     args: ['pull', 'apps', 'alpha'],
     world: () => ({ ...only(PORTAL()), scripts: { alpha: [] } }),
     focus: { files: 'applications' },
   },
   {
+    // changed by the move: the connector definitions are read as one list, so a connector.json is written for the application
+    // also when the read of its connector alone fails; it stays a failed one, in the library's words
     id: 'apps pull: a connector that cannot be read fails its application, --allow-failures keeps the exit code',
     args: ['pull', 'apps', 'alpha', '--allow-failures'],
     world: () => only(PAYROLL(), WIKI()),
@@ -351,6 +368,8 @@ add(
     },
   },
   {
+    // changed by the move: the variables of a client carry the realm; the warnings are the library's, one of them for the
+    // secret
     id: 'apps pull: a confidential client with a private key set: placeholders, and a warning for the key set',
     args: ['pull', 'apps', 'alpha'],
     world: () => ({
@@ -384,6 +403,8 @@ add(
     focus: { files: 'oauth2-client' },
   },
   {
+    // changed by the move: the names are taken in the order of their characters, so 'Zion Wiki' keeps the folder and 'zion
+    // wiki' fails (before, the order of the locale)
     id: 'apps pull: of two names that differ only in case the first is pulled, the second is a collision',
     args: ['pull', 'apps', 'alpha'],
     world: () =>
@@ -406,6 +427,7 @@ add(
     files: { 'realms/alpha/realm-config/saml/hosted/x.json': '{}' },
   },
   {
+    // changed by the move: the list of the applications is read (no query by the name)
     id: 'apps pull: a pull into a marked tree keeps its marker and leaves the files that it does not write',
     args: ['pull', 'apps', 'alpha', '-n', 'Zion Wiki'],
     files: {
@@ -434,6 +456,9 @@ add(
 
 // migrate: the same tree as a pull, and the files of the owned objects at the paths of their own types go
 add({
+  // changed by the move: the list of the applications is read twice (by the command to see what can move, and by the pull of
+  // the library), the connector definitions are read as one list, secrets of connectors and SAML providers are ESV references,
+  // the variables of a client carry the realm, and a Groovy script is written
   id: 'apps migrate: a tree of the paths of the types becomes one folder per application',
   args: ['migrate', 'apps'],
   files: {
@@ -693,12 +718,15 @@ add(
     },
   },
   {
+    // changed by the move: the library's words around the same reason
     uuids: true,
     id: 'apps push: a variable without a value fails that application, nothing of it is written, the others are pushed',
     args: ['push', 'apps', 'alpha'],
     files: { ...portalFiles(), ...wikiFiles(), ...sharedFiles() },
   },
   {
+    // changed by the move: everything of an application is checked before anything is read for it or sent, so no list of the
+    // applications is read when a missing variable fails the only one
     uuids: true,
     id: 'apps push: --allow-failures keeps the exit code at 0',
     args: ['push', 'apps', 'alpha', '--allow-failures'],
@@ -772,6 +800,7 @@ add(
     files: { ...wikiFiles('A'), ...wikiFiles('B') },
   },
   {
+    // changed by the move: the library's words, which do not name the ids
     ...PUSH,
     id: 'apps push: a name that two applications of the realm have is refused',
     args: ['push', 'apps', 'alpha'],
@@ -779,6 +808,7 @@ add(
     files: wikiFiles(),
   },
   {
+    // changed by the move: the library's words
     ...PUSH,
     id: 'apps push: a connector that cannot be written leaves its record unwritten',
     args: ['push', 'apps', 'alpha'],
@@ -789,6 +819,8 @@ add(
     focus: { requests: WRITES },
   },
   {
+    // changed by the move: no list of the applications is read for a folder that cannot be used, a folder whose record cannot
+    // be read is named by its path, and the messages are the library's
     ...PUSH,
     id: 'apps push: a folder without a record, a record without a name, a client without an id, a provider without an entity id',
     args: ['push', 'apps', 'alpha'],
@@ -801,6 +833,7 @@ add(
     },
   },
   {
+    // changed by the move: no list of the applications is read for a folder that cannot be used; the message is the library's
     ...PUSH,
     id: 'apps push: a folder that lacks files that its record names is refused and names them',
     args: ['push', 'apps', 'alpha'],
@@ -825,6 +858,7 @@ add(
     },
   },
   {
+    // changed by the move: the library's words
     ...PUSH,
     id: 'apps push: a script of the tree that names an ESV that the tenant lacks fails at its write, the record is not written',
     args: ['push', 'apps', 'alpha'],
@@ -868,6 +902,16 @@ add(
     files: {
       [`${folder('Root Wiki', 'root')}/application.json`]: record(WIKI()),
       ...wikiFiles(),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says',
+    args: ['push', 'apps', '/', '-n', 'Zion Wiki', '--allow-failures'],
+    realms: ['/', 'alpha'],
+    files: {
+      [`${folder('Zion Wiki', 'root')}/application.json`]: record(WIKI()),
     },
     focus: { requests: WRITES },
   },
@@ -919,7 +963,8 @@ add(
     focus: { requests: AGENT_OR_RECORD_WRITES },
   },
   {
-    // changed by the move: an application without a provider (the bookmark) is pushed, where every application of the realm failed
+    // changed by the move: an application without a provider (the bookmark) is pushed, where every application of the realm
+    // failed
     ...PUSH,
     id: 'apps push: a circle of trust with an unescaped ${ in a text, as an earlier pull wrote it, fails the applications with a provider',
     args: ['push', 'apps', 'alpha'],
@@ -1021,6 +1066,7 @@ add(
     focus: { requests: WRITES },
   },
   {
+    // changed by the move: the secret of the client is sent as coreOAuth2ClientConfig.userpassword
     ...PUSH,
     id: 'apps push: a key set is filled from its variable as JSON text',
     args: ['push', 'apps', 'alpha'],
@@ -1049,6 +1095,18 @@ add(
     id: 'apps push: the applications of a realm that cannot be listed are not pushed and each is named',
     args: ['push', 'apps', 'alpha'],
     files: { ...wikiFiles(), ...portalFiles(), ...sharedFiles() },
+    fake: {
+      failRequests: [
+        { method: 'GET', path: '/openidm/managed/alpha_application' },
+      ],
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -i when the applications of the realm cannot be listed fails whatever --allow-failures says',
+    args: ['push', 'apps', 'alpha', '-i', 'wiki-id', '--allow-failures'],
+    files: wikiFiles(),
     fake: {
       failRequests: [
         { method: 'GET', path: '/openidm/managed/alpha_application' },
@@ -1105,6 +1163,22 @@ add(
   },
   {
     ...PUSH,
+    id: 'apps push: a mapping whose script reference goes up once its variable is filled is refused',
+    args: ['push', 'apps', 'alpha'],
+    env: { ZION_REF: '../../../decoy.js' },
+    files: {
+      ...hrFiles(),
+      [`${folder('Zion HR')}/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json`]:
+        json({
+          name: 'systemZionHR_user_managedAlpha_user',
+          onCreate: { type: 'text/javascript', file: '${ZION_REF}' },
+        }),
+      'realms/alpha/applications/decoy.js': 'decoy();',
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
     id: 'apps push: a record that names a mapping by a path is refused',
     args: ['push', 'apps', 'alpha'],
     files: {
@@ -1143,6 +1217,7 @@ add(
     focus: { requests: WRITES },
   },
   {
+    // changed by the move: the refusal is the library's, for the folder of that name
     ...PUSH,
     id: 'apps push: -i of an application whose name another one of the realm has is refused',
     args: ['push', 'apps', 'alpha', '-i', 'wiki-id', '--allow-failures'],
@@ -1150,6 +1225,9 @@ add(
     files: wikiFiles(),
   },
   {
+    // changed by the move: the connector definitions are read as one list, so a connector.json is written for the application
+    // also when the read of its connector alone fails (it stays a failed one and keeps its files); secrets are ESV references;
+    // the library's words
     id: 'apps migrate: an application that cannot be pulled completely keeps its files, the others are moved',
     args: ['migrate', 'apps'],
     world: () => only(PAYROLL(), WIKI()),
@@ -1164,6 +1242,16 @@ add(
       ],
     },
     focus: { requests: '/openidm/config', files: 'frodo|^sync/' },
+  },
+  {
+    id: 'apps migrate: a shared script that cannot be written fails the run, and no marker is written',
+    args: ['migrate', 'apps'],
+    world: () => only(PORTAL()),
+    // a folder stands where the file of the script goes
+    files: {
+      'realms/alpha/scripts/scripts-config/claims-script.json/keep': '',
+    },
+    focus: { requests: '^(PUT|POST|PATCH|DELETE) ', files: 'frodo|scripts' },
   },
   {
     id: 'apps migrate: -d says what would be done and changes nothing',

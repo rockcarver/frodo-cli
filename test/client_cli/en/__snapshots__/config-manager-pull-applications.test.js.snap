@@ -12,12 +12,14 @@ secret: the secrets of connectors and SAML providers are references to ESVs, as
 "pull connectors" and "pull saml" write them, and the secret of the OAuth2
 client of a confidential application is the placeholder
 \${APP_<REALM>_<NAME>_CLIENT_SECRET} (the realm and the name of the application
-in upper case, with a checksum where one is needed to keep two names apart).
-Members, owners and roles of an application, and the glossary values and request
-forms of Identity Governance tenants, are not exported. A key set of the OAuth2
-client that holds a private or secret key is not written: oauth2-client.json has
-\${APP_<REALM>_<NAME>_JWKSET} in its place (as the variable of the client secret
-is named) and a warning says so. (formerly: applications)
+in upper case; a checksum ends it when the name holds anything but letters,
+digits and hyphens, the realm anything but letters and digits, or it would be
+longer than 100 characters). Members, owners and roles of an application, and
+the glossary values and request forms of Identity Governance tenants, are not
+exported. A key set of the OAuth2 client that holds a private or secret key is
+not written: oauth2-client.json has \${APP_<REALM>_<NAME>_JWKSET} in its place
+(as the variable of the client secret is named) and a warning says so.
+(formerly: applications)
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To

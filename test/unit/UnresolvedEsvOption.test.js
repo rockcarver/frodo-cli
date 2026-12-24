@@ -10,11 +10,11 @@ import {
   ESV_PLACEHOLDER_RECOVERY_DOC,
 } from '../../src/utils/advice/EsvPlaceholderHint.ts';
 import { isNeverSavedOption } from '../../src/utils/interactive/DefaultsStore.ts';
+import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
   ALLOW_UNRESOLVED_ESV_SERVER_HELP,
   esvPlaceholderTexts,
 } from '../../src/utils/operation/UnresolvedEsvOption.ts';
-import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
   fullName,
   loadCommandTree,
@@ -1509,31 +1509,17 @@ const FILE_SET_FILES = {
   ],
   'src/configManagerOps/FrConfigThemeOps.ts': ['frodo config push themes'],
   'src/configManagerOps/FrConfigServiceOps.ts': ['frodo config push services'],
-  'src/configManagerOps/FrConfigTelemetryOps.ts': [
-    'frodo config push telemetry',
-  ],
-  'src/configManagerOps/FrConfigVariableOps.ts': [
-    'frodo config push variables',
-  ],
+  'src/configManagerOps/FrConfigTelemetryOps.ts': ['frodo config push telemetry'],
+  'src/configManagerOps/FrConfigVariableOps.ts': ['frodo config push variables'],
   'src/configManagerOps/FrConfigSecretOps.ts': ['frodo config push secrets'],
-  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': [
-    'frodo config push email-templates',
-  ],
+  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': ['frodo config push email-templates'],
   'src/configManagerOps/FrConfigServiceObjectsOps.ts': [
     'frodo config push service-objects',
   ],
-  'src/configManagerOps/FrConfigSecretMappingsOps.ts': [
-    'frodo config push secretstore-mappings',
-  ],
-  'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': [
-    'frodo config push org-privileges',
-  ],
-  'src/configManagerOps/FrConfigPasswordPolicyOps.ts': [
-    'frodo config push password-policy',
-  ],
-  'src/configManagerOps/FrConfigAuthenticationOps.ts': [
-    'frodo config push authn',
-  ],
+  'src/configManagerOps/FrConfigSecretMappingsOps.ts': ['frodo config push secretstore-mappings'],
+  'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': ['frodo config push org-privileges'],
+  'src/configManagerOps/FrConfigPasswordPolicyOps.ts': ['frodo config push password-policy'],
+  'src/configManagerOps/FrConfigAuthenticationOps.ts': ['frodo config push authn'],
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': [
     'frodo config push authz-policies',
   ],
@@ -1541,12 +1527,8 @@ const FILE_SET_FILES = {
     'frodo config push iga-workflows',
   ],
   'src/ops/RemoteProxyOps.ts': ['frodo config push remote-proxies'],
-  'src/configManagerOps/FrConfigConnectorMappingOps.ts': [
-    'frodo config push connector-mappings',
-  ],
-  'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': [
-    'frodo config push connectors',
-  ],
+  'src/configManagerOps/FrConfigConnectorMappingOps.ts': ['frodo config push connector-mappings'],
+  'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
   'src/cli/config-manager/config-manager-push/config-manager-push-access-config.ts':
     ['frodo config push access-config'],
   'src/cli/config-manager/config-manager-push/config-manager-push-audit.ts': [
@@ -1574,7 +1556,9 @@ const FILE_SET_FILES = {
   'src/configManagerOps/FrConfigInternalRolesOps.ts': [
     'frodo config push internal-roles',
   ],
-  'src/configManagerOps/FrConfigJourneysOps.ts': ['frodo config push journeys'],
+  'src/configManagerOps/FrConfigJourneysOps.ts': [
+    'frodo config push journeys',
+  ],
   'src/configManagerOps/FrConfigLocalesOps.ts': ['frodo config push locales'],
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': [
     'frodo config push agents',

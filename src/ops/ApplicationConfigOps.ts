@@ -174,7 +174,8 @@ export async function pullRealmApplications(
       });
     }
   }
-  // the scripts and circles of trust that applications share go with the applications that are written
+  // the scripts and circles of trust that applications share are written as the library gives them for the realm: all of them as
+  // soon as one application is taken (the file set does not say which application uses which)
   const files = taken.length
     ? fileSet.files.filter((file) => {
         const application = folderOf(file.path);
@@ -336,10 +337,12 @@ export async function configManagerExportApplications(
         }
       }
       for (const { name: failed, reason } of pulled.failures) {
-        run.recordFailure(printable(failed), printable(reason));
-        // a realm that cannot be read holds no answer for the one application that was asked for
+        // a realm that cannot be read holds no answer for the one application that was asked for: nothing for the option to
+        // allow, so it is not counted as one of the failures that the option keeps at exit code 0
         if (select && failed === `realm ${realmFolderOf(currentRealm)}`) {
           namedFailed = true;
+        } else {
+          run.recordFailure(printable(failed), printable(reason));
         }
       }
     }
@@ -564,51 +567,61 @@ export async function configManagerImportApplications(
       'folder-name'
     );
 
-    const run = new OperationRun({ unit: 'application', allowFailures });
-    let askedFailed = false;
-    for (const outcome of outcomes) {
-      // the library says which object failed around the error that says why
-      const reason = outcome.error && causeOf(outcome.error);
-      if (reason === NO_SUCH_ID || reason === NO_FOLDER) {
-        if (reason === NO_SUCH_ID) notFound();
-        else noFolder();
-        askedFailed = true;
-      } else if (outcome.skipped !== undefined) {
-        const root = outcome.id === 'root';
+    // the library says which object failed around the error that says why
+    const reasons = outcomes.map(
+      (outcome) => outcome.error && causeOf(outcome.error)
+    );
+    // what cannot answer for the one application that was asked for fails the command whatever --allow-failures says: no
+    // folder or no application of that name or id, two applications of the name, a realm that cannot be read, and the root
+    // realm of a Cloud tenant
+    const unanswered = outcomes.map((outcome, index) => {
+      const reason = reasons[index];
+      if (reason === NO_SUCH_ID || reason === NO_FOLDER) return true;
+      if (!asked) return false;
+      if (outcome.skipped !== undefined) return outcome.id === 'root';
+      return (
+        reason === SHARED_NAME ||
+        (!!outcome.error && /\/applications$/.test(outcome.id))
+      );
+    });
+    // when no folder holds the application that was asked for and other folders cannot be used, only they are answered
+    const onlyOtherFolders =
+      asked &&
+      !unanswered.includes(true) &&
+      outcomes.length > 0 &&
+      outcomes.every((outcome) => outcome.id.startsWith('realms/'));
+    const askedFailed = unanswered.includes(true) || onlyOtherFolders;
+
+    // a command that fails in any case does not say that the option keeps its exit code at 0
+    const run = new OperationRun({
+      unit: 'application',
+      allowFailures: allowFailures && !askedFailed,
+    });
+    for (const [index, outcome] of outcomes.entries()) {
+      const reason = reasons[index];
+      if (reason === NO_SUCH_ID) notFound();
+      else if (reason === NO_FOLDER) noFolder();
+      else if (outcome.skipped !== undefined) {
         printMessage(
-          root
+          outcome.id === 'root'
             ? 'Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.'
             : `application ${shownIdInSingleQuotes(outcome.id)}: ${outcome.skipped}`,
           'warn'
         );
-        if (root && asked) askedFailed = true;
       } else if (outcome.error) {
         printError(
           outcome.error,
           `Error pushing application ${shownIdInSingleQuotes(outcome.id)}`
         );
-        run.recordFailure(printable(outcome.id), printable(reason));
-        // the realm itself could not be read, or the name that was asked for is that of two applications
-        if (
-          asked &&
-          (reason === SHARED_NAME || /\/applications$/.test(outcome.id))
-        ) {
-          askedFailed = true;
+        // the error of an asked application that cannot be told is the answer of the command, not one item of a run
+        if (!unanswered[index]) {
+          run.recordFailure(printable(outcome.id), printable(reason));
         }
       } else {
         run.recordSuccess();
       }
     }
-    // when no folder holds the application that was asked for and other folders cannot be used, only they are answered
-    if (
-      asked &&
-      !askedFailed &&
-      outcomes.length > 0 &&
-      outcomes.every((outcome) => outcome.id.startsWith('realms/'))
-    ) {
-      noFolder();
-      askedFailed = true;
-    }
+    if (onlyOtherFolders) noFolder();
     if (!asked && outcomes.length === 0) {
       printMessage('No applications found to push.', 'info');
     }
