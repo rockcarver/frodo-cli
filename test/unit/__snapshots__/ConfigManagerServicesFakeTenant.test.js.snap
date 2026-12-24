@@ -237,8 +237,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'bravo/email': the service could not be read (HTTP 500)
 1 of 2 services failed:
-  - bravo/email: the service could not be read (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - bravo/email: the service could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -246,7 +245,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a named service that cannot be read in one of two realms that have it, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
@@ -285,8 +284,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'bravo': the realm could not be read (HTTP 500)
 1 of 1 service failed:
-  - bravo: the realm could not be read (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - bravo: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -294,7 +292,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a named service that only the realm that cannot be listed may have, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
@@ -937,8 +935,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'alpha/email': another service has the same file name (the name is kept by 'alpha/Email')
 1 of 1 service failed:
-  - alpha/email: another service has the same file name
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/email: another service has the same file name",
   "stdout": "",
 }
 `;
@@ -946,7 +943,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a service is named whose file name another service keeps, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
@@ -1382,8 +1379,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'alpha/id-repositories/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 3 services failed:
-  - alpha/id-repositories/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/id-repositories/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -1391,7 +1387,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a service that is named has a next descendent whose id is a path, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
@@ -1525,8 +1521,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'alpha/a/b': the service could not be read
 1 of 1 service failed:
-  - alpha/a/b: the service could not be read
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/a/b: the service could not be read",
   "stdout": "",
 }
 `;
@@ -1534,7 +1529,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a service whose id is a path is named, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
@@ -2864,8 +2859,7 @@ exports[`config pull and push of services against a fake tenant services pull: t
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'alpha/oauth-oidc': the service could not be read (HTTP 500)
 1 of 1 service failed:
-  - alpha/oauth-oidc: the service could not be read (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/oauth-oidc: the service could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -2873,7 +2867,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: the service that is named cannot be read, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
@@ -3449,6 +3443,7 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a folder of next descendents has no file of its service, the other service is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+services 'realms/alpha/services/orphans': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone
 ✔ Service import completed.",
   "stdout": "",
 }
@@ -3530,7 +3525,12 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a folder of next descendents is named like the service that is named and has no file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✖ Service 'email' not found in ./realms",
+Error importing services
+Error processing realms/alpha/services/email
+  The folder realms/alpha/services/email holds next descendents and there is no file of their service: email.json.
+✖ Service 'email' not found in ./realms
+1 of 1 service failed:
+  - realms/alpha/services/email: The folder realms/alpha/services/email holds next descendents and there is no file of their service: email.json.",
   "stdout": "",
 }
 `;
@@ -4217,7 +4217,12 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, a file holds no id of a type, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✖ Service 'nothing' not found in ./realms",
+Error importing services
+Error processing realms/alpha/services/bad.json
+  The file realms/alpha/services/bad.json holds no _type._id that is a text.
+✖ Service 'nothing' not found in ./realms
+1 of 1 service failed:
+  - realms/alpha/services/bad.json: The file realms/alpha/services/bad.json holds no _type._id that is a text.",
   "stdout": "",
 }
 `;
@@ -4370,6 +4375,7 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a service by its id, a file next to it holds no id of a type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+services 'realms/alpha/services/bad.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone
 ✔ Service import completed.",
   "stdout": "",
 }
@@ -4794,7 +4800,12 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a service is named by a number, a file holds a number for the id of its type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✖ Service '5' not found in ./realms",
+Error importing services
+Error processing realms/alpha/services/five.json
+  The file realms/alpha/services/five.json holds no _type._id that is a text.
+✖ Service '5' not found in ./realms
+1 of 1 service failed:
+  - realms/alpha/services/five.json: The file realms/alpha/services/five.json holds no _type._id that is a text.",
   "stdout": "",
 }
 `;

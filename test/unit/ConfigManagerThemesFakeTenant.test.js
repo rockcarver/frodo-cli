@@ -183,6 +183,7 @@ add(
   },
   {
     id: 'themes pull: a theme by its name that the realm does not have, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
   },
   {
@@ -253,11 +254,13 @@ add(
   },
   {
     id: 'themes pull: the configuration of the themes cannot be read, a theme is named, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'Zion', '--allow-failures'],
     fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
   },
   {
     id: 'themes pull: the configuration of the themes cannot be read, a theme is named by its id, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-i', 'zion-id', '--allow-failures'],
     fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
   },
@@ -1025,6 +1028,7 @@ const unusableThemes = () => ({
 add(
   {
     id: 'themes pull: a theme by its id that cannot be pulled, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-i', 'dots-id', '--allow-failures'],
     world: unusableThemes(),
   },
@@ -1035,11 +1039,13 @@ add(
   },
   {
     id: 'themes pull: a theme by its name that cannot be pulled, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', '..', '--allow-failures'],
     world: unusableThemes(),
   },
   {
     id: 'themes pull: a theme by its id that the realm does not have, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-i', 'neo-id', '--allow-failures'],
     world: fewThemes(),
   },
@@ -1050,11 +1056,13 @@ add(
   },
   {
     id: 'themes pull: a theme by its name that another theme keeps the folder of, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'SAME', '--allow-failures'],
     world: clashingThemes(),
   },
   {
     id: 'themes pull: a theme by its id that another theme keeps the folder of, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-i', 'b-id', '--allow-failures'],
     world: clashingThemes(),
   },
@@ -1104,6 +1112,7 @@ add(
   },
   {
     id: 'themes pull: a theme is named whose page is not text, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'Bad', '--allow-failures'],
     world: {
       alpha: [
@@ -1114,6 +1123,7 @@ add(
   },
   {
     id: 'themes pull: a theme is named and its file cannot be written, with --allow-failures',
+    exit: 0,
     args: ['pull', 'themes', 'alpha', '-n', 'Oracle', '--allow-failures'],
     world: fewThemes(),
     dirs: ['realms/alpha/themes/Oracle/Oracle.json'],
@@ -1143,6 +1153,7 @@ add(
   },
   {
     id: 'themes push: a theme by its name that no file holds, a folder holds a theme without an id, with --allow-failures',
+    exit: 1,
     world: fewThemes(),
     args: ['push', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
     files: {

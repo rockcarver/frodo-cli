@@ -893,10 +893,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and another script is refused by the pull: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
-✖ Finished exporting scripts with errors.
-1 of 3 files failed:
-  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -904,7 +901,7 @@ scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and another script is refused by the pull: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
@@ -938,10 +935,7 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and two other scripts give one file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000003': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000002')
-✖ Finished exporting scripts with errors.
-1 of 3 files failed:
-  - alpha/aaaaaaaa-0000-4000-8000-000000000003: one of its files has the same name as a file of another object",
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -949,7 +943,7 @@ scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000003': one of its files has the s
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and two other scripts give one file: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
@@ -2311,8 +2305,10 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that another script keeps the file of, and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'Zion profile' not found in realm 'alpha'.
-✖ Finished exporting scripts with errors.",
+scripts 'alpha/aaaaaaaa-0000-4000-8000-0000000000ff': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000001')
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/aaaaaaaa-0000-4000-8000-0000000000ff: one of its files has the same name as a file of another object",
   "stdout": "",
 }
 `;
@@ -2720,7 +2716,11 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that two scripts have, one of them refused, and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-✔ Finished exporting scripts.",
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
+1 of 3 files failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have
+The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
 `;
@@ -2762,7 +2762,10 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that two scripts have, one of them refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-✔ Finished exporting scripts.",
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
+1 of 3 files failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
 }
 `;
@@ -2770,7 +2773,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that two scripts have, one of them refused: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
@@ -2944,8 +2947,10 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name whose text is not a text, and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'Zion Profile' not found in realm 'alpha'.
-✖ Finished exporting scripts with errors.",
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000001': its script is not a text
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000001: its script is not a text",
   "stdout": "",
 }
 `;
@@ -12665,8 +12670,13 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that no file holds, a file holds no id, and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing scripts
+Error processing realms/alpha/scripts/scripts-config/noid.json
+  The file realms/alpha/scripts/scripts-config/noid.json holds no _id.
 Script "Nothing There" not found in the script config of realm alpha.
-✖ Finished importing scripts with errors.",
+✖ Finished importing scripts with errors.
+1 of 1 script failed:
+  - realms/alpha/scripts/scripts-config/noid.json: The file realms/alpha/scripts/scripts-config/noid.json holds no _id.",
   "stdout": "",
 }
 `;
@@ -12814,10 +12824,10 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/two.json
-  The file realms/alpha/scripts/scripts-config/two.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+  The file realms/alpha/scripts/scripts-config/two.json holds the object that was named and cannot be used; a push of all the objects says why.
 ✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
-  - realms/alpha/scripts/scripts-config/two.json: The file realms/alpha/scripts/scripts-config/two.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
+  - realms/alpha/scripts/scripts-config/two.json: The file realms/alpha/scripts/scripts-config/two.json holds the object that was named and cannot be used; a push of all the objects says why.",
   "stdout": "",
 }
 `;
@@ -13047,6 +13057,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, a file next to it holds no id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+scripts 'realms/alpha/scripts/scripts-config/noid.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone
 ✔ Finished importing scripts.",
   "stdout": "",
 }

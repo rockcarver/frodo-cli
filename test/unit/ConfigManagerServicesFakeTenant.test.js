@@ -188,6 +188,7 @@ add(
   },
   {
     id: 'services pull: a service by its id that the realm does not have, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', 'alpha', '-i', 'session', '--allow-failures'],
   },
   {
@@ -1187,6 +1188,7 @@ add(
   },
   {
     id: 'services pull: the service that is named cannot be read, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', 'alpha', '-i', 'oauth-oidc', '--allow-failures'],
     fake: { failRequests: [{ method: 'GET', path: '/services/oauth-oidc' }] },
   },
@@ -1275,11 +1277,13 @@ const noTypeFile = { _id: '', port: 1 };
 add(
   {
     id: 'services pull: a service whose id is a path is named, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', 'alpha', '-i', 'a/b', '--allow-failures'],
     world: { alpha: [service('a/b'), service('email')] },
   },
   {
     id: 'services pull: a service that is named has a next descendent whose id is a path, with --allow-failures',
+    exit: 1,
     args: [
       'pull',
       'services',
@@ -1298,6 +1302,7 @@ add(
   },
   {
     id: 'services pull: a service is named whose file name another service keeps, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', 'alpha', '-i', 'email', '--allow-failures'],
     world: { alpha: [service('Email'), service('email')] },
   },
@@ -1308,11 +1313,13 @@ add(
   },
   {
     id: 'services pull: a service by its id that no realm has, with --allow-failures',
+    exit: 1,
     world: fewServices(),
     args: ['pull', 'services', '-i', 'nothing', '--allow-failures'],
   },
   {
     id: 'services pull: a named service, the list of the services of one realm of two cannot be read, with --allow-failures',
+    exit: 0,
     world: fewServices(),
     args: ['pull', 'services', '-i', 'email', '--allow-failures'],
     fake: {
@@ -1326,6 +1333,7 @@ add(
   },
   {
     id: 'services pull: a named service that only the realm that cannot be listed may have, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', '-i', 'session', '--allow-failures'],
     world: { alpha: [service('email')], bravo: [service('session')] },
     fake: {
@@ -1339,6 +1347,7 @@ add(
   },
   {
     id: 'services pull: a named service that cannot be read in one of two realms that have it, with --allow-failures',
+    exit: 1,
     args: ['pull', 'services', '-i', 'email', '--allow-failures'],
     world: emailInBoth(),
     fake: {
@@ -1349,6 +1358,7 @@ add(
   },
   {
     id: 'services pull: a service is named and its file cannot be written, with --allow-failures',
+    exit: 0,
     world: fewServices(),
     args: ['pull', 'services', 'alpha', '-i', 'email', '--allow-failures'],
     dirs: ['realms/alpha/services/email.json'],
@@ -1368,6 +1378,7 @@ add(
   },
   {
     id: 'services push: a service by its id that no file holds, a file holds no id of a type, with --allow-failures',
+    exit: 1,
     args: ['push', 'services', 'alpha', '-i', 'nothing', '--allow-failures'],
     files: {
       ...fewFiles,

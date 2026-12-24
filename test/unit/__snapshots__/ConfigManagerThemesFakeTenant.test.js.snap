@@ -179,8 +179,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
 themes 'alpha/b-id': another object has the same folder name (the name is kept by 'alpha/a-id')
 1 of 1 theme failed:
-  - alpha/b-id: another object has the same folder name
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/b-id: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -188,7 +187,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes pull: a theme by its id that another theme keeps the folder of, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -203,8 +202,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
 themes 'alpha/dots-id': its name is not a name that a folder can have
 1 of 1 theme failed:
-  - alpha/dots-id: its name is not a name that a folder can have
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/dots-id: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
@@ -212,7 +210,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes pull: a theme by its id that cannot be pulled, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -376,7 +374,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme by its name that another theme keeps the folder of, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Theme named 'SAME' not found in realm 'alpha'.",
+themes 'alpha/b-id': another object has the same folder name (the name is kept by 'alpha/a-id')
+1 of 1 theme failed:
+  - alpha/b-id: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -397,7 +397,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme by its name that another theme keeps the folder of: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Theme named 'SAME' not found in realm 'alpha'.",
+themes 'alpha/b-id': another object has the same folder name (the name is kept by 'alpha/a-id')
+1 of 1 theme failed:
+  - alpha/b-id: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -418,7 +420,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme by its name that cannot be pulled, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Theme named '..' not found in realm 'alpha'.",
+themes 'alpha/dots-id': its name is not a name that a folder can have
+1 of 1 theme failed:
+  - alpha/dots-id: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
@@ -439,7 +443,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme by its name that cannot be pulled: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Theme named '..' not found in realm 'alpha'.",
+themes 'alpha/dots-id': its name is not a name that a folder can have
+1 of 1 theme failed:
+  - alpha/dots-id: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
@@ -701,10 +707,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named by its id, another theme of the realm has no id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-themes: the entry is not an object that holds an id that is a text (in the realm alpha)
-1 of 2 themes failed:
-  - (no id): the entry is not an object that holds an id that is a text (in the realm alpha)",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -712,7 +715,7 @@ themes: the entry is not an object that holds an id that is a text (in the realm
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named by its id, another theme of the realm has no id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -754,7 +757,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named whose page is not text, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Theme named 'Bad' not found in realm 'alpha'.",
+themes 'alpha/bad-id': its journeyFooter is neither a text nor an object of texts
+1 of 1 theme failed:
+  - alpha/bad-id: its journeyFooter is neither a text nor an object of texts",
   "stdout": "",
 }
 `;
@@ -804,10 +809,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named, another theme of the realm has a number for an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-themes: the entry is not an object that holds an id that is a text (in the realm alpha)
-1 of 2 themes failed:
-  - (no id): the entry is not an object that holds an id that is a text (in the realm alpha)",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -815,7 +817,7 @@ themes: the entry is not an object that holds an id that is a text (in the realm
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named, another theme of the realm has a number for an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -1980,8 +1982,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
 themes 'alpha': the realm could not be read (HTTP 500)
 1 of 1 theme failed:
-  - alpha: the realm could not be read (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1989,7 +1990,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named by its id, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -2004,8 +2005,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
 themes 'alpha': the realm could not be read (HTTP 500)
 1 of 1 theme failed:
-  - alpha: the realm could not be read (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -2013,7 +2013,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -2446,7 +2446,10 @@ exports[`config pull and push of themes against a fake tenant themes pull: two t
 
 exports[`config pull and push of themes against a fake tenant themes pull: two themes with one name, the name is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes 'alpha/two-id': another object has the same folder name (the name is kept by 'alpha/one-id')
+1 of 2 themes failed:
+  - alpha/two-id: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -2454,7 +2457,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: two t
 exports[`config pull and push of themes against a fake tenant themes pull: two themes with one name, the name is named: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -4635,7 +4638,12 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name that no file holds, a folder holds a theme without an id, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Theme named 'Neo' not found in the themes of realm 'alpha'.",
+Error importing themes
+Error processing realms/alpha/themes/NoId/NoId.json
+  The file realms/alpha/themes/NoId/NoId.json holds no _id that is a text.
+Theme named 'Neo' not found in the themes of realm 'alpha'.
+1 of 1 theme failed:
+  - realms/alpha/themes/NoId/NoId.json: The file realms/alpha/themes/NoId/NoId.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
@@ -4845,11 +4853,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name, a folder next to it has no JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes
-Error processing realms/alpha/themes/Empty/Empty.json
-  The file realms/alpha/themes/Empty/Empty.json does not exist.
-1 of 2 themes failed:
-  - realms/alpha/themes/Empty/Empty.json: The file realms/alpha/themes/Empty/Empty.json does not exist.",
+The file realms/alpha/themes/Empty/Empty.json cannot be read as the JSON of a theme, and the theme that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -4883,7 +4887,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -4899,7 +4903,8 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name, a folder next to it holds a theme without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+themes 'realms/alpha/themes/NoId/NoId.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
   "stdout": "",
 }
 `;
@@ -5846,6 +5851,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: every realm, a realm without themes after a realm whose write is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Skipping realm 'bravo': it has no themes folder.
 Error importing themes
 Error processing alpha/oracle-id
   Error updating alpha realm themes
@@ -5855,7 +5861,6 @@ Error processing alpha/oracle-id
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
-Skipping realm 'bravo': it has no themes folder.
 1 of 1 theme failed:
   - alpha/oracle-id: fake tenant operation failed",
   "stdout": "",
