@@ -23,6 +23,7 @@ import {
   type ObjectFolderSeen,
 } from '../ops/ObjectFolderNarrowing';
 import {
+  holdsText,
   mayHaveFailedTheNamed,
   nothingSeenOfSelection,
   selectionOutcomes,
@@ -325,7 +326,9 @@ export async function configManagerImportThemes(
             select === undefined
               ? undefined
               : (theme) =>
-                  id !== undefined ? theme._id === id : theme.name === name,
+                  id !== undefined
+                    ? holdsText(theme, '_id', id)
+                    : holdsText(theme, 'name', name as string),
             named === undefined,
             selection,
             seen

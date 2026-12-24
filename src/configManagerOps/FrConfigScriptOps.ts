@@ -25,6 +25,7 @@ import {
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
 import {
+  holdsText,
   mayHaveFailedTheNamed,
   nothingSeenOfSelection,
   selectionOutcomes,
@@ -387,8 +388,8 @@ export async function configManagerImportScripts(
             asked
               ? (configuration) =>
                   id !== undefined
-                    ? configuration._id === id
-                    : configuration.name === name
+                    ? holdsText(configuration, '_id', id)
+                    : holdsText(configuration, 'name', name as string)
               : undefined,
             selection,
             seen

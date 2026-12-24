@@ -29,6 +29,22 @@ const NO_FILE_HOLDS_THE_SELECTION =
 const LEFT_ALONE =
   'the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone';
 
+/**
+ * Whether an object holds this text as its own member. One that only the prototype chain holds is not read, as the library's
+ * selector reads none.
+ * @param {object} object what a file holds, or a selection
+ * @param {string} member the name of the member
+ * @param {string} text the text
+ * @returns {boolean} true if the own member is the text
+ */
+export const holdsText = (
+  object: object,
+  member: string,
+  text: string
+): boolean =>
+  Object.hasOwn(object, member) &&
+  (object as Record<string, unknown>)[member] === text;
+
 /** What a push of a selection was told about the files that its reader listed. */
 export type SelectionSeen = Required<NamedPaths>;
 
@@ -59,7 +75,7 @@ export function withoutNotFound(
     fileSet: pulled.fileSet,
     findings: pulled.findings.filter((finding) => {
       if (finding.kind !== 'unreadable') return true;
-      if (select.id !== undefined) {
+      if (Object.hasOwn(select, 'id')) {
         return !(
           finding.id === `${realmFolder}/${select.id}` &&
           finding.message === NO_OBJECT_WITH_ID
@@ -92,7 +108,7 @@ export function withoutClashesOfOthers(
     findings: pulled.findings.filter(
       (finding) =>
         finding.kind !== 'collision' ||
-        (select.id !== undefined
+        (Object.hasOwn(select, 'id')
           ? finding.id === `${realmFolder}/${select.id}`
           : finding.name === select.name)
     ),
