@@ -589,9 +589,14 @@ export async function configManagerImportApplications(
       if (reason === NO_SUCH_ID || reason === NO_FOLDER) return true;
       if (!asked) return false;
       if (outcome.skipped !== undefined) return outcome.id === 'root';
+      // a realm that cannot be read is named by the folder of its applications, which an application named `applications`
+      // is not
       return (
         reason === SHARED_NAME ||
-        (!!outcome.error && /\/applications$/.test(outcome.id))
+        (!!outcome.error &&
+          outcome.id.startsWith('realms/') &&
+          outcome.id ===
+            `realms/${realmFolderOf(pushed as string)}/applications`)
       );
     });
     // when no folder holds the application that was asked for and other folders cannot be used, only they are answered

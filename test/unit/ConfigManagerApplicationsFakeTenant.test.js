@@ -944,6 +944,21 @@ add(
   },
   {
     ...PUSH,
+    env: {},
+    id: 'apps push: an application named applications is one failure like any other, --allow-failures keeps the exit code',
+    args: ['push', 'apps', 'alpha', '-n', 'applications', '--allow-failures'],
+    files: {
+      [`${folder('applications')}/application.json`]: record({
+        ...PORTAL(),
+        name: 'applications',
+      }),
+      [`${folder('applications')}/oauth2-client.json`]: json(PORTAL_CLIENT),
+      ...sharedFiles(),
+    },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
     id: 'apps push: a folder Realms is refused by its spelling',
     args: ['push', 'apps', 'alpha'],
     files: {
