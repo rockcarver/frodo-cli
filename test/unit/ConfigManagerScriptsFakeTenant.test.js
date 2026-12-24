@@ -2339,6 +2339,238 @@ function emptyFoldersOf(root) {
   return result.sort();
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// named pulls and pushes next to what cannot be used (recorded before the pull and the push use the selector of the library)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** Two scripts with one name in two contexts, one of which cannot be pulled: its context is no name of a folder. */
+const oneNameOneRefused = {
+  [ALPHA]: [
+    { ...ZION, name: 'Twin' },
+    { ...DECIDE, name: 'Twin', context: '..' },
+    LIB,
+  ],
+};
+
+/** Two scripts whose text files are one file: the one whose id sorts first keeps it. */
+const oneFileTwoScripts = {
+  [ALPHA]: [ZION, { ...ZION, _id: 'aaaaaaaa-0000-4000-8000-0000000000ff' }],
+};
+
+/** The files of two scripts and a configuration of a third one that holds no id. */
+const withoutAnId = () => ({
+  ...filesOf(ALPHA, [ZION, DECIDE]),
+  'realms/alpha/scripts/scripts-config/noid.json': json({
+    name: 'No Id',
+    script: { file: referenceOf(ZION) },
+  }),
+});
+
+add(
+  {
+    id: `${k} pull: a script by name that two scripts have, one of them refused`,
+    args: ['pull', k, ALPHA, '-n', 'Twin'],
+    store: oneNameOneRefused,
+  },
+  {
+    id: `${k} pull: a script by name that two scripts have, one of them refused, and failures are allowed`,
+    args: ['pull', k, ALPHA, '-n', 'Twin', '--allow-failures'],
+    store: oneNameOneRefused,
+  },
+  {
+    id: `${k} pull: a script by id that another script keeps the file of, and failures are allowed`,
+    args: [
+      'pull',
+      k,
+      ALPHA,
+      '-i',
+      'aaaaaaaa-0000-4000-8000-0000000000ff',
+      '--allow-failures',
+    ],
+    store: oneFileTwoScripts,
+  },
+  {
+    id: `${k} pull: a script by name that another script keeps the file of, and failures are allowed`,
+    args: ['pull', k, ALPHA, '-n', 'Zion profile', '--allow-failures'],
+    store: {
+      [ALPHA]: [
+        ZION,
+        {
+          ...ZION,
+          _id: 'aaaaaaaa-0000-4000-8000-0000000000ff',
+          name: 'Zion profile',
+        },
+      ],
+    },
+  },
+  {
+    id: `${k} pull: a script by name whose text is not a text, and failures are allowed`,
+    args: ['pull', k, ALPHA, '-n', ZION.name, '--allow-failures'],
+    store: { [ALPHA]: [{ ...ZION, text: undefined, script: 5 }, LIB] },
+  },
+  {
+    id: `${k} pull: a script by name whose file cannot be written, and failures are allowed`,
+    args: ['pull', k, ALPHA, '-n', LIB.name, '--allow-failures'],
+    dirs: [configFile(ALPHA, LIB)],
+  },
+  {
+    id: `${k} pull: scripts named like members of an object, one of them is named`,
+    args: ['pull', k, ALPHA, '-n', '__proto__'],
+    store: {
+      [ALPHA]: [
+        { ...ZION, name: '__proto__' },
+        { ...DECIDE, name: 'constructor' },
+      ],
+    },
+  },
+  {
+    id: `${k} pull: an id like a member of an object that no script has`,
+    args: ['pull', k, ALPHA, '-i', 'toString'],
+  },
+  {
+    id: `${k} push: a script by name, a file next to it holds no id`,
+    args: ['push', k, ALPHA, '-n', ZION.name],
+    files: withoutAnId(),
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name that no file holds, a file holds no id, and failures are allowed`,
+    args: ['push', k, ALPHA, '-n', 'Nothing There', '--allow-failures'],
+    files: withoutAnId(),
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name that no file holds, a file cannot be read, and failures are allowed`,
+    args: ['push', k, ALPHA, '-n', 'Nothing There', '--allow-failures'],
+    files: {
+      ...filesOf(ALPHA, [ZION]),
+      'realms/alpha/scripts/scripts-config/broken.json': '{ not json\n',
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name, the reference of another script leaves the folder of the scripts`,
+    args: ['push', k, ALPHA, '-n', ZION.name],
+    files: {
+      ...filesOf(ALPHA, [ZION, DECIDE], {
+        extra: {
+          [DECIDE.name]: { script: { file: '../../../outside/secret.js' } },
+        },
+      }),
+      'realms/alpha/outside/secret.js': 'outside\n',
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name whose reference leaves the folder of the scripts, and failures are allowed`,
+    args: ['push', k, ALPHA, '-n', DECIDE.name, '--allow-failures'],
+    files: {
+      ...filesOf(ALPHA, [ZION, DECIDE], {
+        extra: {
+          [DECIDE.name]: { script: { file: '../../../outside/secret.js' } },
+        },
+      }),
+      'realms/alpha/outside/secret.js': 'outside\n',
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name whose text is not there, and failures are allowed`,
+    args: ['push', k, ALPHA, '-n', DECIDE.name, '--allow-failures'],
+    files: {
+      ...filesOf(ALPHA, [ZION]),
+      [configFile(ALPHA, DECIDE)]: json(configOf(DECIDE)),
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name, two other files hold one id`,
+    args: ['push', k, ALPHA, '-n', ZION.name],
+    files: {
+      ...filesOf(ALPHA, [ZION, DECIDE]),
+      'realms/alpha/scripts/scripts-config/copy.json': json(configOf(DECIDE)),
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name whose id another file holds too`,
+    args: ['push', k, ALPHA, '-n', DECIDE.name],
+    files: {
+      ...filesOf(ALPHA, [ZION, DECIDE]),
+      'realms/alpha/scripts/scripts-config/copy.json': json({
+        ...configOf(DECIDE),
+        name: 'Copy',
+      }),
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name that two files hold, one of them shares its id with a third`,
+    args: ['push', k, ALPHA, '-n', 'Twin'],
+    files: {
+      'realms/alpha/scripts/scripts-config/one.json': json({
+        ...configOf(ZION),
+        name: 'Twin',
+      }),
+      'realms/alpha/scripts/scripts-config/two.json': json({
+        ...configOf(DECIDE),
+        name: 'Twin',
+      }),
+      'realms/alpha/scripts/scripts-config/three.json': json({
+        ...configOf(DECIDE),
+        name: 'Three',
+      }),
+      [textFile(ALPHA, ZION)]: ZION.text,
+      [textFile(ALPHA, DECIDE)]: DECIDE.text,
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name that two files hold, one with an id that is a path`,
+    args: ['push', k, ALPHA, '-n', 'Twin'],
+    files: {
+      'realms/alpha/scripts/scripts-config/one.json': json({
+        ...configOf(ZION),
+        name: 'Twin',
+      }),
+      'realms/alpha/scripts/scripts-config/two.json': json({
+        ...configOf(DECIDE),
+        name: 'Twin',
+        _id: 'a/b',
+      }),
+      [textFile(ALPHA, ZION)]: ZION.text,
+      [textFile(ALPHA, DECIDE)]: DECIDE.text,
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name, the write is refused by the tenant, and failures are allowed`,
+    args: ['push', k, ALPHA, '-n', DECIDE.name, '--allow-failures'],
+    files: filesOf(ALPHA, [ZION, DECIDE]),
+    fake: {
+      failRequests: [{ method: 'PUT', path: scriptPath(ALPHA, DECIDE) }],
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: scripts named like members of an object, one of them is named`,
+    args: ['push', k, ALPHA, '-n', 'constructor'],
+    files: {
+      'realms/alpha/scripts/scripts-config/one.json': json({
+        ...configOf(ZION),
+        name: '__proto__',
+      }),
+      'realms/alpha/scripts/scripts-config/two.json': json({
+        ...configOf(DECIDE),
+        name: 'constructor',
+      }),
+      [textFile(ALPHA, ZION)]: ZION.text,
+      [textFile(ALPHA, DECIDE)]: DECIDE.text,
+    },
+    ...PUSH,
+  }
+);
+
 /**
  * The exit codes that two decisions bind, said apart from the snapshot, so that a snapshot that is recorded again cannot bend them:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md
