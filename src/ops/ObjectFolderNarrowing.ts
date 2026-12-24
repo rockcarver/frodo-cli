@@ -16,6 +16,10 @@ import { referencedFilePath } from '../utils/ConfigTreePath';
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The narrowing goes when the library takes the name itself.
  *
+ * The scripts, the themes and the services are selected by the library. Their pushes still take the reader of this module or of
+ * `FlatFileNarrowing.ts`, which narrows nothing for them: it refuses a file whose id another file holds too (the library would
+ * write one of the two), lists a link that cannot be followed, and tells which files hold the object that was named.
+ *
  * Both are pure but for what the reader reads: no file system, no output, no call of the library. What a push needs from the
  * library and the working directory (the fill of the text of a file as the push fills it, the test for a link that cannot be
  * followed) comes in as a parameter ({@link PushSurroundings}).
@@ -237,6 +241,11 @@ export type PushScan = {
    */
   refusal?: (object: JsonObject, name: string) => string | undefined;
   /**
+   * For a push whose objects the library selects: only the files of the object that was named are refused for an id that
+   * another file holds too. Without it every file of the folder is.
+   */
+  refusesSharedId?: (object: JsonObject) => boolean;
+  /**
    * Only for the types whose objects are the `.json` files of one folder (`readerOfFiles`): a folder whose name ends in `.json`
    * is listed as a file, so that the library reads it and fails it with the words of the reader (`The path ... is a directory,
    * not a file.`), as the push of every other type does. Without it the folder is left alone, as the push of the connectors does.
@@ -292,6 +301,17 @@ function sameIdWords(
 }
 
 /**
+ * What the scan tells a caller whose objects the library selects, for the outcomes of the push: the paths of the files that
+ * hold an object that was named and of the ones that hold another one (a file that cannot be read is in neither), and why a
+ * file was refused. Sets of paths, so that a name on `Object.prototype` is a path like any other.
+ */
+export type NamedPaths = {
+  ofNamed?: Set<string>;
+  ofAnother?: Set<string>;
+  refused?: Map<string, string>;
+};
+
+/**
  * Decides which of the scanned entries of the folder of the type the library is given to read, and which of them it can only
  * fail. Nothing narrows a push that names no object (`choose` is undefined): every entry is kept. The rules, in this order:
  * - an object that `choose` does not keep is not listed, so the library never reads it;
@@ -303,7 +323,7 @@ function sameIdWords(
  * @param {ScannedEntry[]} scanned what the scan saw, in the order of the listing
  * @param {((object: JsonObject) => { keep: boolean; found: boolean }) | undefined} choose says for the JSON of an object whether the push reads it and whether it is the object that was named
  * @param {PushScan | undefined} scan what the caller says about the files besides the choice
- * @param {{ found: boolean; leftOut: string[] }} seen where the reader tells what it met
+ * @param {{ found: boolean; leftOut: string[] } & NamedPaths} seen where the reader tells what it met
  * @returns {{ kept: FileSetEntry[]; refused: Map<string, string> }} the entries that the library is given, and the reason for each file that is refused
  */
 export function listedAfterScan(
@@ -311,7 +331,7 @@ export function listedAfterScan(
   choose:
     ((object: JsonObject) => { keep: boolean; found: boolean }) | undefined,
   scan: PushScan | undefined,
-  seen: { found: boolean; leftOut: string[] }
+  seen: { found: boolean; leftOut: string[] } & NamedPaths
 ): { kept: FileSetEntry[]; refused: Map<string, string> } {
   const idProperty = scan?.idProperty ?? '_id';
   const idOf = (object: JsonObject): unknown =>
@@ -337,6 +357,7 @@ export function listedAfterScan(
     }
     const choice = choose ? choose(object) : { keep: true, found: false };
     if (choice.found) seen.found = true;
+    if (choose) (choice.found ? seen.ofNamed : seen.ofAnother)?.add(path);
     if (!choice.keep) continue;
     kept.push(entry.entry);
     const id = idOf(object);
@@ -345,10 +366,13 @@ export function listedAfterScan(
         ? (holders.get(id) ?? []).filter((held) => held !== path)
         : [];
     const reason =
-      others.length > 0
+      others.length > 0 && (scan?.refusesSharedId?.(object) ?? true)
         ? sameIdWords(path, others, idProperty)
         : scan?.refusal?.(object, entry.entry.name);
-    if (reason !== undefined) refused.set(path, reason);
+    if (reason !== undefined) {
+      refused.set(path, reason);
+      seen.refused?.set(path, reason);
+    }
   }
   for (const entry of unreadable) {
     if (scan?.named && seen.found) seen.leftOut.push(entry.path);
@@ -411,7 +435,7 @@ export function readerOfObjectFolders(
   folder: string,
   choose:
     ((object: JsonObject) => { keep: boolean; found: boolean }) | undefined,
-  seen: ObjectFolderSeen,
+  seen: ObjectFolderSeen & NamedPaths,
   surroundings: PushSurroundings,
   scan?: PushScan
 ): FileSetReader {
