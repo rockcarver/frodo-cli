@@ -315,6 +315,13 @@ describe('the issue', () => {
     expect(reopened[1].body).toContain('GHSA-2');
   });
 
+  it('stays closed also when a person edited its body in the browser', () => {
+    const edited = issue([one], 'closed');
+    edited.body = edited.body.replaceAll('\n', '\r\n');
+    expect(listedKeys(edited.body)).toEqual(['GHSA-1 a@1.0.0']);
+    expect(plan(edited, [one])).toEqual([]);
+  });
+
   it('is found by its first line among the issues of the workflow token', async () => {
     const body = renderBody([one]);
     const { impl, calls } = fakeFetch(() => [
