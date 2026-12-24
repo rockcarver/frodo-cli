@@ -1,0 +1,3319 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, a named realm and no config file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+✔ Finished exporting policy sets.
+• Exported 0 alpha realm journeys.
+✔ Finished exporting scripts.
+No services found to export.
+Exported to <work>",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, a named realm and no config file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {}
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, with the raw config file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+✔ Finished exporting policy sets.
+• Exported 0 / realm journeys.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.
+✔ Finished exporting scripts.
+No services found to export.
+Exported to <work>",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, with the raw config file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+    "realms/bravo/realm-config/agents/TrustedJwtIssuer",
+    "realms/root/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/bravo/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /openidm/config/ui/dashboard",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+  ],
+  "untouched": [
+    "config/raw.json",
+    "config/service-objects.json",
+  ],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {}
+}
+",
+    "raw/openidm/config/ui/dashboard.json": "{
+  "_id": "ui/dashboard",
+  "dashboard": {}
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/root/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, a named realm and no config file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+✔ Finished exporting policy sets.
+No internal roles with privileges found to export.
+• Exported 0 alpha realm journeys.
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+✔ Finished exporting scripts.
+✔ Successfully read 0 secrets.
+• 0 secrets exported.
+Skipping service objects: no service-objects.json in '<work>'.
+No services found to export.
+✔ Successfully retrieved 0 variables
+• 0 variables exported
+Exported to <work>",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, a named realm and no config file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "esvs/secrets",
+    "esvs/variables",
+    "internal-roles",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /environment/cookie-domains",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /environment/content-security-policy/enforced",
+    "GET /environment/content-security-policy/report-only",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/internal/role?_queryFilter=true&_pageSize=1000&_fields=condition,description,name,privileges,temporalConstraints",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/repo.ds",
+    "GET /openidm/config/managed",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /environment/secrets",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /openidm/config/selfservice.terms",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /environment/variables",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config/sync",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cookie-domains/cookie-domains.json": "{
+  "domains": [
+    "example.com"
+  ]
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "csp/csp.json": "{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "remote-proxies/zion.json": "{
+  "_id": "external.idm/zion",
+  "authType": "bearer",
+  "enabled": false,
+  "instanceUrl": "https://zion.example.com/openidm/"
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, two steps fail: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+Error exporting IDM audit configuration
+Error reading config entity audit
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/audit
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+✔ Finished exporting policy sets.
+No internal roles with privileges found to export.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+✔ Finished exporting scripts.
+✔ Successfully read 0 secrets.
+• 0 secrets exported.
+No services found to export.
+Error exporting IDM UI configuration
+Error reading config entity ui/configuration
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/ui/configuration
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+✔ Successfully retrieved 0 variables
+• 0 variables exported
+Exported to <work>
+2 of 40 steps failed:
+  - audit
+  - ui-config",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, two steps fail: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "esvs/secrets",
+    "esvs/variables",
+    "internal-roles",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+    "realms/bravo/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/bravo/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /environment/cookie-domains",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /environment/content-security-policy/enforced",
+    "GET /environment/content-security-policy/report-only",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/internal/role?_queryFilter=true&_pageSize=1000&_fields=condition,description,name,privileges,temporalConstraints",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/repo.ds",
+    "GET /openidm/config/managed",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/fieldPolicy/bravo_user",
+    "GET /openidm/config/ui/dashboard",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /environment/secrets",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /openidm/managed/alpha_role?_queryFilter=name eq "zion-role"&_pageSize=1000&_fields=*",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /openidm/config/selfservice.terms",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /environment/variables",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config/sync",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/bravo/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "config/raw.json",
+    "config/service-objects.json",
+  ],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "cookie-domains/cookie-domains.json": "{
+  "domains": [
+    "example.com"
+  ]
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "csp/csp.json": "{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/bravoOrgPrivileges.json": "{
+  "_id": "bravoOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "raw/openidm/config/ui/dashboard.json": "{
+  "_id": "ui/dashboard",
+  "dashboard": {}
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/password-policy/bravo_user-password-policy.json": "{
+  "_id": "fieldPolicy/bravo_user",
+  "validator": []
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "remote-proxies/zion.json": "{
+  "_id": "external.idm/zion",
+  "authType": "bearer",
+  "enabled": false,
+  "instanceUrl": "https://zion.example.com/openidm/"
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "service-objects/alpha_role/zion-role.json": "{
+  "_id": "r1",
+  "name": "zion-role"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, with the raw and the service objects config files: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+✔ Finished exporting policy sets.
+No internal roles with privileges found to export.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+✔ Finished exporting scripts.
+✔ Successfully read 0 secrets.
+• 0 secrets exported.
+No services found to export.
+✔ Successfully retrieved 0 variables
+• 0 variables exported
+Exported to <work>",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, with the raw and the service objects config files: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "esvs/secrets",
+    "esvs/variables",
+    "internal-roles",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+    "realms/bravo/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/bravo/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /environment/cookie-domains",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /environment/content-security-policy/enforced",
+    "GET /environment/content-security-policy/report-only",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/internal/role?_queryFilter=true&_pageSize=1000&_fields=condition,description,name,privileges,temporalConstraints",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/repo.ds",
+    "GET /openidm/config/managed",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/fieldPolicy/bravo_user",
+    "GET /openidm/config/ui/dashboard",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /environment/secrets",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /openidm/managed/alpha_role?_queryFilter=name eq "zion-role"&_pageSize=1000&_fields=*",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /openidm/config/selfservice.terms",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /environment/variables",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config/sync",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/bravo/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "config/raw.json",
+    "config/service-objects.json",
+  ],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cookie-domains/cookie-domains.json": "{
+  "domains": [
+    "example.com"
+  ]
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "csp/csp.json": "{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/bravoOrgPrivileges.json": "{
+  "_id": "bravoOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "raw/openidm/config/ui/dashboard.json": "{
+  "_id": "ui/dashboard",
+  "dashboard": {}
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/password-policy/bravo_user-password-policy.json": "{
+  "_id": "fieldPolicy/bravo_user",
+  "validator": []
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "remote-proxies/zion.json": "{
+  "_id": "external.idm/zion",
+  "authType": "bearer",
+  "enabled": false,
+  "instanceUrl": "https://zion.example.com/openidm/"
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "service-objects/alpha_role/zion-role.json": "{
+  "_id": "r1",
+  "name": "zion-role"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, a named realm and no config file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+✔ Finished exporting policy sets.
+No internal roles with privileges found to export.
+• Exported 0 alpha realm journeys.
+✔ Finished exporting scripts.
+Skipping service objects: no service-objects.json in '<work>'.
+No services found to export.
+Exported to <work>",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, a named realm and no config file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "internal-roles",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/internal/role?_queryFilter=true&_pageSize=1000&_fields=condition,description,name,privileges,temporalConstraints",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/managed",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /openidm/config/selfservice.terms",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config/sync",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, with the raw and the service objects config files: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
+Exporting to <work>
+✔ Finished exporting policy sets.
+No internal roles with privileges found to export.
+• Exported 0 / realm journeys.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.
+✔ Finished exporting scripts.
+No services found to export.
+Exported to <work>",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, with the raw and the service objects config files: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+    {
+      "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355": {},
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+    "internal-roles",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer",
+    "realms/bravo/realm-config/agents/TrustedJwtIssuer",
+    "realms/root/realm-config/agents/TrustedJwtIssuer",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/alpha/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/realms/root/realms/bravo/applications?_sortKeys=name&_queryFilter=name+eq+"^(?!sunAMDelegationService$).*"",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/internal/role?_queryFilter=true&_pageSize=1000&_fields=condition,description,name,privileges,temporalConstraints",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/managed",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/privileges",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/fieldPolicy/user",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/fieldPolicy/bravo_user",
+    "GET /openidm/config/ui/dashboard",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /openidm/managed/alpha_role?_queryFilter=name eq "zion-role"&_pageSize=1000&_fields=*",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /openidm/config/selfservice.terms",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/config/sync",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /json/realms/root/realms/bravo/realm-config/saml2?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/federation/circlesoftrust?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+    "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "config/raw.json",
+    "config/service-objects.json",
+  ],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/bravoOrgPrivileges.json": "{
+  "_id": "bravoOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "org-privileges/privileges.json": "{
+  "_id": "privileges",
+  "privileges": []
+}
+",
+    "raw/openidm/config/ui/dashboard.json": "{
+  "_id": "ui/dashboard",
+  "dashboard": {}
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/password-policy/bravo_user-password-policy.json": "{
+  "_id": "fieldPolicy/bravo_user",
+  "validator": []
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/root/password-policy/user-password-policy.json": "{
+  "_id": "fieldPolicy/user",
+  "validator": []
+}
+",
+    "realms/root/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "service-objects/alpha_role/zion-role.json": "{
+  "_id": "r1",
+  "name": "zion-role"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant, a named realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 alpha realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant, a named realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {}
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 / realm journeys.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {}
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/root/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, a named realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 alpha realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, a named realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /openidm/config/sync",
+    "GET /environment/cookie-domains",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /environment/content-security-policy/enforced",
+    "GET /environment/content-security-policy/report-only",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/repo.ds",
+    "GET /openidm/config/managed",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /openidm/config/selfservice.terms",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cookie-domains/cookie-domains.json": "{
+  "domains": [
+    "example.com"
+  ]
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "csp/csp.json": "{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "remote-proxies/zion.json": "{
+  "_id": "external.idm/zion",
+  "authType": "bearer",
+  "enabled": false,
+  "instanceUrl": "https://zion.example.com/openidm/"
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, two steps fail: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+Error exporting IDM audit configuration
+Error reading config entity audit
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/audit
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+Error exporting IDM UI configuration
+Error reading config entity ui/configuration
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/ui/configuration
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.
+2 of 27 steps failed:
+  - audit
+  - ui-config",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, two steps fail: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /openidm/config/sync",
+    "GET /environment/cookie-domains",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /environment/content-security-policy/enforced",
+    "GET /environment/content-security-policy/report-only",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/repo.ds",
+    "GET /openidm/config/managed",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/fieldPolicy/bravo_user",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /openidm/config/selfservice.terms",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "cookie-domains/cookie-domains.json": "{
+  "domains": [
+    "example.com"
+  ]
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "csp/csp.json": "{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/bravoOrgPrivileges.json": "{
+  "_id": "bravoOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/password-policy/bravo_user-password-policy.json": "{
+  "_id": "fieldPolicy/bravo_user",
+  "validator": []
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "remote-proxies/zion.json": "{
+  "_id": "external.idm/zion",
+  "authType": "bearer",
+  "enabled": false,
+  "instanceUrl": "https://zion.example.com/openidm/"
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /openidm/config/sync",
+    "GET /environment/cookie-domains",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /environment/content-security-policy/enforced",
+    "GET /environment/content-security-policy/report-only",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/repo.ds",
+    "GET /openidm/config/managed",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/fieldPolicy/bravo_user",
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /openidm/config/selfservice.terms",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cookie-domains/cookie-domains.json": "{
+  "domains": [
+    "example.com"
+  ]
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "csp/csp.json": "{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/bravoOrgPrivileges.json": "{
+  "_id": "bravoOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/password-policy/bravo_user-password-policy.json": "{
+  "_id": "fieldPolicy/bravo_user",
+  "validator": []
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "remote-proxies/zion.json": "{
+  "_id": "external.idm/zion",
+  "authType": "bearer",
+  "enabled": false,
+  "instanceUrl": "https://zion.example.com/openidm/"
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant, a named realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 alpha realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant, a named realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /openidm/config/sync",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/config/authentication",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/managed",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /openidm/config/selfservice.terms",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "idm-authentication-config/authentication.json": "{
+  "_id": "authentication",
+  "rsFilter": {}
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
+✔ Finished exporting scripts.
+No services found to export.
+• Exported 0 / realm journeys.
+• Exported 0 alpha realm journeys.
+• Exported 0 bravo realm journeys.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
+  "requests": [
+    "GET /openidm/config/access",
+    "GET /openidm/config/audit",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+    "GET /openidm/config/sync",
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+    "GET /json/node-designer/node-type?_queryFilter=true",
+    "GET /openidm/config/external.email",
+    "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+    "GET /openidm/config/authentication",
+    "GET /openidm/config/selfservice.kba",
+    "GET /openidm/config?_queryFilter=_id sw 'uilocale'",
+    "GET /openidm/config/managed",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/privileges",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/fieldPolicy/user",
+    "GET /openidm/config/fieldPolicy/alpha_user",
+    "GET /openidm/config/fieldPolicy/bravo_user",
+    "GET /openidm/config/provisioner.openicf.connectorinfoprovider",
+    "GET /openidm/config?_queryFilter=_id sw 'schedule'",
+    "GET /openidm/config/selfservice.terms",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/themerealm",
+    "GET /openidm/config/ui/configuration",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "access-config/access.json": "{
+  "_id": "access",
+  "configs": [
+    {
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "*"
+    }
+  ]
+}
+",
+    "audit/audit.json": "{
+  "_id": "audit",
+  "auditServiceConfig": {}
+}
+",
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+    "email-provider/external.email.json": "{
+  "_id": "external.email",
+  "host": "smtp.example.com"
+}
+",
+    "email-templates/zionWelcome/zionWelcome.en.md": "welcome
+",
+    "email-templates/zionWelcome/zionWelcome.json": "{
+  "_id": "emailTemplate/zionWelcome",
+  "defaultLocale": "en",
+  "enabled": true,
+  "message": {
+    "en": {
+      "file": "zionWelcome.en.md"
+    }
+  },
+  "subject": {
+    "en": "welcome"
+  }
+}
+",
+    "endpoints/zion/zion.js": "var zion = 1;
+",
+    "endpoints/zion/zion.json": "{
+  "_id": "endpoint/zion",
+  "context": "endpoint/zion",
+  "file": "zion.js",
+  "type": "text/javascript"
+}
+",
+    "idm-authentication-config/authentication.json": "{
+  "_id": "authentication",
+  "rsFilter": {}
+}
+",
+    "kba/selfservice.kba.json": "{
+  "_id": "selfservice.kba",
+  "questions": {}
+}
+",
+    "locales/fr.json": "{
+  "_id": "uilocale/fr",
+  "admin": {}
+}
+",
+    "managed-objects/alpha_user/alpha_user.json": "{
+  "name": "alpha_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "managed-objects/bravo_user/bravo_user.json": "{
+  "name": "bravo_user",
+  "schema": {
+    "properties": {}
+  }
+}
+",
+    "org-privileges/alphaOrgPrivileges.json": "{
+  "_id": "alphaOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/bravoOrgPrivileges.json": "{
+  "_id": "bravoOrgPrivileges",
+  "privileges": []
+}
+",
+    "org-privileges/privilegeAssignments.json": "{
+  "_id": "privilegeAssignments",
+  "assignments": []
+}
+",
+    "org-privileges/privileges.json": "{
+  "_id": "privileges",
+  "privileges": []
+}
+",
+    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "validator": []
+}
+",
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/bravo/password-policy/bravo_user-password-policy.json": "{
+  "_id": "fieldPolicy/bravo_user",
+  "validator": []
+}
+",
+    "realms/bravo/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "realms/root/password-policy/user-password-policy.json": "{
+  "_id": "fieldPolicy/user",
+  "validator": []
+}
+",
+    "realms/root/realm-config/authentication.json": "{
+  "_id": "",
+  "core": {}
+}
+",
+    "schedules/zion/zion.js": "var zion = 2;
+",
+    "schedules/zion/zion.json": "{
+  "_id": "schedule/zion",
+  "enabled": false,
+  "invokeContext": {
+    "script": {
+      "file": "zion.js",
+      "type": "text/javascript"
+    }
+  },
+  "invokeService": "script",
+  "schedule": "0 0 * * * ?",
+  "type": "cron"
+}
+",
+    "sync/connectors/zion.json": "{
+  "_id": "provisioner.openicf/zion",
+  "configurationProperties": {},
+  "connectorRef": {
+    "bundleName": "y",
+    "bundleVersion": "1",
+    "connectorName": "x"
+  },
+  "name": "zion",
+  "objectTypes": {}
+}
+",
+    "sync/mappings/zionUsers/zionUsers.json": "{
+  "name": "zionUsers",
+  "properties": [],
+  "source": "managed/alpha_user",
+  "target": "system/zion/account"
+}
+",
+    "sync/rcs/provisioner.openicf.connectorinfoprovider.json": "{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors"
+}
+",
+    "terms-conditions/terms-conditions.json": "{
+  "_id": "selfservice.terms",
+  "active": "0",
+  "versions": []
+}
+",
+    "ui/ui-configuration.json": "{
+  "_id": "ui/configuration",
+  "configuration": {}
+}
+",
+  },
+}
+`;
