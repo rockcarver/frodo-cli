@@ -36,6 +36,7 @@ import { printable, shownName } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
+  documentWidth,
   printDocument,
   printError,
   printMessage,
@@ -668,11 +669,31 @@ function shortened(
 }
 
 /**
+ * A label of a journey path, `name[node type]outcome`, taken apart, or nothing when it is of another shape (a marker, or
+ * anything else). The name and the outcome may hold brackets of their own, so the node type is the last word in brackets
+ * that names a node, and the last word in brackets when none does.
+ */
+function labelParts(
+  label: string
+): { name: string; type: string; outcome: string } | undefined {
+  const groups = [...label.matchAll(/\[([\w.-]+)\]/g)];
+  const group =
+    groups.filter(([, type]) => /Node$|^designer-/.test(type)).pop() ??
+    groups.pop();
+  if (!group) return undefined;
+  return {
+    name: label.slice(0, group.index),
+    type: group[1],
+    outcome: label.slice(group.index + group[0].length),
+  };
+}
+
+/**
  * One step of a journey path, as the summary of a scan shows it. The library writes a step as
- * `name[node type]outcome`. The summary writes the name (what stands before the last node type: a name may hold
- * brackets of its own), or the node type when the node has no name, and then the outcome by which the path leaves the
- * node, unless that is the only one the node has. A step of another shape (the mark of a path that the library cut) is
- * shown as it is. `ordinary` says that the step may be cut from a path that is too long.
+ * `name[node type]outcome`. The summary writes the name, or the node type when the node has no name, and then the
+ * outcome by which the path leaves the node, unless that is the only one the node has. A step of another shape (the mark
+ * of a path that the library cut) is shown as it is. `ordinary` says that the step may be cut from a path that is too
+ * long.
  */
 function pathStep(
   step: string,
@@ -682,8 +703,11 @@ function pathStep(
   cut: boolean;
   ordinary: boolean;
 } {
-  const [, displayName = step, nodeType = '', outcome = ''] =
-    /^([\s\S]*)\[([\w.-]+)\]([\s\S]*)$/.exec(step) ?? [];
+  const {
+    name: displayName = step,
+    type: nodeType = '',
+    outcome = '',
+  } = labelParts(step) ?? {};
   const name = shortened(oneLine(displayName) || nodeType, nameLength);
   const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
   if (!taken || (taken === SOLE_OUTCOME && !HAS_OTHER_OUTCOMES.test(nodeType)))
@@ -1452,10 +1476,40 @@ function explanationRows(
   return rows;
 }
 
-/** The rows for the ways to do a mitigation by hand. `manual.docs` and `check.guide` are already in the guides. */
-function routeRows(manual: SecurityMitigation['manual']): Rows {
+/**
+ * A console route of a catalogue layer with its placeholders filled in for one finding: `<journey>`, or the last part
+ * of another subject type (`<client>` for an `oauth2-client`), is the name of the subject, and `<realm>` the realm of
+ * the finding. Any other text in angle brackets stays as it is. The layout writes the result out as text.
+ */
+function filledRoute(route: string, finding: SecurityFinding): string {
+  const { type, id } = finding.subject;
+  return route.replace(
+    /<([a-z0-9]+(?:-[a-z0-9]+)*)>/g,
+    (placeholder: string, word: string) => {
+      if (word === type || type.endsWith(`-${word}`)) return id;
+      if (word === 'realm' && finding.realm) return finding.realm;
+      return placeholder;
+    }
+  );
+}
+
+/**
+ * The rows for the ways to do a mitigation by hand. `manual.docs` and `check.guide` are already in the guides. The
+ * checks that come with Frodo give no console route (menus change); a layer of a customer may, and for a finding its
+ * placeholders are filled in.
+ */
+function routeRows(
+  manual: SecurityMitigation['manual'],
+  finding?: SecurityFinding
+): Rows {
   const rows: Rows = [];
-  if (manual?.console) rows.push(['In the console', manual.console]);
+  if (manual?.console)
+    rows.push([
+      'In the console',
+      finding && typeof manual.console === 'string'
+        ? filledRoute(manual.console, finding)
+        : manual.console,
+    ]);
   if (manual?.rest) rows.push(['Via REST', manual.rest]);
   return rows;
 }
@@ -1466,7 +1520,8 @@ function routeRows(manual: SecurityMitigation['manual']): Rows {
  * preconditions are shown as the library gives them (the plan of a hard stop holds the sentence of the library among
  * them).
  */
-function planSections(plans: SecurityMitigationPlan[]): DocumentPart[] {
+function planSections(finding: SecurityFinding): DocumentPart[] {
+  const plans = finding.mitigation;
   const levels = showsLevels(plans);
   return plans.map((plan) => {
     const rows: Rows = [['Summary', plan.summary]];
@@ -1483,7 +1538,7 @@ function planSections(plans: SecurityMitigationPlan[]): DocumentPart[] {
           labelledLine(precondition.kind, precondition.message)
         ),
       ]);
-    rows.push(...routeRows(plan.manual));
+    rows.push(...routeRows(plan.manual, finding));
     return { section: mitigationLabel(plan, levels), rows };
   });
 }
@@ -1635,18 +1690,160 @@ function evidenceEntries(
   });
 }
 
+// ---- the path and the verdict of a journey finding
+//
+// A finding of a journey has its way to Success in the evidence `path`, as the labels of the library,
+// `name[NodeType]outcome` (a long way is cut in the middle by the marker `[n steps not shown]`, and a journey that the
+// analysis could not follow has a marker in brackets instead of a way), and what the analysis concluded in `verdict`.
+// The description shows the way in columns, from Start to Success, and says what the verdict means. Only this text
+// changes: the finding, a baseline and `--json` hold what the library says.
+
 /**
- * The evidence of a finding: rows with the rest of the document, or a list when a key is too long for a label. Evidence
- * that cannot be read (a revoked proxy, keys that throw) is one line that says so; the rest of the finding is printed.
+ * The verdicts of the journey analysis of the library (`src/ops/security/Journeys/Analysis.ts`): what each means, and,
+ * for a verdict that has a way to Success, how that way reaches it. `docs/SECURITY_WORKFLOW.md` lists the meanings.
  */
-function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
-  let entries: Array<[string, unknown]> | undefined;
-  try {
-    entries = evidenceEntries(evidence);
-  } catch {
-    return { section: 'Evidence', text: CANNOT_BE_SHOWN };
-  }
-  if (entries === undefined) return { section: 'Evidence', rows: evidence };
+const VERDICTS: Record<string, { meaning: string; ending?: string }> = {
+  GATED: {
+    meaning: 'every way to Success passes a step that proves who is asking',
+  },
+  PROBABLY_GATED: {
+    meaning:
+      'every way to Success that no known proof guards passes a custom step that seems to decide',
+    ending:
+      'reached past a custom step that seems to decide, and no known proof',
+  },
+  UNGATED_POSSIBLE: {
+    meaning:
+      'a way to Success that no known proof guards passes a step that the scan cannot judge, or the journey is too large to follow',
+    ending: 'reached past no step that is known to prove who is asking',
+  },
+  UNGATED_DEFINITE: {
+    meaning:
+      'a way reaches Success with no proof of who is asking, through steps that the scan understands',
+    ending: 'reached with no proof of who is asking',
+  },
+  EMAIL_LINK_NOT_BOUND: {
+    meaning:
+      'the only proof on a way to Success is an emailed link that is not shown to belong to the account',
+    ending:
+      'reached with only an emailed link, not shown to belong to the account, as proof',
+  },
+  GATE_CONDITION: {
+    meaning:
+      'Success is reached through a side exit of a proof step, such as for an expired password',
+    ending: 'reached through a side exit of a proof step',
+  },
+  NO_SUCCESS_PATH: { meaning: 'the journey cannot reach Success' },
+};
+
+/** How a way ends that goes through a gate outcome that should deny: the library says so in `denyReachesSuccess`. */
+const DENIED_ENDING =
+  'reached through an outcome of a proof step that should deny';
+
+/** The marker of the steps that the library leaves out of the middle of a long way: the way is still whole. */
+const isCutMarker = (label: unknown): boolean =>
+  typeof label === 'string' && /^\[\d+ steps not shown\]$/.test(label);
+
+const PATH_COLUMNS = ['Node', 'Node type', 'Outcome'];
+const COLUMN_GAP = 2;
+
+/**
+ * The path of a journey finding as lines: the names of the columns, `Start`, a line for each step with its node, node
+ * type and outcome, and `Success` with how it is reached. A label that is no step (a marker, or anything else) is
+ * written as it is. `Success` is written only for a path that is whole, every line a step or the marker of the steps
+ * left out in the middle, and only when the verdict says that the path reaches it. When the columns are wider than
+ * `room`, each step is two lines instead: its node, then its type and outcome. The layout of the description does not
+ * draw a list in columns, so the columns are made here; it still wraps a line that does not fit.
+ */
+function journeyPathLines(
+  labels: readonly unknown[],
+  ending: string | undefined,
+  room: number | undefined
+): string[] {
+  const lines = labels.map((label): string[] | string => {
+    const step = typeof label === 'string' ? labelParts(label) : undefined;
+    return step
+      ? [
+          step.name || '(no name)',
+          step.type,
+          step.outcome.replace(CHILD_NODE_PREFIX, ''),
+        ].map((cell) => neutralise(cell))
+      : neutralise(evidenceLines(label).join(' '));
+  });
+  const steps = lines.filter((line): line is string[] => Array.isArray(line));
+  if (!steps.length) return lines as string[];
+  const whole = labels.every(
+    (label, index) => Array.isArray(lines[index]) || isCutMarker(label)
+  );
+  const widths = [0, 1].map((column) =>
+    [PATH_COLUMNS, ...steps].reduce(
+      (width, cells) => Math.max(width, displayWidth(cells[column])),
+      0
+    )
+  );
+  const inColumns = (cells: string[]): string =>
+    `${cells[0]}${' '.repeat(widths[0] - displayWidth(cells[0]) + COLUMN_GAP)}${cells[1]}${' '.repeat(widths[1] - displayWidth(cells[1]) + COLUMN_GAP)}${cells[2]}`.trimEnd();
+  const fits =
+    room === undefined ||
+    [PATH_COLUMNS, ...steps].every(
+      (cells) => displayWidth(inColumns(cells)) <= room
+    );
+  return [
+    ...(fits ? [inColumns(PATH_COLUMNS)] : []),
+    'Start',
+    ...lines.flatMap((line) => {
+      if (!Array.isArray(line)) return [line];
+      return fits
+        ? [inColumns(line)]
+        : [line[0], `  ${line[1]} -> ${line[2]}`.trimEnd()];
+    }),
+    ...(whole && ending ? [`Success: ${ending}`] : []),
+  ];
+}
+
+/**
+ * The evidence of a journey finding: the meaning of its verdict beside the verdict, and its path as a section of its
+ * own. Evidence that is not of this shape, and a path that is empty, stay with the other entries.
+ */
+function journeyEvidence(entries: Array<[string, unknown]>): {
+  entries: Array<[string, unknown]>;
+  path: DocumentPart[];
+} {
+  const value = (name: string): unknown =>
+    entries.find(([key]) => key === name)?.[1];
+  const verdict = value('verdict');
+  const known =
+    typeof verdict === 'string' && Object.hasOwn(VERDICTS, verdict)
+      ? VERDICTS[verdict]
+      : undefined;
+  const labels = value('path');
+  const described = entries.map(([key, item]): [string, unknown] =>
+    key === 'verdict' && known
+      ? [key, `${verdict}: ${known.meaning}`]
+      : [key, item]
+  );
+  if (!Array.isArray(labels) || labels.length === 0)
+    return { entries: described, path: [] };
+  const ending =
+    known?.ending && value('denyReachesSuccess') === true
+      ? DENIED_ENDING
+      : known?.ending;
+  // the text of a section is indented by two columns, and the layout leaves the last column of a terminal free
+  const width = documentWidth();
+  const room = width === undefined ? undefined : width - 3;
+  return {
+    entries: described.filter(([key]) => key !== 'path'),
+    path: [
+      {
+        section: 'Journey path',
+        text: journeyPathLines(labels, ending, room).join('\n'),
+      },
+    ],
+  };
+}
+
+/** The evidence entries as a section: rows with the rest of the document, or a list when a key is too long for a label. */
+function evidenceSection(entries: Array<[string, unknown]>): DocumentPart {
   if (!entries.some(([key]) => displayWidth(key) > EVIDENCE_LABEL_LIMIT))
     return { section: 'Evidence', rows: entries };
   return {
@@ -1655,6 +1852,30 @@ function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
       [key, ...evidenceLines(value)].join('\n')
     ),
   };
+}
+
+/**
+ * The evidence of a finding, and for a journey finding its path after it. Evidence that cannot be read (a revoked proxy,
+ * keys that throw) is one line that says so; the rest of the finding is printed.
+ */
+function evidenceSections(finding: SecurityFinding): DocumentPart[] {
+  const { evidence } = finding;
+  let entries: Array<[string, unknown]> | undefined;
+  try {
+    entries = evidenceEntries(evidence);
+  } catch {
+    return [{ section: 'Evidence', text: CANNOT_BE_SHOWN }];
+  }
+  if (entries === undefined) return [{ section: 'Evidence', rows: evidence }];
+  if (finding.subject.type !== 'journey') return [evidenceSection(entries)];
+  let shown: ReturnType<typeof journeyEvidence>;
+  try {
+    shown = journeyEvidence(entries);
+  } catch {
+    // a path that cannot be read stays an evidence entry, as the layout shows it
+    return [evidenceSection(entries)];
+  }
+  return [evidenceSection(shown.entries), ...shown.path];
 }
 
 /**
@@ -1687,8 +1908,8 @@ function findingParts(finding: SecurityComparedFinding): DocumentPart[] {
     // a section without a title: the layout puts a block directly under the heading, the mocks leave a blank line
     { section: '', rows: block },
     ...baselineSection(finding),
-    evidenceSection(finding.evidence),
-    ...planSections(finding.mitigation),
+    ...evidenceSections(finding),
+    ...planSections(finding),
     ...guidesSection(
       finding.documentation ??
         finding.guide?.map((reference) => ({ reference }))

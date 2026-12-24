@@ -3230,6 +3230,356 @@ describe('what describe prints keeps its promises', () => {
   });
 });
 
+describe('the path, the verdict and the console route of a journey finding', () => {
+  /** A way to Success as the library writes its steps, of a sample journey. */
+  const PATH = [
+    'Platform Username[ValidatedUsernameNode]outcome',
+    'Timer Start[TimerStartNode]outcome',
+    'Identify Existing User[IdentifyExistingUserNode]false',
+    'Not Found[MessageNode]true',
+  ];
+
+  const IN_COLUMNS = [
+    '  Node                    Node type                 Outcome',
+    '  Start',
+    '  Platform Username       ValidatedUsernameNode     outcome',
+    '  Timer Start             TimerStartNode            outcome',
+    '  Identify Existing User  IdentifyExistingUserNode  false',
+    '  Not Found               MessageNode               true',
+    '  Success: reached with no proof of who is asking',
+  ].join('\n');
+
+  const MEANING =
+    'a way reaches Success with no proof of who is asking, through steps that the scan understands';
+
+  const layer = (route) =>
+    writeDescribedLayer((check) => {
+      check.mitigation = [
+        {
+          level: 1,
+          strategy: 'manual',
+          summary: 'Add a proof of the requester.',
+          reversible: true,
+          manual: { console: route },
+        },
+      ];
+    });
+
+  /** A described finding of a journey named `Sample`, with this evidence. */
+  const journeyFinding = (
+    evidence,
+    route = 'Journeys > <journey>',
+    subject = { type: 'journey', id: 'Sample' }
+  ) => {
+    // the id of the finding comes from a scan of the library itself, so no finding of an earlier call is answered
+    scanSpy?.mockRestore();
+    scanSpy = undefined;
+    return describedFinding(layer(route), () => ({
+      subject,
+      realm: 'alpha',
+      evidence: {
+        path: PATH,
+        verdict: 'UNGATED_DEFINITE',
+        identitySource: true,
+        callers: 0,
+        ...evidence,
+      },
+    }));
+  };
+
+  const described = async (run, columns) => {
+    clear();
+    await asTerminal(columns, () =>
+      expect(describeSecurityFinding(run)).resolves.toBe(true)
+    );
+    return stdout();
+  };
+
+  const pathOf = (text) => sectionOf(text, 'Journey path');
+
+  test('the way is printed in columns from Start to Success, and the verdict with its meaning beside it', async () => {
+    const run = await journeyFinding({});
+    for (const columns of [undefined, 80, 120]) {
+      const out = await described(run, columns);
+      expect(pathOf(out)).toBe(IN_COLUMNS);
+      // the path is no row of the evidence any more, and the other rows are as they were
+      expect(sectionRows(out, 'Evidence').map(([label]) => label)).toEqual([
+        'verdict',
+        'identitySource',
+        'callers',
+      ]);
+      expect(valueOf(out, 'verdict').replace(/ +/g, ' ')).toBe(
+        `UNGATED_DEFINITE: ${MEANING}`
+      );
+    }
+  });
+
+  test('on a terminal too narrow for the columns each step is two lines, and nothing is lost', async () => {
+    const run = await journeyFinding({});
+    expect(pathOf(await described(run, 50))).toBe(
+      [
+        '  Start',
+        '  Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  Timer Start',
+        '    TimerStartNode -> outcome',
+        '  Identify Existing User',
+        '    IdentifyExistingUserNode -> false',
+        '  Not Found',
+        '    MessageNode -> true',
+        '  Success: reached with no proof of who is asking',
+      ].join('\n')
+    );
+    // the widest line of the columns decides: they stay while it fits with the free column of the terminal
+    const widest = Math.max(
+      ...IN_COLUMNS.split('\n').map((line) => line.length)
+    );
+    expect(pathOf(await described(run, widest + 1))).toBe(IN_COLUMNS);
+    expect(pathOf(await described(run, widest))).toContain(
+      '    MessageNode -> true'
+    );
+  });
+
+  test('--json keeps the path, the verdict and the route exactly as the library gives them', async () => {
+    const run = await journeyFinding({});
+    clear();
+    await expect(describeSecurityFinding({ ...run, json: true })).resolves.toBe(
+      true
+    );
+    const finding = JSON.parse(stdout());
+    expect(finding.evidence).toEqual({
+      path: PATH,
+      verdict: 'UNGATED_DEFINITE',
+      identitySource: true,
+      callers: 0,
+    });
+    expect(finding.mitigation[0].manual.console).toBe('Journeys > <journey>');
+  });
+
+  test.each([
+    [
+      'PROBABLY_GATED',
+      'every way to Success that no known proof guards passes a custom step that seems to decide',
+      'reached past a custom step that seems to decide, and no known proof',
+    ],
+    [
+      'UNGATED_POSSIBLE',
+      'a way to Success that no known proof guards passes a step that the scan cannot judge, or the journey is too large to follow',
+      'reached past no step that is known to prove who is asking',
+    ],
+    ['UNGATED_DEFINITE', MEANING, 'reached with no proof of who is asking'],
+    [
+      'EMAIL_LINK_NOT_BOUND',
+      'the only proof on a way to Success is an emailed link that is not shown to belong to the account',
+      'reached with only an emailed link, not shown to belong to the account, as proof',
+    ],
+    [
+      'GATE_CONDITION',
+      'Success is reached through a side exit of a proof step, such as for an expired password',
+      'reached through a side exit of a proof step',
+    ],
+  ])(
+    'the verdict %s has its meaning, and its way ends as the verdict says',
+    async (verdict, meaning, ending) => {
+      const out = await described(await journeyFinding({ verdict }), undefined);
+      expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
+      expect(pathOf(out).split('\n').slice(-1)).toEqual([
+        `  Success: ${ending}`,
+      ]);
+    }
+  );
+
+  test.each([
+    ['GATED', 'every way to Success passes a step that proves who is asking'],
+    ['NO_SUCCESS_PATH', 'the journey cannot reach Success'],
+  ])(
+    'the verdict %s has its meaning, and no way ends in Success',
+    async (verdict, meaning) => {
+      const out = await described(await journeyFinding({ verdict }), undefined);
+      expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
+      expect(pathOf(out)).not.toContain('Success:');
+    }
+  );
+
+  test('docs/SECURITY_WORKFLOW.md lists the seven verdicts', () => {
+    const page = readFileSync(
+      new URL('../../docs/SECURITY_WORKFLOW.md', import.meta.url),
+      'utf8'
+    );
+    expect(
+      [...page.matchAll(/^\| `([A-Z_]+)` \|/gm)].map((match) => match[1])
+    ).toEqual([
+      'GATED',
+      'PROBABLY_GATED',
+      'UNGATED_POSSIBLE',
+      'UNGATED_DEFINITE',
+      'EMAIL_LINK_NOT_BOUND',
+      'GATE_CONDITION',
+      'NO_SUCCESS_PATH',
+    ]);
+  });
+
+  test('a way through an outcome that should deny ends by saying so', async () => {
+    const out = await described(
+      await journeyFinding({ denyReachesSuccess: true }),
+      undefined
+    );
+    // a key this long makes the evidence a list: the verdict and its meaning are one item, the path its own section
+    expect(out).toContain(`  verdict\n    UNGATED_DEFINITE: ${MEANING}\n`);
+    expect(out).toContain(
+      '  Success: reached through an outcome of a proof step that should deny'
+    );
+  });
+
+  test('a way that was cut in the middle is still whole', async () => {
+    const out = await described(
+      await journeyFinding({
+        path: [PATH[0], '[12 steps not shown]', PATH[3]],
+      }),
+      undefined
+    );
+    expect(pathOf(out).split('\n').slice(1)).toEqual([
+      '  Start',
+      '  Platform Username  ValidatedUsernameNode  outcome',
+      '  [12 steps not shown]',
+      '  Not Found          MessageNode            true',
+      '  Success: reached with no proof of who is asking',
+    ]);
+  });
+
+  test.each([
+    [
+      'a journey that was not verified',
+      ['[not verified: the journey has more than 200000 paths to follow]'],
+    ],
+    [
+      'a journey that was not analysed',
+      [
+        '[not analysed: the journey has 20001 nodes, more than the 20000 that are followed]',
+      ],
+    ],
+  ])(
+    'the marker of %s is written as it is, with no Start and no Success',
+    async (_name, path) => {
+      const out = await described(
+        await journeyFinding({ verdict: 'UNGATED_POSSIBLE', path }),
+        undefined
+      );
+      expect(pathOf(out)).toBe(`  ${path[0]}`);
+    }
+  );
+
+  test('a label that is no step is written as it is, and such a way does not end in Success', async () => {
+    const out = await described(
+      await journeyFinding({
+        path: [PATH[0], 'something else', { a: 1 }],
+      }),
+      undefined
+    );
+    expect(pathOf(out).split('\n').slice(1)).toEqual([
+      '  Start',
+      '  Platform Username  ValidatedUsernameNode  outcome',
+      '  something else',
+      '  {"a": 1}',
+    ]);
+  });
+
+  test('brackets in a name or an outcome stay in their column, and what a tenant says is written out', async () => {
+    const out = await described(
+      await journeyFinding({
+        path: [
+          'Ask [v2] again[PageNode]outcome',
+          'Menu[ChoiceCollectorNode]Sign up [email]',
+          `Say\u001b[31m\nit[MessageNode]tr\u202eue`,
+          '[TimerStartNode]outcome',
+          'Page[PageNode]1b52a7e0-4019-40fa-958a-15a49870e901-true',
+        ],
+      }),
+      undefined
+    );
+    // the widest name and the widest type set the columns, two spaces between them
+    const row = (name, type, outcome) =>
+      `  ${name.padEnd(19)}${type.padEnd(21)}${outcome}`;
+    expect(pathOf(out).split('\n').slice(2, -1)).toEqual([
+      row('Ask [v2] again', 'PageNode', 'outcome'),
+      row('Menu', 'ChoiceCollectorNode', 'Sign up [email]'),
+      row('Say\\x1b[31m\\x0ait', 'MessageNode', 'tr\\u{202e}ue'),
+      row('(no name)', 'TimerStartNode', 'outcome'),
+      // the outcome of a node in a page has the id of that node in front, which is left out
+      row('Page', 'PageNode', 'true'),
+    ]);
+    expect(out).not.toContain('\u001b');
+    expect(out).not.toContain('\u202e');
+  });
+
+  test('a path that is not there, or a subject that is no journey, leaves the evidence as it was', async () => {
+    const empty = await described(
+      await journeyFinding({ path: [], verdict: 'NO_SUCCESS_PATH' }),
+      undefined
+    );
+    expect(empty.split('\n')).not.toContain('Journey path');
+    expect(sectionRows(empty, 'Evidence').map(([label]) => label)).toContain(
+      'path'
+    );
+    const other = await described(
+      await journeyFinding({}, 'Realm > <settings>', {
+        type: 'authn-settings',
+        id: 'alpha',
+      }),
+      undefined
+    );
+    expect(other.split('\n')).not.toContain('Journey path');
+    expect(valueOf(other, 'verdict')).toBe('UNGATED_DEFINITE');
+    expect(sectionRows(other, 'Evidence')[0]).toEqual(['path', PATH]);
+    expect(valueOf(other, 'In the console')).toBe('Realm > alpha');
+  });
+
+  test.each([
+    ['Journeys > <journey>', 'Journeys > Sample'],
+    [
+      '<realm> > Journeys > <journey> > <journey>',
+      'alpha > Journeys > Sample > Sample',
+    ],
+    // a placeholder that names something else stays as it is
+    [
+      'Journeys > <journey> > <node> > <journeys> > <Journey>',
+      'Journeys > Sample > <node> > <journeys> > <Journey>',
+    ],
+  ])(
+    'the console route %s of a layer is filled in for the finding',
+    async (route, filled) => {
+      const out = await described(await journeyFinding({}, route), undefined);
+      expect(valueOf(out, 'In the console')).toBe(filled);
+    }
+  );
+
+  test('the last part of another subject type names its placeholder, and a name is never read as a pattern', async () => {
+    const out = await described(
+      await journeyFinding({}, 'Applications > <client> > <oauth2-client>', {
+        type: 'oauth2-client',
+        id: "my$&app$'",
+      }),
+      undefined
+    );
+    expect(valueOf(out, 'In the console')).toBe(
+      "Applications > my$&app$' > my$&app$'"
+    );
+  });
+
+  test('check describe has no finding, so it prints the route of the layer as it is', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [layer('Journeys > <journey>')],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    expect(valueOf(stdout(), 'In the console')).toBe('Journeys > <journey>');
+  });
+});
+
 describe('what describe prints', () => {
   const describeText = async () => {
     await scanSecurity({ ...options(), json: true });

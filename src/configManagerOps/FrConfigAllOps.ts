@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { frodo, state } from '@rockcarver/frodo-lib';
+import { frodo, state, type ConfigTypeInfo } from '@rockcarver/frodo-lib';
 import { configManagerExportAiAgents } from '../ops/AiAgentConfigOps';
 import { configManagerExportApplications } from '../ops/ApplicationConfigOps';
 import { configManagerExportCIMDProfiles } from '../ops/CIMDProfileConfigOps';
@@ -260,24 +260,75 @@ const everythingFileStep = (
     { configFile: { fileName, optional: false, absentMeansAll: true } }
   );
 
-export const deploymentMapAll: Record<string, AllStep[]> = {
-  [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
-    step('access-config', () =>
+/** A deployment type, as the library names it. */
+type Deployment = ConfigTypeInfo['deployments'][number];
+
+/** One of the two lists of steps: the list of `pull all`, or the list of `pull all-static` and `push all-static`. */
+type StepList = 'all' | 'allStatic';
+
+/** What the three commands run for one entry of the library's list. */
+export interface TypeSteps {
+  /** The step of `config pull all`. */
+  all?: AllStep;
+  /** The step of `config pull all-static` (its `export`) and of `config push all-static` (its `import`). */
+  allStatic?: AllStep;
+  /** `pull all` runs the step after all the others, wherever the library's order has the type. */
+  last?: boolean;
+}
+
+/** The steps of a type for which `pull all`, `pull all-static` and `push all-static` are one step. */
+const staticSteps = (name: string, runs: Omit<AllStep, 'name'>): TypeSteps => {
+  const one = step(name, runs);
+  return { all: one, allStatic: one };
+};
+
+/**
+ * What the commands run for each configuration type of the library, by the key of the type. Which types there are,
+ * which deployment types offer them and in which order they run is the answer of the library
+ * (`frodo.config.getSupportedConfigTypes()`); what a step does is here. The name of a step is the name of the
+ * `config pull` command that does the same.
+ *
+ * A type of the library has its entry here, or a reason in {@link NOT_IN_PULL_ALL}:
+ * `test/unit/ConfigManagerAllStepTypes.test.js` fails otherwise.
+ *
+ * `pull all` also runs the types that the library does not call static: dynamic configuration, which a promotion does
+ * not carry and `all-static` therefore leaves out. Several of them read an optional or a needed file from the config
+ * folder.
+ */
+export const TYPE_STEPS: Record<string, TypeSteps> = {
+  'access-config': staticSteps('access-config', {
+    export: () =>
       pullToFolder(
         () => frodo.idm.config.pullAccessConfig(),
         'IDM access configuration'
-      )
-    ),
-    step('audit', () =>
+      ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.idm.config.pushAccessConfig(reader),
+        'IDM access configuration'
+      ),
+    reads: readsPaths('access-config/access.json'),
+  }),
+  audit: staticSteps('audit', {
+    export: () =>
       pullToFolder(
         () => frodo.idm.config.pullAuditConfig(),
         'IDM audit configuration'
-      )
-    ),
-    step('authn', (options) =>
-      configManagerExportAuthentication(options.realm)
-    ),
-    step(
+      ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.idm.config.pushAuditConfig(reader),
+        'IDM audit configuration'
+      ),
+    reads: readsPaths('audit/audit.json'),
+  }),
+  authn: staticSteps('authn', {
+    export: (options) => configManagerExportAuthentication(options.realm),
+    import: (options) => configManagerImportAuthentication(options.realm),
+    reads: readsInRealm('realm-config/authentication.json'),
+  }),
+  'authz-policies': {
+    all: step(
       'authz-policies',
       everythingFileStep(
         'Authz Policy Sets',
@@ -286,745 +337,32 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
           configManagerExportAuthzPolicySets(file, false, options.realm)
       )
     ),
-    step('cors', () => configManagerExportCors()),
-    step('nodes', () => configManagerExportCustomNodes()),
-    step('email-provider', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullEmailProviderConfig(),
-        'email provider configuration'
-      )
-    ),
-    step('email-templates', () => configManagerExportEmailTemplates()),
-    step('endpoints', () => configManagerExportEndpoints()),
-    step('internal-roles', () => configManagerExportInternalRoles()),
-    step('journeys', (options) =>
-      configManagerExportJourneys(undefined, options.realm, false)
-    ),
-    step('kba', () =>
-      pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA')
-    ),
-    step('locales', () => configManagerExportLocales()),
-    step('managed-objects', () => configManagerExportManagedObjects()),
-    step('org-privileges', (options) =>
-      configManagerExportOrgPrivileges(undefined, false, options.realm)
-    ),
-    step('password-policy', (options) =>
-      configManagerExportPasswordPolicy(options.realm)
-    ),
-    step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
-    step('connector-servers', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullConnectorServersConfig(),
-        'connector servers'
-      )
-    ),
-    step('schedules', () => configManagerExportSchedules()),
-    step('scripts', (options) =>
-      configManagerExportScripts(undefined, options.realm)
-    ),
-    step(
-      'service-objects',
-      configFileStep(
-        'service objects',
-        'service-objects.json',
-        configManagerExportServiceObjectsFromFile
-      )
-    ),
-    step('services', (options) => configManagerExportServices(options.realm)),
-    step('terms-and-conditions', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullTermsAndConditionsConfig(),
-        'terms and conditions'
-      )
-    ),
-    step('themes', (options) => configManagerExportThemes(options.realm)),
-    step('ui-config', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullUiConfig(),
-        'IDM UI configuration'
-      )
-    ),
-    // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
-    // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
-    // the realm does not offer them. `oauth-cimd-profiles.json` in the config folder is optional.
-    step('oauth-cimd-profiles', (options) =>
-      configManagerExportCIMDProfiles(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'oauth-cimd-profiles.json')
-      )
-    ),
-    // Trusted JWT issuers are dynamic configuration (Ping's promotion FAQ lists them as not promoted), so they are in `pull all`
-    // and not in `pull all-static`. No input is needed: the step discovers the issuers of every realm (or of the realm that was
-    // given). `oauth-issuers.json` in the config folder is optional.
-    step('oauth-issuers', (options) =>
-      configManagerExportTrustedJwtIssuers(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'oauth-issuers.json')
-      )
-    ),
-    // Software publishers are dynamic configuration too (Ping's promotion FAQ lists them as not promoted), so they are in
-    // `pull all` and not in `pull all-static`. No input is needed: the step discovers the publishers of every realm (or of
-    // the realm that was given). `oauth-software-publishers.json` in the config folder is optional.
-    step('oauth-software-publishers', (options) =>
-      configManagerExportSoftwarePublishers(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(
-          options.configFolder,
-          'oauth-software-publishers.json'
-        )
-      )
-    ),
-    // The four standalone kinds that leave out what an application owns (decision record 0042) come last, before
-    // applications: the layout of the tree is decided before the first step runs (see runSteps), so their position
-    // does not matter for that, and the requests they add (the ownership of the applications) come after those of
-    // the steps before them (the recorded replays of `pull all` hand out their recordings in order).
-    step('connectors', (options) =>
-      configManagerExportConnectorDefinitions(
-        undefined,
-        false,
-        options.applicationLayout
-      )
-    ),
-    step(
-      'oauth2-agents',
-      everythingFileStep(
-        'OAuth2 agents',
-        'oauth2-agents.json',
-        (file, options) =>
-          configManagerExportOAuth2Agents(
-            file,
-            false,
-            options.applicationLayout,
-            options.realm
-          )
-      )
-    ),
-    step('connector-mappings', (options) =>
-      configManagerExportMappings(undefined, false, options.applicationLayout)
-    ),
-    step(
-      'saml',
-      everythingFileStep('SAML', 'saml.json', (file, options) =>
-        configManagerExportSaml(
-          file,
-          false,
-          options.applicationLayout,
-          options.realm
-        )
-      )
-    ),
-    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
-    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
-    // nothing where the deployment or the realm does not offer them. It runs before `apps`, the last step, which writes the marker
-    // of a new tree.
-    step('aiagents', (options) =>
-      configManagerExportAiAgents(undefined, options.realm, true, false)
-    ),
-    // The last step: it writes the marker of a new tree.
-    step('apps', (options) =>
-      configManagerExportApplications(
-        undefined,
-        options.realm,
-        true,
-        false,
-        options.applicationLayout
-      )
-    ),
-  ],
-  [CLOUD_DEPLOYMENT_TYPE_KEY]: [
-    step('access-config', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullAccessConfig(),
-        'IDM access configuration'
-      )
-    ),
-    step('audit', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullAuditConfig(),
-        'IDM audit configuration'
-      )
-    ),
-    step('authn', (options) =>
-      configManagerExportAuthentication(options.realm)
-    ),
-    step(
-      'authz-policies',
-      everythingFileStep(
-        'Authz Policy Sets',
-        'authz-policies.json',
-        (file, options) =>
-          configManagerExportAuthzPolicySets(file, false, options.realm)
-      )
-    ),
-    step('cookie-domains', () =>
+  },
+  'cookie-domains': staticSteps('cookie-domains', {
+    export: () =>
       pullToFolder(
         () => frodo.cloud.env.pullCookieDomainsConfig(),
         'cookie domains'
-      )
-    ),
-    step('cors', () => configManagerExportCors()),
-    step('csp', (options) =>
+      ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.cloud.env.pushCookieDomainsConfig(reader),
+        'cookie domains'
+      ),
+    reads: readsPaths('cookie-domains/cookie-domains.json'),
+  }),
+  cors: staticSteps('cors', {
+    export: () => configManagerExportCors(),
+    import: () => configManagerImportCors(),
+    reads: readsPaths('cors/cors-config.json'),
+  }),
+  csp: {
+    all: step('csp', (options) =>
       configManagerExportCsp(
         existingConfigFile(options.configFolder, 'csp-overrides.json')
       )
     ),
-    step('nodes', () => configManagerExportCustomNodes()),
-    step('email-provider', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullEmailProviderConfig(),
-        'email provider configuration'
-      )
-    ),
-    step('email-templates', () => configManagerExportEmailTemplates()),
-    step('endpoints', () => configManagerExportEndpoints()),
-    step('internal-roles', () => configManagerExportInternalRoles()),
-    step('journeys', (options) =>
-      configManagerExportJourneys(undefined, options.realm, false)
-    ),
-    step('kba', () =>
-      pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA')
-    ),
-    step('locales', () => configManagerExportLocales()),
-    step('managed-objects', () =>
-      configManagerExportManagedObjects(undefined, true)
-    ),
-    step('org-privileges', (options) =>
-      configManagerExportOrgPrivileges(undefined, false, options.realm)
-    ),
-    step('password-policy', (options) =>
-      configManagerExportPasswordPolicy(options.realm)
-    ),
-    step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
-    step('remote-proxies', () =>
-      configManagerExportRemoteProxies(undefined, true)
-    ),
-    step('connector-servers', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullConnectorServersConfig(),
-        'connector servers'
-      )
-    ),
-    step('schedules', () => configManagerExportSchedules()),
-    step('scripts', (options) =>
-      configManagerExportScripts(undefined, options.realm)
-    ),
-    step('secrets', () => configManagerExportSecrets()),
-    step('secretstore-mappings', (options) =>
-      configManagerExportSecretMappings(undefined, options.realm)
-    ),
-    step(
-      'service-objects',
-      configFileStep(
-        'service objects',
-        'service-objects.json',
-        configManagerExportServiceObjectsFromFile
-      )
-    ),
-    step('services', (options) => configManagerExportServices(options.realm)),
-    step('terms-and-conditions', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullTermsAndConditionsConfig(),
-        'terms and conditions'
-      )
-    ),
-    step('themes', (options) => configManagerExportThemes(options.realm)),
-    step('ui-config', () =>
-      pullToFolder(
-        () => frodo.idm.config.pullUiConfig(),
-        'IDM UI configuration'
-      )
-    ),
-    step('variables', () => configManagerExportVariables()),
-    // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
-    // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
-    // the realm does not offer them. `oauth-cimd-profiles.json` in the config folder is optional.
-    step('oauth-cimd-profiles', (options) =>
-      configManagerExportCIMDProfiles(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'oauth-cimd-profiles.json')
-      )
-    ),
-    // Trusted JWT issuers are dynamic configuration (Ping's promotion FAQ lists them as not promoted), so they are in `pull all`
-    // and not in `pull all-static`. No input is needed: the step discovers the issuers of every realm (or of the realm that was
-    // given). `oauth-issuers.json` in the config folder is optional.
-    step('oauth-issuers', (options) =>
-      configManagerExportTrustedJwtIssuers(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'oauth-issuers.json')
-      )
-    ),
-    // Software publishers are dynamic configuration too (Ping's promotion FAQ lists them as not promoted), so they are in
-    // `pull all` and not in `pull all-static`. No input is needed: the step discovers the publishers of every realm (or of
-    // the realm that was given). `oauth-software-publishers.json` in the config folder is optional.
-    step('oauth-software-publishers', (options) =>
-      configManagerExportSoftwarePublishers(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(
-          options.configFolder,
-          'oauth-software-publishers.json'
-        )
-      )
-    ),
-    // The four standalone kinds that leave out what an application owns (decision record 0042) come last, before
-    // applications: the layout of the tree is decided before the first step runs (see runSteps), so their position
-    // does not matter for that, and the requests they add (the ownership of the applications) come after those of
-    // the steps before them (the recorded replays of `pull all` hand out their recordings in order).
-    step('connectors', (options) =>
-      configManagerExportConnectorDefinitions(
-        undefined,
-        false,
-        options.applicationLayout
-      )
-    ),
-    step(
-      'oauth2-agents',
-      everythingFileStep(
-        'OAuth2 agents',
-        'oauth2-agents.json',
-        (file, options) =>
-          configManagerExportOAuth2Agents(
-            file,
-            false,
-            options.applicationLayout,
-            options.realm
-          )
-      )
-    ),
-    step('connector-mappings', (options) =>
-      configManagerExportMappings(undefined, false, options.applicationLayout)
-    ),
-    step(
-      'saml',
-      everythingFileStep('SAML', 'saml.json', (file, options) =>
-        configManagerExportSaml(
-          file,
-          false,
-          options.applicationLayout,
-          options.realm
-        )
-      )
-    ),
-    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
-    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
-    // nothing where the deployment or the realm does not offer them. It runs before `apps`, the last step, which writes the marker
-    // of a new tree.
-    step('aiagents', (options) =>
-      configManagerExportAiAgents(undefined, options.realm, true, false)
-    ),
-    // The last step: it writes the marker of a new tree.
-    step('apps', (options) =>
-      configManagerExportApplications(
-        undefined,
-        options.realm,
-        true,
-        false,
-        options.applicationLayout
-      )
-    ),
-  ],
-  [CLASSIC_DEPLOYMENT_TYPE_KEY]: [
-    step('authn', (options) =>
-      configManagerExportAuthentication(options.realm)
-    ),
-    step(
-      'authz-policies',
-      everythingFileStep(
-        'Authz Policy Sets',
-        'authz-policies.json',
-        (file, options) =>
-          configManagerExportAuthzPolicySets(file, false, options.realm)
-      )
-    ),
-    step(
-      'oauth2-agents',
-      everythingFileStep(
-        'OAuth2 agents',
-        'oauth2-agents.json',
-        (file, options) =>
-          configManagerExportOAuth2Agents(
-            file,
-            false,
-            options.applicationLayout,
-            options.realm
-          )
-      )
-    ),
-    step('cors', () => configManagerExportCors()),
-    step('nodes', () => configManagerExportCustomNodes()),
-    step('journeys', (options) =>
-      configManagerExportJourneys(undefined, options.realm, false)
-    ),
-    step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
-    step(
-      'saml',
-      everythingFileStep('SAML', 'saml.json', (file, options) =>
-        configManagerExportSaml(
-          file,
-          false,
-          options.applicationLayout,
-          options.realm
-        )
-      )
-    ),
-    step('scripts', (options) =>
-      configManagerExportScripts(undefined, options.realm)
-    ),
-    step('services', (options) => configManagerExportServices(options.realm)),
-    // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
-    // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
-    // the realm does not offer them. `oauth-cimd-profiles.json` in the config folder is optional.
-    step('oauth-cimd-profiles', (options) =>
-      configManagerExportCIMDProfiles(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'oauth-cimd-profiles.json')
-      )
-    ),
-    // Trusted JWT issuers are dynamic configuration (Ping's promotion FAQ lists them as not promoted), so they are in `pull all`
-    // and not in `pull all-static`. No input is needed: the step discovers the issuers of every realm (or of the realm that was
-    // given). `oauth-issuers.json` in the config folder is optional.
-    step('oauth-issuers', (options) =>
-      configManagerExportTrustedJwtIssuers(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'oauth-issuers.json')
-      )
-    ),
-    // Software publishers are dynamic configuration too (Ping's promotion FAQ lists them as not promoted), so they are in
-    // `pull all` and not in `pull all-static`. No input is needed: the step discovers the publishers of every realm (or of
-    // the realm that was given). `oauth-software-publishers.json` in the config folder is optional.
-    step('oauth-software-publishers', (options) =>
-      configManagerExportSoftwarePublishers(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(
-          options.configFolder,
-          'oauth-software-publishers.json'
-        )
-      )
-    ),
-    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
-    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
-    // nothing where the deployment or the realm does not offer them.
-    step('aiagents', (options) =>
-      configManagerExportAiAgents(undefined, options.realm, true, false)
-    ),
-  ],
-};
-
-/**
- * `oauth-cimd-profiles`, `oauth-issuers`, `oauth-software-publishers` and `aiagents` are absent from the lists below on
- * purpose: all four are dynamic configuration (CIMD profiles until Ping says a promotion carries them, trusted JWT issuers and
- * software publishers because Ping's promotion FAQ lists them as not promoted, AI agents because they name users and
- * applications of one tenant); see the steps in `deploymentMapAll`.
- *
- * A step with an `export` is what `pull all-static` runs, a step with an `import` is what `push all-static` runs, and
- * each type of the pull has its import: the two lists of step names are the same for a deployment type, apart from
- * `config-metadata`, which only a push writes and only when it is asked for (`when`). Every import has the paths it reads
- * (`reads`), so that a type whose folder is not in the tree is skipped.
- *
- * The order below is the one that `push all-static` was first written with: the configuration of the tenant first, then the
- * configuration of the realm, starting with the scripts that the other realm steps refer to, and `scripts` before
- * `authn`, `services` and `journeys`. Two pairs of it are not verified: `connector-mappings` is pushed before
- * `managed-objects` (a mapping names managed types, so the reference runs the other way) and `authn` before
- * `journeys`. The order is kept, and whether a tenant accepts it was not tried against a tenant. `pull all-static` runs
- * its steps in this order too.
- */
-export const deploymentMapAllStatic: Record<string, AllStep[]> = {
-  [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
-    // Global configurations first
-    step('access-config', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullAccessConfig(),
-          'IDM access configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushAccessConfig(reader),
-          'IDM access configuration'
-        ),
-      reads: readsPaths('access-config/access.json'),
-    }),
-    step('audit', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullAuditConfig(),
-          'IDM audit configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushAuditConfig(reader),
-          'IDM audit configuration'
-        ),
-      reads: readsPaths('audit/audit.json'),
-    }),
-    step('config-metadata', {
-      import: (options) => configManagerImportMetadata(options.metadata),
-      when: metadataWasGiven,
-    }),
-    step('connectors', {
-      export: () => configManagerExportConnectorDefinitions(),
-      import: () => configManagerImportConnectors(),
-      reads: readsPaths('sync/connectors'),
-    }),
-    step('connector-mappings', {
-      export: () => configManagerExportMappings(),
-      import: () => configManagerImportMappings(),
-      reads: readsPaths('sync/mappings'),
-      preflight: mappingsReplacementGuard,
-      dryRun: previewPushOfAllMappings,
-    }),
-    step('cors', {
-      export: () => configManagerExportCors(),
-      import: () => configManagerImportCors(),
-      reads: readsPaths('cors/cors-config.json'),
-    }),
-    step('nodes', {
-      export: () => configManagerExportCustomNodes(),
-      import: () => configManagerImportCustomNodes(),
-      reads: readsPaths('custom-nodes/nodes'),
-    }),
-    step('email-provider', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullEmailProviderConfig(),
-          'email provider configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
-          'email provider configuration'
-        ),
-      reads: readsPaths('email-provider/external.email.json'),
-    }),
-    step('email-templates', {
-      export: () => configManagerExportEmailTemplates(),
-      import: () => configManagerImportEmailTemplates(),
-      reads: readsPaths('email-templates'),
-    }),
-    step('endpoints', {
-      export: () => configManagerExportEndpoints(),
-      import: () => configManagerImportEndpoints(),
-      reads: readsPaths('endpoints'),
-    }),
-    step('idm-authentication', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullIdmAuthenticationConfig(),
-          'IDM authentication configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushIdmAuthenticationConfig(reader),
-          'IDM authentication configuration'
-        ),
-      reads: readsPaths('idm-authentication-config/authentication.json'),
-    }),
-    step('kba', {
-      export: () => pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA'),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushKbaConfig(reader),
-          'KBA'
-        ),
-      reads: readsPaths('kba/selfservice.kba.json'),
-    }),
-    step('locales', {
-      export: () => configManagerExportLocales(),
-      import: () => configManagerImportLocales(),
-      reads: readsPaths('locales'),
-    }),
-    step('managed-objects', {
-      export: () => configManagerExportManagedObjects(),
-      import: () => configManagerImportManagedObjects(),
-      reads: readsPaths('managed-objects'),
-    }),
-    step('org-privileges', {
-      export: (options) =>
-        configManagerExportOrgPrivileges(undefined, false, options.realm),
-      import: () => configManagerImportOrgPrivileges(),
-      reads: readsPaths('org-privileges'),
-    }),
-    step('password-policy', {
-      export: (options) => configManagerExportPasswordPolicy(options.realm),
-      import: (options) => configManagerImportPasswordPolicy(options.realm),
-      reads: readsInRealm('password-policy'),
-    }),
-    step('connector-servers', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullConnectorServersConfig(),
-          'connector servers'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
-          'connector servers'
-        ),
-      reads: readsPaths(
-        'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
-      ),
-    }),
-    step('schedules', {
-      export: () => configManagerExportSchedules(),
-      import: () => configManagerImportSchedules(),
-      reads: readsPaths('schedules'),
-    }),
-    step('terms-and-conditions', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullTermsAndConditionsConfig(),
-          'terms and conditions'
-        ),
-      import: () => configManagerImportTermsAndConditions(),
-      reads: readsPaths('terms-conditions/terms-conditions.json'),
-    }),
-    step('themes', {
-      export: (options) => configManagerExportThemes(options.realm),
-      import: (options) => configManagerImportThemes(options.realm),
-      reads: readsInRealm('themes'),
-    }),
-    step('ui-config', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullUiConfig(),
-          'IDM UI configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushUiConfig(reader),
-          'IDM UI configuration'
-        ),
-      reads: readsPaths('ui/ui-configuration.json'),
-    }),
-    // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations
-    step('scripts', {
-      export: (options) => configManagerExportScripts(undefined, options.realm),
-      import: (options) => configManagerImportScripts(options.realm),
-      reads: readsInRealm('scripts/scripts-config'),
-    }),
-    step('authn', {
-      export: (options) => configManagerExportAuthentication(options.realm),
-      import: (options) => configManagerImportAuthentication(options.realm),
-      reads: readsInRealm('realm-config/authentication.json'),
-    }),
-    step('services', {
-      export: (options) => configManagerExportServices(options.realm),
-      import: (options) =>
-        configManagerImportServices(undefined, options.realm),
-      reads: readsInRealm('services'),
-    }),
-    step('journeys', {
-      export: (options) =>
-        configManagerExportJourneys(undefined, options.realm, false),
-      import: (options) =>
-        configManagerImportJourneys(undefined, options.realm, false),
-      reads: readsInRealm('journeys'),
-    }),
-  ],
-  [CLOUD_DEPLOYMENT_TYPE_KEY]: [
-    // Global configurations first
-    step('access-config', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullAccessConfig(),
-          'IDM access configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushAccessConfig(reader),
-          'IDM access configuration'
-        ),
-      reads: readsPaths('access-config/access.json'),
-    }),
-    step('audit', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullAuditConfig(),
-          'IDM audit configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushAuditConfig(reader),
-          'IDM audit configuration'
-        ),
-      reads: readsPaths('audit/audit.json'),
-    }),
-    step('config-metadata', {
-      import: (options) => configManagerImportMetadata(options.metadata),
-      when: metadataWasGiven,
-    }),
-    step('connectors', {
-      export: () => configManagerExportConnectorDefinitions(),
-      import: () => configManagerImportConnectors(),
-      reads: readsPaths('sync/connectors'),
-    }),
-    step('connector-mappings', {
-      export: () => configManagerExportMappings(),
-      import: () => configManagerImportMappings(),
-      reads: readsPaths('sync/mappings'),
-      preflight: mappingsReplacementGuard,
-      dryRun: previewPushOfAllMappings,
-    }),
-    step('cookie-domains', {
-      export: () =>
-        pullToFolder(
-          () => frodo.cloud.env.pullCookieDomainsConfig(),
-          'cookie domains'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.cloud.env.pushCookieDomainsConfig(reader),
-          'cookie domains'
-        ),
-      reads: readsPaths('cookie-domains/cookie-domains.json'),
-    }),
-    step('cors', {
-      export: () => configManagerExportCors(),
-      import: () => configManagerImportCors(),
-      reads: readsPaths('cors/cors-config.json'),
-    }),
-    step('csp', {
+    allStatic: step('csp', {
       export: () => configManagerExportCsp(),
       // both policies, as `push csp` without a name does. Like every other step, it is not told about
       // `--allow-failures`: a policy that fails is the failure of this step, and the one summary of the run
@@ -1032,186 +370,401 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       import: () => configManagerImportCsp(),
       reads: readsPaths('csp/csp.json'),
     }),
-    step('nodes', {
-      export: () => configManagerExportCustomNodes(),
-      import: () => configManagerImportCustomNodes(),
-      reads: readsPaths('custom-nodes/nodes'),
-    }),
-    step('email-provider', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullEmailProviderConfig(),
-          'email provider configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
-          'email provider configuration'
-        ),
-      reads: readsPaths('email-provider/external.email.json'),
-    }),
-    step('email-templates', {
-      export: () => configManagerExportEmailTemplates(),
-      import: () => configManagerImportEmailTemplates(),
-      reads: readsPaths('email-templates'),
-    }),
-    step('endpoints', {
-      export: () => configManagerExportEndpoints(),
-      import: () => configManagerImportEndpoints(),
-      reads: readsPaths('endpoints'),
-    }),
-    step('kba', {
-      export: () => pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA'),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushKbaConfig(reader),
-          'KBA'
-        ),
-      reads: readsPaths('kba/selfservice.kba.json'),
-    }),
-    step('locales', {
-      export: () => configManagerExportLocales(),
-      import: () => configManagerImportLocales(),
-      reads: readsPaths('locales'),
-    }),
-    step('managed-objects', {
-      export: () => configManagerExportManagedObjects(undefined, true),
-      import: () => configManagerImportManagedObjects(),
-      reads: readsPaths('managed-objects'),
-    }),
-    step('org-privileges', {
-      export: (options) =>
-        configManagerExportOrgPrivileges(undefined, false, options.realm),
-      import: () => configManagerImportOrgPrivileges(),
-      reads: readsPaths('org-privileges'),
-    }),
-    step('password-policy', {
-      export: (options) => configManagerExportPasswordPolicy(options.realm),
-      import: (options) => configManagerImportPasswordPolicy(options.realm),
-      reads: readsInRealm('password-policy'),
-    }),
-    step('remote-proxies', {
-      export: () => configManagerExportRemoteProxies(undefined, true),
-      import: () => configManagerImportRemoteProxies(),
-      reads: readsPaths('remote-proxies'),
-    }),
-    step('connector-servers', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullConnectorServersConfig(),
-          'connector servers'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
-          'connector servers'
-        ),
-      reads: readsPaths(
-        'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
+  },
+  'custom-nodes': staticSteps('nodes', {
+    export: () => configManagerExportCustomNodes(),
+    import: () => configManagerImportCustomNodes(),
+    reads: readsPaths('custom-nodes/nodes'),
+  }),
+  'email-provider': staticSteps('email-provider', {
+    export: () =>
+      pullToFolder(
+        () => frodo.idm.config.pullEmailProviderConfig(),
+        'email provider configuration'
       ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
+        'email provider configuration'
+      ),
+    reads: readsPaths('email-provider/external.email.json'),
+  }),
+  'email-templates': staticSteps('email-templates', {
+    export: () => configManagerExportEmailTemplates(),
+    import: () => configManagerImportEmailTemplates(),
+    reads: readsPaths('email-templates'),
+  }),
+  endpoints: staticSteps('endpoints', {
+    export: () => configManagerExportEndpoints(),
+    import: () => configManagerImportEndpoints(),
+    reads: readsPaths('endpoints'),
+  }),
+  'idm-authentication': staticSteps('idm-authentication', {
+    export: () =>
+      pullToFolder(
+        () => frodo.idm.config.pullIdmAuthenticationConfig(),
+        'IDM authentication configuration'
+      ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.idm.config.pushIdmAuthenticationConfig(reader),
+        'IDM authentication configuration'
+      ),
+    reads: readsPaths('idm-authentication-config/authentication.json'),
+  }),
+  'internal-roles': {
+    all: step('internal-roles', () => configManagerExportInternalRoles()),
+  },
+  journeys: staticSteps('journeys', {
+    export: (options) =>
+      configManagerExportJourneys(undefined, options.realm, false),
+    import: (options) =>
+      configManagerImportJourneys(undefined, options.realm, false),
+    reads: readsInRealm('journeys'),
+  }),
+  kba: staticSteps('kba', {
+    export: () => pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA'),
+    import: () =>
+      pushFromFolder((reader) => frodo.idm.config.pushKbaConfig(reader), 'KBA'),
+    reads: readsPaths('kba/selfservice.kba.json'),
+  }),
+  locales: staticSteps('locales', {
+    export: () => configManagerExportLocales(),
+    import: () => configManagerImportLocales(),
+    reads: readsPaths('locales'),
+  }),
+  'managed-objects': staticSteps('managed-objects', {
+    // the managed objects of a Cloud tenant are pulled with their custom relationships
+    export: () =>
+      state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+        ? configManagerExportManagedObjects(undefined, true)
+        : configManagerExportManagedObjects(),
+    import: () => configManagerImportManagedObjects(),
+    reads: readsPaths('managed-objects'),
+  }),
+  'org-privileges': staticSteps('org-privileges', {
+    export: (options) =>
+      configManagerExportOrgPrivileges(undefined, false, options.realm),
+    import: () => configManagerImportOrgPrivileges(),
+    reads: readsPaths('org-privileges'),
+  }),
+  'password-policy': staticSteps('password-policy', {
+    export: (options) => configManagerExportPasswordPolicy(options.realm),
+    import: (options) => configManagerImportPasswordPolicy(options.realm),
+    reads: readsInRealm('password-policy'),
+  }),
+  'remote-proxies': staticSteps('remote-proxies', {
+    // quiet: a tenant without remote proxies is not told so
+    export: () => configManagerExportRemoteProxies(undefined, true),
+    import: () => configManagerImportRemoteProxies(),
+    reads: readsPaths('remote-proxies'),
+  }),
+  'connector-servers': staticSteps('connector-servers', {
+    export: () =>
+      pullToFolder(
+        () => frodo.idm.config.pullConnectorServersConfig(),
+        'connector servers'
+      ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
+        'connector servers'
+      ),
+    reads: readsPaths(
+      'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
+    ),
+  }),
+  schedules: staticSteps('schedules', {
+    export: () => configManagerExportSchedules(),
+    import: () => configManagerImportSchedules(),
+    reads: readsPaths('schedules'),
+  }),
+  scripts: staticSteps('scripts', {
+    export: (options) => configManagerExportScripts(undefined, options.realm),
+    import: (options) => configManagerImportScripts(options.realm),
+    reads: readsInRealm('scripts/scripts-config'),
+  }),
+  secrets: { all: step('secrets', () => configManagerExportSecrets()) },
+  'secret-mappings': staticSteps('secretstore-mappings', {
+    export: (options) =>
+      configManagerExportSecretMappings(undefined, options.realm),
+    import: (options) =>
+      configManagerImportSecretMappings(undefined, options.realm),
+    reads: readsInRealm('secret-mappings'),
+  }),
+  'service-objects': {
+    all: step(
+      'service-objects',
+      configFileStep(
+        'service objects',
+        'service-objects.json',
+        configManagerExportServiceObjectsFromFile
+      )
+    ),
+  },
+  services: staticSteps('services', {
+    export: (options) => configManagerExportServices(options.realm),
+    import: (options) => configManagerImportServices(undefined, options.realm),
+    reads: readsInRealm('services'),
+  }),
+  'terms-and-conditions': staticSteps('terms-and-conditions', {
+    export: () =>
+      pullToFolder(
+        () => frodo.idm.config.pullTermsAndConditionsConfig(),
+        'terms and conditions'
+      ),
+    import: () => configManagerImportTermsAndConditions(),
+    reads: readsPaths('terms-conditions/terms-conditions.json'),
+  }),
+  themes: staticSteps('themes', {
+    export: (options) => configManagerExportThemes(options.realm),
+    import: (options) => configManagerImportThemes(options.realm),
+    reads: readsInRealm('themes'),
+  }),
+  'ui-config': staticSteps('ui-config', {
+    export: () =>
+      pullToFolder(
+        () => frodo.idm.config.pullUiConfig(),
+        'IDM UI configuration'
+      ),
+    import: () =>
+      pushFromFolder(
+        (reader) => frodo.idm.config.pushUiConfig(reader),
+        'IDM UI configuration'
+      ),
+    reads: readsPaths('ui/ui-configuration.json'),
+  }),
+  variables: { all: step('variables', () => configManagerExportVariables()) },
+  // CIMD profiles are dynamic configuration for now. The step needs no input: it discovers the profiles of every realm
+  // (or of the realm that was given) and says nothing where the deployment or the realm does not offer them.
+  // `oauth-cimd-profiles.json` in the config folder is optional.
+  'oauth-cimd-profiles': {
+    all: step('oauth-cimd-profiles', (options) =>
+      configManagerExportCIMDProfiles(
+        undefined,
+        options.realm,
+        true,
+        false,
+        existingConfigFile(options.configFolder, 'oauth-cimd-profiles.json')
+      )
+    ),
+  },
+  // Trusted JWT issuers are dynamic configuration (Ping's promotion FAQ lists them as not promoted). No input is needed:
+  // the step discovers the issuers of every realm (or of the realm that was given). `oauth-issuers.json` in the config
+  // folder is optional.
+  'oauth-issuers': {
+    all: step('oauth-issuers', (options) =>
+      configManagerExportTrustedJwtIssuers(
+        undefined,
+        options.realm,
+        true,
+        false,
+        existingConfigFile(options.configFolder, 'oauth-issuers.json')
+      )
+    ),
+  },
+  // Software publishers are dynamic configuration too (Ping's promotion FAQ lists them as not promoted). No input is
+  // needed: the step discovers the publishers of every realm (or of the realm that was given).
+  // `oauth-software-publishers.json` in the config folder is optional.
+  'oauth-software-publishers': {
+    all: step('oauth-software-publishers', (options) =>
+      configManagerExportSoftwarePublishers(
+        undefined,
+        options.realm,
+        true,
+        false,
+        existingConfigFile(
+          options.configFolder,
+          'oauth-software-publishers.json'
+        )
+      )
+    ),
+  },
+  // This type, `agents`, `connector-mappings` and `saml-providers` leave out what an application owns (decision record
+  // 0042). The layout of the tree is decided before the first step runs (see runSteps), so their place does not matter
+  // for that; the library's order has them late, before the applications, and the recorded replays of `pull all` hand
+  // out their recordings in order.
+  'connector-definitions': {
+    all: step('connectors', (options) =>
+      configManagerExportConnectorDefinitions(
+        undefined,
+        false,
+        options.applicationLayout
+      )
+    ),
+    allStatic: step('connectors', {
+      export: () => configManagerExportConnectorDefinitions(),
+      import: () => configManagerImportConnectors(),
+      reads: readsPaths('sync/connectors'),
     }),
-    step('schedules', {
-      export: () => configManagerExportSchedules(),
-      import: () => configManagerImportSchedules(),
-      reads: readsPaths('schedules'),
+  },
+  agents: {
+    all: step(
+      'oauth2-agents',
+      everythingFileStep(
+        'OAuth2 agents',
+        'oauth2-agents.json',
+        (file, options) =>
+          configManagerExportOAuth2Agents(
+            file,
+            false,
+            options.applicationLayout,
+            options.realm
+          )
+      )
+    ),
+  },
+  'connector-mappings': {
+    all: step('connector-mappings', (options) =>
+      configManagerExportMappings(undefined, false, options.applicationLayout)
+    ),
+    allStatic: step('connector-mappings', {
+      export: () => configManagerExportMappings(),
+      import: () => configManagerImportMappings(),
+      reads: readsPaths('sync/mappings'),
+      preflight: mappingsReplacementGuard,
+      dryRun: previewPushOfAllMappings,
     }),
-    step('terms-and-conditions', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullTermsAndConditionsConfig(),
-          'terms and conditions'
-        ),
-      import: () => configManagerImportTermsAndConditions(),
-      reads: readsPaths('terms-conditions/terms-conditions.json'),
-    }),
-    step('themes', {
-      export: (options) => configManagerExportThemes(options.realm),
-      import: (options) => configManagerImportThemes(options.realm),
-      reads: readsInRealm('themes'),
-    }),
-    step('ui-config', {
-      export: () =>
-        pullToFolder(
-          () => frodo.idm.config.pullUiConfig(),
-          'IDM UI configuration'
-        ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushUiConfig(reader),
-          'IDM UI configuration'
-        ),
-      reads: readsPaths('ui/ui-configuration.json'),
-    }),
-    // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations
-    step('secretstore-mappings', {
-      export: (options) =>
-        configManagerExportSecretMappings(undefined, options.realm),
-      import: (options) =>
-        configManagerImportSecretMappings(undefined, options.realm),
-      reads: readsInRealm('secret-mappings'),
-    }),
-    step('scripts', {
-      export: (options) => configManagerExportScripts(undefined, options.realm),
-      import: (options) => configManagerImportScripts(options.realm),
-      reads: readsInRealm('scripts/scripts-config'),
-    }),
-    step('authn', {
-      export: (options) => configManagerExportAuthentication(options.realm),
-      import: (options) => configManagerImportAuthentication(options.realm),
-      reads: readsInRealm('realm-config/authentication.json'),
-    }),
-    step('services', {
-      export: (options) => configManagerExportServices(options.realm),
-      import: (options) =>
-        configManagerImportServices(undefined, options.realm),
-      reads: readsInRealm('services'),
-    }),
-    step('journeys', {
-      export: (options) =>
-        configManagerExportJourneys(undefined, options.realm, false),
-      import: (options) =>
-        configManagerImportJourneys(undefined, options.realm, false),
-      reads: readsInRealm('journeys'),
-    }),
-  ],
-  [CLASSIC_DEPLOYMENT_TYPE_KEY]: [
-    // Global configurations first
-    step('cors', {
-      export: () => configManagerExportCors(),
-      import: () => configManagerImportCors(),
-      reads: readsPaths('cors/cors-config.json'),
-    }),
-    step('nodes', {
-      export: () => configManagerExportCustomNodes(),
-      import: () => configManagerImportCustomNodes(),
-      reads: readsPaths('custom-nodes/nodes'),
-    }),
-    // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations
-    step('scripts', {
-      export: (options) => configManagerExportScripts(undefined, options.realm),
-      import: (options) => configManagerImportScripts(options.realm),
-      reads: readsInRealm('scripts/scripts-config'),
-    }),
-    step('authn', {
-      export: (options) => configManagerExportAuthentication(options.realm),
-      import: (options) => configManagerImportAuthentication(options.realm),
-      reads: readsInRealm('realm-config/authentication.json'),
-    }),
-    step('services', {
-      export: (options) => configManagerExportServices(options.realm),
-      import: (options) =>
-        configManagerImportServices(undefined, options.realm),
-      reads: readsInRealm('services'),
-    }),
-    step('journeys', {
-      export: (options) =>
-        configManagerExportJourneys(undefined, options.realm, false),
-      import: (options) =>
-        configManagerImportJourneys(undefined, options.realm, false),
-      reads: readsInRealm('journeys'),
-    }),
-  ],
+  },
+  // the step pulls the SAML providers and the circles of trust
+  'saml-providers': {
+    all: step(
+      'saml',
+      everythingFileStep('SAML', 'saml.json', (file, options) =>
+        configManagerExportSaml(
+          file,
+          false,
+          options.applicationLayout,
+          options.realm
+        )
+      )
+    ),
+  },
+  // The step of the applications writes the marker of a new tree, so it is the last one.
+  applications: {
+    all: step('apps', (options) =>
+      configManagerExportApplications(
+        undefined,
+        options.realm,
+        true,
+        false,
+        options.applicationLayout
+      )
+    ),
+    last: true,
+  },
+  // AI agents are dynamic configuration too (they name users and applications of one tenant). No input is needed and no
+  // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given)
+  // and says nothing where the deployment or the realm does not offer them.
+  aiagents: {
+    all: step('aiagents', (options) =>
+      configManagerExportAiAgents(undefined, options.realm, true, false)
+    ),
+  },
 };
+
+/** The types of the library for which `pull all` has no step of their own, each with the reason. */
+export const NOT_IN_PULL_ALL: Record<string, string> = {
+  'saml-circles-of-trust':
+    'the `saml` step, of the type `saml-providers`, pulls the circles of trust too',
+  telemetry: 'only `config pull telemetry` pulls it',
+  'iga-workflows': 'only `config pull iga-workflows` pulls it',
+};
+
+/**
+ * The steps that the library has no type for. Each one takes its place right after the type that `after` names, on the
+ * deployment types in `deployments`.
+ */
+export const OWN_STEPS: (TypeSteps & {
+  after: string;
+  deployments: Deployment[];
+})[] = [
+  {
+    after: 'audit',
+    deployments: ['cloud', 'forgeops'],
+    allStatic: step('config-metadata', {
+      import: (options) => configManagerImportMetadata(options.metadata),
+      when: metadataWasGiven,
+    }),
+  },
+  {
+    after: 'password-policy',
+    deployments: ['cloud', 'forgeops', 'classic'],
+    all: step(
+      'raw',
+      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
+        optional: true,
+      })
+    ),
+  },
+];
+
+/**
+ * Makes one of the two lists of steps for a deployment type: the types of the library that the deployment type offers,
+ * in the order of the library, and the steps of {@link OWN_STEPS}. `pull all` takes the types in the order of a pull
+ * (`exportOrder`). The two `all-static` commands take the static types only, in the order of a push (`importOrder`):
+ * scripts, for one, come before the steps that refer to them.
+ * @param {StepList} list which list
+ * @param {string} deploymentType the deployment type
+ * @returns {AllStep[]} the steps, in the order in which they run
+ * @throws {Error} if a type of the library has no step here and no reason to have none
+ */
+function stepsOf(list: StepList, deploymentType: Deployment): AllStep[] {
+  const types = frodo.config.getSupportedConfigTypes();
+  const order = list === 'all' ? 'exportOrder' : 'importOrder';
+  const placed: { place: number; step: AllStep }[] = [];
+  for (const type of types) {
+    if (!type.deployments.includes(deploymentType)) continue;
+    if (list === 'allStatic' && !type.isStatic) continue;
+    if (list === 'all' && Object.hasOwn(NOT_IN_PULL_ALL, type.key)) continue;
+    const steps = TYPE_STEPS[type.key];
+    if (!steps?.[list]) {
+      throw new Error(
+        `There is no step for the configuration type ${type.key} of the library.`
+      );
+    }
+    placed.push({
+      place: list === 'all' && steps.last ? Infinity : type[order],
+      step: steps[list],
+    });
+  }
+  for (const own of OWN_STEPS) {
+    if (!own[list] || !own.deployments.includes(deploymentType)) continue;
+    const after = types.find((type) => type.key === own.after);
+    placed.push({ place: after[order] + 0.5, step: own[list] });
+  }
+  return placed.sort((a, b) => a.place - b.place).map((entry) => entry.step);
+}
+
+/**
+ * One list of steps for each deployment type, made from the types of the library when it is read.
+ * @param {StepList} list which list
+ * @returns {Record<string, AllStep[]>} the steps by deployment type
+ */
+const stepsByDeployment = (list: StepList): Record<string, AllStep[]> => ({
+  get [CLOUD_DEPLOYMENT_TYPE_KEY]() {
+    return stepsOf(list, 'cloud');
+  },
+  get [FORGEOPS_DEPLOYMENT_TYPE_KEY]() {
+    return stepsOf(list, 'forgeops');
+  },
+  get [CLASSIC_DEPLOYMENT_TYPE_KEY]() {
+    return stepsOf(list, 'classic');
+  },
+});
+
+/** The steps of `config pull all`, by deployment type. */
+export const deploymentMapAll = stepsByDeployment('all');
+
+/**
+ * The steps of `config pull all-static` (a step with an `export`) and of `config push all-static` (a step with an
+ * `import`), by deployment type. Each type of the pull has its import: the two lists of step names are the same for a
+ * deployment type, apart from `config-metadata`, which only a push writes and only when it is asked for (`when`). Every
+ * import has the paths it reads (`reads`), so that a type whose folder is not in the tree is skipped. The order is the
+ * library's order of a push; whether a tenant accepts `connector-mappings` before `managed-objects` (a mapping names
+ * managed types) and `authn` before `journeys` was not tried against a tenant.
+ */
+export const deploymentMapAllStatic = stepsByDeployment('allStatic');
 
 export interface ConfigManagerAllOptions {
   configFolder?: string;
@@ -1547,7 +1100,7 @@ export async function configManagerExportAllStatic(
 
 /**
  * Pushes the static configuration of the tree in the working directory to the tenant: the `import` of every step of
- * `deploymentMapAllStatic` for the connected deployment type, in the order of the table. Before the first write it
+ * `deploymentMapAllStatic` for the connected deployment type, in the order of the list. Before the first write it
  * checks the tree (see {@link stepsToPush}): a working directory that is not a folder, or a tree that holds none of the
  * folders of the steps, ends the push with one error and nothing written; a step whose folder is not in the tree is
  * skipped with a warning. Every step that runs is run even after one failed, one summary names the failed ones
