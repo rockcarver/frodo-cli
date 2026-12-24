@@ -183,6 +183,7 @@ add(
   },
   {
     id: 'themes pull: a theme by its name that the realm does not have, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
   },
   {
@@ -253,11 +254,13 @@ add(
   },
   {
     id: 'themes pull: the configuration of the themes cannot be read, a theme is named, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'Zion', '--allow-failures'],
     fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
   },
   {
     id: 'themes pull: the configuration of the themes cannot be read, a theme is named by its id, with --allow-failures',
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-i', 'zion-id', '--allow-failures'],
     fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
   },
@@ -999,6 +1002,280 @@ add(
       'realms/notes.txt': 'keep\n',
       ...treeOf('alpha', alphaThemes()),
     },
+  }
+);
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// named pulls and pushes next to what cannot be used (recorded before the pull and the push use the selector of the library)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** Two themes of one realm whose names give one folder name: the theme whose id sorts first keeps it. */
+const clashingThemes = () => ({
+  alpha: [theme('a-id', 'same'), theme('b-id', 'SAME')],
+});
+
+/** A realm with two plain themes, and the files of them. */
+const fewThemes = () => ({
+  alpha: [theme('oracle-id', 'Oracle'), theme('matrix-id', 'Matrix')],
+});
+const few = treeOf('alpha', fewThemes().alpha);
+
+/** A tenant with one theme whose name is no name of a folder, and a good one. */
+const unusableThemes = () => ({
+  alpha: [theme('dots-id', '..'), theme('ok-id', 'Ok')],
+});
+
+add(
+  {
+    id: 'themes pull: a theme by its id that cannot be pulled, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha', '-i', 'dots-id', '--allow-failures'],
+    world: unusableThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its name that cannot be pulled',
+    args: ['pull', 'themes', 'alpha', '-n', '..'],
+    world: unusableThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its name that cannot be pulled, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha', '-n', '..', '--allow-failures'],
+    world: unusableThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its id that the realm does not have, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha', '-i', 'neo-id', '--allow-failures'],
+    world: fewThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its name that another theme keeps the folder of',
+    args: ['pull', 'themes', 'alpha', '-n', 'SAME'],
+    world: clashingThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its name that another theme keeps the folder of, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha', '-n', 'SAME', '--allow-failures'],
+    world: clashingThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its id that another theme keeps the folder of, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha', '-i', 'b-id', '--allow-failures'],
+    world: clashingThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its name that keeps the folder of another theme',
+    args: ['pull', 'themes', 'alpha', '-n', 'same'],
+    world: clashingThemes(),
+  },
+  {
+    id: 'themes pull: a theme by its id that keeps the folder of another theme',
+    args: ['pull', 'themes', 'alpha', '-i', 'a-id'],
+    world: clashingThemes(),
+  },
+  {
+    id: 'themes pull: two themes with one name, the name is named',
+    args: ['pull', 'themes', 'alpha', '-n', 'Same'],
+    world: { alpha: [theme('one-id', 'Same'), theme('two-id', 'Same')] },
+  },
+  {
+    id: 'themes pull: two themes with one id, the id is named',
+    args: ['pull', 'themes', 'alpha', '-i', 'one-id'],
+    world: { alpha: [theme('one-id', 'First'), theme('one-id', 'Second')] },
+  },
+  {
+    id: 'themes pull: themes named like members of an object, one of them is named',
+    args: ['pull', 'themes', 'alpha', '-n', '__proto__'],
+    world: {
+      alpha: [theme('proto-id', '__proto__'), theme('ctor-id', 'constructor')],
+    },
+  },
+  {
+    id: 'themes pull: a theme is named by its id, another theme of the realm has no id',
+    args: ['pull', 'themes', 'alpha', '-i', 'zion-id'],
+    world: {
+      alpha: [theme('zion-id', 'Zion'), { name: 'NoId', isDefault: false }],
+    },
+  },
+  {
+    id: 'themes pull: a theme is named, a page of another theme is not text',
+    args: ['pull', 'themes', 'alpha', '-n', 'Ok'],
+    world: {
+      alpha: [
+        theme('bad-id', 'Bad', { journeyFooter: 5 }),
+        theme('ok-id', 'Ok'),
+      ],
+    },
+  },
+  {
+    id: 'themes pull: a theme is named whose page is not text, with --allow-failures',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha', '-n', 'Bad', '--allow-failures'],
+    world: {
+      alpha: [
+        theme('bad-id', 'Bad', { journeyFooter: 5 }),
+        theme('ok-id', 'Ok'),
+      ],
+    },
+  },
+  {
+    id: 'themes pull: a theme is named and its file cannot be written, with --allow-failures',
+    exit: 0,
+    args: ['pull', 'themes', 'alpha', '-n', 'Oracle', '--allow-failures'],
+    world: fewThemes(),
+    dirs: ['realms/alpha/themes/Oracle/Oracle.json'],
+  },
+  {
+    id: 'themes push: a theme by its name, a folder next to it has no JSON',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Oracle'],
+    files: few,
+    dirs: ['realms/alpha/themes/Empty'],
+  },
+  {
+    id: 'themes push: a theme by its name that no file holds, a folder has no JSON, with --allow-failures',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
+    files: few,
+    dirs: ['realms/alpha/themes/Empty'],
+  },
+  {
+    id: 'themes push: a theme by its name, a folder next to it holds a theme without an id',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Oracle'],
+    files: {
+      ...few,
+      'realms/alpha/themes/NoId/NoId.json': json({ name: 'NoId' }),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name that no file holds, a folder holds a theme without an id, with --allow-failures',
+    exit: 1,
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
+    files: {
+      ...few,
+      'realms/alpha/themes/NoId/NoId.json': json({ name: 'NoId' }),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name that no file holds, a file cannot be read, with --allow-failures',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
+    files: {
+      ...few,
+      'realms/alpha/themes/Broken/Broken.json': '{ not json',
+    },
+  },
+  {
+    id: 'themes push: a theme by its name whose page is not there, with --allow-failures',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Out', '--allow-failures'],
+    files: {
+      ...few,
+      'realms/alpha/themes/Out/Out.json': json({
+        _id: 'out-id',
+        name: 'Out',
+        journeyFooter: { file: 'journeyFooter.html' },
+      }),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name whose page leaves the folder, with --allow-failures',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Out', '--allow-failures'],
+    files: {
+      ...few,
+      'realms/alpha/themes/Out/Out.json': json({
+        _id: 'out-id',
+        name: 'Out',
+        journeyFooter: { file: '../Matrix/Matrix.json' },
+      }),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name, a page of another theme leaves its folder',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Oracle'],
+    files: {
+      ...few,
+      'realms/alpha/themes/Out/Out.json': json({
+        _id: 'out-id',
+        name: 'Out',
+        journeyFooter: { file: '../../../../outside.html' },
+      }),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name, its id is held by another folder too',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Oracle'],
+    files: {
+      ...few,
+      'realms/alpha/themes/Copy/Copy.json': json(
+        theme('oracle-id', 'OracleCopy')
+      ),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name, two other folders hold one id',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Oracle'],
+    files: {
+      ...few,
+      'realms/alpha/themes/Copy/Copy.json': json(theme('matrix-id', 'Copy')),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name that two folders hold, one of them shares its id with a third',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Twin'],
+    files: {
+      'realms/alpha/themes/One/One.json': json(theme('one-id', 'Twin')),
+      'realms/alpha/themes/Two/Two.json': json(theme('two-id', 'Twin')),
+      'realms/alpha/themes/Three/Three.json': json(theme('one-id', 'Three')),
+    },
+  },
+  {
+    id: 'themes push: themes named like members of an object, one of them is named',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', '__proto__'],
+    files: {
+      'realms/alpha/themes/One/One.json': json(theme('proto-id', '__proto__')),
+      'realms/alpha/themes/Two/Two.json': json(theme('ctor-id', 'constructor')),
+    },
+  },
+  {
+    id: 'themes push: a theme by its name, the write is refused by the tenant, with --allow-failures',
+    world: fewThemes(),
+    args: ['push', 'themes', 'alpha', '-n', 'Oracle', '--allow-failures'],
+    files: few,
+    fake: { failRequests: [{ method: 'PUT', path: 'ui/themerealm' }] },
+  },
+  {
+    id: 'themes push: every realm, a realm without themes after a realm whose write is refused',
+    world: fewThemes(),
+    args: ['push', 'themes'],
+    files: {
+      ...treeOf('alpha', [oracle]),
+      'realms/bravo/notes.txt': 'keep\n',
+    },
+    fake: { failRequests: [{ method: 'PUT', path: 'ui/themerealm' }] },
+  },
+  {
+    id: 'themes push: every realm, the folders of the realms in the order of their names with the root realm',
+    world: fewThemes(),
+    args: ['push', 'themes'],
+    deploy: 'forgeops',
+    files: {
+      ...treeOf('zulu', [oracle]),
+      ...treeOf('alpha', [matrix]),
+      ...treeOf('root', [theme('root-id', 'Root')]),
+    },
+    fake: { failRequests: [{ method: 'PUT', path: 'ui/themerealm' }] },
   }
 );
 

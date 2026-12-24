@@ -36,7 +36,8 @@ const {
  * command sends one after the other), `color` (the command colours its messages as in a terminal, so that the snapshot holds the
  * control sequences that tell an error from a warning from plain text; without it `NO_COLOR` is set and the levels of messages read alike;
  * the `NO_COLOR` and `FORCE_COLOR` that the test itself runs with never reach the command), `never` (patterns of requests that must not
- * be among the requests, whatever the snapshot says) and `focus`, for a command that runs many steps of which a table pins one
+ * be among the requests, whatever the snapshot says), `exit` (the exit code that the run must have, whatever the snapshot says: a
+ * rule that a decision binds) and `focus`, for a command that runs many steps of which a table pins one
  * (`pull all`, `pull all-static`, `push all-static`): `focus: { step, requests, files, words }` keeps, in what a run did, only the
  * requests that match `requests`, the files below the working directory whose path matches `files` (and the folders and the files that
  * stayed as they were), and the blocks of printed lines that match `words` (a block is a line and the indented lines below it); all are
@@ -411,6 +412,10 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       expect(
         visible({ stdout: done.stdout, stderr: done.stderr }, options.controls)
       ).toMatchSnapshot('what the command printed');
+      // what the snapshot cannot be bent to say: the exit code of a rule that a decision binds
+      if (scenario.exit !== undefined) {
+        expect(done.code).toBe(scenario.exit);
+      }
       // what the snapshot cannot be bent to say: a request that is never sent
       for (const pattern of scenario.never ?? []) {
         expect(
