@@ -1767,7 +1767,8 @@ function printDescription(
 /**
  * Whether the baseline holds a record of another journey check about the journey of this finding that is not gone
  * yet: the finding may then take the place of that record, which a scan of the realm says (`Supersedes`) and a
- * search by id does not.
+ * search by id does not. The realm is not compared: a record may write it in another way than a finding does
+ * (`alpha`, `/alpha/`), and a record of another realm costs no more than a scan that was not needed.
  */
 function mayTakeThePlaceOfARecord(
   finding: SecurityComparedFinding,
@@ -1777,7 +1778,6 @@ function mayTakeThePlaceOfARecord(
   return Object.values(baseline?.findings ?? {}).some(
     (record) =>
       record.check !== finding.check &&
-      record.realm === finding.realm &&
       record.subject?.type === 'journey' &&
       record.subject.id === finding.subject.id &&
       !record.gone

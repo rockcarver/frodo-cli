@@ -635,25 +635,32 @@ describe('describe', () => {
     ]);
   });
 
-  test('shows which record a finding supersedes', async () => {
-    await accepted();
-    const old = idOf('Rewired');
-    await expect(updateSecurityBaseline(options(BEFORE))).resolves.toBe(true);
-    forget();
-    await scanSecurity(options(AFTER, { json: true }));
-    const id = JSON.parse(printed().join('\n')).findings.find(
-      (finding) => finding.subject.id === 'Rewired'
-    ).id;
-    forget();
-    await describeSecurityFinding({ ...options(AFTER), findingId: id });
-    const at = lines().indexOf('Baseline');
-    expect(
-      lines()
-        .slice(at + 1, at + 3)
-        .join('\n')
-    ).toContain(old);
-    expect(lines()[at + 2]).toMatch(/^\s*Supersedes\s*│/);
-  });
+  // a baseline may write a realm in more than one way, and a comparison reads each as the same realm
+  test.each(['/alpha', 'alpha', '/alpha/'])(
+    'shows which record a finding supersedes, the record writing its realm as %s',
+    async (realm) => {
+      await accepted();
+      const old = idOf('Rewired');
+      await expect(updateSecurityBaseline(options(BEFORE))).resolves.toBe(true);
+      const baseline = stored();
+      baseline.findings[old].realm = realm;
+      writeFileSync(join(work, 'baseline.json'), JSON.stringify(baseline));
+      forget();
+      await scanSecurity(options(AFTER, { json: true }));
+      const id = JSON.parse(printed().join('\n')).findings.find(
+        (finding) => finding.subject.id === 'Rewired'
+      ).id;
+      forget();
+      await describeSecurityFinding({ ...options(AFTER), findingId: id });
+      const at = lines().indexOf('Baseline');
+      expect(
+        lines()
+          .slice(at + 1, at + 3)
+          .join('\n')
+      ).toContain(old);
+      expect(lines()[at + 2]).toMatch(/^\s*Supersedes\s*│/);
+    }
+  );
 
   test('has no such section for a finding about which the comparison says no more than its status', async () => {
     await accepted();
