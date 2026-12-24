@@ -70,6 +70,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 ",
     "realms/alpha/applications/Zion HR/connector.json": "{
+  "_id": "provisioner.openicf/ZionHR",
   "_rev": "3",
   "configurationProperties": {
     "clientSecret": "<hr client secret>",
@@ -116,6 +117,45 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js": "target.note = "\${hr}";
 ",
   },
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application that cannot be pulled completely keeps its files, the others are moved: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
+Moving this tree from the kind-path layout to one folder per application.
+Error pulling connector ZionHR of application 'Zion Payroll'
+Error reading connector ZionHR
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/ZionHR
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+pulled as far as it goes, but connector ZionHR: fake tenant operation failed; connector ZionHR is unreadable
+The files of application "Zion Payroll" stay where they are: its folder is incomplete.
+Wrote realms/alpha/applications/Zion Wiki (application "Zion Wiki")
+Kept sync/connectors/ZionHR.json (connector ZionHR, owned by application "Zion Payroll" in realm alpha): application "Zion Payroll" in realm alpha is not moved by this run.
+The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
+1 of 2 operations failed:
+  - application alpha/Zion Payroll: pulled as far as it goes, but connector ZionHR: fake tenant operation failed; connector ZionHR is unreadable",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application that cannot be pulled completely keeps its files, the others are moved: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/provisioner.openicf/ZionHR",
+    "GET /openidm/config/provisioner.openicf/ZionHR",
+  ],
+  "untouched": [
+    "sync/connectors/ZionHR.json",
+  ],
+  "written": {},
 }
 `;
 
@@ -266,14 +306,47 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "scopes": [
       "openid"
     ]
+  },
+  "overrideOAuth2ClientConfig": {
+    "accessTokenModificationScript": "claims-script",
+    "oidcClaimsScript": "default-script"
   }
 }
+",
+    "realms/alpha/scripts/scripts-config/claims-script.json": "{
+  "_id": "claims-script",
+  "context": "OAUTH2_ACCESS_TOKEN_MODIFICATION",
+  "default": false,
+  "description": "",
+  "language": "JAVASCRIPT",
+  "name": "Zion Claims",
+  "script": {
+    "file": "scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/lib-script.json": "{
+  "_id": "lib-script",
+  "context": "LIBRARY",
+  "default": false,
+  "description": "",
+  "language": "JAVASCRIPT",
+  "name": "zion-lib",
+  "script": {
+    "file": "scripts-content/LIBRARY/zion-lib.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/LIBRARY/zion-lib.js": "exports.claims = () => {};
+",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/Zion Claims.js": "var lib = require("zion-lib");
+lib.claims("\${scope}");
 ",
   },
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n without a realm fails before any request when the tenant has two realms: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n without a realm fails before any application request when the tenant has two realms: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
 Error: for a named application, specify a single realm",
@@ -281,7 +354,7 @@ Error: for a named application, specify a single realm",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n without a realm fails before any request when the tenant has two realms: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n without a realm fails before any application request when the tenant has two realms: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -458,14 +531,14 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots only fails, a name with a slash and a long name get the names that a file can have: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots, a name with a slash and a long name get the names that a file can have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots only fails, a name with a slash and a long name get the names that a file can have: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots, a name with a slash and a long name get the names that a file can have: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
@@ -792,7 +865,12 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /openidm/config?_queryFilter=_id sw 'mapping'",
     "GET /openidm/managed/alpha_application/mobile-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile",
+    "GET /json/realms/root/realms/alpha/scripts/claims-script",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=name+eq+"zion-lib"",
+    "GET /json/realms/root/realms/alpha/scripts/default-script",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile",
+    "GET /json/realms/root/realms/alpha/scripts/claims-script",
+    "GET /json/realms/root/realms/alpha/scripts/lib-script",
     "GET /openidm/managed/alpha_application/payroll-id?_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config/provisioner.openicf/ZionHR",
     "GET /openidm/config/provisioner.openicf/ZionHR",
@@ -916,6 +994,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 ",
     "realms/alpha/applications/Zion HR/connector.json": "{
+  "_id": "provisioner.openicf/ZionHR",
   "_rev": "3",
   "configurationProperties": {
     "clientSecret": "<hr client secret>",
@@ -999,6 +1078,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "scopes": [
       "openid"
     ]
+  },
+  "overrideOAuth2ClientConfig": {
+    "accessTokenModificationScript": "claims-script",
+    "oidcClaimsScript": "default-script"
   }
 }
 ",
@@ -1017,6 +1100,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 ",
     "realms/alpha/applications/Zion Payroll/connector.json": "{
+  "_id": "provisioner.openicf/ZionHR",
   "_rev": "3",
   "configurationProperties": {
     "clientSecret": "<hr client secret>",
@@ -1386,6 +1470,29 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i of an application whose name another one of the realm has is refused: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Application with id 'wiki-id' of realm 'alpha': 2 applications of the realm are named 'Zion Wiki' (ids 'wiki-id', 'other-wiki-id'): a push matches an application by its name, so it is ambiguous: nothing was written for it.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i of an application whose name another one of the realm has is refused: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
+  ],
+  "untouched": [
+    "realms/alpha/applications/Zion Wiki/application.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i of an id that the tenant does not have fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
@@ -1409,14 +1516,14 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i pushes the application that has that id on the tenant: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i pushes the application that has that id on the tenant, without who has access that its file holds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i pushes the application that has that id on the tenant: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i pushes the application that has that id on the tenant, without who has access that its file holds: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -1507,8 +1614,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #6394191838": {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734": {
         "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
         "entityId": "urn:matrix:idp",
         "identityProvider": {
           "assertionProcessing": {
@@ -1520,8 +1628,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #6394191838": {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734": {
         "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
         "entityId": "urn:matrix:idp",
         "identityProvider": {
           "assertionProcessing": {
@@ -1538,8 +1647,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #a86201cd04": {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1": {
         "_id": "aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA",
+        "_rev": "1",
         "entityId": "https://sp.matrix.example.com/saml",
         "note": "\${kept}",
         "serviceProvider": {},
@@ -1581,10 +1691,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/scripts/attributes-script #432b5489f8",
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #6394191838",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #6394191838",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734",
     "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #a86201cd04",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1",
     "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #ac45d611b8",
     "PUT /openidm/managed/alpha_application/federation-id #99bc88d0d5",
   ],
@@ -1635,26 +1745,87 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust as a pull writes it, with \${ in a text, fails its application: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust as a pull writes it, with \${ in a text, fails every application of the realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
 No value found for placeholder "circle"
-1 of 1 application failed:
-  - alpha/Matrix Federation: No value found for placeholder "circle"",
+No value found for placeholder "circle"
+2 of 2 applications failed:
+  - alpha/Matrix Federation: No value found for placeholder "circle"
+  - alpha/Zion Wiki: No value found for placeholder "circle"",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust as a pull writes it, with \${ in a text, fails its application: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust as a pull writes it, with \${ in a text, fails every application of the realm: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/attributes-script #432b5489f8": {
+        "_id": "attributes-script",
+        "context": "SAML2_IDP_ATTRIBUTE_MAPPER",
+        "language": "JAVASCRIPT",
+        "name": "Matrix Attributes",
+        "script": "Ly8gYXR0cmlidXRlcwo=",
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734": {
+        "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
+        "entityId": "urn:matrix:idp",
+        "identityProvider": {
+          "assertionProcessing": {
+            "attributeMapper": {
+              "attributeMapperScript": "attributes-script",
+            },
+          },
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734": {
+        "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
+        "entityId": "urn:matrix:idp",
+        "identityProvider": {
+          "assertionProcessing": {
+            "attributeMapper": {
+              "attributeMapperScript": "attributes-script",
+            },
+          },
+        },
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9": {
+        "standardMetadata": "PEVudGl0eURlc2NyaXB0b3IgZW50aXR5SUQ9Imh0dHBzOi8vc3AubWF0cml4LmV4YW1wbGUuY29tL3NhbWwiLz4",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1": {
+        "_id": "aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA",
+        "_rev": "1",
+        "entityId": "https://sp.matrix.example.com/saml",
+        "note": "\${kept}",
+        "serviceProvider": {},
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/scripts/attributes-script #432b5489f8",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1",
+  ],
   "untouched": [
     "realms/alpha/applications/Matrix Federation/application.json",
     "realms/alpha/applications/Matrix Federation/saml/idp.json",
     "realms/alpha/applications/Matrix Federation/saml/sp.json",
+    "realms/alpha/applications/Zion Wiki/application.json",
     "realms/alpha/realm-config/saml/COT/matrix-cot.json",
     "realms/alpha/scripts/scripts-config/attributes-script.json",
     "realms/alpha/scripts/scripts-config/claims-script.json",
@@ -1833,8 +2004,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "bodies": [
     {
-      "PUT /openidm/config/provisioner.openicf/ZionHR #3f85839cda": {
+      "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c": {
         "_id": "provisioner.openicf/ZionHR",
+        "_rev": "3",
         "configurationProperties": {
           "clientSecret": "<hr client secret>",
           "serviceAddress": "https://hr.zion.example.com/\${tenant}",
@@ -1848,7 +2020,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/provisioner.openicf/ZionHR #3f85839cda",
+    "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
   ],
   "untouched": [
     "realms/alpha/applications/Zion HR/application.json",
@@ -2317,7 +2489,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: into a tenant that holds none of it, every object is written, the record of each application last: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+No change in script zion-lib - skipping update
+No change in script Zion Claims - skipping update",
   "stdout": "",
 }
 `;
@@ -2335,8 +2509,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #6394191838": {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734": {
         "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
         "entityId": "urn:matrix:idp",
         "identityProvider": {
           "assertionProcessing": {
@@ -2353,17 +2528,17 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #a86201cd04": {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1": {
         "_id": "aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA",
+        "_rev": "1",
         "entityId": "https://sp.matrix.example.com/saml",
         "note": "\${kept}",
         "serviceProvider": {},
       },
     },
     {
-      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #ac45d611b8": {
+      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #bcda148758": {
         "_id": "matrix-cot",
-        "description": "Matrix \${circle}",
         "status": "active",
         "trustedProviders": [
           "urn:matrix:idp|saml2",
@@ -2392,8 +2567,67 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /openidm/config/provisioner.openicf/ZionHR #3f85839cda": {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #15fdf34058": {
+        "standardMetadata": "PEVudGl0eURlc2NyaXB0b3IgZW50aXR5SUQ9InVybjpwYXJ0bmVyOmlkcCIvPg",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnBhcnRuZXI6aWRw #4064009ad1": {
+        "_id": "dXJuOnBhcnRuZXI6aWRw",
+        "_rev": "1",
+        "entityId": "urn:partner:idp",
+        "identityProvider": {},
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #f6e47b1d17": {
+        "_id": "matrix-cot",
+        "status": "active",
+        "trustedProviders": [
+          "urn:matrix:idp|saml2",
+          "https://sp.matrix.example.com/saml|saml2",
+          "urn:partner:idp|saml2",
+        ],
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot #e074dc5082": {
+        "_id": "matrix-cot",
+        "_type": {
+          "_id": "circlesoftrust",
+          "collection": true,
+          "name": "Circle of Trust",
+        },
+        "status": "active",
+        "trustedProviders": [
+          "urn:matrix:idp|saml2",
+          "https://sp.matrix.example.com/saml|saml2",
+          "urn:partner:idp|saml2",
+        ],
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/<uuid-2> #4bd04bfca2": {
+        "_id": "<uuid-2>",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Matrix Partner",
+        "ssoEntities": {
+          "idpLocation": "remote",
+          "idpPrivateId": "dXJuOnBhcnRuZXI6aWRw",
+        },
+        "templateName": "saml",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+    {
+      "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c": {
         "_id": "provisioner.openicf/ZionHR",
+        "_rev": "3",
         "configurationProperties": {
           "clientSecret": "<hr client secret>",
           "serviceAddress": "https://hr.zion.example.com/\${tenant}",
@@ -2434,8 +2668,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /openidm/managed/alpha_application/<uuid-2> #e0f0a5c464": {
-        "_id": "<uuid-2>",
+      "PUT /openidm/managed/alpha_application/<uuid-3> #90244efe78": {
+        "_id": "<uuid-3>",
         "authoritative": false,
         "connectorId": "ZionHR",
         "description": "",
@@ -2471,6 +2705,67 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile #8f9930b3ec": {
+        "_type": {
+          "_id": "OAuth2Client",
+          "collection": true,
+          "name": "OAuth2Client",
+        },
+        "coreOAuth2ClientConfig": {
+          "clientType": "Public",
+        },
+        "overrideOAuth2ClientConfig": {
+          "accessTokenModificationScript": "claims-script",
+        },
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/<uuid-4> #7f869b065d": {
+        "_id": "<uuid-4>",
+        "authoritative": false,
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Mobile",
+        "ssoEntities": {
+          "oidcId": "zion-mobile",
+        },
+        "templateName": "native",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+    {
+      "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c": {
+        "_id": "provisioner.openicf/ZionHR",
+        "_rev": "3",
+        "configurationProperties": {
+          "clientSecret": "<hr client secret>",
+          "serviceAddress": "https://hr.zion.example.com/\${tenant}",
+        },
+        "connectorRef": {
+          "bundleName": "scriptedrest",
+        },
+      },
+    },
+    {
+      "PUT /openidm/managed/alpha_application/<uuid-5> #dfa1215ef7": {
+        "_id": "<uuid-5>",
+        "authoritative": false,
+        "connectorId": "ZionHR",
+        "description": "",
+        "icon": "",
+        "mappingNames": [],
+        "name": "Zion Payroll",
+        "ssoEntities": {},
+        "templateName": "scripted.rest",
+        "templateVersion": "1.0",
+        "uiConfig": {},
+        "url": "",
+      },
+    },
+    {
       "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #9b12b9d05f": {
         "_type": {
           "_id": "OAuth2Client",
@@ -2495,8 +2790,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /openidm/managed/alpha_application/<uuid-3> #ddc2df6a94": {
-        "_id": "<uuid-3>",
+      "PUT /openidm/managed/alpha_application/<uuid-6> #a65d8a3a57": {
+        "_id": "<uuid-6>",
         "authoritative": false,
         "description": "Sign in \${at} the portal",
         "icon": "",
@@ -2512,8 +2807,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /openidm/managed/alpha_application/<uuid-4> #7fb4e39aa2": {
-        "_id": "<uuid-4>",
+      "PUT /openidm/managed/alpha_application/<uuid-7> #418e22d1fb": {
+        "_id": "<uuid-7>",
         "authoritative": false,
         "description": "",
         "icon": "",
@@ -2533,35 +2828,54 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /json/realms/root/realms/alpha/scripts/attributes-script",
     "PUT /json/realms/root/realms/alpha/scripts/attributes-script #432b5489f8",
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #6394191838",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734",
     "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #a86201cd04",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1",
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
-    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #ac45d611b8",
+    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #bcda148758",
     "PUT /openidm/managed/alpha_application/<uuid-1> #3724acb011",
-    "PUT /openidm/config/provisioner.openicf/ZionHR #3f85839cda",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #15fdf34058",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnBhcnRuZXI6aWRw #4064009ad1",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #f6e47b1d17",
+    "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot",
+    "PUT /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot #e074dc5082",
+    "PUT /openidm/managed/alpha_application/<uuid-2> #4bd04bfca2",
+    "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
     "GET /openidm/config/sync",
     "PUT /openidm/config/sync #c93f641edb",
     "PUT /openidm/config/mapping/managedAlpha_user_systemZionHR #a915a468ed",
-    "PUT /openidm/managed/alpha_application/<uuid-2> #e0f0a5c464",
+    "PUT /openidm/managed/alpha_application/<uuid-3> #90244efe78",
     "GET /json/realms/root/realms/alpha/scripts/lib-script",
     "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94",
     "GET /json/realms/root/realms/alpha/scripts/claims-script",
     "PUT /json/realms/root/realms/alpha/scripts/claims-script #ac9fe31bec",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile #8f9930b3ec",
+    "PUT /openidm/managed/alpha_application/<uuid-4> #7f869b065d",
+    "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
+    "PUT /openidm/managed/alpha_application/<uuid-5> #dfa1215ef7",
+    "GET /json/realms/root/realms/alpha/scripts/lib-script",
+    "GET /json/realms/root/realms/alpha/scripts/claims-script",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-portal #9b12b9d05f",
-    "PUT /openidm/managed/alpha_application/<uuid-3> #ddc2df6a94",
-    "PUT /openidm/managed/alpha_application/<uuid-4> #7fb4e39aa2",
+    "PUT /openidm/managed/alpha_application/<uuid-6> #a65d8a3a57",
+    "PUT /openidm/managed/alpha_application/<uuid-7> #418e22d1fb",
   ],
   "untouched": [
     "realms/alpha/applications/Matrix Federation/application.json",
     "realms/alpha/applications/Matrix Federation/saml/idp.json",
     "realms/alpha/applications/Matrix Federation/saml/sp.json",
+    "realms/alpha/applications/Matrix Partner/application.json",
+    "realms/alpha/applications/Matrix Partner/saml/idp.json",
     "realms/alpha/applications/Zion HR/application.json",
     "realms/alpha/applications/Zion HR/connector.json",
     "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.json",
     "realms/alpha/applications/Zion HR/mappings/managedAlpha_user_systemZionHR/managedAlpha_user_systemZionHR.onUpdate.js",
     "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json",
     "realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.onCreate.js",
+    "realms/alpha/applications/Zion Mobile/application.json",
+    "realms/alpha/applications/Zion Mobile/oauth2-client.json",
+    "realms/alpha/applications/Zion Payroll/application.json",
+    "realms/alpha/applications/Zion Payroll/connector.json",
     "realms/alpha/applications/Zion Portal/application.json",
     "realms/alpha/applications/Zion Portal/oauth2-client.json",
     "realms/alpha/applications/Zion Wiki/application.json",
@@ -2588,8 +2902,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "bodies": [
     {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #6394191838": {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734": {
         "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
         "entityId": "urn:matrix:idp",
         "identityProvider": {
           "assertionProcessing": {
@@ -2601,8 +2916,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #6394191838": {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734": {
         "_id": "dXJuOm1hdHJpeDppZHA",
+        "_rev": "1",
         "entityId": "urn:matrix:idp",
         "identityProvider": {
           "assertionProcessing": {
@@ -2619,8 +2935,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #a86201cd04": {
+      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1": {
         "_id": "aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA",
+        "_rev": "1",
         "entityId": "https://sp.matrix.example.com/saml",
         "note": "\${kept}",
         "serviceProvider": {},
@@ -2713,10 +3030,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "emptyFolders": [],
   "requests": [
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #6394191838",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #6394191838",
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #a57e8a0734",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOm1hdHJpeDppZHA #a57e8a0734",
     "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #982cee8ab9",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #a86201cd04",
+    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/aHR0cHM6Ly9zcC5tYXRyaXguZXhhbXBsZS5jb20vc2FtbA #92f4a1d1f1",
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #ac45d611b8",
     "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/matrix-cot",

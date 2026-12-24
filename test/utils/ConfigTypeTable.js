@@ -51,8 +51,7 @@ const {
 
 const TIMEOUT = 120000;
 
-const UUID =
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
@@ -282,10 +281,10 @@ export function defineTypeTable(title, scenarios, fakeOf, options = {}) {
       const sent = readRequests(record)
         .filter(({ url }) => !LOGIN.test(url))
         .map(({ method, url, body }) => {
-          const path = numbered(decodeURIComponent(url));
+          const sentTo = numbered(decodeURIComponent(url));
           const text = body && numbered(body);
           return {
-            line: `${method} ${path.replace(/^.*\/(json|openidm)\//, '/$1/')}${
+            line: `${method} ${sentTo.replace(/^.*\/(json|openidm)\//, '/$1/')}${
               text
                 ? ` #${createHash('sha256').update(text).digest('hex').slice(0, 10)}`
                 : ''

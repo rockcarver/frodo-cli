@@ -120,7 +120,12 @@ const clients = () => [
       oidcClaimsScript: '[Empty]',
     },
   }),
-  client('zion-mobile', 'Public'),
+  client('zion-mobile', 'Public', {
+    overrideOAuth2ClientConfig: {
+      accessTokenModificationScript: 'claims-script',
+      oidcClaimsScript: 'default-script',
+    },
+  }),
 ];
 
 const script = (_id, name, context, text, more = {}) => ({
@@ -146,6 +151,9 @@ const scripts = () => [
   ),
   script('groovy-script', 'Partner Adapter', 'SAML2_IDP_ADAPTER', '// groovy', {
     language: 'GROOVY',
+  }),
+  script('default-script', 'Default Claims', 'OIDC_CLAIMS', '// default', {
+    default: true,
   }),
 ];
 
@@ -191,6 +199,7 @@ const saml = () => ({
 
 const idm = () => ({
   'provisioner.openicf/ZionHR': {
+    _id: 'provisioner.openicf/ZionHR',
     _rev: '3',
     connectorRef: { bundleName: 'scriptedrest', connectorHostRef: '#LOCAL' },
     enabled: true,
@@ -202,6 +211,7 @@ const idm = () => ({
     },
   },
   sync: {
+    _id: 'sync',
     mappings: [
       {
         name: 'systemZionHR_user_managedAlpha_user',
@@ -217,6 +227,7 @@ const idm = () => ({
     ],
   },
   'mapping/managedAlpha_user_systemZionHR': {
+    _id: 'mapping/managedAlpha_user_systemZionHR',
     _rev: '1',
     name: 'managedAlpha_user_systemZionHR',
     source: 'managed/alpha_user',
@@ -250,7 +261,7 @@ const empty = () => ({
   apps: { alpha: [] },
   clients: { alpha: [] },
   saml: {},
-  idm: { sync: { mappings: [] } },
+  idm: { sync: { _id: 'sync', mappings: [] } },
   scripts: { alpha: [] },
 });
 
@@ -291,7 +302,7 @@ add(
     args: ['pull', 'apps', 'alpha', '-i', 'nobody-id', '--allow-failures'],
   },
   {
-    id: 'apps pull: -n without a realm fails before any request when the tenant has two realms',
+    id: 'apps pull: -n without a realm fails before any application request when the tenant has two realms',
     args: ['pull', 'apps', '-n', 'Zion Wiki'],
     realms: ['alpha', 'bravo'],
   },
@@ -376,7 +387,7 @@ add(
       only(app('w1', 'Zion Wiki'), app('w2', 'zion wiki'), app('w3', 'Zion')),
   },
   {
-    id: 'apps pull: a name of dots only fails, a name with a slash and a long name get the names that a file can have',
+    id: 'apps pull: a name of dots, a name with a slash and a long name get the names that a file can have',
     args: ['pull', 'apps', 'alpha'],
     world: () =>
       only(
@@ -440,7 +451,7 @@ add({
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// push: a tree as a pull writes it
+// push: a tree written by hand in the layout of a pull, every `${` of a value escaped
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /** The record of an application as a pull writes it: every `${` of a value escaped. */
@@ -471,6 +482,7 @@ const providerFile = (entityId, config) =>
   json({
     config: {
       _id: Buffer.from(entityId).toString('base64url'),
+      _rev: '1',
       entityId,
       ...config,
     },
@@ -507,6 +519,7 @@ const hrFiles = () => ({
   [`${folder('Zion HR')}/application.json`]: record(HR()),
   [`${folder('Zion HR')}/connector.json`]: json({
     _id: 'provisioner.openicf/ZionHR',
+    _rev: '3',
     connectorRef: { bundleName: 'scriptedrest' },
     configurationProperties: {
       serviceAddress: 'https://hr.zion.example.com/\\${tenant}',
@@ -573,6 +586,38 @@ const tree = () => ({
   ...sharedFiles(),
 });
 
+/**
+ * Every application of the tenant: a public client that uses the script of the portal, a second application on the connector,
+ * and a partner whose provider, which the record places as remote, is a member of the circle of trust.
+ */
+const everything = () => ({
+  ...tree(),
+  [`${folder('Zion Mobile')}/application.json`]: record(MOBILE()),
+  [`${folder('Zion Mobile')}/oauth2-client.json`]: json({
+    _id: 'zion-mobile',
+    _type: PORTAL_CLIENT._type,
+    coreOAuth2ClientConfig: { clientType: 'Public' },
+    overrideOAuth2ClientConfig: {
+      accessTokenModificationScript: 'claims-script',
+    },
+  }),
+  [`${folder('Zion Payroll')}/application.json`]: record(PAYROLL()),
+  [`${folder('Zion Payroll')}/connector.json`]:
+    hrFiles()[`${folder('Zion HR')}/connector.json`],
+  [`${folder('Matrix Partner')}/application.json`]: record({
+    ...PARTNERAPP(),
+    ssoEntities: { idpPrivateId: b64(PARTNER), idpLocation: 'remote' },
+  }),
+  [`${folder('Matrix Partner')}/saml/idp.json`]: providerFile(PARTNER, {
+    identityProvider: {},
+  }),
+  'realms/alpha/realm-config/saml/COT/matrix-cot.json': json({
+    _id: 'matrix-cot',
+    status: 'active',
+    trustedProviders: [IDP, SP, PARTNER].map((id) => `${id}|saml2`),
+  }),
+});
+
 const SECRET = { APP_ZION_PORTAL_CLIENT_SECRET: '<portal secret>' };
 const PUSH = { env: SECRET, uuids: true };
 
@@ -582,7 +627,7 @@ add(
     id: 'apps push: into a tenant that holds none of it, every object is written, the record of each application last',
     args: ['push', 'apps', 'alpha'],
     world: empty,
-    files: tree(),
+    files: everything(),
   },
   {
     ...PUSH,
@@ -600,9 +645,17 @@ add(
   },
   {
     ...PUSH,
-    id: 'apps push: -i pushes the application that has that id on the tenant',
+    id: 'apps push: -i pushes the application that has that id on the tenant, without who has access that its file holds',
     args: ['push', 'apps', 'alpha', '-i', 'wiki-id'],
-    files: tree(),
+    files: {
+      ...tree(),
+      [`${folder('Zion Wiki')}/application.json`]: json({
+        ...WIKI(),
+        _rev: '1',
+        _provider: 'somewhere',
+        glossary: { owner: 'someone' },
+      }),
+    },
   },
   {
     ...PUSH,
@@ -817,10 +870,11 @@ add(
   },
   {
     ...PUSH,
-    id: 'apps push: a circle of trust as a pull writes it, with ${ in a text, fails its application',
+    id: 'apps push: a circle of trust as a pull writes it, with ${ in a text, fails every application of the realm',
     args: ['push', 'apps', 'alpha'],
     files: {
       ...federationFiles(),
+      ...wikiFiles(),
       ...sharedFiles(),
       'realms/alpha/realm-config/saml/COT/matrix-cot.json': json({
         _id: 'matrix-cot',
@@ -829,7 +883,30 @@ add(
         trustedProviders: [`${IDP}|saml2`, `${SP}|saml2`],
       }),
     },
-    focus: { requests: CIRCLE_OR_RECORD_WRITES },
+    focus: { requests: WRITES },
+  },
+  {
+    ...PUSH,
+    id: 'apps push: -i of an application whose name another one of the realm has is refused',
+    args: ['push', 'apps', 'alpha', '-i', 'wiki-id', '--allow-failures'],
+    world: () => only(WIKI(), { ...WIKI(), _id: 'other-wiki-id' }),
+    files: wikiFiles(),
+  },
+  {
+    id: 'apps migrate: an application that cannot be pulled completely keeps its files, the others are moved',
+    args: ['migrate', 'apps'],
+    world: () => only(PAYROLL(), WIKI()),
+    files: {
+      'sync/connectors/ZionHR.json': json({
+        _id: 'provisioner.openicf/ZionHR',
+      }),
+    },
+    fake: {
+      failRequests: [
+        { method: 'GET', path: '/openidm/config/provisioner.openicf/ZionHR' },
+      ],
+    },
+    focus: { requests: '/openidm/config', files: 'frodo|^sync/' },
   },
   {
     ...PUSH,
