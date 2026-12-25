@@ -56,6 +56,10 @@ const ALL: Deployment[] = ['cloud', 'forgeops', 'classic'];
 const CLOUD_FORGEOPS: Deployment[] = ['cloud', 'forgeops'];
 const CLOUD: Deployment[] = ['cloud'];
 
+/** What the steps of schedules, email templates and endpoints leave of Identity Governance: said once for the three. */
+const IGA_BUILT_INS =
+  'the endpoints, schedules and email templates of Identity Governance';
+
 /** The steps of this version, in the order they run. */
 export const DELETE_STEPS: readonly DeleteStep[] = [
   {
@@ -209,7 +213,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm schedule delete -a',
-    never: ['the settings of the scheduler'],
+    never: ['the settings of the scheduler', IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -269,7 +273,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'email template delete -a',
-    never: [],
+    never: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -279,7 +283,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm endpoint delete -a',
-    never: ['endpoints that run a script file'],
+    never: ['endpoints that run a script file', IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {

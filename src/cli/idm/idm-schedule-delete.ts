@@ -39,7 +39,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all schedules. No schedule is spared, the ones the platform ships included. Cannot be used with -i.'
+        'Delete all schedules, but not the ones of Identity Governance (see below). Every other schedule is deleted, the ones the platform ships included. Cannot be used with -i.'
       ).conflicts(['scheduleId'])
     )
     .addOption(
@@ -61,7 +61,7 @@ export default function setup() {
     .multiOp()
     .addHelpText(
       'after',
-      `A schedule is the IDM configuration schedule/<name>. Only configuration whose id starts with schedule/ is selected: the settings of the scheduler itself (scheduler) are never selected. None of the schedules is spared, the ones the platform ships included.\n` +
+      `A schedule is the IDM configuration schedule/<name>. Only configuration whose id starts with schedule/ is selected: the settings of the scheduler itself (scheduler) are never selected. A delete of all of them (-a) keeps the schedules of Identity Governance and names each; -i deletes the one you name, one of those included.\n` +
         `A schedule that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
         `Usage Examples:\n` +
         `  Delete the schedule zion-sync, and log in with AM base URL, realm, username and password:\n` +

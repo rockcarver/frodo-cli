@@ -13,7 +13,8 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * of this checkout against a fake tenant (test/utils/FakeAm.mjs, in a separate
  * process) with the real library, so that the rule of the library for built-in
  * configuration is the one that runs. A delete of everything and a delete by
- * name are told apart by what the tenant received.
+ * name are told apart by what the tenant received: the first leaves what is
+ * built in, the second takes what is named.
  *
  * No tenant, no secrets, no terminal; a temporary HOME keeps it away from real
  * profiles and files.
@@ -149,6 +150,7 @@ const TYPES = [
     command: 'idm schedule delete',
     prefix: 'schedule/',
     line: 'Deleting schedule: ',
+    noun: 'schedule',
     iga: IGA.schedules,
     own: ['refreshallitems', 'zion-sync'],
   },
@@ -156,6 +158,7 @@ const TYPES = [
     command: 'idm endpoint delete',
     prefix: 'endpoint/',
     line: 'Deleting endpoint: ',
+    noun: 'endpoint',
     iga: IGA.endpoints,
     own: ['iga-api-zion', 'zion-health'],
   },
@@ -163,6 +166,7 @@ const TYPES = [
     command: 'email template delete',
     prefix: 'emailTemplate/',
     line: 'Deleting emailTemplate: ',
+    noun: 'email template',
     iga: IGA.emailTemplates,
     own: ['requestAssignedZion', 'welcome'],
   },
@@ -172,28 +176,33 @@ const ids = (type, names) =>
   names.map((name) => `${type.prefix}${name}`).sort();
 
 describe.each(TYPES)('$command on an IGA tenant', (type) => {
+  const own = [...type.own].sort();
   const all = [...type.iga, ...type.own].sort();
+  const kept = `Keeping built-in ${type.noun}: `;
 
   test(
-    '-a -y deletes the items of the user and the items of Identity Governance',
+    '-a -y deletes the items of the user, and keeps and names the items of Identity Governance',
     async () => {
       const result = await run(`${type.command} -a -y`);
 
       expect(result.status).toBe(0);
-      expect(result.deleted).toEqual(ids(type, all));
-      expect(said(result.output, type.line)).toEqual(all);
+      expect(result.deleted).toEqual(ids(type, own));
+      expect(said(result.output, type.line)).toEqual(own);
+      // nothing but the items of Identity Governance is named as kept
+      expect(said(result.output, kept)).toEqual([...type.iga].sort());
     },
     TIMEOUT
   );
 
   test(
-    '-a -d names what the run deletes and sends no delete',
+    '-a -d names what the run deletes and what it keeps, and sends no delete',
     async () => {
       const result = await run(`${type.command} -a -d`);
 
       expect(result.status).toBe(0);
       expect(result.deleted).toEqual([]);
-      expect(said(result.output, `Dry run: ${type.line}`)).toEqual(all);
+      expect(said(result.output, `Dry run: ${type.line}`)).toEqual(own);
+      expect(said(result.output, kept)).toEqual([...type.iga].sort());
     },
     TIMEOUT
   );
@@ -205,6 +214,19 @@ describe.each(TYPES)('$command on an IGA tenant', (type) => {
 
       expect(result.status).toBe(0);
       expect(result.deleted).toEqual(ids(type, [type.iga[0]]));
+    },
+    TIMEOUT
+  );
+
+  test(
+    'FRODO_IGA=false says that there is no Identity Governance: -a -y deletes them all',
+    async () => {
+      const result = await run(`${type.command} -a -y`, {
+        env: { FRODO_IGA: 'false' },
+      });
+
+      expect(result.status).toBe(0);
+      expect(result.deleted).toEqual(ids(type, all));
     },
     TIMEOUT
   );
@@ -220,6 +242,7 @@ describe.each(TYPES)('$command on a tenant without IGA', (type) => {
 
       expect(result.status).toBe(0);
       expect(result.deleted).toEqual(ids(type, all));
+      expect(result.output).not.toContain('Keeping built-in');
     },
     TIMEOUT
   );
@@ -227,7 +250,7 @@ describe.each(TYPES)('$command on a tenant without IGA', (type) => {
 
 describe('config delete --all on an IGA tenant', () => {
   test(
-    'the steps of schedules, email templates and endpoints delete the items of the user and of Identity Governance',
+    'the steps of schedules, email templates and endpoints keep the items of Identity Governance, and the run says so',
     async () => {
       // some of the other steps find no route on this tenant and fail: only
       // what was deleted is looked at. The run reads the realms first.
@@ -236,8 +259,16 @@ describe('config delete --all on an IGA tenant', () => {
       });
 
       expect(result.deleted).toEqual(
-        TYPES.flatMap((type) => ids(type, [...type.iga, ...type.own])).sort()
+        TYPES.flatMap((type) => ids(type, type.own)).sort()
       );
+      expect(result.output).toMatch(
+        /Never touched: [^\n]*the endpoints, schedules and email templates of Identity Governance/
+      );
+      for (const type of TYPES) {
+        expect(said(result.output, `Keeping built-in ${type.noun}: `)).toEqual(
+          [...type.iga].sort()
+        );
+      }
     },
     TIMEOUT
   );
