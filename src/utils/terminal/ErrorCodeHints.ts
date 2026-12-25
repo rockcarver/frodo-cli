@@ -69,6 +69,10 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
   ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
   NODE_VERSION_INVALID: `The node type version is not a version, and nothing was sent. Give it as two or three numbers joined by dots, such as 2.0 (at most 12 characters), or leave it out, or give latest, to use the default version.`,
+  CONNECTOR_SERVER_NOT_FOUND: `Give the name of a connector server as the tenant has it: 'frodo config pull connector-servers' writes the connector servers to a file.`,
+  CONNECTOR_SERVER_CONFIG_CHANGED: `Nothing was deleted. Read the connector servers and their clusters again, and repeat the delete if it is still what you want.`,
+  CONNECTOR_SERVER_CONFIG_RESTORED: `Nothing was deleted. Check that nobody else is changing the connector servers, then repeat the delete.`,
+  CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN: `Check the connector servers and the server clusters before you change anything else: 'frodo config pull connector-servers' writes them to a file.`,
 };
 
 /** How deep to look through the errors that wrap errors. */

@@ -4834,9 +4834,10 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         })),
         manual: { ...plan.manual, console: text.console },
       })),
-      documentation: finding.documentation.map((guide, index) => ({
+      // as many guides as are kept above: the library may list more than it did
+      documentation: text.documentation.map((guide, index) => ({
+        ...finding.documentation[index],
         ...guide,
-        ...text.documentation[index],
       })),
     };
   };
