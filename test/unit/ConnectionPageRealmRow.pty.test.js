@@ -669,6 +669,9 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
             ENTER,
             ...atConnectedPage('connected'),
             ENTER,
+            { type: 'wait_plain', regex: 'Ready to run\\?', timeoutMs: 30000 },
+            { type: 'sleep', ms: 500 },
+            { type: 'capture', label: 'ready' },
             ...answerReady({ clear: true }),
             { type: 'wait_plain', regex: 'matrix-login', timeoutMs: 30000 },
             { type: 'sleep', ms: 500 },
@@ -688,6 +691,10 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
         // the login at the second host found its type, with that type's realm
         const connected = lastPage(result.captures.connected.plain);
         expect(connected).toMatch(/realm: alpha \(default\)/);
+        // the command that the Ready step shows is the one that runs
+        expect(footerOf(lastPage(result.captures.ready.plain))).toContain(
+          `frodo journey list ${second} alpha someone ********`
+        );
         const trees = requests('second.jsonl').filter((r) =>
           /\/authenticationtrees\/trees(\?|$)/.test(r.url)
         );

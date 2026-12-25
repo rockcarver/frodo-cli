@@ -53,6 +53,7 @@ import {
   setAuthoringPrintFlush,
 } from '../utils/interactive/AuthoringPrintState';
 import {
+  correctDeploymentTypeForPreview,
   liveMultiOptionPreview,
   liveOptionPreview,
   livePositionalPreview,
@@ -599,6 +600,7 @@ async function loginForPickers(command: Command): Promise<void> {
     endCommand(1);
   }
   recordPassLogin(attempt.session);
+  correctDeploymentTypeForPreview(state.getDeploymentType());
 }
 
 /**
@@ -1730,6 +1732,7 @@ async function runConnectionPage(
       endCommand(1);
     }
     recordPassLogin(attempt.session);
+    correctDeploymentTypeForPreview(state.getDeploymentType());
     realm = await realmRowSetup(command);
     if (afterLogin(realm !== undefined) === 'conclude') {
       notePassRealmPickDone();
