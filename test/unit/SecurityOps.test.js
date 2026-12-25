@@ -146,7 +146,9 @@ const realmList = [
 ];
 
 const realScan = frodo.security.scan;
+const realFind = frodo.security.find;
 let scanSpy;
+let findSpy;
 
 /** Makes the library answer like the library of the pull request that adds the fields these tests show. */
 const libraryReports = (change) => {
@@ -155,6 +157,20 @@ const libraryReports = (change) => {
     .spyOn(frodo.security, 'scan')
     .mockImplementation(async (scanOptions) =>
       change(await realScan(scanOptions))
+    );
+  libraryFinds(change);
+};
+
+/**
+ * The same for what `describe` asks of a realm, a search for one finding by its id. `asked` is the id that the library
+ * searches, when a test prints another one.
+ */
+const libraryFinds = (change, asked) => {
+  findSpy?.mockRestore();
+  findSpy = jest
+    .spyOn(frodo.security, 'find')
+    .mockImplementation(async (id, findOptions) =>
+      change(await realFind(asked ?? id, findOptions))
     );
 };
 
@@ -206,6 +222,8 @@ beforeEach(() => {
 afterEach(() => {
   scanSpy?.mockRestore();
   scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   state.setFrodoVersion(previousVersion);
   state.setDirectory(previousDirectory);
   state.setConnectionProfilesPath(undefined);
@@ -328,6 +346,89 @@ test('baseline create, known scan, update, and accept persist pure data', async 
     owner: 'security-owner',
     expires: '2027-03-31',
   });
+});
+
+test('describe looks the finding up by its id and reads only its source', async () => {
+  await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
+  const id = JSON.parse(stdout()).findings[0].id;
+  const reads = [];
+  const scans = jest.spyOn(frodo.security, 'scan');
+  const searches = jest.spyOn(frodo.security, 'find');
+  await expect(
+    describeSecurityFinding({
+      ...options(),
+      checks: undefined,
+      findingId: id,
+      readSource: (name) => {
+        reads.push(name);
+        return source(name);
+      },
+    })
+  ).resolves.toBe(true);
+  expect(reads).toEqual(['authn-settings']);
+  expect(searches.mock.calls.map(([asked]) => asked)).toEqual([id]);
+  // the one scan is of no check, for what a scan says besides its findings
+  expect(scans.mock.calls.map(([asked]) => asked.checks)).toEqual([[]]);
+  scans.mockRestore();
+  searches.mockRestore();
+});
+
+test('describe looks at a realm with a scan when a layer is in use and a check cannot be searched by id', async () => {
+  const journey = {
+    _id: 'Sample',
+    enabled: true,
+    innerTreeOnly: false,
+    transactionalOnly: false,
+    noSession: false,
+    mustRun: false,
+    verdict: 'UNGATED_DEFINITE',
+    identitySource: true,
+    createsAccount: false,
+    sessionBound: false,
+    denyReachesSuccess: false,
+    callers: 0,
+    path: ['Platform Username[ValidatedUsernameNode]outcome'],
+    opaqueNodes: 0,
+  };
+  const run = {
+    ...options(),
+    checks: ['journey.session-not-gated'],
+    readSource: () => [journey],
+    // the list of the journeys cannot be read by the search
+    listers: {
+      journeys: () => {
+        throw new Error('synthetic listing failure');
+      },
+    },
+  };
+  await expect(scanSecurity({ ...run, json: true })).resolves.toBe(1);
+  const id = JSON.parse(stdout()).findings[0].id;
+  clear();
+  const scans = jest.spyOn(frodo.security, 'scan');
+  const layered = {
+    ...run,
+    catalogue: [writeLevelsLayer()],
+    customLayerWarning: false,
+  };
+  await expect(
+    describeSecurityFinding({ ...layered, findingId: id })
+  ).resolves.toBe(true);
+  expect(stdout().split('\n')[0]).toContain(`${id}: `);
+  expect(scans.mock.calls.map(([asked]) => asked.findingIds)).toEqual([
+    [id],
+    undefined,
+  ]);
+  // without a layer every check is one of Frodo: what cannot be listed, a scan cannot read either
+  clear();
+  scans.mockClear();
+  await expect(
+    describeSecurityFinding({ ...run, findingId: id })
+  ).resolves.toBe(false);
+  expect(stderr()).toContain(`Finding not found: ${id}`);
+  expect(scans.mock.calls.map(([asked]) => asked.findingIds)).toEqual([
+    undefined,
+  ]);
+  scans.mockRestore();
 });
 
 test('describe obtains the current stable finding id', async () => {
@@ -1400,9 +1501,10 @@ describe('a baseline covers the realms that the scan covers', () => {
     const ids = JSON.parse(stdout()).map((report) => report.findings[0].id);
     expect(ids[0]).not.toBe(ids[1]);
 
+    // a search by id reads only the realm whose subject the id can name
     for (const [index, expectedReads] of [
       [0, 1],
-      [1, 2],
+      [1, 1],
     ]) {
       clear();
       reads = 0;
@@ -1416,7 +1518,7 @@ describe('a baseline covers the realms that the scan covers', () => {
         )
       ).resolves.toBe(true);
       expect(JSON.parse(stdout()).id).toBe(ids[index]);
-      // the realms are looked at in turn, and the run ends in the realm that has the finding
+      // the realms are looked at in turn, and only the one that has the finding is read
       expect(reads).toBe(expectedReads);
     }
     clear();
@@ -2352,7 +2454,7 @@ const describedFinding = async (layerFile, shape = () => ({})) => {
   clear();
   await scanSecurity({ ...run, json: true });
   const found = JSON.parse(stdout()).findings[0];
-  libraryReports((report) => ({
+  const change = (report) => ({
     ...report,
     findings: report.findings.map((finding) => ({
       ...finding,
@@ -2360,9 +2462,12 @@ const describedFinding = async (layerFile, shape = () => ({})) => {
       evidence: evidenceOfEverySort,
       ...shape(finding),
     })),
-  }));
+  });
+  libraryReports(change);
+  // the id that is printed is the one of this test: the library searches the id that it really gives the finding
+  libraryFinds(change, found.id);
   clear();
-  return { ...run, findingId: found.id };
+  return { ...run, findingId: 'SEC-XAT-1CDA7C61' };
 };
 
 /** The plans of the levels of the layer above, without the texts of the library: its warning and its sentence for the hard stop. */
@@ -3134,15 +3239,43 @@ describe('the path, the verdict and the console route of a journey finding', () 
     'Not Found[MessageNode]true',
   ];
 
-  const IN_COLUMNS = [
-    '  Node                    Node type                 Outcome',
-    '  Start',
-    '  Platform Username       ValidatedUsernameNode     outcome',
-    '  Timer Start             TimerStartNode            outcome',
-    '  Identify Existing User  IdentifyExistingUserNode  false',
-    '  Not Found               MessageNode               true',
-    '  Success: reached with no proof of who is asking',
+  const AS_TABLE = [
+    '  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐',
+    '  │ # │ Node type                │ Node                   │ Outcome                                │',
+    '  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤',
+    '  │ 1 │ EntryNode                │ Start                  │                                        │',
+    '  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │',
+    '  │ 3 │ TimerStartNode           │ Timer Start            │ outcome                                │',
+    '  │ 4 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │',
+    '  │ 5 │ MessageNode              │ Not Found              │ true                                   │',
+    '  │ 6 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │',
+    '  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘',
   ].join('\n');
+
+  /** The cells of the rows of the table of a path, without its header; a row that wraps is one row for each line. */
+  const tableRows = (section) =>
+    section
+      .split('\n')
+      .filter((line) => line.startsWith('  │'))
+      .slice(1)
+      .map((line) =>
+        line
+          .slice(3, -1)
+          .split('│')
+          .map((cell) => cell.trim())
+      );
+
+  /** The comment of the row of `Success`, its wrapped lines joined; undefined when there is no such row. */
+  const successComment = (section) => {
+    const rows = tableRows(section);
+    const at = rows.findIndex((row) => row[2] === 'Success');
+    return at < 0
+      ? undefined
+      : rows
+          .slice(at)
+          .map((row) => row[3])
+          .join(' ');
+  };
 
   const MEANING =
     'a way reaches Success with no proof of who is asking, through steps that the scan understands';
@@ -3192,46 +3325,54 @@ describe('the path, the verdict and the console route of a journey finding', () 
 
   const pathOf = (text) => sectionOf(text, 'Journey path');
 
-  test('the way is printed in columns from Start to Success, and the verdict with its meaning beside it', async () => {
+  test('the way is a table from Start to Success, and the verdict has its meaning beside it', async () => {
     const run = await journeyFinding({});
-    for (const columns of [undefined, 80, 120]) {
+    for (const columns of [undefined, 101, 120]) {
       const out = await described(run, columns);
-      expect(pathOf(out)).toBe(IN_COLUMNS);
+      expect(pathOf(out)).toBe(AS_TABLE);
       // the path is no row of the evidence any more, and the other rows are as they were
-      expect(sectionRows(out, 'Evidence').map(([label]) => label)).toEqual([
-        'verdict',
-        'identitySource',
-        'callers',
-      ]);
-      expect(valueOf(out, 'verdict').replace(/ +/g, ' ')).toBe(
-        `UNGATED_DEFINITE: ${MEANING}`
-      );
+      expect(
+        rowsOf(sectionOf(out, 'Evidence')).map(([label]) => label)
+      ).toEqual(['verdict', 'identitySource', 'callers']);
+      expect(
+        rowsOf(sectionOf(out, 'Evidence'))[0][1].join(' ').replace(/ +/g, ' ')
+      ).toBe(`UNGATED_DEFINITE: ${MEANING}`);
     }
   });
 
-  test('on a terminal too narrow for the columns each step is two lines, and nothing is lost', async () => {
+  test('on a terminal of 80 columns the comment of Success wraps in its column, and no word is cut', async () => {
+    const out = await described(await journeyFinding({}), 80);
+    const section = pathOf(out);
+    expect(section.split('\n').slice(-5)).toEqual([
+      '  │ 5 │ MessageNode              │ Not Found              │ true              │',
+      '  │ 6 │ SuccessOutcomeNode       │ Success                │ reached with no   │',
+      '  │   │                          │                        │ proof of who is   │',
+      '  │   │                          │                        │ asking            │',
+      '  └───┴──────────────────────────┴────────────────────────┴───────────────────┘',
+    ]);
+    // one free column at the right edge of the terminal
+    for (const line of section.split('\n'))
+      expect(line.length).toBeLessThanOrEqual(79);
+  });
+
+  test('on a terminal too narrow for the table each node is a numbered item of two lines, and nothing is lost', async () => {
     const run = await journeyFinding({});
     expect(pathOf(await described(run, 50))).toBe(
       [
-        '  Start',
-        '  Platform Username',
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
         '    ValidatedUsernameNode -> outcome',
-        '  Timer Start',
+        '  3. Timer Start',
         '    TimerStartNode -> outcome',
-        '  Identify Existing User',
+        '  4. Identify Existing User',
         '    IdentifyExistingUserNode -> false',
-        '  Not Found',
+        '  5. Not Found',
         '    MessageNode -> true',
-        '  Success: reached with no proof of who is asking',
+        '  6. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
       ].join('\n')
-    );
-    // the widest line of the columns decides: they stay while it fits with the free column of the terminal
-    const widest = Math.max(
-      ...IN_COLUMNS.split('\n').map((line) => line.length)
-    );
-    expect(pathOf(await described(run, widest + 1))).toBe(IN_COLUMNS);
-    expect(pathOf(await described(run, widest))).toContain(
-      '    MessageNode -> true'
     );
   });
 
@@ -3278,8 +3419,10 @@ describe('the path, the verdict and the console route of a journey finding', () 
     async (verdict, meaning, ending) => {
       const out = await described(await journeyFinding({ verdict }), undefined);
       expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
-      expect(pathOf(out).split('\n').slice(-1)).toEqual([
-        `  Success: ${ending}`,
+      expect(tableRows(pathOf(out)).pop().slice(1)).toEqual([
+        'SuccessOutcomeNode',
+        'Success',
+        ending,
       ]);
     }
   );
@@ -3292,7 +3435,12 @@ describe('the path, the verdict and the console route of a journey finding', () 
     async (verdict, meaning) => {
       const out = await described(await journeyFinding({ verdict }), undefined);
       expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
-      expect(pathOf(out)).not.toContain('Success:');
+      expect(pathOf(out)).not.toContain('Success');
+      expect(tableRows(pathOf(out))[0].slice(1)).toEqual([
+        'EntryNode',
+        'Start',
+        '',
+      ]);
     }
   );
 
@@ -3321,25 +3469,42 @@ describe('the path, the verdict and the console route of a journey finding', () 
     );
     // a key this long makes the evidence a list: the verdict and its meaning are one item, the path its own section
     expect(out).toContain(`  verdict\n    UNGATED_DEFINITE: ${MEANING}\n`);
-    expect(out).toContain(
-      '  Success: reached through an outcome of a proof step that should deny'
+    expect(successComment(pathOf(out))).toBe(
+      'reached through an outcome of a proof step that should deny'
     );
   });
 
-  test('a way that was cut in the middle is still whole', async () => {
-    const out = await described(
-      await journeyFinding({
-        path: [PATH[0], '[12 steps not shown]', PATH[3]],
-      }),
-      undefined
-    );
-    expect(pathOf(out).split('\n').slice(1)).toEqual([
-      '  Start',
-      '  Platform Username  ValidatedUsernameNode  outcome',
-      '  [12 steps not shown]',
-      '  Not Found          MessageNode            true',
-      '  Success: reached with no proof of who is asking',
+  test('a way that was cut in the middle is still whole, and the numbers after the cut are the positions on the way', async () => {
+    const run = await journeyFinding({
+      path: [PATH[0], '[12 steps not shown]', PATH[3]],
+    });
+    // the marker of the steps left out has no number of its own: the step after it is counted past the twelve
+    expect(tableRows(pathOf(await described(run, undefined)))).toEqual([
+      ['1', 'EntryNode', 'Start', ''],
+      ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
+      ['', '', '[12 steps not shown]', ''],
+      ['15', 'MessageNode', 'Not Found', 'true'],
+      [
+        '16',
+        'SuccessOutcomeNode',
+        'Success',
+        'reached with no proof of who is asking',
+      ],
     ]);
+    expect(pathOf(await described(run, 50))).toBe(
+      [
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  [12 steps not shown]',
+        '  15. Not Found',
+        '    MessageNode -> true',
+        '  16. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
+      ].join('\n')
+    );
   });
 
   test.each([
@@ -3354,7 +3519,7 @@ describe('the path, the verdict and the console route of a journey finding', () 
       ],
     ],
   ])(
-    'the marker of %s is written as it is, with no Start and no Success',
+    'the marker of %s is written as it is, with no table, no Start and no Success',
     async (_name, path) => {
       const out = await described(
         await journeyFinding({ verdict: 'UNGATED_POSSIBLE', path }),
@@ -3364,18 +3529,18 @@ describe('the path, the verdict and the console route of a journey finding', () 
     }
   );
 
-  test('a label that is no step is written as it is, and such a way does not end in Success', async () => {
+  test('a label that is no step is a row of its own, and such a way does not end in Success', async () => {
     const out = await described(
       await journeyFinding({
         path: [PATH[0], 'something else', { a: 1 }],
       }),
       undefined
     );
-    expect(pathOf(out).split('\n').slice(1)).toEqual([
-      '  Start',
-      '  Platform Username  ValidatedUsernameNode  outcome',
-      '  something else',
-      '  {"a": 1}',
+    expect(tableRows(pathOf(out))).toEqual([
+      ['1', 'EntryNode', 'Start', ''],
+      ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
+      ['', '', 'something else', ''],
+      ['', '', '{"a": 1}', ''],
     ]);
   });
 
@@ -3392,16 +3557,17 @@ describe('the path, the verdict and the console route of a journey finding', () 
       }),
       undefined
     );
-    // the widest name and the widest type set the columns, two spaces between them
-    const row = (name, type, outcome) =>
-      `  ${name.padEnd(19)}${type.padEnd(21)}${outcome}`;
-    expect(pathOf(out).split('\n').slice(2, -1)).toEqual([
-      row('Ask [v2] again', 'PageNode', 'outcome'),
-      row('Menu', 'ChoiceCollectorNode', 'Sign up [email]'),
-      row('Say\\x1b[31m\\x0ait', 'MessageNode', 'tr\\u{202e}ue'),
-      row('(no name)', 'TimerStartNode', 'outcome'),
+    expect(
+      tableRows(pathOf(out))
+        .slice(1, -1)
+        .map((row) => row.slice(1))
+    ).toEqual([
+      ['PageNode', 'Ask [v2] again', 'outcome'],
+      ['ChoiceCollectorNode', 'Menu', 'Sign up [email]'],
+      ['MessageNode', 'Say\\x1b[31m\\x0ait', 'tr\\u{202e}ue'],
+      ['TimerStartNode', '(no name)', 'outcome'],
       // the outcome of a node in a page has the id of that node in front, which is left out
-      row('Page', 'PageNode', 'true'),
+      ['PageNode', 'Page', 'true'],
     ]);
     expect(out).not.toContain('\u001b');
     expect(out).not.toContain('\u202e');
@@ -4729,9 +4895,10 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         })),
         manual: { ...plan.manual, console: text.console },
       })),
-      documentation: finding.documentation.map((guide, index) => ({
+      // as many guides as are kept above: the library may list more than it did
+      documentation: text.documentation.map((guide, index) => ({
+        ...finding.documentation[index],
         ...guide,
-        ...text.documentation[index],
       })),
     };
   };
@@ -4741,6 +4908,13 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
       ...options(),
       checks: [checkId],
       readSource: () => data,
+      // the list that the search by id reads (the clients or the journeys), as the source has it
+      listers: Object.fromEntries(
+        ['oauth2-clients', 'journeys'].map((source) => [
+          source,
+          () => ({ ids: [data].flat().map((item) => item._id) }),
+        ])
+      ),
       customLayerWarning: false,
     };
     clear();

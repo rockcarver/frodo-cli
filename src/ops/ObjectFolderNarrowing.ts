@@ -2,25 +2,19 @@ import {
   type FileSetEntry,
   type FileSetReader,
   type PullResult,
-  type VirtualFile,
 } from '@rockcarver/frodo-lib';
 import { referencedFilePath } from '../utils/ConfigTreePath';
 
 /**
- * Two helpers for a configuration type whose objects each have a folder of their own (custom nodes, endpoints, schedules, and
- * later the email templates): the library's pull gives every object of the type and its push takes every folder of the type,
- * and neither can name one object, so a command that names one (`-i`, `-n`) narrows what the library gives
- * ({@link narrowedObjectPull}) and what the library is given to read ({@link readerOfObjectFolders}). The same narrowing
- * serves the four types, because their file sets have the same shape: `<folder of the type>/<name>/<name>.json` for the
- * object and the files that the JSON refers to next to it, in the same folder
+ * Helpers for a configuration type whose objects each have a folder of their own. The file sets have the same shape:
+ * `<folder of the type>/<name>/<name>.json` for the object and the files that the JSON refers to next to it, in the same folder
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
- * the library turns configuration into file sets). The narrowing goes when the library takes the name itself.
+ * the library turns configuration into file sets). The library selects the object that a command names, and what is left to the
+ * command line is what the library is given to read ({@link readerOfObjectFolders}): `--filename-filter`, the refusal of two
+ * folders of one id, what a tree with applications leaves to them, a link that cannot be followed, and the checks of a file
+ * that a push of every object makes. {@link withoutNotOfType} leaves the entries that are no object of the type out of a pull.
  *
- * The scripts, the themes and the services are selected by the library. Their pushes still take the reader of this module or of
- * `FlatFileNarrowing.ts`, which narrows nothing for them: it refuses a file whose id another file holds too (the library would
- * write one of the two), lists a link that cannot be followed, and tells which files hold the object that was named.
- *
- * Both are pure but for what the reader reads: no file system, no output, no call of the library. What a push needs from the
+ * All are pure but for what the reader reads: no file system, no output, no call of the library. What a push needs from the
  * library and the working directory (the fill of the text of a file as the push fills it, the test for a link that cannot be
  * followed) comes in as a parameter ({@link PushSurroundings}).
  */
@@ -37,28 +31,13 @@ export const textOf = (value: unknown): string =>
   typeof value === 'string' ? value : '';
 
 /**
- * The text with every `\\${` (two backslashes) written as `${`: the escape that a pull writes for a `${` of the tenant.
- *
- * The library has this function on its facade (`frodo.utils.unescapePlaceholders`) and this module keeps a copy of it, for two
- * reasons: this module takes only the types of the library and never calls it, so that its tests need no fake of the library,
- * and the heritage tests that stand in for the library answer every call of the facade with a promise, which a text function
- * cannot use. The copy is pinned against the library's function in `test/unit/ObjectFolderNarrowing.test.js` (the spellings of
- * the table of `ConfigManagerObjectFoldersFakeTenant.test.js`), so a change of the escape in the library turns a test red.
- * @param {string} text the text of a file
- * @returns {string} the text with the escaped `${` unescaped
- */
-export function unescapedText(text: string): string {
-  return text.replace(/\\\\\${/g, '${');
-}
-
-/**
  * The text of a file of a push with its placeholders filled, as the library's push of a file set fills them before it parses
  * the file: the library's `frodo.utils.fillFileSetPlaceholders`, which the caller passes in (see `pushSurroundings` in
  * `FileSetRuns.ts`). It throws for a placeholder that has no value.
  *
- * The narrowing decides which files the library is given, so it has to read exactly what the library will parse. A file that it
- * takes for one that cannot be read is left for the library to fail: if the library could parse it after all, a push that
- * names one object would write another, and a replacement that deletes mappings would not ask. So the CLI keeps no fill of its
+ * The reader decides which files the library is given, so it has to read exactly what the library will parse. A file that it
+ * takes for one that cannot be read is left for the library to fail: if the library could parse it after all, a push would
+ * write what the reader meant to refuse, and a replacement that deletes mappings would not ask. So the CLI keeps no fill of its
  * own here.
  */
 export type FillAsPushed = (text: string) => string;
@@ -75,35 +54,6 @@ export function asObject(value: unknown): JsonObject | undefined {
 }
 
 /**
- * Parses the text of a file that a pull gave as one JSON object, the way the library reads it: a `${` that the file holds as
- * `\\${` is the text `${` (the first of the three differences that the library's file sets have, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md),
- * so a name that holds one is compared as the library will push it. A pull gives no placeholder that a value fills (it writes
- * every `${` escaped), so nothing is filled here; a push fills the text first ({@link FillAsPushed}).
- * @param {string | undefined} text the text of the file
- * @returns {JsonObject | undefined} the object, or undefined when the text is not there, is not JSON or is not an object
- */
-function jsonObjectOf(text: string | undefined): JsonObject | undefined {
-  if (text === undefined) return undefined;
-  try {
-    return asObject(JSON.parse(unescapedText(text)));
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The name of the folder of an object that a path of a file set lies in.
- * @param {string} folder the folder of the type (`endpoints`, `custom-nodes/nodes`)
- * @param {string} filePath the path of a file of the set
- * @returns {string | undefined} the name of the object's folder, or undefined for a path that is not below the folder of the type
- */
-function objectFolderOf(folder: string, filePath: string): string | undefined {
-  if (!filePath.startsWith(`${folder}/`)) return undefined;
-  const [name, ...rest] = filePath.slice(folder.length + 1).split('/');
-  return rest.length > 0 ? name : undefined;
-}
-
-/**
  * What a pull gave, without the entries that are not objects of the type (`not-of-type`). The commands left such entries out
  * without a word (the system entries that a tenant always has: the settings of the scheduler, the endpoints that are
  * files on the server), and a warning on every run would teach people to ignore warnings. Every other finding stays.
@@ -115,45 +65,6 @@ export function withoutNotOfType(pulled: PullResult): PullResult {
     fileSet: pulled.fileSet,
     findings: pulled.findings.filter(
       (finding) => finding.kind !== 'not-of-type'
-    ),
-  };
-}
-
-/**
- * What a pull gave, cut down to the one object that was named: the folder of that object (its JSON and the files next to
- * it) and the findings about its id (a run that names an object shows no finding about another entry). The folders that
- * the set owns are kept for a file that is left, so that the file is written where the set puts it.
- * @param {PullResult} pulled what the library gave for every object of the type
- * @param {string} folder the folder of the type in the file set (`endpoints`)
- * @param {{ matches: (object: JsonObject) => boolean; findingId?: string }} wanted which object was named: `matches` is asked for the JSON of each object (the id or the display name that the command was given), `findingId` is the id whose findings are kept (not there when the name cannot tell an id, as a display name cannot)
- * @returns {PullResult} the folder and the findings of that object, none if the tenant has no such object
- */
-export function narrowedObjectPull(
-  pulled: PullResult,
-  folder: string,
-  wanted: { matches: (object: JsonObject) => boolean; findingId?: string }
-): PullResult {
-  const kept = new Set<string>();
-  for (const file of pulled.fileSet.files) {
-    const name = objectFolderOf(folder, file.path);
-    if (name === undefined || file.path !== `${folder}/${name}/${name}.json`) {
-      continue;
-    }
-    const object = jsonObjectOf(file.content);
-    if (object !== undefined && wanted.matches(object)) kept.add(name);
-  }
-  const files: VirtualFile[] = pulled.fileSet.files.filter((file) => {
-    const name = objectFolderOf(folder, file.path);
-    return name !== undefined && kept.has(name);
-  });
-  return {
-    fileSet: {
-      files,
-      ownedFolders: files.length > 0 ? pulled.fileSet.ownedFolders : [],
-    },
-    findings: pulled.findings.filter(
-      (finding) =>
-        wanted.findingId !== undefined && finding.id === wanted.findingId
     ),
   };
 }

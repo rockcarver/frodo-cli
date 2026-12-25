@@ -17,6 +17,7 @@ import {
   realmFolderOf,
   referencedFilePath,
   safeFileName,
+  trimRealmSlashes,
 } from '../../src/utils/ConfigTreePath.ts';
 
 /**
@@ -283,6 +284,27 @@ describe('objectFolderPath', () => {
         `${path.basename(folder)}.json`
       );
     }
+  });
+});
+
+describe('trimRealmSlashes', () => {
+  it.each([
+    ['alpha', 'alpha'],
+    ['/alpha', 'alpha'],
+    ['alpha/', 'alpha'],
+    ['//alpha//', 'alpha'],
+    ['/parent/child', 'parent/child'],
+    ['parent/child/', 'parent/child'],
+    ['/', '/'],
+    ['///', '/'],
+    ['', ''],
+    // only the slashes around it go: what is no realm stays one that is refused
+    ['/..', '..'],
+    ['parent//child', 'parent//child'],
+    ['\\alpha', '\\alpha'],
+    [' /alpha', ' /alpha'],
+  ])('%j is the realm %j', (realm, expected) => {
+    expect(trimRealmSlashes(realm)).toBe(expected);
   });
 });
 

@@ -14,7 +14,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` looks the finding up again by its id, reading only what that finding needs instead of the whole realm (the lists, its subject and, for a journey, what else of the journeys it depends on), and shows it in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
@@ -49,7 +49,7 @@ The scan finds the baseline file by itself (see [The baseline file](#the-baselin
 Each command that needs the tenant looks at the tenant itself, when you run it. No command uses the scan of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up. The only thing that one command leaves for another is the baseline file (see [The baseline file](#the-baseline-file)): `baseline create`, `baseline update` and `baseline accept` write it, and `scan`, `describe`, `baseline diff` and `baseline update` read it to compare with. What the runs that scan also have in common is the checks that they run: those that come with frodo, and the layers and the policy that you give them with `--catalogue` and `--policy`. Give the same layers and the same policy each time. `baseline diff` adds the lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; a layer that you added since the baseline was made gets no such line.
 
 - **`scan` is a look, not a step that feeds the others.** It compares the tenant with the baseline file if there is one, and prints the report. It writes no result and no file in your project. It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.
-- **`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `describe` and `baseline diff` also make their own scan; `baseline accept` needs no tenant, only the baseline file.
+- **`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `baseline diff` also makes its own scan. `describe` looks its finding up by the id. It scans a realm only where the search cannot say what a scan says: when the finding may take the place of a record of another journey check in the baseline (`Supersedes`), and when the search finds nothing, you gave a layer of your own, and a check (of any layer, the bundled one included) could not be searched by id (its subjects are in no list that can be searched, or the list could not be read). `baseline accept` needs no tenant, only the baseline file.
 - **Why `baseline update` is needed, and a scan is not enough.** A scan never changes the baseline. A finding that appeared after the baseline was made therefore stays `new` in every later scan, and makes the scan exit 1 when it is at or above `--fail-on`, until `baseline update` writes it into the baseline as known.
 
 ## The words
@@ -73,17 +73,22 @@ A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding
 
 ## The path and the verdict of a journey finding
 
-`describe` shows the way that a journey finding rests on under `Journey path`: `Start`, then each step with its node, its node type and the outcome that leaves it, and `Success` with how it is reached. On a terminal too narrow for the columns, each step is two lines: its node, then its node type and outcome. A long way is cut in the middle (`[n steps not shown]`). A journey that the scan could not follow shows the reason instead, with no `Success`. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
+`describe` shows the way that a journey finding rests on under `Journey path`, as a table with the columns `#`, `Node type`, `Node` and `Outcome`. The first row is the start of the journey (`EntryNode`), then each step has its node type, its node and the outcome that leaves it, and the last row is `Success` (`SuccessOutcomeNode`) with how it is reached.
 
 ```text
 Journey path
-  Node                    Node type                 Outcome
-  Start
-  Platform Username       ValidatedUsernameNode     outcome
-  Identify Existing User  IdentifyExistingUserNode  false
-  Not Found               MessageNode               true
-  Success: reached with no proof of who is asking
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │
+  │ 4 │ MessageNode              │ Not Found              │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
 ```
+
+On a narrower terminal the cells of `Outcome`, then of `Node`, wrap at their spaces. When the table still does not fit, each node is two lines instead: its number and name, then its node type and outcome. A long way is cut in the middle: a row without a number says how many steps are not shown, and the numbers after it go on past them, so `#` is the position on the way. A journey that the scan could not follow shows the reason instead of a table. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
 
 Under `Evidence`, the verdict of the journey has its meaning beside it. A proof is a step that proves who is asking, such as a password that Identity Store Decision checks.
 
@@ -217,7 +222,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 - `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
 - `check describe <id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan.
-- A check may give a route in the console for a mitigation (`manual.console`). `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
+- A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
 
@@ -226,7 +231,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 | Command | Reads | Writes |
 | ------- | ----- | ------ |
 | `frodo security scan` | the tenant, and the baseline file if there is one | no result and no file in your project |
-| `frodo security describe` | the tenant (it makes its own scan), and the baseline file if there is one | no result and no file in your project |
+| `frodo security describe` | the tenant (the lists and the subject of the finding), and the baseline file if there is one | no result and no file in your project |
 | `frodo security baseline create` | the tenant (it makes its own scan) | the baseline file (a new one: it never replaces a file that exists) |
 | `frodo security baseline update` | the tenant (it makes its own scan), and the baseline file | the baseline file (the records of the realm it scans; the other realms stay as they are) |
 | `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | no result and no file in your project |

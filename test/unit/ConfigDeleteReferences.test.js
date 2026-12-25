@@ -40,7 +40,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigJourneysOps',
+  '../../src/ops/configManager/FrConfigJourneysOps',
   () => ({
     configManagerDeleteJourneys: async (...args) => {
       regular.push(args);

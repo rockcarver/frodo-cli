@@ -1,0 +1,86 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order a check before the write that cannot be read is a failed delete, which --allow-failures forgives 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order a configuration that cannot be read after the write is left as written: exit 1, also with --allow-failures 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":true,"name":"rcs","useSSL":true},{"enabled":false,"name":"third","useSSL":false}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"},{"name":"rcs"}]},{"algorithm":"roundrobin","name":"solo","serversList":[{"name":"rcs"}]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order a configuration that does not read back is written back: exit 1, also with --allow-failures 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":true,"name":"rcs","useSSL":true},{"enabled":false,"name":"third","useSSL":false}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"},{"name":"rcs"}]},{"algorithm":"roundrobin","name":"solo","serversList":[{"name":"rcs"}]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":true,"name":"rcs","useSSL":true},{"enabled":false,"name":"third","useSSL":false},{"enabled":true,"name":"free","useSSL":true}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"},{"name":"rcs"}]},{"algorithm":"roundrobin","name":"solo","serversList":[{"name":"rcs"}]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order a connector server that is gone by the time of the write is not written: exit 1, also with --allow-failures 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order a write back that the tenant refuses is said: exit 1, also with --allow-failures 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":true,"name":"rcs","useSSL":true},{"enabled":false,"name":"third","useSSL":false}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"},{"name":"rcs"}]},{"algorithm":"roundrobin","name":"solo","serversList":[{"name":"rcs"}]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":true,"name":"rcs","useSSL":true},{"enabled":false,"name":"third","useSSL":false},{"enabled":true,"name":"free","useSSL":true}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"},{"name":"rcs"}]},{"algorithm":"roundrobin","name":"solo","serversList":[{"name":"rcs"}]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order of a connector server that nothing names 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":true,"name":"rcs","useSSL":true},{"enabled":false,"name":"third","useSSL":false}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"},{"name":"rcs"}]},{"algorithm":"roundrobin","name":"solo","serversList":[{"name":"rcs"}]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order server clusters that changed after they were looked up are not written: exit 1, also with --allow-failures 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;
+
+exports[`connector server delete (fake tenant) the requests of a named delete, in order with --force, out of its server clusters 1`] = `
+[
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf' {"content-type":"application/json"}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+  "PUT /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"} {"_id":"provisioner.openicf.connectorinfoprovider","connectorsLocation":"connectors","remoteConnectorClients":[{"enabled":true,"name":"asdf","useSSL":true},{"enabled":false,"name":"third","useSSL":false},{"enabled":true,"name":"free","useSSL":true}],"remoteConnectorClientsGroups":[{"algorithm":"failover","name":"cluster","serversList":[{"name":"asdf"}]},{"algorithm":"roundrobin","name":"solo","serversList":[]}],"remoteConnectorServers":[],"remoteConnectorServersGroups":[]}",
+  "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
+]
+`;

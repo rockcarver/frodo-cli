@@ -299,11 +299,14 @@ describe('at a terminal', () => {
         (report) => report.findings[0].id
       );
       reset();
-      const seen = watchScans();
+      const find = jest.spyOn(frodo.security, 'find');
 
       await describeSecurityFinding({ ...everyRealm(), findingId: first });
 
-      expect(seen.map((scan) => scan.realm)).toEqual(['/alpha']);
+      expect(find.mock.calls.map(([, options]) => options.realm)).toEqual([
+        '/alpha',
+      ]);
+      find.mockRestore();
       expect(stopProgressIndicator).toHaveBeenCalledTimes(1);
     });
 

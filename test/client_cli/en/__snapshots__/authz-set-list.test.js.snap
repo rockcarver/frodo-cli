@@ -16,7 +16,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  delete            Delete authorization policy sets.
+  delete            Delete authorization policy sets and every policy in them.
   describe          Describe authorization policy sets.
   export            Export authorization policy sets.
   import            Import authorization policy sets.

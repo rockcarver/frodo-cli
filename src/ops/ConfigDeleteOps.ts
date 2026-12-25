@@ -54,6 +54,8 @@ export type DeleteRequest = {
   dryRun: boolean;
   allowFailures: boolean;
   force: boolean;
+  /** True where the tenant has Identity Governance or that is not known, as the delete commands ask it. Without it the line of what is never touched names nothing of it. */
+  iga?: boolean;
   /** The names that were included with `--include`: what a run leaves out unless it is named. Without it nothing is included. */
   include?: ReadonlySet<string>;
   /** `--reset`: also return the settings types that have a verified default to it. Without it no settings type is touched. */
@@ -300,6 +302,7 @@ export function neverTouchedLine(
       : []),
     ...steps.flatMap((step) => [
       ...step.never,
+      ...(request.iga === true ? (step.neverWithIga ?? []) : []),
       // what a step returns to its default with --reset is not "never touched" then
       ...(reset &&
       typeResetByStep(request.deployment, step.name, includedBy(request)) !==

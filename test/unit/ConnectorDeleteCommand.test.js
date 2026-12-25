@@ -87,7 +87,7 @@ jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({
 }));
 jest.unstable_mockModule('@inquirer/confirm', () => ({ default: confirm }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  '../../src/ops/configManager/FrConfigConnectorDefinitionsOps',
   () => ({
     configManagerDeleteConnectorDefinitions,
   })

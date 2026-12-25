@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from '@jest/globals';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE } from '../../src/cli/config-manager/config-manager-push/config-manager-push-oauth2-agents.ts';
 import { FrodoCommand } from '../../src/cli/FrodoCommand.ts';
-import { deploymentMapAllStatic } from '../../src/configManagerOps/FrConfigAllOps.ts';
+import { deploymentMapAllStatic } from '../../src/ops/configManager/FrConfigAllOps.ts';
 import {
   ESV_OVERRIDE_EXAMPLE,
   ESV_PLACEHOLDER_RECOVERY_DOC,
@@ -1406,7 +1406,7 @@ const WRITERS = [
 
 /** The files that call a writer, each with the commands that reach it (a command that reaches it through another file is not listed). */
 const WRITER_FILES = {
-  'src/configManagerOps/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
+  'src/ops/configManager/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
   'src/ops/ApplicationOps.ts': ['frodo app import'],
   'src/ops/ConfigOps.ts': ['frodo config import'],
   'src/ops/IdpOps.ts': ['frodo idp import'],
@@ -1503,32 +1503,32 @@ describe('the routes to the library functions that write script text', () => {
  * mentions the name in a comment is listed with no command.
  */
 const FILE_SET_FILES = {
-  'src/configManagerOps/FrConfigCorsOps.ts': ['frodo config push cors'],
-  'src/configManagerOps/FrConfigManagedObjectsOps.ts': [
+  'src/ops/configManager/FrConfigCorsOps.ts': ['frodo config push cors'],
+  'src/ops/configManager/FrConfigManagedObjectsOps.ts': [
     'frodo config push managed-objects',
   ],
-  'src/configManagerOps/FrConfigThemeOps.ts': ['frodo config push themes'],
-  'src/configManagerOps/FrConfigServiceOps.ts': ['frodo config push services'],
-  'src/configManagerOps/FrConfigTelemetryOps.ts': ['frodo config push telemetry'],
-  'src/configManagerOps/FrConfigVariableOps.ts': ['frodo config push variables'],
-  'src/configManagerOps/FrConfigSecretOps.ts': ['frodo config push secrets'],
-  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': ['frodo config push email-templates'],
-  'src/configManagerOps/FrConfigServiceObjectsOps.ts': [
+  'src/ops/configManager/FrConfigThemeOps.ts': ['frodo config push themes'],
+  'src/ops/configManager/FrConfigServiceOps.ts': ['frodo config push services'],
+  'src/ops/configManager/FrConfigTelemetryOps.ts': ['frodo config push telemetry'],
+  'src/ops/configManager/FrConfigVariableOps.ts': ['frodo config push variables'],
+  'src/ops/configManager/FrConfigSecretOps.ts': ['frodo config push secrets'],
+  'src/ops/configManager/FrConfigEmailTemplatesOps.ts': ['frodo config push email-templates'],
+  'src/ops/configManager/FrConfigServiceObjectsOps.ts': [
     'frodo config push service-objects',
   ],
-  'src/configManagerOps/FrConfigSecretMappingsOps.ts': ['frodo config push secretstore-mappings'],
-  'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': ['frodo config push org-privileges'],
-  'src/configManagerOps/FrConfigPasswordPolicyOps.ts': ['frodo config push password-policy'],
-  'src/configManagerOps/FrConfigAuthenticationOps.ts': ['frodo config push authn'],
-  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': [
+  'src/ops/configManager/FrConfigSecretMappingsOps.ts': ['frodo config push secretstore-mappings'],
+  'src/ops/configManager/FrConfigOrgPrivilegesOps.ts': ['frodo config push org-privileges'],
+  'src/ops/configManager/FrConfigPasswordPolicyOps.ts': ['frodo config push password-policy'],
+  'src/ops/configManager/FrConfigAuthenticationOps.ts': ['frodo config push authn'],
+  'src/ops/configManager/FrConfigAuthzPoliciesOps.ts': [
     'frodo config push authz-policies',
   ],
-  'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': [
+  'src/ops/configManager/FrConfigIgaWorkflowsOps.ts': [
     'frodo config push iga-workflows',
   ],
   'src/ops/RemoteProxyOps.ts': ['frodo config push remote-proxies'],
-  'src/configManagerOps/FrConfigConnectorMappingOps.ts': ['frodo config push connector-mappings'],
-  'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
+  'src/ops/configManager/FrConfigConnectorMappingOps.ts': ['frodo config push connector-mappings'],
+  'src/ops/configManager/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
   'src/cli/config-manager/config-manager-push/config-manager-push-access-config.ts':
     ['frodo config push access-config'],
   'src/cli/config-manager/config-manager-push/config-manager-push-audit.ts': [
@@ -1547,29 +1547,29 @@ const FILE_SET_FILES = {
     ['frodo config push connector-servers'],
   'src/cli/config-manager/config-manager-push/config-manager-push-ui-config.ts':
     ['frodo config push ui-config'],
-  'src/configManagerOps/FrConfigAllOps.ts': ['frodo config push all-static'],
-  'src/configManagerOps/FrConfigCspOps.ts': ['frodo config push csp'],
-  'src/configManagerOps/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
-  'src/configManagerOps/FrConfigEndpointsOps.ts': [
+  'src/ops/configManager/FrConfigAllOps.ts': ['frodo config push all-static'],
+  'src/ops/configManager/FrConfigCspOps.ts': ['frodo config push csp'],
+  'src/ops/configManager/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
+  'src/ops/configManager/FrConfigEndpointsOps.ts': [
     'frodo config push endpoints',
   ],
-  'src/configManagerOps/FrConfigInternalRolesOps.ts': [
+  'src/ops/configManager/FrConfigInternalRolesOps.ts': [
     'frodo config push internal-roles',
   ],
-  'src/configManagerOps/FrConfigJourneysOps.ts': [
+  'src/ops/configManager/FrConfigJourneysOps.ts': [
     'frodo config push journeys',
   ],
-  'src/configManagerOps/FrConfigLocalesOps.ts': ['frodo config push locales'],
+  'src/ops/configManager/FrConfigLocalesOps.ts': ['frodo config push locales'],
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': [
     'frodo config push agents',
     'frodo config push oauth2-agents',
   ],
-  'src/configManagerOps/FrConfigRemoteServersOps.ts': [],
-  'src/configManagerOps/FrConfigSamlOps.ts': ['frodo config push saml'],
-  'src/configManagerOps/FrConfigSchedulesOps.ts': [
+  'src/ops/configManager/FrConfigRemoteServersOps.ts': [],
+  'src/ops/configManager/FrConfigSamlOps.ts': ['frodo config push saml'],
+  'src/ops/configManager/FrConfigSchedulesOps.ts': [
     'frodo config push schedules',
   ],
-  'src/configManagerOps/FrConfigTermsAndConditionsOps.ts': [
+  'src/ops/configManager/FrConfigTermsAndConditionsOps.ts': [
     'frodo config push terms-and-conditions',
   ],
   'src/ops/AiAgentConfigOps.ts': ['frodo config push aiagents'],
@@ -1577,7 +1577,7 @@ const FILE_SET_FILES = {
   'src/ops/CIMDProfileConfigOps.ts': ['frodo config push oauth-cimd-profiles'],
   'src/ops/ConfigManagerAgentKind.ts': [],
   'src/ops/FileSetRuns.ts': [],
-  'src/configManagerOps/FrConfigScriptOps.ts': [],
+  'src/ops/configManager/FrConfigScriptOps.ts': [],
   'src/ops/OAuth2TrustedJwtIssuerConfigOps.ts': [
     'frodo config push oauth-issuers',
   ],

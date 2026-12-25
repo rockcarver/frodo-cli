@@ -1,8 +1,8 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerDeleteJourneys } from '../../configManagerOps/FrConfigJourneysOps';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { configManagerDeleteJourneys } from '../../ops/configManager/FrConfigJourneysOps';
 import {
   checkBulkDelete,
   checkProceed,

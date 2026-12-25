@@ -1,7 +1,7 @@
 import { Option } from 'commander';
-import { configManagerImportScripts } from '../../../configManagerOps/FrConfigScriptOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportScripts } from '../../../ops/configManager/FrConfigScriptOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';

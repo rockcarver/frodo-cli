@@ -97,15 +97,15 @@ jest.unstable_mockModule(
     configManagerExportOAuth2Agents: calls.oauth2,
   })
 );
-jest.unstable_mockModule(src('configManagerOps/FrConfigSamlOps'), () => ({
+jest.unstable_mockModule(src('ops/configManager/FrConfigSamlOps'), () => ({
   configManagerExportSaml: calls.saml,
 }));
 jest.unstable_mockModule(
-  src('configManagerOps/FrConfigConnectorDefinitionsOps'),
+  src('ops/configManager/FrConfigConnectorDefinitionsOps'),
   () => ({ configManagerExportConnectorDefinitions: calls.connectors, configManagerImportConnectors: calls.connectors })
 );
 jest.unstable_mockModule(
-  src('configManagerOps/FrConfigConnectorMappingOps'),
+  src('ops/configManager/FrConfigConnectorMappingOps'),
   () => ({ configManagerExportMappings: calls.mappings, configManagerImportMappings: calls.mappings, guardPushOfAllMappings: async () => true, previewPushOfAllMappings: async () => true })
 );
 jest.unstable_mockModule(src('ops/ApplicationConfigOps'), () => ({
@@ -117,7 +117,7 @@ const {
   deploymentMapAll,
   deploymentMapAllStatic,
 } = await import(
-  src('configManagerOps/FrConfigAllOps.ts')
+  src('ops/configManager/FrConfigAllOps.ts')
 );
 
 let deployment = 'cloud';

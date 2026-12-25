@@ -101,7 +101,7 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   },
   describe: {
     effect:
-      'Reads the tenant, and the baseline file if there is one, because it scans again; writes no result and no file in your project.',
+      'Reads the tenant, and the baseline file if there is one: it looks the finding up again by its id and reads only what that finding needs; writes no result and no file in your project.',
     fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security check describe, which describes a check.',
   },
   baseline: {

@@ -471,9 +471,10 @@ add(
     },
   },
   {
-    // changed by the move: the query for the entity id fails instead of the list, and a named provider that cannot be read is a
-    // failure that --allow-failures forgives (a list that failed was not forgiven)
-    id: 'saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives',
+    // changed by the move: the query for the entity id fails instead of the list; a named provider that cannot be read is a
+    // failure that --allow-failures does not forgive
+    id: 'saml pull: -i of a provider that cannot be read fails although --allow-failures is given',
+    exit: 1,
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp', '--allow-failures'],
     world: small(),
     fake: {
@@ -487,7 +488,8 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/saml2/hosted/' }] },
   },
   {
-    id: 'saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives',
+    id: 'saml pull: --cot-id of a circle that cannot be read fails although --allow-failures is given',
+    exit: 1,
     args: ['pull', 'saml', 'alpha', '--cot-id', 'zion-cot', '--allow-failures'],
     world: small(),
     fake: {

@@ -23,9 +23,12 @@ jest.unstable_mockModule('node:crypto', () => ({ ...realCrypto, randomUUID }));
 
 // ThemeOps.ts also reaches the delete code of the themes,
 // which this test does not run: the mock stands in for it
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigThemeOps', () => ({
-  configManagerDeleteThemes: jest.fn(),
-}));
+jest.unstable_mockModule(
+  '../../src/ops/configManager/FrConfigThemeOps',
+  () => ({
+    configManagerDeleteThemes: jest.fn(),
+  })
+);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},

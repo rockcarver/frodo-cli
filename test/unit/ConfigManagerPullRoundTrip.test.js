@@ -72,7 +72,7 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
-const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
+const ops = async (file) => import(`../../src/ops/configManager/${file}.ts`);
 const locales = await ops('FrConfigLocalesOps');
 const endpoints = await ops('FrConfigEndpointsOps');
 const schedules = await ops('FrConfigSchedulesOps');

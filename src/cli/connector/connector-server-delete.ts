@@ -1,8 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerDeleteRemoteServers } from '../../configManagerOps/FrConfigRemoteServersOps';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { configManagerDeleteRemoteServers } from '../../ops/configManager/FrConfigRemoteServersOps';
 import {
   checkBulkDelete,
   checkProceed,

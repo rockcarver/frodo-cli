@@ -75,7 +75,7 @@ jest.unstable_mockModule('../../src/ops/MappingOps', () => ({
   deleteMappings,
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorMappingOps',
+  '../../src/ops/configManager/FrConfigConnectorMappingOps',
   () => ({ configManagerDeleteMappings, showMappingDeletePlan })
 );
 

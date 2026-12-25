@@ -25,9 +25,10 @@ Arguments:
   password                         Password.
 
 Options:
-  -a, --all                        Delete all schedules. No schedule is spared,
-                                   the ones the platform ships included. Cannot
-                                   be used with -i.
+  -a, --all                        Delete all schedules, but not the ones of
+                                   Identity Governance (see below). Every other
+                                   schedule is deleted, the ones the platform
+                                   ships included. Cannot be used with -i.
   --allow-failures                 Report operations that fail, but still exit
                                    with code 0. Without this option the command
                                    runs every operation, prints a summary of

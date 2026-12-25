@@ -2963,10 +2963,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
-  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
-    The file reference '../outside.js' must stay inside the config folder.
+  The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.
 1 of 1 mapping failed:
-  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.",
   "stdout": "",
 }
 `;
@@ -8991,21 +8990,20 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and failures are allowed (-i): what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and fails although failures are allowed (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
 remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
 1 of 1 remote proxy failed:
-  - external.idm/bad name: its name is not a name that a remote proxy can have
-The exit code stays 0 because --allow-failures was given.",
+  - external.idm/bad name: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and failures are allowed (-i): what the tenant and the tree saw 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and fails although failures are allowed (-i): what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",

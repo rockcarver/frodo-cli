@@ -302,6 +302,11 @@ jobs:
         run: |
           npm run build:only
 
+      # The licence notices of the code that dist/ holds; the npm package
+      # publishes them.
+      - name: Write the third-party notices
+        run: node tools/third-party-notices.mjs --out THIRD-PARTY-NOTICES.txt
+
       - name: Lint
         run: npm run check
 
@@ -333,6 +338,9 @@ jobs:
             tsdown.sea.config.mts
             sea-config.json
             dist
+            THIRD-PARTY-NOTICES.txt
+            tools/shipped-dependencies.mjs
+            tools/third-party-notices.mjs
 
     outputs:
       newTag: ${{ steps.version-bump.outputs.newTag }}
@@ -842,6 +850,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The file is written by the Build job and comes with its artifact.
+      - name: Refuse to publish a package without the third-party notices
+        run: |
+          if [ ! -s THIRD-PARTY-NOTICES.txt ]; then
+            echo "::error::THIRD-PARTY-NOTICES.txt is missing. Nothing was published."
+            exit 1
+          fi
+
       - name: Publish package
         id: npm-publish
         uses: gearsnlevers/npm-trusted-publish-action@v1
@@ -1051,8 +1067,17 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
+      # The notices lie beside the executable.
       - name: Create zip file
-        run: ditto -c -k dist-sea/frodo frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
+        run: |
+          ditto -c -k dist-sea/frodo frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
+          zip -j frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Notorize
         run: xcrun notarytool submit --apple-id ${{ secrets.AC_USERNAME }} --password ${{ secrets.AC_PASSWORD }} --team-id ${{ secrets.AC_TEAM_ID }} --wait frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
@@ -1135,8 +1160,17 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
+      # The notices lie beside the executable.
       - name: Create zip file
-        run: ditto -c -k dist-sea/frodo frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
+        run: |
+          ditto -c -k dist-sea/frodo frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
+          zip -j frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Notorize
         run: xcrun notarytool submit --apple-id ${{ secrets.AC_USERNAME }} --password ${{ secrets.AC_PASSWORD }} --team-id ${{ secrets.AC_TEAM_ID }} --wait frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
@@ -1183,8 +1217,14 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
       - name: Archive distribution binary
-        run: zip -Z bzip2 frodo-linux-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo
+        run: zip -Z bzip2 frodo-linux-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo dist-sea/THIRD-PARTY-NOTICES.txt
 
       - uses: actions/upload-artifact@v7
         with:
@@ -1224,8 +1264,14 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
       - name: Archive distribution binary
-        run: zip -Z bzip2 frodo-linux-arm64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo
+        run: zip -Z bzip2 frodo-linux-arm64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo dist-sea/THIRD-PARTY-NOTICES.txt
 
       - uses: actions/upload-artifact@v7
         with:
@@ -1273,8 +1319,14 @@ jobs:
           ./dist-sea/frodo.exe journey -h
           ./dist-sea/frodo.exe journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
       - name: Archive distribution binary
-        run: 7z a -tzip frodo-windows-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo.exe
+        run: 7z a -tzip frodo-windows-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo.exe dist-sea/THIRD-PARTY-NOTICES.txt
 
       - uses: actions/upload-artifact@v7
         with:

@@ -1319,7 +1319,7 @@ add(
   },
   {
     id: 'services pull: a named service, the list of the services of one realm of two cannot be read, with --allow-failures',
-    exit: 0,
+    exit: 1,
     world: fewServices(),
     args: ['pull', 'services', '-i', 'email', '--allow-failures'],
     fake: {
@@ -1358,7 +1358,7 @@ add(
   },
   {
     id: 'services pull: a service is named and its file cannot be written, with --allow-failures',
-    exit: 0,
+    exit: 1,
     world: fewServices(),
     args: ['pull', 'services', 'alpha', '-i', 'email', '--allow-failures'],
     dirs: ['realms/alpha/services/email.json'],

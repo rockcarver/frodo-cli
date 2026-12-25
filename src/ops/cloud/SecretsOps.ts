@@ -7,10 +7,6 @@ import {
   type SecretSkeleton,
   type VersionOfSecretSkeleton,
 } from '@rockcarver/frodo-lib';
-import {
-  configManagerDeleteSecrets,
-  showSecretDeletePlan,
-} from '../../configManagerOps/FrConfigSecretOps';
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
 import { refuseListedId } from '../../utils/ListedId';
@@ -35,6 +31,10 @@ import {
   updateProgressIndicator,
   warnSpinner,
 } from '../../utils/terminal/Console';
+import {
+  configManagerDeleteSecrets,
+  showSecretDeletePlan,
+} from '../configManager/FrConfigSecretOps';
 import wordwrap from '../utils/Wordwrap';
 
 const { resolveUserName } = frodo.idm.managed;
