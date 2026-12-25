@@ -316,7 +316,11 @@ export async function findSecretVersionsToPrune(
   const check: SecretPushPruneCheck = {
     plan: found.plan,
     notChecked: [],
-    run: new OperationRun({ unit: 'operation', allowFailures }),
+    // the preview of one secret that is named answers as its run does: the option is not for it
+    run: new OperationRun({
+      unit: 'operation',
+      allowFailures: allowFailures && !secretName,
+    }),
     keepLoaded: found.keepLoaded,
     keepDeactivated: found.keepDeactivated,
   };

@@ -788,4 +788,127 @@ suite('--allow-failures and a command that names one object', () => {
     },
     TIMEOUT
   );
+
+  // the other side of the rule: what narrows a push without naming one object leaves the option as it was
+  test.each([
+    ['telemetry', ['-c', 'otlp']],
+    ['endpoints', ['--filename-filter', '~zion']],
+    ['schedules', ['--filename-filter', '~zion']],
+    ['scripts', ['--filenameFilter', '~zion']],
+  ])(
+    'config push %s %j: a write that the tenant refuses is still forgiven',
+    async (type, filter) => {
+      const row = PUSHES.find((push) => push.type === type);
+      const options = pullOptions(row);
+      const pulled = await run(
+        ['config', 'pull', type],
+        ['alpha', '-i', 'zion'],
+        options
+      );
+      const done = await run(
+        ['config', 'push', type],
+        ['alpha', ...filter, '--allow-failures'],
+        {
+          ...options,
+          files: pulled.tree,
+          fake: {
+            ...options.fake,
+            failRequests: [{ method: 'PUT', path: '/' }],
+          },
+        }
+      );
+      expect([done.code, done.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'config push secrets --prune --dry-run: a check that fails fails the preview of the named secret, as it fails the run',
+    async () => {
+      const options = { env: { ZION_1: 'matrix' } };
+      const pulled = await run(
+        ['config', 'pull', 'secrets'],
+        ['alpha', '-i', 'zion'],
+        options
+      );
+      const push = {
+        ...options,
+        files: pulled.tree,
+        fake: {
+          failRequests: [
+            { method: 'GET', path: '/environment/secrets/zion/versions' },
+          ],
+        },
+      };
+      const words = ['config', 'push', 'secrets'];
+      const preview = ['--prune', '--dry-run', '--allow-failures'];
+      const all = await run(words, ['alpha', ...preview], push);
+      expect([all.code, all.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+
+      const named = await run(words, ['alpha', '-i', 'zion', ...preview], push);
+      expect([named.code, named.output]).toEqual([
+        1,
+        expect.not.stringContaining(FORGIVEN),
+      ]);
+    },
+    TIMEOUT
+  );
+
+  // one of the templates that an Identity Cloud tenant protects: it refuses the update with 403
+  const PROTECTED = 'frResetPassword';
+
+  test.each([
+    ['that is named', ['-i', PROTECTED], 1],
+    [
+      'that is named, with --allow-failures',
+      ['-i', PROTECTED, '--allow-failures'],
+      1,
+    ],
+    ['in a push of all of them', [], 0],
+  ])(
+    'config push email-templates: a protected template %s',
+    async (_form, args, code) => {
+      const done = await run(
+        ['config', 'push', 'email-templates'],
+        ['alpha', ...args],
+        {
+          files: {
+            [`email-templates/${PROTECTED}/${PROTECTED}.json`]: JSON.stringify({
+              _id: `emailTemplate/${PROTECTED}`,
+              subject: { en: 'zion' },
+            }),
+          },
+          fake: {
+            idmEntities: {},
+            answerRequests: [
+              {
+                method: 'PUT',
+                path: `/openidm/config/emailTemplate/${PROTECTED}`,
+                status: 403,
+                body: {
+                  code: 403,
+                  reason: 'Forbidden',
+                  message:
+                    'This operation is not available in PingOne Advanced Identity Cloud.',
+                },
+              },
+            ],
+          },
+        }
+      );
+      expect([done.code, done.output]).toEqual([
+        code,
+        expect.stringContaining(
+          'the tenant protects this email template and did not update it'
+        ),
+      ]);
+    },
+    TIMEOUT
+  );
 });
