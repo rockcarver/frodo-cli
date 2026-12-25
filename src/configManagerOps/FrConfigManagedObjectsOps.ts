@@ -1,4 +1,8 @@
-import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  type FileSetEntry,
+  type FileSetReader,
+} from '@rockcarver/frodo-lib';
 import {
   pullToFolder,
   pushIntoFolder,
@@ -45,10 +49,8 @@ const MANAGED_FOLDER = 'managed-objects';
 /** The folder of the schema of the custom relationships of one type: `managed-objects/<folder>/schema`. */
 const SCHEMA_FOLDER = new RegExp(`^${MANAGED_FOLDER}/([^/]+)/schema$`);
 
-/**
- * The id of the outcome of a folder that cannot be used: the path of its JSON, `managed-objects/<folder>/<folder>.json`.
- */
-const FOLDER_JSON = new RegExp(`^${MANAGED_FOLDER}/([^/]+)/\\1\\.json$`);
+/** What stands between the type and the file name in the id of the outcome of a schema file. */
+const SCHEMA_PART = '/schema/';
 
 /** The reason of the outcome of a folder without its JSON, which a push of one type leaves alone. */
 const HOLDS_NO_JSON =
@@ -63,17 +65,30 @@ const NOTHING_TO_PUSH =
  * push, and nothing else: a type that could not be written, or that was not sent because another folder or file cannot be used,
  * ends the command with exit code 1 whatever the option says, as it did (a failure that the others depend on).
  *
- * Which outcomes are schema files is told from their ids, `<type>/schema/<file>`, which no outcome of a type has: the name of a
- * type is one name (it holds no slash), and the path of a folder that cannot be used is `managed-objects/<folder>/<folder>.json`
- * (a type in a folder named `schema` has `managed-objects/schema/schema.json`).
+ * The id of the outcome of a schema file is `<type>/schema/<file>`. An outcome is one only when what follows `/schema/` is the
+ * name of a schema file that the reader listed for the library: the text of a name alone does not tell, because the outcome of a
+ * type can spell `/schema/` too (a `name` that is a placeholder whose own name holds it, or the path of the JSON of a folder
+ * that is named `schema`).
  */
 class ManagedObjectsPushRun extends OperationRun {
+  private readonly schemaFiles = new Set<string>();
+
+  /**
+   * Remembers a schema file that the library reads.
+   * @param {string} name the name of the file
+   */
+  noteSchemaFile(name: string): void {
+    this.schemaFiles.add(printable(name));
+  }
+
   override recordFailure(
     name: string,
     error?: unknown,
     settings: RunSettings = {}
   ): void {
-    const ofSchemaFile = name.includes('/schema/') && !FOLDER_JSON.test(name);
+    const at = name.lastIndexOf(SCHEMA_PART);
+    const ofSchemaFile =
+      at !== -1 && this.schemaFiles.has(name.slice(at + SCHEMA_PART.length));
     super.recordFailure(name, error, {
       ...settings,
       dependent: settings.dependent || !ofSchemaFile,
@@ -137,13 +152,18 @@ export async function configManagerExportManagedObjects(
 }
 
 /**
- * The reader of a push with one addition for a person who looks for a file that a push ignores: it says at debug level which
- * entries of the `schema` folder of a type are not files named `<name of the folder>.schema.<property>.json`. The library reads
- * only those, and leaves any other file or folder there alone without a word.
+ * The reader of a push with two additions, for the `schema` folder of a type: it says at debug level which entries there are not
+ * files named `<name of the folder>.schema.<property>.json` (the library reads only those, and leaves any other file or folder
+ * there alone without a word, so a person who looks for a file that a push ignores is told), and it tells the caller the names
+ * of the files that are.
  * @param {FileSetReader} reader the reader that the library is given
+ * @param {(name: string) => void} isRead called with the name of each schema file of a folder that is listed
  * @returns {FileSetReader} the reader for the library
  */
-function sayingWhatSchemaFoldersIgnore(reader: FileSetReader): FileSetReader {
+function sayingWhatSchemaFoldersIgnore(
+  reader: FileSetReader,
+  isRead: (name: string) => void
+): FileSetReader {
   return {
     readFile: (setPath) => reader.readFile(setPath),
     listDirectory: async (setPath) => {
@@ -151,14 +171,14 @@ function sayingWhatSchemaFoldersIgnore(reader: FileSetReader): FileSetReader {
       const folder = SCHEMA_FOLDER.exec(setPath)?.[1];
       if (entries !== undefined && folder !== undefined) {
         const prefix = `${folder}.schema.`;
+        const isSchemaFile = (entry: FileSetEntry) =>
+          !entry.isDirectory &&
+          entry.name.startsWith(prefix) &&
+          entry.name.endsWith('.json') &&
+          entry.name.length >= prefix.length + '.json'.length;
+        for (const entry of entries.filter(isSchemaFile)) isRead(entry.name);
         const ignored = entries
-          .filter(
-            (entry) =>
-              entry.isDirectory ||
-              !entry.name.startsWith(prefix) ||
-              !entry.name.endsWith('.json') ||
-              entry.name.length < prefix.length + '.json'.length
-          )
+          .filter((entry) => !isSchemaFile(entry))
           .map((entry) => printable(entry.name))
           .sort();
         if (ignored.length > 0) {
@@ -179,12 +199,14 @@ function sayingWhatSchemaFoldersIgnore(reader: FileSetReader): FileSetReader {
  * @param {FileSetReader} reader the reader of the working directory
  * @param {string | undefined} objectName the name of the type that was asked for, or undefined for the whole folder
  * @param {ObjectFolderSeen} seen where the reader tells what it met (with the folders of the named type and of the others)
+ * @param {ManagedObjectsPushRun} run the run of the push, which is told the schema files
  * @returns {FileSetReader} the reader for the library
  */
 function readerOfPush(
   reader: FileSetReader,
   objectName: string | undefined,
-  seen: ObjectFolderSeen
+  seen: ObjectFolderSeen,
+  run: ManagedObjectsPushRun
 ): FileSetReader {
   return sayingWhatSchemaFoldersIgnore(
     readerOfObjectFolders(
@@ -207,7 +229,8 @@ function readerOfPush(
                 ),
             }),
       }
-    )
+    ),
+    (name) => run.noteSchemaFile(name)
   );
 }
 
@@ -257,7 +280,7 @@ export async function configManagerImportManagedObjects(
       if (listing === undefined) folderIs = 'missing';
       else if (listing.length === 0 && !objectName) folderIs = 'empty';
       if (folderIs) return [];
-      const files = readerOfPush(reader, objectName, seen);
+      const files = readerOfPush(reader, objectName, seen, run);
       if (!objectName) {
         return frodo.idm.managed.schema.pushManagedObjectsConfig(files, true);
       }

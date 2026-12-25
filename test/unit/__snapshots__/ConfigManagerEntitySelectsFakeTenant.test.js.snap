@@ -160,10 +160,14 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
+Error processing sync/mappings/matrix/matrix.json
+  Error parsing JSON from sync/mappings/matrix/matrix.json
+    The text is not valid JSON.
+Error importing connector mappings
 Error processing sync/mappings/zion/zion.json
   The file sync/mappings/zion/zion.json writes a member name twice in one object once its placeholders are filled.
-The file sync/mappings/matrix/matrix.json cannot be read as the JSON of a connector mapping, and the connector mapping that was named is in another file, so it was left alone.
-1 of 1 mapping failed:
+2 of 2 mappings failed:
+  - sync/mappings/matrix/matrix.json: The text is not valid JSON.
   - sync/mappings/zion/zion.json: The file sync/mappings/zion/zion.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
@@ -344,10 +348,14 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
 Error importing connector definitions
+Error processing sync/connectors/matrix.json
+  Error parsing JSON from sync/connectors/matrix.json
+    The text is not valid JSON.
+Error importing connector definitions
 Error processing sync/connectors/zion.json
   The file sync/connectors/zion.json writes a member name twice in one object once its placeholders are filled.
-The file sync/connectors/matrix.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.
-1 of 1 connector failed:
+2 of 2 connectors failed:
+  - sync/connectors/matrix.json: The text is not valid JSON.
   - sync/connectors/zion.json: The file sync/connectors/zion.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
