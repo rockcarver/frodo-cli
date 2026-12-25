@@ -11,6 +11,7 @@ import {
   confirmBulkDelete,
   confirmProceed,
 } from '../utils/BulkDeleteGuard';
+import { trimRealmSlashes } from '../utils/ConfigTreePath';
 import { findSavedProfileByHostName } from '../utils/connection/SavedProfiles';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -282,7 +283,7 @@ export async function setupRemoteProxy(
   const timeout = options.timeout ?? DEFAULT_TIMEOUT_SECONDS;
   const apply = options.apply !== false;
   const wait = options.wait !== false;
-  const targetRealm = options.targetRealm ?? 'alpha';
+  const targetRealm = trimRealmSlashes(options.targetRealm ?? 'alpha');
   try {
     const receiver = await openTenant(options.target);
     const senderHost = state.getHost();

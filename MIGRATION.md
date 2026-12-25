@@ -13,6 +13,14 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: a realm typed with slashes around it is that realm, so `/alpha` and `alpha/` are `alpha`** ([a realm typed as a path](https://github.com/rockcarver/frodo-cli/issues/1501)): the slashes at the start and the end come off the realm argument, `FRODO_REALM` and `--target-realm` of `frodo idm remote-proxy setup`, and a realm of slashes only is the root realm `/`. A sub-realm `/parent/child` is the same as `parent/child`. Before, the text went on as it was typed, and `/alpha` was not handled as `alpha`:
+
+- `frodo config push themes /alpha`, `frodo config push all-static /alpha` and `frodo theme import` with `/alpha` wrote the themes under a new key `/alpha` of the theme document of the tenant (`ui/themerealm`) with exit code 0, and the realm `alpha` did not get them.
+- `frodo config pull themes /alpha` wrote no file, with exit code 0.
+- The password policy push and pull and `frodo config pull org-privileges` failed, and so did `frodo config pull all` and `pull all-static` with them.
+- A pull did not apply what a `--config-file` holds for `alpha`.
+- **What to change**: nothing in a command line or a script. A tenant that themes were pushed to with `/alpha` still holds that key, and no command removes it by itself. Push or import the themes again, so that the realm gets them. To remove the key, run `frodo idm export -i ui/themerealm <connection>`, delete the member `"/alpha"` below `realm` in `ui/themerealm.idm.json`, and run `frodo idm import -i ui/themerealm -f ui/themerealm.idm.json <connection>`.
+
 **Changed: `frodo security describe` shows the path of a journey finding as a table**: the section `Journey path` was three columns (`Node`, `Node type`, `Outcome`) between a line `Start` and a line `Success: <how>`. It is a table in a box now, with the columns `#`, `Node type`, `Node` and `Outcome`: the first row is `Start` (node type `EntryNode`), the last `Success` (node type `SuccessOutcomeNode`) with how it is reached as its outcome. On a narrow terminal the cells wrap, and below that each node is two lines, numbered. `--json` is unchanged. `frodo security` is an experimental feature.
 
 - **What to change**: nothing, unless a script reads that section from the text output: read `evidence.path` of `--json` instead.

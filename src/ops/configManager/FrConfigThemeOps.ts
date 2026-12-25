@@ -11,7 +11,7 @@ import {
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { realmList } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
-import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { realmFolderOf, trimRealmSlashes } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -66,9 +66,13 @@ const {
 /** The folder of the themes of one realm in the file set of the library: `realms/<realm folder>/themes`. */
 const THEMES_FOLDER = /^realms\/([^/]+)\/themes$/;
 
-/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+/**
+ * The realm that a command names, or undefined for every realm (the default realm key is no name). The themes of the tenant
+ * are one document that has a key for each realm, and the library takes the realm text as that key: a slash realm would
+ * make a key of its own, so none leaves this module.
+ */
 const namedRealm = (realm?: string): string | undefined =>
-  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+  realm && realm !== DEFAULT_REALM_KEY ? trimRealmSlashes(realm) : undefined;
 
 /** The selector of the theme that the command line names by its id or by its name, or undefined for every theme. */
 const selectorOfTheme = (
@@ -414,8 +418,9 @@ export async function configManagerDeleteThemes(
   // what the command line names: an id, or a name (an empty name means all themes)
   const selected = id ?? (name || undefined);
   try {
-    const oneRealm = realm && realm !== DEFAULT_REALM_KEY;
-    const realms = oneRealm ? [realm] : await realmList();
+    const named = namedRealm(realm);
+    const oneRealm = named !== undefined;
+    const realms = oneRealm ? [named] : await realmList();
     const run = new OperationRun({ unit: 'realm', allowFailures });
     // an id that was found in no realm of the run is an error (the id names one theme: not finding it is no result)
     let idFound = false;

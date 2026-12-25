@@ -14,7 +14,7 @@ import {
   setUseDeviceFlow,
 } from '../ops/AuthenticateOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
-import { realmFolderOf } from '../utils/ConfigTreePath.js';
+import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
 import { flushAuthoringPrint } from '../utils/interactive/AuthoringPrintState.js';
 // Type-only: the credential vocabulary lives in the interactive layer
 // (see docs/INTERACTIVE-COMMANDS.md, layering).
@@ -30,7 +30,10 @@ import {
 import { EXIT_ALL, EXIT_ALL_SIGNAL } from '../utils/interactive/ExitAll.js';
 import { isLoneNegated } from '../utils/interactive/OptionConflicts.js';
 import { passStateApplied } from '../utils/interactive/PassLogin.js';
-import { positionalValue } from '../utils/interactive/PositionalArgs.js';
+import {
+  positionalValue,
+  replacePositionalValue,
+} from '../utils/interactive/PositionalArgs.js';
 import { canPrompt, setNeverPrompt } from '../utils/interactive/PromptGate.js';
 import {
   declareRealmPickerOnlyWith,
@@ -820,6 +823,12 @@ export const hostArgument = new Argument(
   '[host]',
   'AM base URL, e.g.: https://cdk.iam.example.com/am. To use a connection profile, just specify a unique substring or alias.'
 );
+
+// FRODO_REALM is read in two places: as the default of the realm argument, and by the library for a command that sets no
+// realm (`state.getRealm()`). Its slashes come off here, before either one reads it.
+if (process.env.FRODO_REALM) {
+  process.env.FRODO_REALM = trimRealmSlashes(process.env.FRODO_REALM);
+}
 
 const realmArgument = new Argument(
   '[realm]',
@@ -2477,12 +2486,26 @@ function refuseInvalidRealm(actionCommand: Command): void {
   const realm = positionalValue(actionCommand, 'realm');
   if (realm === undefined) return;
   try {
-    realmFolderOf(realm);
+    realmFolderOf(trimRealmSlashes(realm));
   } catch {
     actionCommand.error(
       `error: command-argument value '${realm}' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
       { exitCode: 1, code: 'commander.invalidArgument' }
     );
+  }
+}
+
+/**
+ * Takes the slashes off the realm argument, once and before anything reads it: `/alpha` is the realm `alpha` for the action,
+ * the pickers and frodo-lib's state alike. A realm that is typed and one that is the default are treated the same.
+ * @param actionCommand Concrete command being executed.
+ */
+function trimRealmArgument(actionCommand: Command): void {
+  const realm = positionalValue(actionCommand, 'realm');
+  if (realm === undefined) return;
+  const trimmed = trimRealmSlashes(realm);
+  if (trimmed !== realm) {
+    replacePositionalValue(actionCommand, 'realm', trimmed);
   }
 }
 
@@ -2877,6 +2900,7 @@ export class FrodoStubCommand extends Command {
     // actionCommand, so dedupe on the executing command.
     this.hook('preAction', (_thisCommand, actionCommand) => {
       refuseInvalidRealm(actionCommand);
+      trimRealmArgument(actionCommand);
       refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
