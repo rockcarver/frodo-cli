@@ -88,7 +88,7 @@ Journey path
   └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
 ```
 
-On a narrower terminal the cells of `Outcome`, then of `Node`, wrap at their spaces. When the table still does not fit, each node is two lines instead: its number and name, then its node type and outcome. A long way is cut in the middle: a row without a number says how many steps are not shown. A journey that the scan could not follow shows the reason instead of a table. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
+On a narrower terminal the cells of `Outcome`, then of `Node`, wrap at their spaces. When the table still does not fit, each node is two lines instead: its number and name, then its node type and outcome. A long way is cut in the middle: a row without a number says how many steps are not shown, and the numbers after it go on past them, so `#` is the position on the way. A journey that the scan could not follow shows the reason instead of a table. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
 
 Under `Evidence`, the verdict of the journey has its meaning beside it. A proof is a step that proves who is asking, such as a password that Identity Store Decision checks.
 

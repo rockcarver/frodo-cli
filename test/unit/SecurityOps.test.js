@@ -3474,26 +3474,37 @@ describe('the path, the verdict and the console route of a journey finding', () 
     );
   });
 
-  test('a way that was cut in the middle is still whole', async () => {
-    const out = await described(
-      await journeyFinding({
-        path: [PATH[0], '[12 steps not shown]', PATH[3]],
-      }),
-      undefined
-    );
-    // the marker of the steps left out has no number of its own
-    expect(tableRows(pathOf(out))).toEqual([
+  test('a way that was cut in the middle is still whole, and the numbers after the cut are the positions on the way', async () => {
+    const run = await journeyFinding({
+      path: [PATH[0], '[12 steps not shown]', PATH[3]],
+    });
+    // the marker of the steps left out has no number of its own: the step after it is counted past the twelve
+    expect(tableRows(pathOf(await described(run, undefined)))).toEqual([
       ['1', 'EntryNode', 'Start', ''],
       ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
       ['', '', '[12 steps not shown]', ''],
-      ['3', 'MessageNode', 'Not Found', 'true'],
+      ['15', 'MessageNode', 'Not Found', 'true'],
       [
-        '4',
+        '16',
         'SuccessOutcomeNode',
         'Success',
         'reached with no proof of who is asking',
       ],
     ]);
+    expect(pathOf(await described(run, 50))).toBe(
+      [
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  [12 steps not shown]',
+        '  15. Not Found',
+        '    MessageNode -> true',
+        '  16. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
+      ].join('\n')
+    );
   });
 
   test.each([

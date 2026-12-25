@@ -1739,9 +1739,12 @@ const VERDICTS: Record<string, { meaning: string; ending?: string }> = {
 const DENIED_ENDING =
   'reached through an outcome of a proof step that should deny';
 
-/** The marker of the steps that the library leaves out of the middle of a long way: the way is still whole. */
+/** The marker of the steps that the library leaves out of the middle of a long way, and how many they are. */
+const CUT_MARKER = /^\[(\d+) steps not shown\]$/;
+
+/** Whether a label of a path is that marker: a way that was cut is still whole. */
 const isCutMarker = (label: unknown): boolean =>
-  typeof label === 'string' && /^\[\d+ steps not shown\]$/.test(label);
+  typeof label === 'string' && CUT_MARKER.test(label);
 
 const PATH_HEAD = ['#', 'Node type', 'Node', 'Outcome'];
 /** The columns of that table that wrap on a narrow terminal: the outcome (the comment of `Success`), then the node. */
@@ -1751,9 +1754,10 @@ const ENTRY_NODE_TYPE = 'EntryNode';
 const SUCCESS_NODE_TYPE = 'SuccessOutcomeNode';
 
 /**
- * One path of a journey finding as a section: a table of the number of the row, the node type, the node and the outcome
- * that leaves it, from `Start` to `Success` with how it is reached. A label that is no step (the marker of the steps left
- * out, or anything else) is a row of its own without a number. `Success` is written only for a path that is whole, every
+ * One path of a journey finding as a section: a table of the position on the way (`#`), the node type, the node and the
+ * outcome that leaves it, from `Start` to `Success` with how it is reached. A label that is no step (the marker of the
+ * steps left out, or anything else) is a row of its own without a number, and after the marker the positions go on past
+ * the steps that it stands for. `Success` is written only for a path that is whole, every
  * line a step or that marker, and only when the verdict says that the path reaches it. A path that holds no step at all
  * (a journey that was not verified or not analysed) is written as it is. On a terminal too narrow for the table, each
  * node is an item of two lines: its number and name, then its node type and outcome.
@@ -1788,6 +1792,7 @@ function journeyPathSection(
   let number = 0;
   for (const node of nodes) {
     if (!Array.isArray(node)) {
+      number += Number(CUT_MARKER.exec(node)?.[1] ?? 0);
       rows.push(['', '', node, '']);
       narrow.push(node);
       continue;
