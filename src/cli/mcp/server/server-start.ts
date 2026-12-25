@@ -31,6 +31,7 @@ import {
   startStdioTransport,
   type McpOAuthResourceServerOptions,
 } from '../../../ops/McpServerOps.js';
+import { readOrCreateMcpServerToken } from '../../../ops/McpServerToken.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
 import { markSecret } from '../../../utils/interactive/SecretOptions';
@@ -256,14 +257,14 @@ export default function setup() {
       markSecret(
         new Option(
           '--mcp-auth-token <secret>',
-          'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host.'
+          'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host. On a loopback host a token is required all the same: when none is given here or in the variable, it is made once, kept in the file McpServerToken of the frodo config directory (readable by its owner only) and used again by later starts.'
         )
       )
     )
     .addOption(
       new Option(
         '--allow-unauthenticated',
-        'Allow binding a non-loopback host without a bearer token. Anything that can reach the port can then drive tenant operations with the startup credentials.'
+        'Start the HTTP transport without a bearer token, on a loopback host too. Anything that can reach the port can then drive tenant operations with the startup credentials: on a loopback host every program and user of the machine.'
       ).default(false)
     )
     .addOption(
@@ -348,7 +349,7 @@ export default function setup() {
         c.command(`  $ frodo mcp server start\n`) +
         `  Validate composition only (no transport start):\n` +
         c.command(`  $ frodo mcp server start --dry-run\n`) +
-        `  Start HTTP transport with explicit bind host/port:\n` +
+        `  Start HTTP transport with explicit bind host/port (a client sends the token of the file that the start names, as "Authorization: Bearer <token>"):\n` +
         c.command(
           `  $ frodo mcp server start --transport http --bind-host 127.0.0.1 --port 6277\n`
         ) +
@@ -546,6 +547,25 @@ export default function setup() {
           `Refusing to start the MCP HTTP server on non-loopback bind host '${opts.bindHost}' without a bearer token: anything that can reach the port could drive tenant operations with these startup credentials. Pass --mcp-auth-token <secret> (or set FRODO_MCP_AUTH_TOKEN), --oauth-resource-server, or --allow-unauthenticated to accept the risk explicitly.`
         );
       }
+      // A shared-secret server with no token of the user gets one of its own,
+      // kept in a file. Only a loopback bind reaches this without a given token:
+      // any other was refused above. A dry run writes nothing.
+      const makesOwnToken =
+        transport === 'http' &&
+        !opts.oauthResourceServer &&
+        !authToken &&
+        !opts.allowUnauthenticated;
+      const ownToken =
+        makesOwnToken && !opts.dryRun
+          ? readOrCreateMcpServerToken()
+          : undefined;
+      if (ownToken) {
+        // the path only: the token itself is never printed
+        printMessage(
+          `The MCP server requires a bearer token, which is in ${ownToken.path}. A client sends it as the header "Authorization: Bearer <token>". Give a token of your own with --mcp-auth-token or FRODO_MCP_AUTH_TOKEN, or start without one with --allow-unauthenticated.`,
+          'info'
+        );
+      }
       const logger = new McpLogger(opts.mcpLogLevel);
       // Ends the sessions this process creates when it stops, which the token
       // cache decides (core 0021): with it on, a session that went into the
@@ -664,7 +684,7 @@ export default function setup() {
             transport === 'http'
               ? opts.oauthResourceServer
                 ? ('oauth-resource-server' as const)
-                : authToken
+                : authToken || makesOwnToken
                   ? ('on' as const)
                   : ('off' as const)
               : undefined,
@@ -791,7 +811,7 @@ export default function setup() {
           startupInfo,
           {
             allowedHosts: opts.allowedHosts,
-            authToken,
+            authToken: authToken ?? ownToken?.token,
             maxBodySizeBytes,
             maxConcurrentRequests,
             oauthResourceServer: oauthResourceServerOptions,
