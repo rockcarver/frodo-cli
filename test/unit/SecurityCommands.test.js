@@ -25,6 +25,7 @@ const ops = {
   describeSecurityCheck: jest.fn(),
   validateSecurityChecks: jest.fn(),
   statusSecurityChecks: jest.fn(),
+  printNoJsonReport: jest.fn(),
 };
 const DEFAULT_REALM_KEY = '__default__realm__';
 
@@ -154,6 +155,10 @@ describe('a login that fails ends the command with exit code 1, before the opera
       getTokens.mockResolvedValue(false);
       await expect(invoke(setups[name], ['conn'])).resolves.toBe(1);
       expect(ops[op]).not.toHaveBeenCalled();
+      // the two that answer with --json say on stdout that no realm was scanned
+      expect(ops.printNoJsonReport).toHaveBeenCalledTimes(
+        ['scan', 'diff'].includes(name) ? 1 : 0
+      );
     });
   }
 

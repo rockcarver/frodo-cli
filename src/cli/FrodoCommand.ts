@@ -15,6 +15,7 @@ import {
 } from '../ops/AuthenticateOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
 import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo.js';
 import { flushAuthoringPrint } from '../utils/interactive/AuthoringPrintState.js';
 // Type-only: the credential vocabulary lives in the interactive layer
 // (see docs/INTERACTIVE-COMMANDS.md, layering).
@@ -31,6 +32,7 @@ import { EXIT_ALL, EXIT_ALL_SIGNAL } from '../utils/interactive/ExitAll.js';
 import { isLoneNegated } from '../utils/interactive/OptionConflicts.js';
 import { passStateApplied } from '../utils/interactive/PassLogin.js';
 import {
+  positionalIndex,
   positionalValue,
   replacePositionalValue,
 } from '../utils/interactive/PositionalArgs.js';
@@ -2496,6 +2498,37 @@ function refuseInvalidRealm(actionCommand: Command): void {
 }
 
 /**
+ * Refuses a host that holds a user name or a password, wherever it is given:
+ * the host argument, an option that takes a host and the environment variables
+ * that stand in for them. It runs before anything reads the host, so that no
+ * message and no log line can name it.
+ * @param actionCommand Concrete command being executed.
+ */
+function refuseHostUserInfo(actionCommand: Command): void {
+  if (positionalIndex(actionCommand, 'host') !== -1) {
+    const host = positionalValue(actionCommand, 'host');
+    refuseUserInfo(
+      actionCommand,
+      host ?? process.env.FRODO_HOST,
+      host === undefined ? 'FRODO_HOST' : "argument 'host'"
+    );
+  }
+  for (const option of actionCommand.options) {
+    const isIdmHost = option.attributeName() === idmHostOption.attributeName();
+    if (!isIdmHost && !option.flags.includes('<host url>')) continue;
+    const value: string | undefined = actionCommand.getOptionValue(
+      option.attributeName()
+    );
+    const fromEnvironment = isIdmHost && value === undefined;
+    refuseUserInfo(
+      actionCommand,
+      fromEnvironment ? process.env.FRODO_IDM_HOST : value,
+      fromEnvironment ? 'FRODO_IDM_HOST' : `option '${option.flags}'`
+    );
+  }
+}
+
+/**
  * Takes the slashes off the realm argument, once and before anything reads it: `/alpha` is the realm `alpha` for the action,
  * the pickers and frodo-lib's state alike. A realm that is typed and one that is the default are treated the same.
  * @param actionCommand Concrete command being executed.
@@ -2899,6 +2932,7 @@ export class FrodoStubCommand extends Command {
     // on every FrodoCommand in the ancestry and all receive the same
     // actionCommand, so dedupe on the executing command.
     this.hook('preAction', (_thisCommand, actionCommand) => {
+      refuseHostUserInfo(actionCommand);
       refuseInvalidRealm(actionCommand);
       trimRealmArgument(actionCommand);
       refuseInvalidSelectors(actionCommand);

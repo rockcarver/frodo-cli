@@ -13,6 +13,14 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: a host that holds a user name or a password is refused** ([a typed password is not printed](https://github.com/rockcarver/frodo-cli/issues/1659)): `https://user:password@host/am` as the host argument, in `FRODO_HOST`, `--idm-host`, `FRODO_IDM_HOST`, `--target` or `--source`, or typed at a prompt ends the command with exit code 1, before anything is sent. Messages that name the host would print the password. A text with an at sign is read as user information also without a scheme (`token@host`); the alias of a saved connection profile is accepted with one. A connection profile that an earlier version saved with user information is still found by its alias or a part of its host, and `conn list`, `conn describe`, `conn delete`, the `session` commands and the login lines print it without.
+
+- **What to change**: give the host without user information, and log in with the username and password arguments or with a connection profile.
+
+**Changed: `frodo security scan` and `frodo security baseline diff` print `[]` with `--json` whenever no realm was scanned**: also for a named realm, and for a run that a local file, the login or the baseline stopped. These runs printed nothing. The exit codes are unchanged. `frodo security` is an experimental feature.
+
+- **What to change**: nothing, unless a script takes an empty output for a failed run: use the exit code.
+
 **Changed: a realm typed with slashes around it is that realm, so `/alpha` and `alpha/` are `alpha`** ([a realm typed as a path](https://github.com/rockcarver/frodo-cli/issues/1501)): the slashes at the start and the end come off the realm argument, `FRODO_REALM` and `--target-realm` of `frodo idm remote-proxy setup`, and a realm of slashes only is the root realm `/`. A sub-realm `/parent/child` is the same as `parent/child`. Before, the text went on as it was typed, and `/alpha` was not handled as `alpha`:
 
 - `frodo config push themes /alpha`, `frodo config push all-static /alpha` and `frodo theme import` with `/alpha` wrote the themes under a new key `/alpha` of the theme document of the tenant (`ui/themerealm`) with exit code 0, and the realm `alpha` did not get them.
