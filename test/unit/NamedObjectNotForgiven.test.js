@@ -489,6 +489,50 @@ suite('--allow-failures and a command that names one object', () => {
     TIMEOUT
   );
 
+  const issuers = {
+    'zion.oauth2.issuer.json': JSON.stringify({
+      meta: {},
+      trustedJwtIssuer: {
+        zion: {
+          _id: 'zion',
+          _type: { _id: 'TrustedJwtIssuer' },
+          issuer: 'https://zion.example.com',
+          allowedSubjects: ['neo'],
+          // the fake tenant refuses an attribute that it does not know, as AM does
+          bogusAttribute: 'x',
+        },
+      },
+    }),
+  };
+  const FILE = ['-f', 'zion.oauth2.issuer.json'];
+
+  test.each([
+    ['-i', ['-i', 'zion', ...FILE], 1],
+    ['-i --allow-failures', ['-i', 'zion', ...FILE, '--allow-failures'], 1],
+    ['of the first issuer', [...FILE, '--allow-failures'], 1],
+    ['-a', ['-a', ...FILE], 1],
+    ['-a --allow-failures', ['-a', ...FILE, '--allow-failures'], 0],
+  ])(
+    'oauth issuer import %s of an issuer with an attribute that the tenant refuses',
+    async (_form, args, code) => {
+      const done = await run(
+        ['oauth', 'issuer', 'import'],
+        ['alpha', ...args],
+        {
+          files: issuers,
+          fake: { oauthIssuers: [] },
+        }
+      );
+      expect([done.code, done.output]).toEqual([
+        code,
+        expect.stringContaining(
+          'The server refused the attributes bogusAttribute: the issuer is stored without them'
+        ),
+      ]);
+    },
+    TIMEOUT
+  );
+
   const script = (_id, name, text) => ({
     _id,
     name,

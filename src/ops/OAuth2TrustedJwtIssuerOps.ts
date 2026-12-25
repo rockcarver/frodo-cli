@@ -356,6 +356,19 @@ function issuerNameOf(error: FrodoError): string | undefined {
   return error.message.match(/ trusted issuer (.+)$/)?.[1];
 }
 
+/** An issuer that the server stored without attributes that it refused, as the library says it (`leftOutCallback`). */
+interface LeftOut {
+  id: string;
+  attributes: string[];
+}
+
+/** The failure of such an issuer, in the words of `config push oauth-issuers`. */
+function leftOutError({ attributes }: LeftOut): Error {
+  return new Error(
+    `The server refused the attributes ${attributes.map(printable).join(', ')}: the issuer is stored without them`
+  );
+}
+
 /**
  * Read an import file. The data is handed to the library as it is: the library takes its own format, the key
  * `trustedJwtIssuer`, and the files the generic commands wrote for an issuer (the `agent` section of `agent export`
@@ -415,13 +428,25 @@ async function importIssuersInto(
   const report =
     run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf);
   let reported = 0;
+  // the library says what was left out of an issuer before it reports that issuer
+  let left: LeftOut | undefined;
   try {
     await frodo.oauth2oidc.issuer.importOAuth2TrustedJwtIssuers(
       importData,
       undefined,
       (error, result) => {
         reported++;
-        report(error, result);
+        if (!error && left) {
+          const failure = leftOutError(left);
+          printError(failure);
+          run.recordFailure(printable(left.id), failure);
+        } else {
+          report(error, result);
+        }
+        left = undefined;
+      },
+      (id, attributes) => {
+        left = { id, attributes };
       }
     );
   } catch (error) {
@@ -447,10 +472,16 @@ export async function importOAuth2TrustedJwtIssuerFromFile(
   showSpinner(`Importing ${issuerId}...`);
   try {
     const filePath = getFilePath(file);
+    let left: LeftOut | undefined;
     await frodo.oauth2oidc.issuer.importOAuth2TrustedJwtIssuer(
       issuerId,
-      readImportFile(filePath)
+      readImportFile(filePath),
+      undefined,
+      (id, attributes) => {
+        left = { id, attributes };
+      }
     );
+    if (left) throw leftOutError(left);
     succeedSpinner(`Imported ${issuerId} from ${filePath}.`);
     return true;
   } catch (error) {
@@ -472,10 +503,16 @@ export async function importFirstOAuth2TrustedJwtIssuerFromFile(
   showSpinner(`Importing the first trusted JWT issuer of ${file}...`);
   try {
     const filePath = getFilePath(file);
+    let left: LeftOut | undefined;
     const imported =
       await frodo.oauth2oidc.issuer.importFirstOAuth2TrustedJwtIssuer(
-        readImportFile(filePath)
+        readImportFile(filePath),
+        undefined,
+        (id, attributes) => {
+          left = { id, attributes };
+        }
       );
+    if (left) throw leftOutError(left);
     succeedSpinner(
       `Imported ${imported?._id ?? 'the first issuer'} from ${filePath}.`
     );
