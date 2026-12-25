@@ -5,6 +5,7 @@
  * values: a change there is made here too. The check of the committed
  * recordings (test/unit/RecordingSecrets.test.js) uses it.
  */
+import { Buffer } from 'buffer';
 import zlib from 'zlib';
 
 const REDACTED = '<redacted>';
