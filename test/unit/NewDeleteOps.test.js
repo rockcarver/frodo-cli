@@ -11,36 +11,36 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
  */
 const leafLocales = jest.fn();
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigLocalesOps',
+  '../../src/ops/configManager/FrConfigLocalesOps',
   () => ({ configManagerDeleteLocales: leafLocales })
 );
 
 const leafSchedules = jest.fn();
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigSchedulesOps',
+  '../../src/ops/configManager/FrConfigSchedulesOps',
   () => ({ configManagerDeleteSchedules: leafSchedules })
 );
 
 const leafEndpoints = jest.fn();
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigEndpointsOps',
+  '../../src/ops/configManager/FrConfigEndpointsOps',
   () => ({ configManagerDeleteEndpoints: leafEndpoints })
 );
 
 const leafTerms = jest.fn();
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigTermsAndConditionsOps',
+  '../../src/ops/configManager/FrConfigTermsAndConditionsOps',
   () => ({ configManagerDeleteTermsAndConditions: leafTerms })
 );
 
 const leafCors = jest.fn();
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigCorsOps', () => ({
+jest.unstable_mockModule('../../src/ops/configManager/FrConfigCorsOps', () => ({
   configManagerDeleteCors: leafCors,
 }));
 
 const leafTelemetry = jest.fn();
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigTelemetryOps',
+  '../../src/ops/configManager/FrConfigTelemetryOps',
   () => ({ configManagerDeleteTelemetry: leafTelemetry })
 );
 

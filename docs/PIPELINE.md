@@ -318,8 +318,8 @@ titles and descriptions of what merged.
   `CONNECT` tunnel to a self-signed https tenant (`--insecure`), with and
   without credentials in the proxy URL, that `NO_PROXY` keeps the proxy out of
   it, and that a proxy nobody listens on fails the command quickly with
-  nothing reaching the tenant. proxy-agent and the agents it loads on demand are
-  inlined into the bundle, so this is what notices a bundling change that
+  nothing reaching the tenant. The proxy agents that the library loads on demand
+  are inlined into the bundle, so this is what notices a bundling change that
   drops one. The library tests its own agents from source (frodo-lib issue
   [#982](https://github.com/rockcarver/frodo-lib/issues/982)). It needs the
   `openssl` command for the https cases (skipped without it, a failure when

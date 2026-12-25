@@ -1,6 +1,6 @@
-import { configManagerImportServices } from '../../../configManagerOps/FrConfigServiceOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportServices } from '../../../ops/configManager/FrConfigServiceOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';

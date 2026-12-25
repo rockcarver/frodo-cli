@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportLocales } from '../../../configManagerOps/FrConfigLocalesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportLocales } from '../../../ops/configManager/FrConfigLocalesOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';

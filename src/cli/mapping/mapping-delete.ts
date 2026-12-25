@@ -1,11 +1,11 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
+import { getTokens } from '../../ops/AuthenticateOps';
 import {
   configManagerDeleteMappings,
   showMappingDeletePlan,
-} from '../../configManagerOps/FrConfigConnectorMappingOps';
-import * as s from '../../help/SampleData';
-import { getTokens } from '../../ops/AuthenticateOps';
+} from '../../ops/configManager/FrConfigConnectorMappingOps';
 import { deleteMappings } from '../../ops/MappingOps';
 import {
   checkBulkDelete,

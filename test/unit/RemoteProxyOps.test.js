@@ -335,8 +335,8 @@ describe('import', () => {
 describe('config-manager export', () => {
   // the library's pull of the remote proxies (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
   // the library turns configuration into file sets): as far as these tests see, it gives a file and a finding for the
-  // proxies of the tenant; the real writer of the working directory is behind it, so what the command writes is what these
-  // tests read
+  // proxies of the tenant, and given a selection by name the file of that proxy only, with the finding that the list holds no
+  // such proxy; the real writer of the working directory is behind it, so what the command writes is what these tests read
   const fileOf = (name) => ({
     path: `remote-proxies/${name}.json`,
     content: `${JSON.stringify({ _id: `external.idm/${name}`, authType: 'bearer' }, null, 2)}\n`,
@@ -344,10 +344,17 @@ describe('config-manager export', () => {
   const findingOf = (kind, name, message) => ({ kind, id: `external.idm/${name}`, message });
   const UNADDRESSABLE = findingOf('refused', 'bad name', 'its name is not a name that a remote proxy can have');
   const pulls = (names, findings = []) => {
-    remoteProxy.pullRemoteProxiesConfig = jest.fn(async () => ({
-      fileSet: { files: names.map(fileOf), ownedFolders: ['remote-proxies'] },
-      findings,
-    }));
+    remoteProxy.pullRemoteProxiesConfig = jest.fn(async (select) => {
+      const held = select ? names.filter((name) => name === select.name) : names;
+      const missing =
+        select && held.length === 0 && !findings.some((finding) => finding.id === `external.idm/${select.name}`)
+          ? [{ kind: 'unreadable', name: select.name, message: 'the list holds no remote proxy with this name' }]
+          : [];
+      return {
+        fileSet: { files: held.map(fileOf), ownedFolders: select ? [] : ['remote-proxies'] },
+        findings: [...findings, ...missing],
+      };
+    });
   };
   const folder = () => path.join(baseDirectory, 'remote-proxies');
   /** The files of the folder of the proxies, or undefined when the folder is not there. */
@@ -471,31 +478,47 @@ describe('config-manager export', () => {
 
 describe('config-manager import', () => {
   // the library's push of the remote proxies (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md, the library turns configuration into file sets): as far as these tests see, it lists the folder `remote-proxies`
-  // through the reader it is given, reads each `.json` file, and answers one outcome for each file; the real reader of the
-  // working directory is behind it, so what the command lets the library see is what these tests read
+  // through the reader it is given, reads each `.json` file, and answers one outcome for each file; given a selection by name it
+  // uses the file of that proxy only, leaves a file that cannot be read alone when it found it, and answers one outcome more when
+  // no file holds it; the real reader of the working directory is behind it, so what the command lets the library see is what
+  // these tests read
   let pushed;
   let failingProxies;
   let pushFailure;
-  const pushRemoteProxiesConfig = async (reader) => {
+  const pushRemoteProxiesConfig = async (reader, select) => {
     if (pushFailure) throw pushFailure;
     const outcomes = [];
+    const unreadable = [];
+    let found = false;
     const listing = (await reader.listDirectory('remote-proxies')) ?? [];
     for (const entry of listing) {
       if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
-      const text = await reader.readFile(`remote-proxies/${entry.name}`);
       let proxy;
       try {
-        proxy = JSON.parse(text);
+        proxy = JSON.parse(await reader.readFile(`remote-proxies/${entry.name}`));
       } catch (error) {
-        outcomes.push({ id: `remote-proxies/${entry.name}`, error });
+        unreadable.push({ id: `remote-proxies/${entry.name}`, error });
         continue;
       }
+      if (select && proxy._id !== `external.idm/${select.name}`) continue;
+      found = true;
       if (failingProxies.includes(proxy._id)) {
         outcomes.push({ id: proxy._id, error: new Error('http 500') });
         continue;
       }
       pushed.push(proxy);
       outcomes.push({ id: proxy._id });
+    }
+    outcomes.push(
+      ...(select && found
+        ? unreadable.map(({ id }) => ({
+            id,
+            skipped: 'the file cannot be used, and the remote proxy that was selected is in another file, so this one is left alone',
+          }))
+        : unreadable)
+    );
+    if (select && !found) {
+      outcomes.push({ id: select.name, error: new Error('No file of the folder remote-proxies holds the remote proxy that was selected.') });
     }
     return outcomes;
   };

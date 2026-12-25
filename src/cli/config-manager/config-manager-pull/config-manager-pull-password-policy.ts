@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportPasswordPolicy } from '../../../configManagerOps/FrConfigPasswordPolicyOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportPasswordPolicy } from '../../../ops/configManager/FrConfigPasswordPolicyOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';

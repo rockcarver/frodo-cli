@@ -35,11 +35,15 @@ const OPS = {
     'configManagerImportOrgPrivileges',
   ],
 };
+const folderOf = (module) =>
+  module === 'FrConfigOauth2AgentOps'
+    ? 'configManagerOps'
+    : 'ops/configManager';
 const ops = {};
 for (const [module, names] of Object.entries(OPS)) {
   ops[module] = Object.fromEntries(names.map((name) => [name, jest.fn()]));
   jest.unstable_mockModule(
-    `../../src/configManagerOps/${module}`,
+    `../../src/${folderOf(module)}/${module}`,
     () => ops[module]
   );
 }

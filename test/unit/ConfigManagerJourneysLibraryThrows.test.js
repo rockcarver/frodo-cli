@@ -116,7 +116,7 @@ jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
 }));
 
 const journeys =
-  await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
+  await import('../../src/ops/configManager/FrConfigJourneysOps.ts');
 const { pullJourneys, pushJourneys } = frodo.authn.journey;
 
 const words = () => printed.map((entry) => entry.text).join('\n');

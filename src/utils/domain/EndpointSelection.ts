@@ -12,7 +12,9 @@ export const ENDPOINT_ID_PREFIX = 'endpoint/';
  * Selected are the entities whose id starts with `endpoint/` (a query by the
  * type also lists an id such as `endpointX`, which has no name and is not an
  * endpoint). Spared are the endpoints that run a script from a file, the ones
- * whose context starts with `util`, and `endpoint/linkedView`.
+ * whose context starts with `util`, and `endpoint/linkedView`. The endpoints of
+ * Identity Governance are selected here, as a delete by name takes them; a
+ * delete of all leaves them (`src/ops/BuiltInConfig.ts`).
  * @param {object} endpoint a configuration entity that the query by the type `endpoint` returned
  * @param {string} endpoint._id the id of the entity; an entity without one is never selected
  * @param {unknown} endpoint.file the file that the endpoint runs, if it runs one

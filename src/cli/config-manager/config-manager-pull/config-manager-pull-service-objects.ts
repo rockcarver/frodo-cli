@@ -1,8 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerExportServiceObjectsFromFile } from '../../../configManagerOps/FrConfigServiceObjectsOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportServiceObjectsFromFile } from '../../../ops/configManager/FrConfigServiceObjectsOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 

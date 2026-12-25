@@ -24,12 +24,17 @@
  * every built .cjs and map under dist/ (any depth) is shipped, and that
  * nothing outside the build output, licence, README and changelog is.
  *
+ * The shipped source maps keep their line and column mapping and embed no
+ * source text: the suite reads them from the installed package and maps a
+ * line of the packed bundle back to its line of the source.
+ *
  * Skipped when dist/ is missing (same contract as the other e2e
  * suites: build first).
  */
 import cp from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs';
+import { SourceMap } from 'module';
 import os from 'os';
 import path from 'path';
 
@@ -150,6 +155,58 @@ describe('published npm package (npm pack + fresh install)', () => {  beforeAll(
         (entry) => !allowed.some((pattern) => pattern.test(entry))
       );
       expect(unexpected).toEqual([]);
+    }
+  );
+
+  const installedDist = () =>
+    path.join(installDir, 'node_modules', '@rockcarver', 'frodo-cli', 'dist');
+
+  testif(hasDist)(
+    'the source maps map lines and embed no source text',
+    async () => {
+      const maps = walk(installedDist()).filter((file) =>
+        file.endsWith('.cjs.map')
+      );
+      expect(maps).toContain('app.cjs.map');
+      const wrong = maps.filter((file) => {
+        const map = JSON.parse(
+          fs.readFileSync(path.join(installedDist(), file), 'utf8')
+        );
+        return (
+          (map.sourcesContent ?? []).some((text) => text !== null) ||
+          !(map.sources?.length > 0 && map.mappings?.length > 0)
+        );
+      });
+      expect(wrong).toEqual([]);
+    }
+  );
+
+  testif(hasDist)(
+    'a statement of the packed app.cjs maps to its line and column of the source',
+    async () => {
+      // a statement of src/app.ts that the bundle holds once, word for word
+      const statement = 'process.noDeprecation = true;';
+      const bundle = fs
+        .readFileSync(path.join(installedDist(), 'app.cjs'), 'utf8')
+        .split('\n');
+      expect(bundle.filter((text) => text.includes(statement))).toHaveLength(1);
+      const line = bundle.findIndex((text) => text.includes(statement));
+      const map = new SourceMap(
+        JSON.parse(
+          fs.readFileSync(path.join(installedDist(), 'app.cjs.map'), 'utf8')
+        )
+      );
+
+      const entry = map.findEntry(line, bundle[line].indexOf(statement));
+
+      // the map names its sources relative to dist/
+      expect(entry.originalSource).toBe('../src/app.ts');
+      const source = fs
+        .readFileSync(path.join(distDir, entry.originalSource), 'utf8')
+        .split('\n');
+      expect(
+        source[entry.originalLine].slice(entry.originalColumn)
+      ).toContain(statement);
     }
   );
 

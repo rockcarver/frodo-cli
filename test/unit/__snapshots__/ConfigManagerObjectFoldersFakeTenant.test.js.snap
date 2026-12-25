@@ -2495,6 +2495,57 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint of Identity Governance is left out: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint of Identity Governance is left out: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+  ],
+  "untouched": [],
+  "written": {
+    "endpoints/zion-ping/zion-ping.js": "// zion-ping
+return { name: 'zion-ping' };
+",
+    "endpoints/zion-ping/zion-ping.json": "{
+  "_id": "endpoint/zion-ping",
+  "_rev": "00000000-0000-0000-0000-000000000001",
+  "context": "endpoint/zion-ping",
+  "file": "zion-ping.js",
+  "type": "text/javascript"
+}
+",
+  },
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint of Identity Governance that is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
+Endpoint 'iga-api' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint of Identity Governance that is named: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint without a script: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.

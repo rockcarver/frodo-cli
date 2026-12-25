@@ -1,6 +1,6 @@
 /**
  * Unit tests for the step `oauth-cimd-profiles` of `config-manager pull all` and the
- * absence of it from `pull all-static` (src/configManagerOps/FrConfigAllOps.ts,
+ * absence of it from `pull all-static` (src/ops/configManager/FrConfigAllOps.ts,
  * frodo-cli#1250), without a tenant. CIMD profiles are dynamic configuration for
  * now: they are in `pull all` on every deployment type (the step says nothing where
  * the deployment or the realm does not offer them) and not in `pull all-static`.
@@ -17,7 +17,7 @@ import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 let deploymentType = 'cloud';
@@ -73,7 +73,7 @@ const {
   configManagerExportAllWithConfigFolder,
   deploymentMapAll,
   deploymentMapAllStatic,
-} = await import('../../src/configManagerOps/FrConfigAllOps.ts');
+} = await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 

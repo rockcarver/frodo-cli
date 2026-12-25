@@ -10,7 +10,6 @@ import {
   type ScriptSkeleton,
 } from '@rockcarver/frodo-lib';
 import chokidar from 'chokidar';
-import { configManagerDeleteScripts } from '../configManagerOps/FrConfigScriptOps';
 import { causeOf } from '../utils/advice/ErrorCause';
 import {
   extractDataToFile,
@@ -35,6 +34,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteScripts } from './configManager/FrConfigScriptOps';
 import {
   createScriptFilter,
   filterScriptExport,

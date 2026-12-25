@@ -12,6 +12,8 @@
  * | `{ block: rows }`                           | label and value rows                                 |
  * | `{ section: title, rows \| text \| items }` | a blank line, a heading line, then rows, a paragraph |
  * |                                             | or a plain list                                      |
+ * | `{ section: title, table }`                 | a blank line, a heading line, then a table of        |
+ * |                                             | columns in a box, or a list when it does not fit     |
  *
  * `rows` is a plain object or a list of `[label, value]` pairs. Rules:
  *
@@ -25,6 +27,12 @@
  *   is broken at its spaces, and runs of spaces and leading blanks of THAT line
  *   become single spaces. So a terminal and a pipe print the same text for
  *   every line that fits.
+ * - **A table** (`PropertyTable`) has vertical dividers and one rule under its
+ *   header. It is drawn when it fits one column short of the terminal; the
+ *   cells of the columns that it names wrap at their spaces for that, down to
+ *   16 columns or their longest word, which is never cut. When it still does
+ *   not fit, or is wider than 500 columns, its list is shown instead. It has
+ *   colours only when a width is given (stdout is a terminal).
  * - **A word that cannot be broken is the one exception to the width.** A word
  *   wider than its column (a URL, an id, a sentence in a language written
  *   without spaces) is never cut: a line holds at most `width - 1` columns
@@ -74,6 +82,21 @@ export type PropertyRows =
   Record<string, unknown> | ReadonlyArray<readonly [unknown, unknown]>;
 
 /**
+ * A table of columns under a header, drawn in a box with vertical dividers, one rule under the header and none between
+ * the rows.
+ */
+export interface PropertyTable {
+  /** The names of the columns. */
+  head: readonly string[];
+  /** The rows, a cell for each column. */
+  rows: ReadonlyArray<readonly string[]>;
+  /** The columns whose cells may wrap at their spaces to make the table fit, in the order in which they give way. */
+  wraps?: readonly number[];
+  /** What is shown instead of a table that does not fit: a list, as the `items` of a section. */
+  narrow: readonly string[];
+}
+
+/**
  * The keys that a part must not have: a part is one shape, never two at once. `undefined` and not `never`: for a list of
  * mixed shapes that is held in a variable or returned from a function, TypeScript infers `{ heading: string; block?:
  * undefined } | ...`, and in a project that compiles with `strictNullChecks: false` (this one) that `undefined` is
@@ -84,19 +107,22 @@ type Without<Keys extends string> = { [Key in Keys]?: undefined };
 /** One part of a document: exactly one of these shapes (the type rejects a mix, which would silently lose half of it). */
 export type DocumentPart =
   | ({ heading: string } & Without<
-      'block' | 'section' | 'rows' | 'text' | 'items'
+      'block' | 'section' | 'rows' | 'text' | 'items' | 'table'
     >)
   | ({ block: PropertyRows } & Without<
-      'heading' | 'section' | 'rows' | 'text' | 'items'
+      'heading' | 'section' | 'rows' | 'text' | 'items' | 'table'
     >)
   | ({ section: string; rows: PropertyRows } & Without<
-      'heading' | 'block' | 'text' | 'items'
+      'heading' | 'block' | 'text' | 'items' | 'table'
     >)
   | ({ section: string; text: string } & Without<
-      'heading' | 'block' | 'rows' | 'items'
+      'heading' | 'block' | 'rows' | 'items' | 'table'
     >)
   | ({ section: string; items: readonly unknown[] } & Without<
-      'heading' | 'block' | 'rows' | 'text'
+      'heading' | 'block' | 'rows' | 'text' | 'table'
+    >)
+  | ({ section: string; table: PropertyTable } & Without<
+      'heading' | 'block' | 'rows' | 'text' | 'items'
     >);
 
 /** The two colours of the layout. */
@@ -144,6 +170,10 @@ const NO_WIDTH_LABEL_CAP = 80;
 const MAX_LABEL_CAP = 200;
 const MIN_LABEL_TEXT = 8;
 const MIN_VALUE_WIDTH = 10;
+/** A column of a table that wraps is never narrower than this, or than its longest word. */
+const MIN_CELL_WIDTH = 16;
+/** The widest table that is drawn, wider than any terminal: the padding of its rows is then never longer than a string can be. */
+const MAX_TABLE_WIDTH = 500;
 const CANNOT_BE_SHOWN = '[cannot be shown]';
 const CIRCULAR = '[circular]';
 
@@ -647,6 +677,122 @@ function rowsOfPart(rows: unknown, context: Context): Row[] {
   return rowsOfEntries(entriesOfRows(rows), context, 0, 0, source);
 }
 
+// ---- tables
+
+/** A table as it is drawn: every cell written out, one for each column. */
+interface Table {
+  head: string[];
+  rows: string[][];
+  wraps: number[];
+}
+
+/** The table of a part, or nothing when it has no column or no row. Only own properties are read. */
+function tableOf(table: unknown): Table | undefined {
+  const head = itemsOf(readOwn(table, 'head')).map(([, name]) =>
+    name === UNREADABLE ? CANNOT_BE_SHOWN : labelText(name)
+  );
+  const rows: string[][] = [];
+  for (const [, row] of itemsOf(readOwn(table, 'rows'))) {
+    if (row === UNREADABLE || classify(row) !== 'list') continue;
+    rows.push(
+      head.map((_name, column) => {
+        const cell = readOwn(row, String(column));
+        return isEmptyValue(cell) ? '' : labelText(cell);
+      })
+    );
+  }
+  if (head.length === 0 || rows.length === 0) return undefined;
+  const wraps: number[] = [];
+  for (const [, column] of itemsOf(readOwn(table, 'wraps'))) {
+    if (head.some((_name, index) => index === column))
+      wraps.push(column as number);
+  }
+  return { head, rows, wraps };
+}
+
+/**
+ * The widths of the columns of a table in `room` columns, or nothing when it cannot be drawn there: each column as wide
+ * as its widest cell and, when that is too wide, the columns of `wraps` narrower in that order, down to their floor.
+ */
+function columnWidths(
+  table: Table,
+  wraps: readonly number[],
+  room: number
+): number[] | undefined {
+  const lines = [table.head, ...table.rows];
+  const widths = table.head.map(() => 0);
+  for (const cells of lines) {
+    for (let i = 0; i < widths.length; i += 1) {
+      widths[i] = Math.max(widths[i], displayWidth(cells[i]));
+    }
+  }
+  // a column is its text, a space on each side of it and the line before it, and one line closes the table
+  let total = 3 * widths.length + 1;
+  for (const width of widths) total += width;
+  for (const column of wraps) {
+    if (total <= room) break;
+    let floor = MIN_CELL_WIDTH;
+    for (const cells of lines) {
+      for (const word of cells[column].split(' ')) {
+        floor = Math.max(floor, displayWidth(word));
+      }
+    }
+    const narrower = Math.max(
+      Math.min(floor, widths[column]),
+      widths[column] - (total - room)
+    );
+    total -= widths[column] - narrower;
+    widths[column] = narrower;
+  }
+  return total <= room ? widths : undefined;
+}
+
+/**
+ * The lines of a table, or nothing when it does not fit. Without a width (stdout is no terminal) no cell is wrapped and
+ * nothing is painted.
+ */
+function drawTable(
+  table: Table,
+  width: number | undefined,
+  paint: Paint
+): string[] | undefined {
+  const widths = columnWidths(
+    table,
+    width === undefined ? [] : table.wraps,
+    width === undefined
+      ? MAX_TABLE_WIDTH
+      : Math.min(MAX_TABLE_WIDTH, width - 1 - INDENT)
+  );
+  if (widths === undefined) return undefined;
+  const plain = (text: string) => text;
+  const border = width === undefined ? plain : paint.muted;
+  const bar = border('│');
+  const rule = (left: string, middle: string, right: string) =>
+    border(
+      `${left}${widths.map((cells) => '─'.repeat(cells + 2)).join(middle)}${right}`
+    );
+  const out = [rule('┌', '┬', '┐')];
+  const draw = (cells: string[], colour: (text: string) => string) => {
+    const wrapped = cells.map((cell, i) => wrapLine(cell, widths[i], false));
+    let height = 1;
+    for (const lines of wrapped) height = Math.max(height, lines.length);
+    for (let at = 0; at < height; at += 1) {
+      let line = bar;
+      for (let i = 0; i < widths.length; i += 1) {
+        const text = wrapped[i][at] ?? '';
+        const padding = ' '.repeat(widths[i] - displayWidth(text));
+        line += ` ${text === '' ? text : colour(text)}${padding} ${bar}`;
+      }
+      out.push(line);
+    }
+  };
+  draw(table.head, width === undefined ? plain : paint.heading);
+  out.push(rule('├', '┼', '┤'));
+  for (const row of table.rows) draw(row, plain);
+  out.push(rule('└', '┴', '┘'));
+  return out;
+}
+
 // ---- the document
 
 interface Prepared {
@@ -655,6 +801,16 @@ interface Prepared {
   rows?: Row[];
   text?: string[];
   items?: string[][];
+  table?: Table;
+}
+
+/** The lines of each item of a list; an item of nothing but blanks is left out. */
+function linesOfItems(items: unknown): string[][] {
+  return itemsOf(items)
+    .map(([, item]) =>
+      item === UNREADABLE ? [CANNOT_BE_SHOWN] : valueLines(item)
+    )
+    .filter((lines) => lines.some((line) => line.trim() !== ''));
 }
 
 function prepare(parts: unknown, context: Context): Prepared[] {
@@ -679,6 +835,7 @@ function prepare(parts: unknown, context: Context): Prepared[] {
       const rows = readOwn(part, 'rows');
       const text = readOwn(part, 'text');
       const items = readOwn(part, 'items');
+      const table = readOwn(part, 'table');
       if (rows !== undefined) {
         const found = rowsOfPart(rows, context);
         if (found.length > 0)
@@ -689,13 +846,18 @@ function prepare(parts: unknown, context: Context): Prepared[] {
           prepared.push({ sort: 'section', title, text: lines });
         }
       } else if (items !== undefined && classify(items) === 'list') {
-        const found = itemsOf(items)
-          .map(([, item]) =>
-            item === UNREADABLE ? [CANNOT_BE_SHOWN] : valueLines(item)
-          )
-          .filter((lines) => lines.some((line) => line.trim() !== ''));
+        const found = linesOfItems(items);
         if (found.length > 0)
           prepared.push({ sort: 'section', title, items: found });
+      } else if (table !== undefined) {
+        const found = tableOf(table);
+        if (found)
+          prepared.push({
+            sort: 'section',
+            title,
+            table: found,
+            items: linesOfItems(readOwn(table, 'narrow')),
+          });
       }
     }
   }
@@ -857,10 +1019,13 @@ export function renderDocument(
     const room =
       usable === undefined ? undefined : Math.max(1, usable - INDENT);
     if (part.text) pushAll(out, indented(wrapText(part.text, room)));
+    const drawn = part.table && drawTable(part.table, width, paint);
+    if (drawn) pushAll(out, indented(drawn));
     // an item is indented by one level, its continuation lines by two
     const itemRoom =
       room === undefined ? undefined : Math.max(1, room - INDENT);
-    for (const item of part.items ?? []) {
+    // the items of a table are what is shown when it is not drawn
+    for (const item of drawn ? [] : (part.items ?? [])) {
       const lines = wrapText(item, itemRoom).map((line, index) =>
         line === '' ? line : paint.value(line, part.title ?? '', index)
       );
@@ -910,7 +1075,9 @@ function isPartShaped(part: unknown): boolean {
   if (classify(readOwn(part, 'block')) !== 'scalar') return true;
   return (
     typeof readOwn(part, 'section') === 'string' &&
-    ['rows', 'text', 'items'].some((key) => readOwn(part, key) !== undefined)
+    ['rows', 'text', 'items', 'table'].some(
+      (key) => readOwn(part, key) !== undefined
+    )
   );
 }
 

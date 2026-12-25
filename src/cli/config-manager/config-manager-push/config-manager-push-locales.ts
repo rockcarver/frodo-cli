@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportLocales } from '../../../configManagerOps/FrConfigLocalesOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportLocales } from '../../../ops/configManager/FrConfigLocalesOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';

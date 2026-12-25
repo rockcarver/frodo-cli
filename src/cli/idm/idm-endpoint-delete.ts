@@ -61,7 +61,7 @@ export default function setup() {
     .multiOp()
     .addHelpText(
       'after',
-      `A custom endpoint is the IDM configuration endpoint/<name>. Only configuration whose id starts with endpoint/ is selected, and three kinds are spared: an endpoint that runs a script from a file, an endpoint whose context starts with util, and endpoint/linkedView. They are spared for a delete by name too: asking for one says that the endpoint is not found.\n` +
+      `A custom endpoint is the IDM configuration endpoint/<name>. Only configuration whose id starts with endpoint/ is selected, and three kinds are spared: an endpoint that runs a script from a file, an endpoint whose context starts with util, and endpoint/linkedView. They are spared for a delete by name too: asking for one says that the endpoint is not found. A delete of all of them (-a) also keeps the endpoints of Identity Governance and names each; -i deletes the one you name, one of those included.\n` +
         `An endpoint that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
         `Usage Examples:\n` +
         `  Delete the custom endpoint zion-health, and log in with AM base URL, realm, username and password:\n` +

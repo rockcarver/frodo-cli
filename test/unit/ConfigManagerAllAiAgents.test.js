@@ -1,6 +1,6 @@
 /**
  * Unit tests for the step `aiagents` of `config pull all` and the absence of it
- * from `pull all-static` (src/configManagerOps/FrConfigAllOps.ts), without a
+ * from `pull all-static` (src/ops/configManager/FrConfigAllOps.ts), without a
  * tenant. AI agents are dynamic configuration: they are in `pull all` on every
  * deployment type (the step says nothing where a realm does not offer them), before
  * `apps`, which stays the last step of the Cloud and ForgeOps lists because it
@@ -18,7 +18,7 @@ import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 let deploymentType = 'cloud';
@@ -74,7 +74,7 @@ const {
   configManagerExportAllWithConfigFolder,
   deploymentMapAll,
   deploymentMapAllStatic,
-} = await import('../../src/configManagerOps/FrConfigAllOps.ts');
+} = await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 

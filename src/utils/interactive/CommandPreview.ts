@@ -53,6 +53,17 @@ export function setDeploymentTypeForPreview(type: string | undefined): void {
 }
 
 /**
+ * Takes the type of a login over the one that was known before it, which may
+ * be of another host (one that was edited on the connection page). It adds
+ * none where none was known: what the preview omits stays omitted.
+ */
+export function correctDeploymentTypeForPreview(
+  type: string | undefined
+): void {
+  if (previewDeploymentType && type) previewDeploymentType = type;
+}
+
+/**
  * Translates a positional value for serialization. The realm sentinel
  * NEVER displays: with a known deployment type it becomes that type's
  * default realm (alpha on cloud, / on classic/forgeops -- the SAME

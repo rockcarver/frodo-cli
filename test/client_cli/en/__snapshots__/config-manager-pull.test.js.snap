@@ -42,7 +42,9 @@ Commands:
                              policy.
   email-provider             [Experimental] Export email provider configuration.
   email-templates            [Experimental] Export email-templates objects.
-  endpoints                  [Experimental] Export custom endpoints.
+  endpoints                  [Experimental] Export custom endpoints. The
+                             built-in endpoints of Identity Governance are not
+                             exported.
   idm-authentication         [Experimental] Export idm authentication config.
   iga-workflows              [Experimental] [Cloud-only] Export iga-workflows.
   internal-roles             [Experimental] Export internal roles.

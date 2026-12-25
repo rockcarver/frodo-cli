@@ -24,12 +24,13 @@ import {
 } from '../utils/terminal/Console';
 import { pullToFolder, pushIntoFolder, pushSurroundings } from './FileSetRuns';
 import {
-  narrowedFilePull,
   nothingSeenOfFiles,
   readerOfFiles,
   withoutEmptyFolders,
 } from './FlatFileNarrowing';
-import { leftAloneWords } from './ObjectFolderNarrowing';
+import { findingsOfId, keepingAll, readSelection } from './ListSelection';
+import { leftAloneWords, type JsonObject } from './ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from './SelectedObjects';
 
 const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
   frodo.utils;
@@ -996,8 +997,7 @@ export async function deleteRemoteProxies(
  * Every remote proxy is one operation of an {@link OperationRun}: a proxy that cannot be written is printed and named in one
  * summary, and the others are still written. A failure to read the remote proxies, or a named proxy that does not exist, ends
  * the command whatever `--allow-failures` says.
- * The library takes no name for this type, so `src/ops/FlatFileNarrowing.ts` keeps the file and the findings of the proxy that
- * was named, by the `_id` that the file holds; that goes when the library takes the name itself.
+ * The library takes the proxy that is named (`select`), so the command only reads its answer (`src/ops/ListSelection.ts`).
  * @param {string} name optional name: export only that remote proxy
  * @param {boolean} quiet true to say nothing when there is no remote proxy (the step of `pull all`)
  * @param {boolean} allowFailures true to report proxies that could not be exported but still succeed. Default: false
@@ -1012,10 +1012,11 @@ export async function configManagerExportRemoteProxies(
   let found = true;
   const succeeded = await pullToFolder(
     async () => {
-      let pulled = await remoteProxy.pullRemoteProxiesConfig();
+      let pulled = await remoteProxy.pullRemoteProxiesConfig(
+        name ? { name } : undefined
+      );
       if (name) {
-        const wantedId = `${REMOTE_PROXY_ID_PREFIX}${name}`;
-        pulled = narrowedFilePull(pulled, wantedId);
+        pulled = findingsOfId(pulled, `${REMOTE_PROXY_ID_PREFIX}${name}`);
       }
       found = pulled.fileSet.files.length + pulled.findings.length > 0;
       return withoutEmptyFolders(pulled);
@@ -1038,9 +1039,9 @@ export async function configManagerExportRemoteProxies(
  * never by the name of the file. Every file is one operation of an {@link OperationRun}: a file or a proxy that the library
  * refuses is printed and named in one summary, and the proxies of the other files are still imported. A missing folder, a
  * folder without proxy files and a named proxy without a file end the command whatever `--allow-failures` says.
- * The library takes no name for this type, so `src/ops/FlatFileNarrowing.ts` narrows what the library may read to the file
- * that holds the id of the proxy that was named; that goes when the library takes the name itself. A secret that was
- * encrypted by another tenant is imported as it is, and a fixed host is not warned about on a push: the references that a
+ * The library takes the proxy that is named (`select`), so the command only reads its answer (`src/ops/ListSelection.ts`); it
+ * refuses the two files of one id that a push names, which the library would not do for a file that it cannot read. A secret
+ * that was encrypted by another tenant is imported as it is, and a fixed host is not warned about on a push: the references that a
  * pull writes for the secrets, and the notice that a pull gives for a fixed host, say it where it can be changed.
  * @param {string} name optional name: import only that remote proxy
  * @param {boolean} allowFailures true to report proxies that could not be imported but still succeed. Default: false
@@ -1058,30 +1059,37 @@ export async function configManagerImportRemoteProxies(
     return false;
   }
   const run = new OperationRun({ unit: 'remote proxy', allowFailures });
-  const seen = nothingSeenOfFiles();
+  const selection = nothingSeenOfSelection();
+  const seen = { ...nothingSeenOfFiles(), ...selection };
+  const isNamed = (proxy: JsonObject): boolean =>
+    proxy._id === `${REMOTE_PROXY_ID_PREFIX}${name}`;
   const directory = getFilePath(CONFIG_MANAGER_DIRECTORY);
+  const leftOut: string[] = [];
+  let missing = false;
   const succeeded = await pushIntoFolder(
-    (reader) =>
-      remoteProxy.pushRemoteProxiesConfig(
-        readerOfFiles(
-          reader,
-          CONFIG_MANAGER_DIRECTORY,
-          name
-            ? (proxy) => {
-                const found = proxy._id === `${REMOTE_PROXY_ID_PREFIX}${name}`;
-                return { keep: found, found };
-              }
-            : undefined,
-          seen,
-          pushSurroundings().fill,
-          { named: name !== undefined }
-        )
-      ),
+    async (reader) => {
+      const files = readerOfFiles(
+        reader,
+        CONFIG_MANAGER_DIRECTORY,
+        name ? keepingAll(isNamed) : undefined,
+        seen,
+        pushSurroundings().fill,
+        name ? { refusesSharedId: isNamed } : {}
+      );
+      if (!name) return remoteProxy.pushRemoteProxiesConfig(files);
+      const selected = readSelection(
+        await remoteProxy.pushRemoteProxiesConfig(files, { name }),
+        selection
+      );
+      leftOut.push(...selected.leftOut);
+      missing = selected.missing;
+      return selected.outcomes;
+    },
     'remote proxies',
     run
   );
   if (succeeded === undefined) return false;
-  for (const left of seen.leftOut) {
+  for (const left of leftOut) {
     printMessage(leftAloneWords(printable(left), 'remote proxy'), 'warn');
   }
   if (seen.folderMissing || (!name && seen.files === 0)) {
@@ -1089,7 +1097,7 @@ export async function configManagerImportRemoteProxies(
     return false;
   }
   // a file that could not be read may have been the named one: its failure says so
-  if (name && !seen.found && !run.hasFailures) {
+  if (missing && !run.hasFailures) {
     printMessage(
       `Remote proxy '${name}' not found: no file in ${directory} holds the _id '${REMOTE_PROXY_ID_PREFIX}${name}'.`,
       'error'
