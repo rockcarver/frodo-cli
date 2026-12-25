@@ -1333,3 +1333,62 @@ describe('with deep, the library deletes the node artifacts of each journey too'
     expect(deleteJourneys.mock.calls[0][0].deep).toBe(false);
   });
 });
+
+describe('a delete of all journeys: an id that no delete request is sent for', () => {
+  const listed = [{ _id: 'zion;login' }, { _id: JOURNEY }];
+
+  beforeEach(() => readJourneys.mockResolvedValue(listed));
+
+  test('a dry run says that it is not deleted and is false, unless failures are allowed', async () => {
+    expect(await configManagerDeleteJourneys(undefined, 'alpha', true)).toBe(
+      false
+    );
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', true, true)
+    ).toBe(true);
+
+    expect(output()).toContain(
+      "Journey 'zion;login' is listed in realm 'alpha'"
+    );
+    expect(output()).not.toContain("would delete journey 'zion;login'");
+    expect(output()).toContain('1 of 2 deletions failed');
+  });
+
+  test('the plan before a question says it too and is true: the plan is complete, and the question follows', async () => {
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', true, false, {
+        plan: true,
+      })
+    ).toBe(true);
+
+    expect(output()).toContain(
+      "Journey 'zion;login' is listed in realm 'alpha'"
+    );
+    expect(output()).not.toContain('failed');
+    expect(output()).toContain('Journeys that would be deleted: 1');
+  });
+
+  test('the plan before a question is false when the journeys cannot be read', async () => {
+    readJourneys.mockRejectedValue(new Error('read refused'));
+
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', true, false, {
+        plan: true,
+      })
+    ).toBe(false);
+  });
+
+  test('the run records the same item for the status that the library gives it', async () => {
+    deleteJourneys.mockResolvedValue({
+      'zion;login': { status: 'error', nodes: {}, error: new Error('refused') },
+      [JOURNEY]: { status: 'success', nodes: {} },
+    });
+
+    expect(await configManagerDeleteJourneys(undefined, 'alpha')).toBe(false);
+
+    expect(output()).toContain(
+      "Journey 'zion;login' is listed in realm 'alpha'"
+    );
+    expect(output()).toContain('1 of 2 deletions failed');
+  });
+});

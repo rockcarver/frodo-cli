@@ -9,7 +9,8 @@
  * brain, the CLI a thin wrapper; the library does not know its caller).
  *
  * A hint is printed after the error, only for an error that carries one of
- * these codes: after a failed login (`getTokens`), and in the result of an MCP
+ * these codes: after a failed login (`getTokens`), after a delete of a
+ * connector server that did not go as planned, and in the result of an MCP
  * tool that failed (`buildErrorResult`). An error of a library that still words
  * the advice itself carries no code, so nothing is printed twice.
  *
@@ -189,8 +190,8 @@ export function errorHintFor(error: unknown): string | undefined {
 }
 
 /**
- * Prints the advice for a failed login, after the error itself.
- * @param error the error that a login raised
+ * Prints the advice for an error, after the error itself.
+ * @param error the error that a login or an operation raised
  */
 export function printErrorHint(error: unknown): void {
   const hint = errorHintFor(error);

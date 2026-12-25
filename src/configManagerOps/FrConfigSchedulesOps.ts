@@ -1,4 +1,5 @@
 import { frodo, type IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
+import { withoutBuiltIns } from '../ops/BuiltInConfig';
 import {
   pullToFolder,
   pushIntoFolder,
@@ -180,6 +181,9 @@ const SCHEDULE_ID_PREFIX = 'schedule/';
 
 /**
  * Delete schedules from the tenant: the one with the given name, or all of them.
+ * A delete of all leaves the built-in ones, those of Identity Governance, and
+ * names each (`withoutBuiltIns`); the one that is named is deleted, one of those
+ * included.
  * A schedule is the IDM config entity `schedule/<name>`, and the name is the
  * part of the id after the slash, matched exactly (upper and lower case count).
  * The entities whose id does not start with `schedule/` are not schedules and
@@ -220,6 +224,13 @@ export async function configManagerDeleteSchedules(
   } catch (error) {
     printError(error, 'Error reading schedules');
     return false;
+  }
+  if (!named) {
+    selectedSchedules = withoutBuiltIns(
+      selectedSchedules,
+      'schedule',
+      SCHEDULE_ID_PREFIX
+    );
   }
   if (selectedSchedules.length === 0) {
     if (named) {

@@ -1,4 +1,5 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import { withoutBuiltIns } from '../ops/BuiltInConfig';
 import {
   pullToFolder,
   pushIntoFolder,
@@ -146,7 +147,10 @@ export async function configManagerImportEndpoints(
 }
 
 /**
- * Delete endpoints in fr-config-manager format.
+ * Delete endpoints in fr-config-manager format. The endpoints that run a script from a file, the ones whose context
+ * starts with `util` and `endpoint/linkedView` are never selected, by name either. A delete of all also leaves the
+ * other built-in ones, those of Identity Governance, and names each (`withoutBuiltIns`); one of them that is named is
+ * deleted.
  * @param {string} endpointName Optional name of the endpoint to delete. If not provided, targets all eligible endpoints.
  * @param {boolean} dryRun Show matching endpoints without deleting them.
  * @param {boolean} allowFailures True to succeed although some endpoints could not be deleted (the failures are still summarised)
@@ -173,7 +177,7 @@ export async function configManagerDeleteEndpoints(
       ? filteredEndpoints.filter(
           (endpoint) => endpoint._id.split('/')[1] === endpointName
         )
-      : filteredEndpoints;
+      : withoutBuiltIns(filteredEndpoints, 'endpoint', 'endpoint/');
     if (endpointName && targets.length === 0) {
       printMessage(`Warning: endpoint '${endpointName}' not found.`);
       return false;
