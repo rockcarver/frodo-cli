@@ -24,8 +24,9 @@ describe('frodo config-manager pull all', () => {
   // hold. It exits with code 1 all the same, because of what the tenant held, and the summary names the two steps that
   // failed ("2 of 40 steps failed"; a failed step fails the command, decision record 0040):
   // - oauth2-agents: 5 of the 14 agents that oauth2-agents.json lists, all of the bravo realm, cannot be read (HTTP 404).
-  // - apps: a mapping of the application Azure (alpha realm) has the name of a mapping of the sync configuration; the
-  //   latter is written and the former is not (1 of 7 applications failed).
+  // - apps: each of the five mappings of the application Azure (alpha realm) is both in the sync configuration and a
+  //   mapping configuration. All five are written into the application's folder from the sync configuration; only the
+  //   five mapping configurations are left out (1 of 7 applications failed).
   // The exit code and the files that are written are compared with the snapshots.
   test('"frodo config-manager pull all -C test/e2e/fr-config-manager-pull-config -D allDir1": should export all config in alpha realm in fr-config-manager style"', async () => {
     const dirName = 'allDir1';
