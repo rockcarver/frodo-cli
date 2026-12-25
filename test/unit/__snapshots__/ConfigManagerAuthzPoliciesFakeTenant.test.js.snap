@@ -231,22 +231,21 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that cannot be read is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that cannot be read fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
 authorization policies 'alpha/policy-sets/a-set': it could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 1 object failed:
-  - alpha/policy-sets/a-set: it could not be read from the tenant (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/policy-sets/a-set: it could not be read from the tenant (HTTP 500)",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that cannot be read is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that cannot be read fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/applications/a-set",
@@ -300,22 +299,21 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set whose policies cannot be listed is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set whose policies cannot be listed fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
 authorization policies 'alpha/policy-sets/a-set': its policies could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 2 objects failed:
-  - alpha/policy-sets/a-set: its policies could not be read from the tenant (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/policy-sets/a-set: its policies could not be read from the tenant (HTTP 500)",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set whose policies cannot be listed is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set whose policies cannot be listed fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/applications/a-set",
@@ -689,21 +687,20 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: -i whose resource type cannot be read is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i whose resource type cannot be read fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
 authorization policies 'alpha/policies/zion-allow': its resource type could not be read from the tenant (HTTP 404)
 1 of 1 object failed:
-  - alpha/policies/zion-allow: its resource type could not be read from the tenant (HTTP 404)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/policies/zion-allow: its resource type could not be read from the tenant (HTTP 404)",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: -i whose resource type cannot be read is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: -i whose resource type cannot be read fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/policies?_queryFilter=true",

@@ -151,7 +151,10 @@ export async function configManagerExportIgaWorkflows(
   try {
     if (id === '') return notFound();
     const select = selectionOf(name, id);
-    const run = new OperationRun({ unit: 'workflow', allowFailures });
+    const run = new OperationRun({
+      unit: 'workflow',
+      allowFailures: allowFailures && !select,
+    });
     // what a pull that found nothing means: a named workflow that is not there, or a tenant with nothing to export
     let missing = false;
     let nothing = false;
