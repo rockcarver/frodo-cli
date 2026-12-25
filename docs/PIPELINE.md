@@ -699,6 +699,32 @@ next formulas differ only in their install-time collision guard (stable
 refuses to clobber an installed `frodo-cli-next` pre-release and vice
 versa) — both install a binary named `frodo`.
 
+## Shipped dependencies (scheduled)
+
+`shipped-dependencies.yml` is not part of the pipeline: it runs every day and by
+hand, never for a pull request, a push or a release, and blocks none of them.
+It looks at two things:
+
+- **Packages.** It builds `main` (`dist/`, the npm package, and `dist-sea/`,
+  what the binaries are made of), lists the third party packages whose code is
+  in those bundles (read from the source maps, so a `devDependency` that is
+  bundled counts and tooling does not), adds what the bundled library brings
+  (the source map of the installed `@rockcarver/frodo-lib` with the lockfile of
+  its release tag), and asks https://osv.dev about those versions. Only public
+  package names and versions are sent there.
+- **Node.js.** It reads the version inside each executable of the latest
+  release and compares it with the security releases of nodejs.org.
+
+The list is attached to the run as `shipped-dependencies`: `shipped.cdx.json`
+(CycloneDX 1.5) and `findings.json`. Findings are kept in one issue labelled
+`no-auto-processing`, with a comment when a finding is new, closed when nothing
+is left. A maintainer who closes it keeps it closed until a finding appears that
+it does not list. A red run means that the check could not be made (the install,
+the build, a download, OSV, or a package of a bundle that is not in the
+lockfile); the issue then stays as it is. The job that installs and builds has
+read access only; the job that writes the issue installs nothing and runs only
+on `main`.
+
 ## Pipeline Maintenance
 
 Pipeline behavior in forks can differ due to missing secrets/permissions. Validate release behavior in the main repository before relying on fork runs for release-path testing.

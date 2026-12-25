@@ -111,7 +111,8 @@ const SCENARIOS = [
     'nodes pull: -i of a node that the library refuses, --allow-failures',
     'nodes',
     ['-i', '${ZION}-1', '--allow-failures'],
-    [node('${ZION}', { displayName: 'Bad' }), node('Good')]
+    [node('${ZION}', { displayName: 'Bad' }), node('Good')],
+    { exit: 1 }
   ),
   push(
     'nodes push: -n beside a folder that writes a member name twice',

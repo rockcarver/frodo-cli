@@ -108,7 +108,7 @@ export async function configManagerExportInternalRoles(
       return pulled;
     },
     'internal roles',
-    { unit: 'internal role', allowFailures }
+    { unit: 'internal role', allowFailures: allowFailures && !named }
   );
   if (found.missing) {
     printMessage(

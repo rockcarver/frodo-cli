@@ -109,21 +109,20 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that cannot be read fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
 SAML circle of trust 'alpha/zion-cot': it could not be read from the tenant (HTTP 500)
 1 of 1 item failed:
-  - alpha/zion-cot: it could not be read from the tenant (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/zion-cot: it could not be read from the tenant (HTTP 500)",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --cot-id of a circle that cannot be read fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/zion-cot",
@@ -333,6 +332,29 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read fails although --allow-failures is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+SAML provider 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
+1 of 1 item failed:
+  - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
@@ -351,30 +373,6 @@ exports[`config pull and push of the SAML providers and circles of trust against
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
     "GET /json/realms/root/realms/alpha/realm-config/saml2/hosted/dXJuOnppb246aWRw",
-  ],
-  "untouched": [],
-  "written": {},
-}
-`;
-
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': it could not be read from the tenant (HTTP 500)
-1 of 1 item failed:
-  - alpha/urn:zion:idp: it could not be read from the tenant (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:idp'&_fields=*",
   ],
   "untouched": [],
   "written": {},

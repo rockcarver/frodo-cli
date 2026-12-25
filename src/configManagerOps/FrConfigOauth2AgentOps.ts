@@ -404,7 +404,11 @@ export async function configManagerExportOAuth2Agents(
 ): Promise<boolean> {
   const words = FAMILY_WORDS[family];
   try {
-    const run = new OperationRun({ unit: words.unit, allowFailures });
+    // one agent or client that is asked for is not forgiven
+    const run = new OperationRun({
+      unit: words.unit,
+      allowFailures: allowFailures && agentId === undefined,
+    });
     // only an OAuth2 client can be owned by an application, so the other family never asks
     const owned =
       family !== 'agents' && skipsOwnedObjects(layout)

@@ -92,13 +92,13 @@ const themeWords = (id: string | undefined): string =>
  * A theme can be selected by its id or by its name; the library reads the realm as for all themes and gives the theme that
  * was selected, so no other request is made.
  * Like a named script, a theme that is selected (named: by id or by name) needs
- * a single realm, and a theme that is not delivered (the realm does not have it, the realm cannot be read, or the library
- * refuses it) fails the command whatever `allowFailures` says.
+ * a single realm, and any failure of such a pull (the theme that is not delivered, a second theme of the name, a file that
+ * cannot be written) fails the command whatever `allowFailures` says.
  * @param {string} realm The realm to export from
  * @param {boolean} allowFailures True to succeed although some themes could not be exported (the failures are still summarised)
  * @param {string} id Optional id (`_id`) of the one theme to export
  * @param {string} name Optional name of the one theme to export
- * @returns {Promise<boolean>} a promise that evaluates to false if the realms cannot be listed or a theme could not be exported (unless failures are allowed), or a selected theme is not delivered, true otherwise
+ * @returns {Promise<boolean>} a promise that evaluates to false if the realms cannot be listed or a theme could not be exported (unless failures are allowed and no theme is selected), or a selected theme is not delivered, true otherwise
  */
 export async function configManagerExportThemes(
   realm?: string,
@@ -115,7 +115,11 @@ export async function configManagerExportThemes(
       printMessage('Error: for a named theme, specify a single realm', 'error');
       return false;
     }
-    const run = new OperationRun({ unit: 'theme', allowFailures });
+    // the one theme that was asked for is not forgiven
+    const run = new OperationRun({
+      unit: 'theme',
+      allowFailures: allowFailures && selected === undefined,
+    });
     // a pull that threw is printed already, and fails the command whatever `allowFailures` says
     let pullThrew = false;
     let selectedNotFound = false;
@@ -159,8 +163,6 @@ export async function configManagerExportThemes(
             addressed =
               delivered ||
               pulled.findings.some((finding) => finding.kind !== 'notice');
-            // the one theme that was asked for: nothing for the flag to allow
-            if (!delivered) run.doNotAllowFailures();
           }
           return withoutEmptyFolders(pulled);
         },

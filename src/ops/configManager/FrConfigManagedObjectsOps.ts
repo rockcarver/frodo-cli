@@ -138,7 +138,11 @@ export async function configManagerExportManagedObjects(
       return mine;
     },
     'managed objects',
-    { unit: 'managed object', allowFailures, objectFolder: MANAGED_FOLDER }
+    {
+      unit: 'managed object',
+      allowFailures: allowFailures && !name,
+      objectFolder: MANAGED_FOLDER,
+    }
   );
   if (!named) {
     printMessage(`Managed object ${printable(name ?? '')} not found.`, 'error');

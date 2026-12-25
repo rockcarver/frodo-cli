@@ -64,7 +64,11 @@ export async function configManagerExportEndpoints(
       return mine;
     },
     'custom endpoints',
-    { unit: 'endpoint', allowFailures, objectFolder: ENDPOINTS_FOLDER }
+    {
+      unit: 'endpoint',
+      allowFailures: allowFailures && !name,
+      objectFolder: ENDPOINTS_FOLDER,
+    }
   );
   if (!named) {
     printMessage(`Endpoint '${name}' not found.`, 'error');

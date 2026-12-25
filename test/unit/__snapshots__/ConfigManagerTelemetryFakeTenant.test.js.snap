@@ -1,20 +1,19 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason, which --allow-failures forgives: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason and fail although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
 telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
 1 of 1 telemetry exporter failed:
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file
-The exit code stays 0 because --allow-failures was given.",
+  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason, which --allow-failures forgives: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason and fail although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /environment/telemetry",
@@ -99,21 +98,20 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
 telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
 1 of 1 telemetry exporter failed:
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file
-The exit code stays 0 because --allow-failures was given.",
+  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /environment/telemetry",
