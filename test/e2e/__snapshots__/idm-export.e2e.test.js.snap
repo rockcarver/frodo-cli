@@ -4237,7 +4237,7 @@ exports[`frodo idm export "frodo idm export --no-extract --all-separate --no-met
       },
       "security": {
         "fileBasedTrustManagerFile": "&{openidm.truststore.location}",
-        "fileBasedTrustManagerPassword": "changeit",
+        "fileBasedTrustManagerPassword": "<redacted>",
         "fileBasedTrustManagerType": "JKS",
         "keyManager": "none",
         "trustManager": "file",
@@ -30835,7 +30835,7 @@ exports[`frodo idm export "frodo idm export -AD idmTestDir5 -m forgeops": should
       },
       "security": {
         "fileBasedTrustManagerFile": "&{openidm.truststore.location}",
-        "fileBasedTrustManagerPassword": "changeit",
+        "fileBasedTrustManagerPassword": "<redacted>",
         "fileBasedTrustManagerType": "JKS",
         "keyManager": "none",
         "trustManager": "file",
@@ -30897,7 +30897,7 @@ exports[`frodo idm export "frodo idm export -AD idmTestDir5 -m forgeops": should
           },
           {
             "id": "anonymous",
-            "password": "anonymous",
+            "password": "<redacted>",
           },
           {
             "id": "idm-provisioning",
@@ -59845,7 +59845,7 @@ exports[`frodo idm export "frodo idm export -xAD idmTestDir6 -m forgeops": shoul
       },
       "security": {
         "fileBasedTrustManagerFile": "&{openidm.truststore.location}",
-        "fileBasedTrustManagerPassword": "changeit",
+        "fileBasedTrustManagerPassword": "<redacted>",
         "fileBasedTrustManagerType": "JKS",
         "keyManager": "none",
         "trustManager": "file",
@@ -59907,7 +59907,7 @@ exports[`frodo idm export "frodo idm export -xAD idmTestDir6 -m forgeops": shoul
           },
           {
             "id": "anonymous",
-            "password": "anonymous",
+            "password": "<redacted>",
           },
           {
             "id": "idm-provisioning",

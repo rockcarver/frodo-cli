@@ -5,7 +5,7 @@ import { describe, expect, it } from '@jest/globals';
 import { redactRecordedSecrets } from '../utils/recordingSecrets.mjs';
 
 /**
- * Fails when a committed recording holds a token, a session value or a password
+ * Fails when a committed recording holds a secret
  * (test/utils/recordingSecrets.mjs says what those are) that is not listed in
  * test/recording-secrets-known.json. The list holds the old entries that were
  * recorded before record mode hid these values: their file, their id, their
@@ -63,19 +63,24 @@ describe('committed recordings', () => {
     expect(unlisted('a.har', [again], listed)).toHaveLength(1);
   });
 
-  it('finds tokens, session values and passwords', () => {
+  it('finds every kind of secret', () => {
     const body = JSON.stringify({
       access_token: 'made-up',
       refresh_token: 'made-up',
       password: 'made-up',
       callbacks: [{ type: 'PasswordCallback', input: [{ value: 'made-up' }] }],
       other: 'made-up-first.*AAJTSQmadeUp..*',
+      clientSecret: 'made-up',
+      apiKey: 'made-up',
+      valueBase64: 'bWFkZS11cA==',
+      jwk: { kty: 'EC', d: 'made-up' },
     });
     const found = redactRecordedSecrets(
       entry(
         [
           { name: 'x-openam-password', value: 'made-up' },
           { name: 'authorization', value: 'Basic made-up-login' },
+          { name: 'x-team-token', value: 'made-up' },
         ],
         body
       )
@@ -83,15 +88,20 @@ describe('committed recordings', () => {
     expect(found.sort()).toEqual([
       'request header authorization',
       'request header x-openam-password',
+      'request header x-team-token',
       'response body: answer to a password callback',
       'response body: member access_token',
+      'response body: member apiKey',
+      'response body: member clientSecret',
       'response body: member password',
       'response body: member refresh_token',
+      'response body: member valueBase64',
+      'response body: private member of a JSON web key',
       'response body: session value',
     ]);
   });
 
-  it('holds no token, session value or password that is not listed', () => {
+  it('holds no secret that is not listed', () => {
     const known = JSON.parse(fs.readFileSync(KNOWN, 'utf8'));
     const files = recordings(RECORDINGS);
     expect(files.length).toBeGreaterThan(2000);
