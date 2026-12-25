@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'authz set delete' should be expected english 1`] = `
 "Usage: frodo authz set delete [options] [host] [realm] [username] [password]
 
-Delete authorization policy sets.
+Delete authorization policy sets and every policy in them.
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
@@ -22,16 +22,18 @@ Arguments:
   password               Password.
 
 Options:
-  -a, --all              Delete all policy sets in a realm. Cannot be used with
-                         -i.
+  -a, --all              Delete all policy sets in a realm and every policy in
+                         them. Cannot be used with -i.
   --allow-failures       Report operations that fail, but still exit with code
                          0. Without this option the command runs every
                          operation, prints a summary of what failed and exits
                          with code 1.
-  -i, --set-id <set-id>  Policy set id/name. Cannot be used with -a. (pick from
-                         policy set)
+  -i, --set-id <set-id>  Policy set id/name: delete this policy set and every
+                         policy in it. Cannot be used with -a. (pick from policy
+                         set)
   -y, --yes              Do not ask for confirmation before deleting all policy
-                         sets. Required with -a when there is no terminal.
+                         sets and their policies. Required with -a when there is
+                         no terminal.
   -h, --help             Help
   -hh, --help-more       Help with all options.
   -hhh, --help-all       Help with all options, environment variables, and usage
