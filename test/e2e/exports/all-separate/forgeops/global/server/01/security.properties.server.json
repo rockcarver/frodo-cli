@@ -57,7 +57,7 @@
   "amconfig.header.encryption": {
     "am.encryption.pwd": {
       "inherited": false,
-      "value": "/bbGZOTlGq5PggWwT4JbtTFJVb0C3jXm"
+      "value": "<redacted>"
     },
     "am.encryption.secret.alias": {
       "inherited": true,
