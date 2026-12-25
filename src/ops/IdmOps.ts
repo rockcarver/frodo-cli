@@ -15,10 +15,13 @@ import {
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
 import {
+  exportedFilePath,
   extractDataToFile,
+  extractedObjectFolder,
   getExtractedData,
   getExtractedJsonData,
 } from '../utils/Config';
+import { idPath, nameInStem } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -346,14 +349,18 @@ export async function exportManagedObjectToFile(
       'managed',
       name
     )) as ObjectSkeleton;
-    if (extract && extractManagedObjectScriptsToDirectory(exportData)) {
-      const fileName = getTypedFilename(name, 'managed');
-      saveJsonToFile(
-        exportData,
-        getFilePath(`${name}/${fileName}`, true),
-        false
-      );
-      return true;
+    if (extract) {
+      // the folder of the object, which its references are relative to
+      const folder = nameInStem(name, '');
+      if (extractManagedObjectScriptsToDirectory(exportData, folder)) {
+        const fileName = getTypedFilename(name, 'managed');
+        saveJsonToFile(
+          exportData,
+          exportedFilePath(`${folder}/${fileName}`),
+          false
+        );
+        return true;
+      }
     }
     const fileName = file || getTypedFilename(name, 'managed');
     saveJsonToFile(exportData, getFilePath(fileName, true), false);
@@ -488,7 +495,7 @@ export async function exportAllConfigEntitiesToFiles(
             'idm',
             obj,
             '_id',
-            getFilePath(`${id}.idm.json`, true),
+            exportedFilePath(`${idPath(id, '.idm.json')}.idm.json`),
             includeMeta,
             keepModifiedProperties
           );
@@ -596,7 +603,7 @@ export async function importConfigEntityByIdFromFile(
       const syncData = getLegacyMappingsFromFiles([
         {
           content: fileData,
-          path: `${filePath.substring(0, filePath.lastIndexOf('/'))}/sync.idm.json`,
+          path: `${path.dirname(filePath)}/sync.idm.json`,
         },
       ]);
       importData = { idm: { sync: syncData } };
@@ -604,7 +611,7 @@ export async function importConfigEntityByIdFromFile(
       const managedData = getManagedObjectsFromFiles([
         {
           content: fileData,
-          path: `${filePath.substring(0, filePath.lastIndexOf('/'))}/managed.idm.json`,
+          path: `${path.dirname(filePath)}/managed.idm.json`,
         },
       ]);
       importData = { idm: { managed: managedData } };
@@ -3002,17 +3009,16 @@ export function writeManagedJsonToDirectory(
     }
     attempt(object.name, () => {
       const fileName = getTypedFilename(object.name, 'managed');
+      // the folder of the object, which the list refers to
+      const folder = nameInStem(object.name, '');
       if (
         extract &&
-        extractManagedObjectScriptsToDirectory(
-          object,
-          `${directory}/${object.name}`
-        )
+        extractManagedObjectScriptsToDirectory(object, `${directory}/${folder}`)
       ) {
         objectPaths.push(
           extractDataToFile(
             object,
-            `${object.name}/${fileName}`,
+            `${folder}/${fileName}`,
             directory,
             keepModifiedProperties
           )
@@ -3045,7 +3051,7 @@ export function writeManagedJsonToDirectory(
  */
 export function extractManagedObjectScriptsToDirectory(
   object: ObjectSkeleton,
-  directory: string = object.name
+  directory: string = nameInStem(object.name, '')
 ): boolean {
   const scripts = findIdmScripts(object);
   if (!scripts.length) return false;
@@ -3054,7 +3060,7 @@ export function extractManagedObjectScriptsToDirectory(
       .replace('schema.', '')
       .replaceAll('properties.', '');
     const sourceObj = getObjectByPath(object, script.path);
-    const objectFileName = `${managedObjectPath}.${script.type}`;
+    const objectFileName = `${nameInStem(managedObjectPath, `.${script.type}`)}.${script.type}`;
     sourceObj.source = extractDataToFile(
       script.source,
       objectFileName,
@@ -3081,12 +3087,13 @@ export function writeIdmObjectToDirectory(
 ) {
   let filePath;
   if (extract && extractIdmScriptsToDirectory(object, directory)) {
-    filePath = getFilePath(
-      `${directory}/${object._id}/${getTypedFilename(object._id.split('/').pop(), 'idm')}`,
-      true
+    filePath = exportedFilePath(
+      `${directory}/${idPath(object._id, '')}/${getTypedFilename(object._id.split('/').pop(), 'idm')}`
     );
   } else {
-    filePath = getFilePath(`${directory}/${object._id}.idm.json`, true);
+    filePath = exportedFilePath(
+      `${directory}/${idPath(object._id, '.idm.json')}.idm.json`
+    );
   }
   const directoryPath = path.dirname(filePath);
   if (!fs.existsSync(directoryPath))
@@ -3114,19 +3121,18 @@ export function extractIdmScriptsToDirectory(
   const scripts = findIdmScripts(object);
   if (!scripts.length) return false;
   for (const script of scripts) {
-    let objectFileName;
     let sourceObject;
+    const stem = script.path || object._id.split('/').pop();
+    const objectFileName = `${nameInStem(stem, `.${script.type}`)}.${script.type}`;
     if (!script.path) {
-      objectFileName = `${object._id.split('/').pop()}.${script.type}`;
       sourceObject = object;
     } else {
-      objectFileName = `${script.path}.${script.type}`;
       sourceObject = getObjectByPath(object, script.path);
     }
     sourceObject.source = extractDataToFile(
       script.source,
       objectFileName,
-      `${directory}/${object._id}`
+      `${directory}/${idPath(object._id, '')}`
     );
   }
   return true;
@@ -3155,10 +3161,7 @@ export function getManagedObjectsFromFiles(
   if (managedFiles.length === 1) {
     const jsonData = JSON.parse(managedFiles[0].content);
     const managedData = jsonData.managed ?? jsonData.idm?.managed;
-    const managedJsonDir = managedFiles[0].path.substring(
-      0,
-      managedFiles[0].path.indexOf('/managed.idm.json')
-    );
+    const managedJsonDir = path.dirname(managedFiles[0].path);
     if (managedData?.objects) {
       for (const object of managedData.objects) {
         let resolvedObject: any;
@@ -3169,7 +3172,7 @@ export function getManagedObjectsFromFiles(
         }
         resolveAllExtractedScriptsForImport(
           resolvedObject,
-          `${managedJsonDir}/${resolvedObject.name}`
+          extractedObjectFolder(managedJsonDir, object, resolvedObject.name)
         );
         managed.objects.push(resolvedObject);
       }

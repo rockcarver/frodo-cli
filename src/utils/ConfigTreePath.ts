@@ -411,6 +411,31 @@ export function nameInStem(
 }
 
 /**
+ * The folders and the name that an id with slashes stands for (`endpoint/name` of IDM). The exports of
+ * the commands of the first generation keep the parts of such an id as folders, so each part is one name,
+ * made as {@link nameInFolder} makes it: a part that is a name is that name, and a part that holds a
+ * backslash, `C:` or a control character is written as `%XX`.
+ * @param {string} id the id
+ * @param {string} suffix Optional. The longest suffix that the type puts after the last part; the default is `.json`
+ * @returns {string} the path of the parts, joined with `/`, without the suffix
+ * @throws {Error} if a part leaves no name (`.`, `..`, empty)
+ */
+export function idPath(id: string, suffix: string = DEFAULT_SUFFIX): string {
+  const parts = String(id).split('/');
+  try {
+    return parts
+      .map((part, index) =>
+        nameInFolder(part, index === parts.length - 1 ? suffix : '')
+      )
+      .join('/');
+  } catch {
+    throw new Error(
+      `'${shownInMessage(String(id))}' does not name an object: an id or a name is not a path`
+    );
+  }
+}
+
+/**
  * The path that `candidate` names inside `folder`, or an error that says the value is not a name.
  * @param {string} folder the folder
  * @param {string} value the id or the name that the candidate was made from
@@ -560,7 +585,7 @@ export function referencedFilePath(folder: string, reference: string): string {
  * @param {string} text the value
  * @returns {string} the value for a message
  */
-function shownInMessage(text: string): string {
+export function shownInMessage(text: string): string {
   const escaped = String(text).replace(
     /\p{Cc}/gu,
     (character) =>

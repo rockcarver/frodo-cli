@@ -45,7 +45,6 @@ import wordwrap from './utils/Wordwrap';
 
 const {
   getTypedFilename,
-  isValidUrl,
   saveJsonToFile,
   titleCase,
   isBase64Encoded,
@@ -739,9 +738,10 @@ export function isScriptExtracted(script: string | string[]): boolean {
   if (Array.isArray(script)) {
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is string array`);
     extracted = false;
-  } else if (isValidUrl(script as string)) {
+  } else if (typeof script === 'string' && script.startsWith('file://')) {
+    // not tested as a URL: a name in the reference may hold `%XX`, which no host of a URL does
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is extracted`);
-    extracted = script.startsWith('file://');
+    extracted = true;
   } else if (isBase64Encoded(script)) {
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is base64-encoded`);
     extracted = false;

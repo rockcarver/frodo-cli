@@ -13,6 +13,15 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: the `export` commands write only inside their folder, and the `import` commands read a `file://` reference only from the folder of the file that holds it.** `config push` and `config pull` did this already.
+
+- **A reference that leaves its folder is refused**, and the command fails: one that goes above the folder of the file that holds it (`file://../x`), is absolute (`file:///x`), starts with a drive letter, holds `C:` or a control character, or leads out of the folder through a link. Before, the file was read and sent to the tenant. This is every `import` that follows `file://` references (`script`, `node`, `theme`, `server`, `mapping`, `idm`, `iga workflow` and `config import`).
+- **A file that is named without a folder** (`-f sync.idm.json`, `-f managed.idm.json`) has its references resolved from the current directory by `idm import`, `mapping import` and `idm schema object import` too.
+- **A name from the tenant that is not the name of one file or folder is written with `%XX`** (`a/b` is `a%2Fb`): the name of a theme, a mapping or a managed object, the id of a server or a workflow, and the key or the attribute names in the file name of an extracted script. The `/` of an IDM id (`endpoint/name`) stays a folder. Before, such a name made folders, and could place a file outside the folder of the export.
+- **A name that is `.` or `..`, also as a part of an IDM id, is a failure** (exit code 1). `config export` then writes no further object of that kind.
+- **A folder or a file in the export folder that is a link out of it is not written through**, and the export says which link (before, it wrote through it). This is for extracted scripts and HTML, and for the files of an IDM object, a mapping or a theme that are written into folders named after it.
+- **What to change**: nothing for a tree that was exported from ordinary names. Copy a shared file that a reference takes from outside into the folder of the file that refers to it. A name with a `/` is exported to a new folder, so delete the old one.
+
 **Changed: a realm typed with slashes around it is that realm, so `/alpha` and `alpha/` are `alpha`** ([a realm typed as a path](https://github.com/rockcarver/frodo-cli/issues/1501)): the slashes at the start and the end come off the realm argument, `FRODO_REALM` and `--target-realm` of `frodo idm remote-proxy setup`, and a realm of slashes only is the root realm `/`. A sub-realm `/parent/child` is the same as `parent/child`. Before, the text went on as it was typed, and `/alpha` was not handled as `alpha`:
 
 - `frodo config push themes /alpha`, `frodo config push all-static /alpha` and `frodo theme import` with `/alpha` wrote the themes under a new key `/alpha` of the theme document of the tenant (`ui/themerealm`) with exit code 0, and the realm `alpha` did not get them.

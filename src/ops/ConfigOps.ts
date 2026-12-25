@@ -17,10 +17,12 @@ import {
   type WorkflowExportInterface,
 } from '@rockcarver/frodo-lib';
 import {
+  exportedFilePath,
   getConfig,
   getFullExportConfig,
   getFullExportConfigFromDirectory,
 } from '../utils/Config';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
 import {
   cleanupProgressIndicators,
@@ -192,7 +194,7 @@ export async function exportEverythingToFiles(
           data,
           type,
           obj,
-          `${baseDirectory}/realm/${realm}`
+          `${baseDirectory}/realm/${nameInFolder(realm, '')}`
         );
       }
     }
@@ -390,12 +392,17 @@ export function exportItem(
             `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}`
           );
         } else if (extract && type === 'theme') {
+          // the folder of the theme is one name
+          const folder = nameInFolder(String(name), '');
+          const relative = `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}/${folder}`;
+          // the file of the theme is checked first, and its folder made
+          exportedFilePath(`${relative}/${filename}`);
           extractThemeHTMLToFiles(
             exportData as ThemeExportInterface,
             id,
-            `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}/${name}`
+            relative
           );
-          filename = `${name}/${filename}`;
+          filename = `${folder}/${filename}`;
         } else if (extract && type === 'workflow') {
           extractWorkflowScriptsToFiles(
             exportData as WorkflowExportInterface,
