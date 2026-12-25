@@ -39,7 +39,7 @@ const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 );
-const allOps = path.resolve(root, 'src/configManagerOps/FrConfigAllOps.ts');
+const allOps = path.resolve(root, 'src/ops/configManager/FrConfigAllOps.ts');
 
 let deploymentType = 'cloud';
 let workingDirectory = '.';
@@ -109,6 +109,7 @@ for (const [target, exports] of spies) {
 }
 const { printError, printMessage } = spies.get(consoleTarget);
 const spyOf = (file, name) =>
+  spies.get(path.resolve(root, 'src/ops/configManager', file))?.[name] ??
   spies.get(path.resolve(root, 'src/configManagerOps', file))?.[name] ??
   spies.get(path.resolve(root, 'src/ops', file))[name];
 

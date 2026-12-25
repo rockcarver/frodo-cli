@@ -7,7 +7,6 @@ import {
   type ThemeExportInterface,
   type ThemeSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteThemes } from '../configManagerOps/FrConfigThemeOps';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -19,6 +18,7 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteThemes } from './configManager/FrConfigThemeOps';
 
 const {
   getRealmString,

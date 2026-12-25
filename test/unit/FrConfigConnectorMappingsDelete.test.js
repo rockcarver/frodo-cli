@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 /**
  * The delete of connector mappings: the operation behind `frodo mapping
  * delete` (`configManagerDeleteMappings` in
- * src/configManagerOps/FrConfigConnectorMappingOps.ts), with the library
+ * src/ops/configManager/FrConfigConnectorMappingOps.ts), with the library
  * replaced by a stub. The run tracker, the cause helper, the helpers for the
  * unreadable sources, the name printer and the module under test are real.
  *
@@ -148,7 +148,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
 }));
 
 const { configManagerDeleteMappings, showMappingDeletePlan } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps');
 
 const NAMES = ['mapA', 'mapB', 'mapC'];
 

@@ -6,16 +6,16 @@ import {
   type PullResult,
   type PushOutcome,
 } from '@rockcarver/frodo-lib';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { nameInFolder, sameOnAnyFileSystem } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
-} from '../ops/FileSetRuns';
-import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import { nameInFolder, sameOnAnyFileSystem } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../FileSetRuns';
 
 /**
  * Pull and push of the IGA workflows: the file-set functions of the library, run through `src/ops/FileSetRuns.ts`

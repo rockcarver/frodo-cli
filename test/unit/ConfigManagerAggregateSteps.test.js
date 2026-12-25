@@ -16,7 +16,7 @@ import { configOfStub } from '../utils/SupportedConfigTypes.js';
  * The steps of `config pull all` and `config pull all-static`: which ones run for each deployment type, in which order, what
  * each one is called with, which ones are skipped, and what the run says about them. The two commands are called through the
  * functions that their command files call, and every expectation is written out here and not read from
- * `src/configManagerOps/FrConfigAllOps.ts`, which makes its lists from the types of the library (the stub answers with the
+ * `src/ops/configManager/FrConfigAllOps.ts`, which makes its lists from the types of the library (the stub answers with the
  * real list of them). A row that changes is a change of behaviour, also when a new version of the library moved it.
  * ConfigManagerAggregateRequests.test.js pins what reaches a tenant, with the real CLI and the real library, and
  * ConfigManagerPushAllStatic.test.js pins `push all-static`.
@@ -30,7 +30,7 @@ const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 );
-const allOps = path.resolve(root, 'src/configManagerOps/FrConfigAllOps.ts');
+const allOps = path.resolve(root, 'src/ops/configManager/FrConfigAllOps.ts');
 
 let deploymentType = 'cloud';
 let workingDirectory = '.';

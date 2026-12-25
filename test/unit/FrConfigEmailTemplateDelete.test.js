@@ -1,7 +1,7 @@
 /**
  * Unit tests for the delete of email templates, behind `frodo email template delete`
  * (configManagerDeleteEmailTemplates in
- * src/configManagerOps/FrConfigEmailTemplatesOps.ts), without a tenant. The
+ * src/ops/configManager/FrConfigEmailTemplatesOps.ts), without a tenant. The
  * facade and the console are mocked before the module is imported (the bundled
  * ESM of frodo-lib cannot load under jest's ESM runtime). What these tests guard:
  * nothing is deleted in a dry run, one template that cannot be deleted does not
@@ -65,7 +65,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteEmailTemplates } = await import(
-  '../../src/configManagerOps/FrConfigEmailTemplatesOps.ts'
+  '../../src/ops/configManager/FrConfigEmailTemplatesOps.ts'
 );
 
 beforeEach(() => {

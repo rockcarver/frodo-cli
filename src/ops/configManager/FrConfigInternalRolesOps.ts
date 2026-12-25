@@ -4,10 +4,10 @@ import {
   type ObjectSelector,
   type PullResult,
 } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
-import { isNotInList, withoutMissing } from '../ops/ListSelection';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/terminal/Console';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { pullToFolder, pushFromFolder } from '../FileSetRuns';
+import { isNotInList, withoutMissing } from '../ListSelection';
 
 /**
  * The internal roles of the IDM configuration: pull and push.

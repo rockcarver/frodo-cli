@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportInternalRoles } from '../../../configManagerOps/FrConfigInternalRolesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportInternalRoles } from '../../../ops/configManager/FrConfigInternalRolesOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';

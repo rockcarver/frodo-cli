@@ -76,7 +76,7 @@ jest.unstable_mockModule('../../src/ops/ApplicationOwnedObjects', () => ({
 }));
 
 const { configManagerExportMappings } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps');
 
 /** What the library throws for a read that the server answered with `status`. */
 const readError = (status) =>

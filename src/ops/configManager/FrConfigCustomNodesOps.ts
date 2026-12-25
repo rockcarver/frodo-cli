@@ -1,22 +1,18 @@
 import { frodo, FrodoError, type ObjectSelector } from '@rockcarver/frodo-lib';
-import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { findingsOfId, withoutMissing } from '../ops/ListSelection';
+import { fileFilter } from '../../utils/configtree/FrConfig';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import { refuseListedId } from '../../utils/ListedId';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ListSelection';
 import {
   nothingSeen,
   readerOfObjectFolders,
   textOf,
   withoutNotOfType,
-} from '../ops/ObjectFolderNarrowing';
-import { fileFilter } from '../utils/configtree/FrConfig';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../ObjectFolderNarrowing';
 
 const { getWorkingDirectory } = frodo.utils;
 const { readCustomNode, readCustomNodes, deleteCustomNode, deleteCustomNodes } =

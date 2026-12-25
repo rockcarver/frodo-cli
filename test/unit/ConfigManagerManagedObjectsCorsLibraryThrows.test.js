@@ -70,8 +70,8 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const managed =
-  await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
-const cors = await import('../../src/configManagerOps/FrConfigCorsOps.ts');
+  await import('../../src/ops/configManager/FrConfigManagedObjectsOps.ts');
+const cors = await import('../../src/ops/configManager/FrConfigCorsOps.ts');
 
 let tmp;
 

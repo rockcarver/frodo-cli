@@ -3,34 +3,34 @@ import {
   type FileSetReader,
   type PullResult,
 } from '@rockcarver/frodo-lib';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullToFolder,
   pushIntoFolder,
   pushSurroundings,
-} from '../ops/FileSetRuns';
+} from '../FileSetRuns';
 import {
   nothingSeenOfFiles,
   readerOfFiles,
   withoutEmptyFolders,
-} from '../ops/FlatFileNarrowing';
-import { keepingAll, readSelection } from '../ops/ListSelection';
+} from '../FlatFileNarrowing';
+import { keepingAll, readSelection } from '../ListSelection';
 import {
   leftAloneWords,
   withoutNotOfType,
   type JsonObject,
-} from '../ops/ObjectFolderNarrowing';
+} from '../ObjectFolderNarrowing';
 import {
   isNotInRealm,
   isRealmWithoutTheSelection,
   nothingSeenOfSelection,
   type SelectionSeen,
-} from '../ops/SelectedObjects';
-import { realmList } from '../utils/configtree/FrConfig';
-import { realmFolderOf } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printMessage, verboseMessage } from '../utils/terminal/Console';
+} from '../SelectedObjects';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 

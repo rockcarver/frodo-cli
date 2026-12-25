@@ -327,13 +327,13 @@ const { configManagerImportAgents } = await import(
   src('configManagerOps/FrConfigOauth2AgentOps.ts')
 );
 const { configManagerImportSaml } = await import(
-  src('configManagerOps/FrConfigSamlOps.ts')
+  src('ops/configManager/FrConfigSamlOps.ts')
 );
 const { configManagerImportConnectors } = await import(
-  src('configManagerOps/FrConfigConnectorDefinitionsOps.ts')
+  src('ops/configManager/FrConfigConnectorDefinitionsOps.ts')
 );
 const { configManagerImportMappings } = await import(
-  src('configManagerOps/FrConfigConnectorMappingOps.ts')
+  src('ops/configManager/FrConfigConnectorMappingOps.ts')
 );
 const { OwnedObjects, ownedObjectMessage } = await import(
   src('ops/ApplicationOwnedObjects.ts')

@@ -1,26 +1,22 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { nothingSeenOfFiles, readerOfFiles } from '../ops/FlatFileNarrowing';
-import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
-import {
-  leftAloneWords,
-  withoutNotOfType,
-  type JsonObject,
-} from '../ops/ObjectFolderNarrowing';
-import { nothingSeenOfSelection } from '../ops/SelectedObjects';
-import { realmList } from '../utils/configtree/FrConfig';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
 import {
   printError,
   printMessage,
   verboseMessage,
-} from '../utils/terminal/Console';
+} from '../../utils/terminal/Console';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import { nothingSeenOfFiles, readerOfFiles } from '../FlatFileNarrowing';
+import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
+import {
+  leftAloneWords,
+  withoutNotOfType,
+  type JsonObject,
+} from '../ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../SelectedObjects';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 

@@ -3,12 +3,16 @@ import {
   type FileSetEntry,
   type FileSetReader,
 } from '@rockcarver/frodo-lib';
+import { objectFilePath, objectFolderPath } from '../../utils/ConfigTreePath';
+import { OperationRun, type RunSettings } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
 import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
+  debugMessage,
+  printError,
+  printMessage,
+} from '../../utils/terminal/Console';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
 import {
   leftAloneWords,
   nothingSeen,
@@ -16,16 +20,8 @@ import {
   whyReferenceLeavesFolder,
   type JsonObject,
   type ObjectFolderSeen,
-} from '../ops/ObjectFolderNarrowing';
-import { nothingSeenOfSelection } from '../ops/SelectedObjects';
-import { objectFilePath, objectFolderPath } from '../utils/ConfigTreePath';
-import { OperationRun, type RunSettings } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import {
-  debugMessage,
-  printError,
-  printMessage,
-} from '../utils/terminal/Console';
+} from '../ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../SelectedObjects';
 
 const { getFilePath } = frodo.utils;
 

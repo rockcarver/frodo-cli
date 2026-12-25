@@ -7,18 +7,26 @@ import {
   type MappingSkeleton,
   type PullResult,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { confirmBulkDelete } from '../../utils/BulkDeleteGuard';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import {
+  reasonOf,
+  unreadableSources,
+} from '../../utils/operation/ReferenceDelete';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import type { ApplicationLayoutDecision } from '../../utils/settings/TreeLayout';
+import { printError, printMessage } from '../../utils/terminal/Console';
 import {
   ownedObjectMessage,
   OwnedObjects,
   skipsOwnedObjects,
-} from '../ops/ApplicationOwnedObjects';
-import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
-import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
+} from '../ApplicationOwnedObjects';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import { withoutEmptyFolders } from '../FlatFileNarrowing';
+import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
 import {
   leftAloneWords,
   nothingSeen,
@@ -26,20 +34,8 @@ import {
   scannedEntry,
   whyReferenceLeavesFolder,
   type JsonObject,
-} from '../ops/ObjectFolderNarrowing';
-import { nothingSeenOfSelection } from '../ops/SelectedObjects';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
-import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import {
-  reasonOf,
-  unreadableSources,
-} from '../utils/operation/ReferenceDelete';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../SelectedObjects';
 
 const { getFilePath, getWorkingDirectory } = frodo.utils;
 

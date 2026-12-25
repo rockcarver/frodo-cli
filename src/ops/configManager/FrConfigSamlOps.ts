@@ -8,35 +8,35 @@ import {
   type PullResult,
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
-import {
-  ownedObjectMessage,
-  OwnedObjects,
-  skipsOwnedObjects,
-} from '../ops/ApplicationOwnedObjects';
-import {
-  pullIntoFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { asObject, scannedEntry } from '../ops/ObjectFolderNarrowing';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { realmList, replaceAllInJson } from '../utils/configtree/FrConfig';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { realmList, replaceAllInJson } from '../../utils/configtree/FrConfig';
 import {
   isOneSafeSegment,
   nameInFolder,
   pulledFilePath,
   PulledPaths,
   realmFolderOf,
-} from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
+} from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import type { ApplicationLayoutDecision } from '../../utils/settings/TreeLayout';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/terminal/Console';
+} from '../../utils/terminal/Console';
+import {
+  ownedObjectMessage,
+  OwnedObjects,
+  skipsOwnedObjects,
+} from '../ApplicationOwnedObjects';
+import {
+  pullIntoFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../FileSetRuns';
+import { asObject, scannedEntry } from '../ObjectFolderNarrowing';
 
 const { getWorkingDirectory } = frodo.utils;
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;

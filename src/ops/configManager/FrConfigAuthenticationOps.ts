@@ -1,12 +1,12 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printMessage } from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullToFolder,
   pushIntoFolder,
-} from '../ops/FileSetRuns';
-import { realmFolderOf } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printMessage } from '../utils/terminal/Console';
+} from '../FileSetRuns';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 

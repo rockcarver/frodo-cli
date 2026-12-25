@@ -110,7 +110,7 @@ jest.unstable_mockModule(
 const { printError, printMessage, stopProgressIndicator } = consoleSpies;
 
 const ops = await import(
-  path.resolve(root, 'src/configManagerOps/FrConfigSamlOps.ts')
+  path.resolve(root, 'src/ops/configManager/FrConfigSamlOps.ts')
 );
 
 // the summary is the one message of the shape "N of M <units> failed"

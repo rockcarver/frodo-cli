@@ -62,9 +62,9 @@ const { pullIntoFolder, pullToFolder, pushFromFolder } =
   await import('../../src/ops/FileSetRuns.ts');
 const { OperationRun } = await import('../../src/utils/OperationRun.ts');
 const { deploymentMapAll, deploymentMapAllStatic } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 const { configManagerExportLocales, configManagerImportLocales } =
-  await import('../../src/configManagerOps/FrConfigLocalesOps.ts');
+  await import('../../src/ops/configManager/FrConfigLocalesOps.ts');
 
 const WINDOWS = process.platform === 'win32';
 const linkTest = WINDOWS ? test.skip : test;

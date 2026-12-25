@@ -1,15 +1,15 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import {
-  configManagerImportSecrets,
-  findSecretVersionsToPrune,
-} from '../../../configManagerOps/FrConfigSecretOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import {
   printPrunePlan,
   summarizePrunePlan,
 } from '../../../ops/cloud/SecretsOps';
+import {
+  configManagerImportSecrets,
+  findSecretVersionsToPrune,
+} from '../../../ops/configManager/FrConfigSecretOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import {
   checkBulkDelete,

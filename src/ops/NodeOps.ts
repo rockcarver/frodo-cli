@@ -11,7 +11,6 @@ import {
   type NodeRefSkeletonInterface,
   type NodeSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteCustomNodes } from '../configManagerOps/FrConfigCustomNodesOps';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
@@ -28,6 +27,7 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteCustomNodes } from './configManager/FrConfigCustomNodesOps';
 import { isScriptExtracted } from './ScriptOps';
 import wordwrap from './utils/Wordwrap';
 

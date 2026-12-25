@@ -246,13 +246,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerExportCustomNodes } =
-  await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
+  await import('../../src/ops/configManager/FrConfigCustomNodesOps.ts');
 const { configManagerExportIgaWorkflows } =
-  await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
+  await import('../../src/ops/configManager/FrConfigIgaWorkflowsOps.ts');
 const { configManagerExportSecrets } =
-  await import('../../src/configManagerOps/FrConfigSecretOps.ts');
+  await import('../../src/ops/configManager/FrConfigSecretOps.ts');
 const { configManagerExportVariables } =
-  await import('../../src/configManagerOps/FrConfigVariableOps.ts');
+  await import('../../src/ops/configManager/FrConfigVariableOps.ts');
 
 beforeEach(() => {
   printed.length = 0;

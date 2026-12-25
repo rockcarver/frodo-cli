@@ -1,12 +1,12 @@
 import { frodo, type ServiceObjectsSelection } from '@rockcarver/frodo-lib';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { OperationRun } from '../../utils/OperationRun';
+import { printError, printMessage } from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullIntoFolder,
   pushFromFolder,
-} from '../ops/FileSetRuns';
-import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import { OperationRun } from '../utils/OperationRun';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../FileSetRuns';
 
 /**
  * Pull and push of the service objects: the file-set functions of the library (`frodo.idm.managed`), run through

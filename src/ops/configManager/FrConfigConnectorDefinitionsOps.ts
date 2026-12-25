@@ -4,43 +4,39 @@ import {
   type ConnectorSkeleton,
   type PullResult,
 } from '@rockcarver/frodo-lib';
-import {
-  ownedObjectMessage,
-  OwnedObjects,
-  skipsOwnedObjects,
-} from '../ops/ApplicationOwnedObjects';
-import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import {
-  idOfPulledFile,
-  nothingSeenOfFiles,
-  readerOfFiles,
-  withoutEmptyFolders,
-} from '../ops/FlatFileNarrowing';
-import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
-import {
-  leftAloneWords,
-  withoutNotOfType,
-  type JsonObject,
-} from '../ops/ObjectFolderNarrowing';
-import { nothingSeenOfSelection } from '../ops/SelectedObjects';
-import { nameInFolder } from '../utils/ConfigTreePath';
+import { nameInFolder } from '../../utils/ConfigTreePath';
 import {
   reasonOf,
   unreadableSources,
-} from '../utils/operation/ReferenceDelete';
-import { OperationRun } from '../utils/OperationRun';
+} from '../../utils/operation/ReferenceDelete';
+import { OperationRun } from '../../utils/OperationRun';
 import {
   isPlainName,
   PLAIN_NAME_RULE,
   printable,
   shownId,
-} from '../utils/PlainName';
-import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../../utils/PlainName';
+import type { ApplicationLayoutDecision } from '../../utils/settings/TreeLayout';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import {
+  ownedObjectMessage,
+  OwnedObjects,
+  skipsOwnedObjects,
+} from '../ApplicationOwnedObjects';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import {
+  idOfPulledFile,
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+} from '../FlatFileNarrowing';
+import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
+import {
+  leftAloneWords,
+  withoutNotOfType,
+  type JsonObject,
+} from '../ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../SelectedObjects';
 
 const { getWorkingDirectory } = frodo.utils;
 

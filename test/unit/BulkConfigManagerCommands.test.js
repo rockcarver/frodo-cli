@@ -16,17 +16,23 @@ import {
  */
 
 const OPS = {
-  FrConfigPasswordPolicyOps: [
+  'ops/configManager/FrConfigPasswordPolicyOps': [
     'configManagerExportPasswordPolicy',
     'configManagerImportPasswordPolicy',
   ],
-  FrConfigRawOps: ['configManagerExportRaw', 'configManagerImportRaw'],
-  FrConfigSamlOps: ['configManagerExportSaml', 'configManagerImportSaml'],
-  FrConfigScriptOps: [
+  'configManagerOps/FrConfigRawOps': [
+    'configManagerExportRaw',
+    'configManagerImportRaw',
+  ],
+  'ops/configManager/FrConfigSamlOps': [
+    'configManagerExportSaml',
+    'configManagerImportSaml',
+  ],
+  'ops/configManager/FrConfigScriptOps': [
     'configManagerExportScripts',
     'configManagerImportScripts',
   ],
-  FrConfigSecretMappingsOps: [
+  'ops/configManager/FrConfigSecretMappingsOps': [
     'configManagerExportSecretMappings',
     'configManagerImportSecretMappings',
   ],
@@ -35,10 +41,7 @@ const ops = {};
 for (const [module, names] of Object.entries(OPS)) {
   const exports = Object.fromEntries(names.map((name) => [name, jest.fn()]));
   Object.assign(ops, exports);
-  jest.unstable_mockModule(
-    `../../src/configManagerOps/${module}`,
-    () => exports
-  );
+  jest.unstable_mockModule(`../../src/${module}`, () => exports);
 }
 const getTokens = jest.fn();
 
