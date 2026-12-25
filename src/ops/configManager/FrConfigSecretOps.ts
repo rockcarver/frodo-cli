@@ -148,7 +148,10 @@ export async function configManagerExportSecrets(
               .length
     );
 
-    const run = new OperationRun({ unit: 'secret', allowFailures });
+    const run = new OperationRun({
+      unit: 'secret',
+      allowFailures: allowFailures && id === undefined,
+    });
     // the summary names a secret by its id, not by the path of its file
     const idByPath = new Map<string, string>(
       pulled.fileSet.files.map((file) => [

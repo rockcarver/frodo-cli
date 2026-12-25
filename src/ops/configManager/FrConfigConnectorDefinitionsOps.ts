@@ -192,7 +192,7 @@ export async function configManagerExportConnectorDefinitions(
       return pulled;
     },
     'connector definitions',
-    { unit: 'connector', allowFailures }
+    { unit: 'connector', allowFailures: allowFailures && !name }
   );
   if (!named) {
     printMessage(`Connector definition '${name}' not found.`, 'error');

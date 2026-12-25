@@ -1123,7 +1123,7 @@ add(
   },
   {
     id: 'themes pull: a theme is named and its file cannot be written, with --allow-failures',
-    exit: 0,
+    exit: 1,
     args: ['pull', 'themes', 'alpha', '-n', 'Oracle', '--allow-failures'],
     world: fewThemes(),
     dirs: ['realms/alpha/themes/Oracle/Oracle.json'],

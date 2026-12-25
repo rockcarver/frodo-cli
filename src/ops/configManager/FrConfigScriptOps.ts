@@ -200,7 +200,8 @@ export async function configManagerExportScripts(
     const unforgiven = notPulled || unlistable;
     const run = new OperationRun({
       unit: 'file',
-      allowFailures: allowFailures && !unforgiven,
+      // nor is anything of a script that was asked for by its id or name
+      allowFailures: allowFailures && !unforgiven && id === undefined && !name,
     });
     const pulled = await pullIntoFolder(
       async () => withoutFoldersWithoutFiles(wanted),

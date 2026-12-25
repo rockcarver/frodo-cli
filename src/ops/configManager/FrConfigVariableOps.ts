@@ -150,7 +150,10 @@ export async function configManagerExportVariables(
     return true;
   }
 
-  const run = new OperationRun({ unit: 'variable', allowFailures });
+  const run = new OperationRun({
+    unit: 'variable',
+    allowFailures: allowFailures && id === undefined,
+  });
   // the summary and the dump name a variable by its id, not by the path of its file
   const idByPath = new Map<string, string>(
     pulled.fileSet.files.map((file) => [

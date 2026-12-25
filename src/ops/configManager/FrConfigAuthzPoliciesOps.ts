@@ -178,7 +178,6 @@ function onePolicyOf(
  * @returns {Promise<boolean>} false if the command failed
  */
 async function exportOnePolicy(
-  allowFailures: boolean,
   onlyRealm: string | undefined,
   policyId: string
 ): Promise<boolean> {
@@ -214,7 +213,8 @@ async function exportOnePolicy(
       );
       return false;
     }
-    const run = new OperationRun({ unit: 'object', allowFailures });
+    // one policy was asked for: --allow-failures is not for it, nor for what it needs
+    const run = new OperationRun({ unit: 'object' });
     // a policy set that is refused (its name is not one name) is never read: there is nothing for the flag to allow
     let refused = false;
     const succeeded = await pullIntoFolder(
@@ -263,7 +263,7 @@ export async function configManagerExportAuthzPolicySets(
   setId?: string
 ): Promise<boolean> {
   if (configFile === null && policyId !== undefined) {
-    return exportOnePolicy(allowFailures, onlyRealm, policyId);
+    return exportOnePolicy(onlyRealm, policyId);
   }
   let indicatorId: string | undefined;
   try {
@@ -286,7 +286,11 @@ export async function configManagerExportAuthzPolicySets(
       0,
       'Exporting policy sets...'
     );
-    const run = new OperationRun({ unit: 'object', allowFailures });
+    // one set that is asked for is not forgiven
+    const run = new OperationRun({
+      unit: 'object',
+      allowFailures: allowFailures && setId === undefined,
+    });
     // there is nothing for the flag to allow when the one set that was asked for, the selection of the file or the list of
     // the realms cannot be used
     let fatal = false;

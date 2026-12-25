@@ -667,8 +667,7 @@ Error exporting themes
 Error writing realms/alpha/themes/Oracle/Oracle.json
   The path 'realms/alpha/themes/Oracle/Oracle.json' is a folder, not a file.
 1 of 1 theme failed:
-  - Oracle: The path 'realms/alpha/themes/Oracle/Oracle.json' is a folder, not a file.
-The exit code stays 0 because --allow-failures was given.",
+  - Oracle: The path 'realms/alpha/themes/Oracle/Oracle.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -676,7 +675,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named and its file cannot be written, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",

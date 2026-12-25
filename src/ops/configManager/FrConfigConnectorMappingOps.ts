@@ -204,7 +204,11 @@ export async function configManagerExportMappings(
       return pulled;
     },
     'connector mappings',
-    { unit: 'mapping', allowFailures, objectFolder: MAPPINGS_FOLDER }
+    {
+      unit: 'mapping',
+      allowFailures: allowFailures && !name,
+      objectFolder: MAPPINGS_FOLDER,
+    }
   );
   if (!named) {
     printMessage(`Mapping ${name} not found.`, 'error');
