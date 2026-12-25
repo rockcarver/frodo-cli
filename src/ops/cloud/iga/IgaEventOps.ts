@@ -462,7 +462,7 @@ function selectedEvents(
  * @param {string} file import file name
  * @param {string} eventId The event ID
  * @param {string} eventName The event name
- * @param {boolean} allowFailures true to report an event that could not be imported but still succeed. Default: false
+ * @param {boolean} allowFailures the value of `--allow-failures`, which does not apply to the one event that is named by its id or name. Default: false
  * @param {EventImportOptions} options import options
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -473,8 +473,12 @@ export async function importEventFromFile(
   allowFailures: boolean = false,
   options: EventImportOptions = { deps: true }
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'event', allowFailures });
   const identifier = eventId || eventName;
+  // one event that is asked for is not forgiven
+  const run = new OperationRun({
+    unit: 'event',
+    allowFailures: allowFailures && !identifier,
+  });
   let indicatorId: string;
   try {
     const importData = readImportFile(file);

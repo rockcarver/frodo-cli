@@ -74,7 +74,11 @@ export async function configManagerExportSchedules(
       return mine;
     },
     'schedules',
-    { unit: 'schedule', allowFailures, objectFolder: SCHEDULES_FOLDER }
+    {
+      unit: 'schedule',
+      allowFailures: allowFailures && !name,
+      objectFolder: SCHEDULES_FOLDER,
+    }
   );
   if (!named) {
     printMessage(`Schedule '${name}' not found.`, 'error');

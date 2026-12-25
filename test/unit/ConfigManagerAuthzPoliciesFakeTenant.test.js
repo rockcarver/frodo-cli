@@ -490,7 +490,8 @@ add(
   },
   {
     // changed with the library: the set is read by its name, without a list
-    id: 'authz pull: --set-id of a set whose policies cannot be listed is a failure that --allow-failures allows',
+    id: 'authz pull: --set-id of a set whose policies cannot be listed fails although --allow-failures is given',
+    exit: 1,
     args: [
       'pull',
       'authz-policies',
@@ -516,7 +517,8 @@ add(
   },
   {
     // changed with the library: the policies of the set are read too, so the requests differ
-    id: 'authz pull: -i whose resource type cannot be read is a failure that --allow-failures allows',
+    id: 'authz pull: -i whose resource type cannot be read fails although --allow-failures is given',
+    exit: 1,
     args: [
       'pull',
       'authz-policies',
@@ -564,7 +566,8 @@ add(
   },
   {
     // changed with the library: the set is read by its name, without a list
-    id: 'authz pull: --set-id of a set that cannot be read is a failure that --allow-failures allows',
+    id: 'authz pull: --set-id of a set that cannot be read fails although --allow-failures is given',
+    exit: 1,
     args: [
       'pull',
       'authz-policies',

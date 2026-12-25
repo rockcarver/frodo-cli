@@ -1022,7 +1022,7 @@ export async function configManagerExportRemoteProxies(
       return withoutEmptyFolders(pulled);
     },
     'remote proxies',
-    { unit: 'remote proxy', allowFailures }
+    { unit: 'remote proxy', allowFailures: allowFailures && !name }
   );
   if (name && !found) {
     printMessage(`Remote proxy '${printable(name)}' not found.`, 'error');

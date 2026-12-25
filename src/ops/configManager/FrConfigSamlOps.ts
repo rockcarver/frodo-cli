@@ -264,7 +264,11 @@ export async function configManagerExportSaml(
     }
     const selecting =
       file === null && (entityId !== undefined || cotId !== undefined);
-    const run = new OperationRun({ unit: 'item', allowFailures });
+    // one provider or one circle of trust that is asked for is not forgiven
+    const run = new OperationRun({
+      unit: 'item',
+      allowFailures: allowFailures && !selecting,
+    });
     const objects =
       file === null ? undefined : JSON.parse(fs.readFileSync(file, 'utf8'));
     if (file !== null && !objects) return false;

@@ -173,8 +173,9 @@ add(
     args: ['pull', 'telemetry', '-i', 'nobody', '--allow-failures'],
   },
   {
-    // changes in the rewire: the exporter is a finding, a failure that --allow-failures forgives, and not an exporter that is not there
-    id: 'telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives',
+    // changes in the rewire: the exporter is a finding, and not an exporter that is not there; the one that is named is not forgiven
+    id: 'telemetry pull: -i of an exporter that cannot be written fails although --allow-failures is given',
+    exit: 1,
     args: ['pull', 'telemetry', '-i', 'matrix-splunk', '--allow-failures'],
     world: {
       otlp: [],
@@ -183,7 +184,8 @@ add(
   },
   {
     // changes in the rewire: the exporter is a finding of its own, not an exporter that is not there
-    id: 'telemetry pull: -c and -i of an exporter that cannot be written name its reason, which --allow-failures forgives',
+    id: 'telemetry pull: -c and -i of an exporter that cannot be written name its reason and fail although --allow-failures is given',
+    exit: 1,
     args: [
       'pull',
       'telemetry',

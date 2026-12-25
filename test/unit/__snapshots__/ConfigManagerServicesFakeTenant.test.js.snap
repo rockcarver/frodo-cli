@@ -311,8 +311,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
 services 'bravo': the realm could not be read (HTTP 500)
 1 of 2 services failed:
-  - bravo: the realm could not be read (HTTP 500)
-The exit code stays 0 because --allow-failures was given.",
+  - bravo: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -320,7 +319,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a named service, the list of the services of one realm of two cannot be read, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
@@ -853,8 +852,7 @@ Error exporting services
 Error writing realms/alpha/services/email.json
   The path 'realms/alpha/services/email.json' is a folder, not a file.
 1 of 1 service failed:
-  - realms/alpha/services/email.json: The path 'realms/alpha/services/email.json' is a folder, not a file.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/services/email.json: The path 'realms/alpha/services/email.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -862,7 +860,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services pull: a service is named and its file cannot be written, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",

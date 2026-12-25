@@ -68,7 +68,11 @@ export async function configManagerExportCustomNodes(
       return mine;
     },
     'custom nodes',
-    { unit: 'custom node', allowFailures, objectFolder: NODES_FOLDER }
+    {
+      unit: 'custom node',
+      allowFailures: allowFailures && !select,
+      objectFolder: NODES_FOLDER,
+    }
   );
   if (!named) {
     if (id !== undefined) {
