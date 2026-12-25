@@ -148,6 +148,7 @@ describe('published npm package (npm pack + fresh install)', () => {  beforeAll(
         /^package\/LICENSE$/,
         /^package\/README\.md$/,
         /^package\/CHANGELOG\.md$/,
+        /^package\/THIRD-PARTY-NOTICES\.txt$/,
         /^package\/dist\/.+\.cjs(\.map)?$/,
       ];
       const unexpected = (await tarballEntries()).filter(
