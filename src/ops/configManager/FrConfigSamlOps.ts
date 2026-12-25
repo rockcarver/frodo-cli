@@ -521,7 +521,10 @@ export async function configManagerImportSaml(
       return false;
     }
 
-    const run = new OperationRun({ unit: 'item', allowFailures });
+    const run = new OperationRun({
+      unit: 'item',
+      allowFailures: allowFailures && !entityName,
+    });
     const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
     let entityFound = false;
     let missingNamedConfig = false;

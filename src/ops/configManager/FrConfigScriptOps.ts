@@ -346,7 +346,10 @@ export async function configManagerImportScripts(
   try {
     const named = rootRealmNamedRoot(namedRealm(realm));
     const workingDirectory = frodo.utils.getWorkingDirectory();
-    const run = new OperationRun({ unit: 'script', allowFailures });
+    const run = new OperationRun({
+      unit: 'script',
+      allowFailures: allowFailures && !asked,
+    });
     const seen: FolderSeen[] = [];
     const selection = nothingSeenOfSelection();
     const leftOut: string[] = [];
@@ -447,7 +450,6 @@ export async function configManagerImportScripts(
           : `Script "${printable(name ?? '')}" not found in the script config of realm ${printable(realmOfTheName)}.`,
         'error'
       );
-      run.doNotAllowFailures();
     }
     const failed = run.hasFailures || missingNamedConfig || notFound;
     stopProgressIndicator(

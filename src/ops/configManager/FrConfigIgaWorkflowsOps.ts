@@ -242,7 +242,10 @@ export async function configManagerImportIgaWorkflows(
       return false;
     }
     const select = selectionOf(name, id);
-    const run = new OperationRun({ unit: 'workflow', allowFailures });
+    const run = new OperationRun({
+      unit: 'workflow',
+      allowFailures: allowFailures && !select,
+    });
     let held = false;
     let empty = false;
     const succeeded = await pushIntoFolder(
