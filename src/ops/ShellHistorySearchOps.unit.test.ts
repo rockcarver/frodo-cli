@@ -224,17 +224,14 @@ function longCorpus(): [string, string][] {
 }
 
 /**
- * The CPU milliseconds of this thread (user and system) that `run` takes, once.
+ * The CPU milliseconds of the process (user and system) that `run` takes, once.
  * CPU time and not the wall clock: a pause of the machine (a loaded runner that
- * does not schedule the test for a while) does not count. The thread and not the
- * process: the CPU time of the process also counts the threads of the garbage
- * collector, which collect what earlier tests left behind while `run` runs, and
- * that was many times what a short search costs.
+ * does not schedule the test for a while) does not count.
  */
 function cpuMilliseconds(run: () => void): number {
-  const before = process.threadCpuUsage();
+  const before = process.cpuUsage();
   run();
-  const used = process.threadCpuUsage(before);
+  const used = process.cpuUsage(before);
   return (used.user + used.system) / 1000;
 }
 
