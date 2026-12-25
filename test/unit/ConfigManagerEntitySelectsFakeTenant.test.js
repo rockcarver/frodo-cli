@@ -131,7 +131,8 @@ const managedFolders = (texts) =>
 const managedWorld = (names) => [
   { _id: 'managed', objects: names.map((name) => managed(name)) },
 ];
-const SCHEMA_FILE = 'managed-objects/alpha_user/schema/alpha_user.schema.boss.json';
+const SCHEMA_FILE =
+  'managed-objects/alpha_user/schema/alpha_user.schema.boss.json';
 
 const SCENARIOS = [
   // organization privileges

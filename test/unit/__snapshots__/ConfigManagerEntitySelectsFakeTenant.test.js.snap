@@ -6,8 +6,6 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 Error exporting connector mappings
 Error writing sync/mappings/zion/zion.json
   The path 'sync/mappings' is a file, not a folder.
-Error creating the folder sync/mappings
-  The path 'sync/mappings' is a file, not a folder.
 1 of 1 mapping failed:
   - zion: The path 'sync/mappings' is a file, not a folder.",
   "stdout": "",
@@ -138,10 +136,9 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
 Error processing sync/mappings/zion/zion.json
-  Error reading file sync/mappings/zion/zion.json
-    The file reference '../zion.js' must stay inside the config folder.
+  The file sync/mappings/zion/zion.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.
 1 of 1 mapping failed:
-  - sync/mappings/zion/zion.json: The file reference '../zion.js' must stay inside the config folder.",
+  - sync/mappings/zion/zion.json: The file sync/mappings/zion/zion.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.",
   "stdout": "",
 }
 `;
@@ -196,8 +193,6 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
 Error exporting connector definitions
 Error writing sync/connectors/zion.json
-  The path 'sync/connectors' is a file, not a folder.
-Error creating the folder sync/connectors
   The path 'sync/connectors' is a file, not a folder.
 1 of 1 connector failed:
   - sync/connectors/zion.json: The path 'sync/connectors' is a file, not a folder.",
@@ -355,8 +350,6 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
 Error exporting managed objects
 Error writing managed-objects/alpha_user/alpha_user.json
-  The path 'managed-objects' is a file, not a folder.
-Error creating the folder managed-objects
   The path 'managed-objects' is a file, not a folder.
 1 of 1 managed object failed:
   - alpha_user: The path 'managed-objects' is a file, not a folder.",
@@ -596,10 +589,9 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_user/alpha_user.json
-  Error reading file managed-objects/alpha_user/alpha_user.json
-    The file reference '../alpha_user.js' must stay inside the config folder.
+  The file managed-objects/alpha_user/alpha_user.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_user/alpha_user.json: The file reference '../alpha_user.js' must stay inside the config folder.",
+  - managed-objects/alpha_user/alpha_user.json: The file managed-objects/alpha_user/alpha_user.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -621,10 +613,14 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
+Error processing managed-objects/alpha_role/alpha_role.json
+  Error parsing JSON from managed-objects/alpha_role/alpha_role.json
+    The text is not valid JSON.
+Error importing managed objects
 Error processing managed-objects/alpha_user/alpha_user.json
   The file managed-objects/alpha_user/alpha_user.json writes a member name twice in one object once its placeholders are filled.
-The file managed-objects/alpha_role/alpha_role.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.
-1 of 1 managed object failed:
+2 of 2 managed objects failed:
+  - managed-objects/alpha_role/alpha_role.json: The text is not valid JSON.
   - managed-objects/alpha_user/alpha_user.json: The file managed-objects/alpha_user/alpha_user.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
@@ -740,8 +736,6 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 Error exporting organization privileges
 Error writing org-privileges/alphaOrgPrivileges.json
   The path 'org-privileges' is a file, not a folder.
-Error creating the folder org-privileges
-  The path 'org-privileges' is a file, not a folder.
 1 of 1 configuration failed:
   - org-privileges/alphaOrgPrivileges.json: The path 'org-privileges' is a file, not a folder.",
   "stdout": "",
@@ -853,9 +847,13 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 Error importing organization privileges
 Error processing org-privileges/alphaOrgPrivileges.json
   The file org-privileges/alphaOrgPrivileges.json writes a member name twice in one object once its placeholders are filled.
-The file org-privileges/bravoOrgPrivileges.json cannot be read as the JSON of a privileges configuration, and the privileges configuration that was named is in another file, so it was left alone.
-1 of 1 configuration failed:
-  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json writes a member name twice in one object once its placeholders are filled.",
+Error importing organization privileges
+Error processing org-privileges/bravoOrgPrivileges.json
+  Error parsing JSON from org-privileges/bravoOrgPrivileges.json
+    The text is not valid JSON.
+2 of 2 configurations failed:
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json writes a member name twice in one object once its placeholders are filled.
+  - org-privileges/bravoOrgPrivileges.json: The text is not valid JSON.",
   "stdout": "",
 }
 `;
@@ -913,8 +911,6 @@ remote proxies 'external.idm/zion': The value of password is not written: the fi
 remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 Error exporting remote proxies
 Error writing remote-proxies/zion.json
-  The path 'remote-proxies' is a file, not a folder.
-Error creating the folder remote-proxies
   The path 'remote-proxies' is a file, not a folder.
 1 of 1 remote proxy failed:
   - remote-proxies/zion.json: The path 'remote-proxies' is a file, not a folder.",
@@ -996,10 +992,14 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
 Error importing remote proxies
+Error processing remote-proxies/matrix.json
+  Error parsing JSON from remote-proxies/matrix.json
+    The text is not valid JSON.
+Error importing remote proxies
 Error processing remote-proxies/zion.json
   The file remote-proxies/zion.json writes a member name twice in one object once its placeholders are filled.
-The file remote-proxies/matrix.json cannot be read as the JSON of a remote proxy, and the remote proxy that was named is in another file, so it was left alone.
-1 of 1 remote proxy failed:
+2 of 2 remote proxies failed:
+  - remote-proxies/matrix.json: The text is not valid JSON.
   - remote-proxies/zion.json: The file remote-proxies/zion.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }
@@ -1053,9 +1053,7 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 
 exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i beside an entry of the tenant without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mappings
-Cannot read properties of undefined (reading 'indexOf')",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -1063,7 +1061,7 @@ Cannot read properties of undefined (reading 'indexOf')",
 exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i beside an entry of the tenant without an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
@@ -1071,7 +1069,24 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
     "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "aliases": [
+    "one"
+  ],
+  "secretId": "esv-zion"
+}
+",
+    "realms/bravo/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "aliases": [
+    "one"
+  ],
+  "secretId": "esv-zion"
+}
+",
+  },
 }
 `;
 
@@ -1086,9 +1101,7 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 {
   "bodies": [],
   "code": 0,
-  "emptyFolders": [
-    "realms/bravo/secret-mappings",
-  ],
+  "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
@@ -1113,8 +1126,6 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
 Error exporting secret mappings
 Error writing realms/alpha/secret-mappings/esv-zion.json
-  The path 'realms/alpha/secret-mappings' is a file, not a folder.
-Error creating the folder realms/alpha/secret-mappings
   The path 'realms/alpha/secret-mappings' is a file, not a folder.
 1 of 2 secret mappings failed:
   - realms/alpha/secret-mappings/esv-zion.json: The path 'realms/alpha/secret-mappings' is a file, not a folder.",
@@ -1206,10 +1217,14 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
 Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-matrix.json
+  Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
+    The text is not valid JSON.
+Error importing secret mappings
 Error processing realms/alpha/secret-mappings/esv-zion.json
   The file realms/alpha/secret-mappings/esv-zion.json writes a member name twice in one object once its placeholders are filled.
-The file realms/alpha/secret-mappings/esv-matrix.json cannot be read as the JSON of a secret mapping, and the secret mapping that was named is in another file, so it was left alone.
-1 of 1 secret mapping failed:
+2 of 2 secret mappings failed:
+  - realms/alpha/secret-mappings/esv-matrix.json: The text is not valid JSON.
   - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json writes a member name twice in one object once its placeholders are filled.",
   "stdout": "",
 }

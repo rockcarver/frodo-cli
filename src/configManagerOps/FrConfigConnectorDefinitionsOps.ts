@@ -16,12 +16,17 @@ import {
 } from '../ops/FileSetRuns';
 import {
   idOfPulledFile,
-  narrowedFilePull,
   nothingSeenOfFiles,
   readerOfFiles,
   withoutEmptyFolders,
 } from '../ops/FlatFileNarrowing';
-import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
+import {
+  leftAloneWords,
+  withoutNotOfType,
+  type JsonObject,
+} from '../ops/ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../ops/SelectedObjects';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import {
   reasonOf,
@@ -60,11 +65,11 @@ const idOfConnector = (name: string): string => `${CONNECTOR_PREFIX}${name}`;
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
  * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static` call, for
- * three reasons: the file holds the delete, which is not a file-set function and stays; the library has no way to name one
- * connector definition, so the CLI narrows what the library gives (a pull keeps the file of the named connector) and what the
- * library may read (a push lists the file of the named connector only), which goes when the library takes the name itself
- * (`src/ops/FlatFileNarrowing.ts`); and a tree that keeps what an application owns in the folder of the application leaves
- * the connector definitions that an application owns to `pull apps` and `push apps`, which only the CLI knows.
+ * two reasons: the file holds the delete, which is not a file-set function and stays; and a tree that keeps what an application
+ * owns in the folder of the application leaves the connector definitions that an application owns to `pull apps` and
+ * `push apps`, which only the CLI knows. The library takes the connector that is named (`select`), so the CLI only reads its
+ * answer (`src/ops/ListSelection.ts`); it refuses the two files of one id that a push names, which the library would not do for
+ * a file that it cannot read.
  */
 
 /**
@@ -109,6 +114,36 @@ function withoutOwnedConnectors(
 }
 
 /**
+ * The choice of a push in a tree that keeps what an application owns in the folder of the application: every file is listed
+ * but the file of a connector that an application owns, which is named and left to `push apps`. With a name, only the files of
+ * the named connector are looked at (`found` tells that a file holds it).
+ * @param {OwnedObjects} owned who owns what
+ * @param {string | undefined} name the name of the connector that was named
+ * @param {(connector: JsonObject) => boolean} isNamed whether a file holds the named connector
+ * @returns {(connector: JsonObject) => { keep: boolean; found: boolean }} the choice
+ */
+function withoutOwnedFiles(
+  owned: OwnedObjects,
+  name: string | undefined,
+  isNamed: (connector: JsonObject) => boolean
+): (connector: JsonObject) => { keep: boolean; found: boolean } {
+  return (connector) => {
+    if (name && !isNamed(connector)) return { keep: true, found: false };
+    const id = typeof connector._id === 'string' ? connector._id : '';
+    const connectorName = id.split('/')[1];
+    const owners = connectorName
+      ? owned.ownersInAnyRealm('connector', connectorName)
+      : [];
+    if (owners.length === 0) return { keep: true, found: !!name };
+    printMessage(
+      ownedObjectMessage('connector', connectorName, owners, true, 'pushed'),
+      'info'
+    );
+    return { keep: false, found: !!name };
+  };
+}
+
+/**
  * Export connector in fr-config manager format: one file for each connector definition, `sync/connectors/<name>.json`.
  * Every connector is one operation of an {@link OperationRun}: a connector whose file cannot be
  * written is printed and named in one summary, and the others are still written. A failure to read
@@ -143,10 +178,12 @@ export async function configManagerExportConnectorDefinitions(
   const succeeded = await pullToFolder(
     async () => {
       let pulled = withoutNotOfType(
-        await frodo.idm.connector.pullConnectorDefinitionsConfig()
+        await frodo.idm.connector.pullConnectorDefinitionsConfig(
+          name ? { name } : undefined
+        )
       );
       if (name) {
-        pulled = narrowedFilePull(pulled, idOfConnector(name));
+        pulled = findingsOfId(pulled, idOfConnector(name));
         named = pulled.fileSet.files.length + pulled.findings.length > 0;
       }
       if (owned) {
@@ -203,52 +240,50 @@ export async function configManagerImportConnectors(
     return false;
   }
   const run = new OperationRun({ unit: 'connector', allowFailures });
-  const seen = nothingSeenOfFiles();
+  const selection = nothingSeenOfSelection();
+  const seen = { ...nothingSeenOfFiles(), ...selection };
   const connectorDir = `${getWorkingDirectory()}/${CONNECTORS_FOLDER}`;
+  const isNamed = (connector: JsonObject): boolean =>
+    connector._id === idOfConnector(name);
+  const leftOut: string[] = [];
+  let missing = false;
   const succeeded = await pushIntoFolder(
-    (reader) =>
-      frodo.idm.connector.pushConnectorDefinitionsConfig(
-        readerOfFiles(
-          reader,
-          CONNECTORS_FOLDER,
-          name || owned
-            ? (connector) => {
-                const id =
-                  typeof connector._id === 'string' ? connector._id : '';
-                // the name that was given is found even when an application owns the connector
-                const named = !name || id === idOfConnector(name);
-                if (!named) return { keep: false, found: false };
-                const connectorName = id.split('/')[1];
-                const owners =
-                  owned && connectorName
-                    ? owned.ownersInAnyRealm('connector', connectorName)
-                    : [];
-                if (owners.length > 0) {
-                  printMessage(
-                    ownedObjectMessage(
-                      'connector',
-                      connectorName,
-                      owners,
-                      true,
-                      'pushed'
-                    ),
-                    'info'
-                  );
-                  return { keep: false, found: true };
-                }
-                return { keep: true, found: true };
-              }
+    async (reader) => {
+      const files = readerOfFiles(
+        reader,
+        CONNECTORS_FOLDER,
+        owned
+          ? withoutOwnedFiles(owned, name, isNamed)
+          : name
+            ? keepingAll(isNamed)
             : undefined,
-          seen,
-          pushSurroundings().fill,
-          { named: name !== undefined }
-        )
-      ),
+        seen,
+        pushSurroundings().fill,
+        {
+          // in a tree with applications the reader leaves the broken neighbours of a named connector alone itself: the library
+          // never sees the named one when an application owns it
+          named: owned !== undefined && name !== undefined,
+          ...(name ? { refusesSharedId: isNamed } : {}),
+        }
+      );
+      if (!name) {
+        return frodo.idm.connector.pushConnectorDefinitionsConfig(files);
+      }
+      const selected = readSelection(
+        await frodo.idm.connector.pushConnectorDefinitionsConfig(files, {
+          name,
+        }),
+        selection
+      );
+      leftOut.push(...selected.leftOut);
+      missing = selected.missing;
+      return selected.outcomes;
+    },
     'connector definitions',
     run
   );
   if (succeeded === undefined) return false;
-  for (const left of seen.leftOut) {
+  for (const left of [...seen.leftOut, ...leftOut]) {
     printMessage(
       leftAloneWords(printable(left), 'connector definition'),
       'warn'
@@ -262,7 +297,8 @@ export async function configManagerImportConnectors(
     return false;
   }
   // a file that could not be read may have been the named one: its failure says so
-  if (name && !seen.found && !run.hasFailures) {
+  // (`seen.found`: an application owns the named connector, so the library was never given its file)
+  if (missing && !seen.found && !run.hasFailures) {
     printMessage(
       `Connector definition '${name}' not found: no file in ${connectorDir} holds the _id '${idOfConnector(name)}'.`,
       'error'

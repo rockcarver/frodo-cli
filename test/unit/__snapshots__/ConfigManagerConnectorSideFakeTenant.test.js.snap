@@ -2963,10 +2963,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
-  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
-    The file reference '../outside.js' must stay inside the config folder.
+  The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.
 1 of 1 mapping failed:
-  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.",
   "stdout": "",
 }
 `;
