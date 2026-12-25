@@ -470,6 +470,22 @@ export function objectFolderPath(
 }
 
 /**
+ * A realm without the slashes around it: `/alpha`, `alpha/` and `alpha` are one realm, and a text of slashes only is the root
+ * realm `/`. A realm goes into request paths, file names and the keys of documents, some of them as the text is (the themes of
+ * the tenant are one document with one key for each realm), so the command line takes every realm in this one form.
+ * @param {string} realm the realm, as it was typed or as an environment variable holds it
+ * @returns {string} the realm; an empty text stays empty
+ */
+export function trimRealmSlashes(realm: string): string {
+  if (!realm) return realm;
+  let start = 0;
+  let end = realm.length;
+  while (realm[start] === '/') start += 1;
+  while (end > start && realm[end - 1] === '/') end -= 1;
+  return realm.slice(start, end) || '/';
+}
+
+/**
  * The folder of a realm in a configuration tree: `root` for the root realm, the name of the realm
  * otherwise, and a sub-realm `/parent/child` in a folder `parent/child` (a leading `/` and empty
  * parts go). A realm is a name or a path of names, never a path of the file system.
