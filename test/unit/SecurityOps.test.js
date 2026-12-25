@@ -4159,13 +4159,57 @@ describe('--json holds one JSON document, whatever happened', () => {
     expect(JSON.parse(stdout())).toEqual([]);
   });
 
-  test('a run for the one realm that is named prints that report, and nothing when the realm could not be scanned', async () => {
+  test('a run that stops at a local file prints [] too, with and without a named realm', async () => {
+    const notJson = options().baseline;
+    writeFileSync(notJson, 'not json');
+    for (const run of [scanSecurity, diffSecurityBaseline]) {
+      for (const extra of [{}, { realm: undefined }]) {
+        clear();
+        await expect(run({ ...options(), ...extra, ...json })).resolves.toBe(1);
+        expect(JSON.parse(stdout())).toEqual([]);
+        clear();
+        await expect(
+          run({ ...options(), ...extra, ...json, policy: notJson })
+        ).resolves.toBe(1);
+        expect(JSON.parse(stdout())).toEqual([]);
+      }
+    }
+    // a diff without a baseline
+    rmSync(notJson);
+    clear();
+    await expect(diffSecurityBaseline({ ...options(), ...json })).resolves.toBe(
+      1
+    );
+    expect(JSON.parse(stdout())).toEqual([]);
+  });
+
+  test('a run that refuses a baseline of another environment prints []', async () => {
+    // only a file that is found by its derived name is refused: a named one gets a warning
+    const derived = { ...options(), baseline: undefined };
+    state.setDirectory(work);
+    state.setAlias('');
+    state.setHost('https://openam-matrix.example.com/am');
+    await expect(createSecurityBaseline(derived)).resolves.toBe(true);
+    const folder = join(work, '.frodo', 'security-scan');
+    const [name] = readdirSync(folder);
+    const file = join(folder, name);
+    const baseline = JSON.parse(readFileSync(file, 'utf8'));
+    baseline.environment.host = 'https://openam-zion.example.com/am';
+    writeFileSync(file, JSON.stringify(baseline));
+    for (const run of [scanSecurity, diffSecurityBaseline]) {
+      clear();
+      await expect(run({ ...derived, ...json })).resolves.toBe(1);
+      expect(JSON.parse(stdout())).toEqual([]);
+    }
+  });
+
+  test('a run for the one realm that is named prints that report, and [] when the realm could not be scanned', async () => {
     await scanSecurity({ ...options(), ...json });
     expect(JSON.parse(stdout()).environment.realms).toEqual(['/alpha']);
     clear();
     scanThrowsOn([1]);
     await expect(scanSecurity({ ...options(), ...json })).resolves.toBe(1);
-    expect(stdout()).toBe('');
+    expect(JSON.parse(stdout())).toEqual([]);
   });
 });
 

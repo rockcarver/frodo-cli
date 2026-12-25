@@ -1,4 +1,5 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import { withoutUserInfo } from '../../utils/connection/HostUserInfo';
 import { printError, printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -17,7 +18,9 @@ export default function setup() {
       try {
         const profile = await frodo.conn.getConnectionProfileByHost(host);
         frodo.conn.deleteConnectionProfile(host);
-        printMessage(`Deleted connection profile ${profile.tenant}`);
+        printMessage(
+          `Deleted connection profile ${withoutUserInfo(profile.tenant)}`
+        );
       } catch (error) {
         printError(error);
       }

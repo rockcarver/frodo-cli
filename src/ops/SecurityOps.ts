@@ -26,7 +26,9 @@ import sanitizeFilename from 'sanitize-filename';
 import packageJson from '../../package.json' with { type: 'json' };
 import { causeOf } from '../utils/advice/ErrorCause';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
+import { withoutUserInfo } from '../utils/connection/HostUserInfo';
 import {
+  normalizedHost,
   sameHost,
   savedConnectionProfiles,
 } from '../utils/connection/SavedProfiles';
@@ -311,51 +313,17 @@ function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
 const USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i;
 
 /**
- * A host as the comparison of environments reads it: the user information is no part of the identity of a tenant
- * (a baseline made with one password is the baseline of the same host typed with another), the case and a trailing
- * slash are none either.
- */
-function normalizedHost(host: string): string {
-  return host.replace(USER_INFO, '$1').trim().replace(/\/+$/, '').toLowerCase();
-}
-
-/**
  * A host without the user information that a URL may carry (`https://user:password@host/am`), which is
- * written `***@` the way the library writes the user information of a redirect URI. A secret that was typed
- * into the host must not reach a report or a baseline, which are made to be shared.
+ * written `***@` the way the library writes the user information of a redirect URI. A saved connection
+ * profile or a baseline of an earlier version may hold it, and it must not reach a message.
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md
- * @param host the host as it was given
+ * @param host the host as it was saved
  * @returns the host with the user information masked
  */
 function maskedUserInfo(host: string): string {
-  return host.replace(USER_INFO, '$1***@');
-}
-
-/**
- * The report with the host of its environment, and of the baseline that it holds, without user information.
- * The library records the host exactly as given.
- * @param report the report of one realm
- * @returns the same report with the host masked
- */
-function withMaskedHost(report: SecurityScanReport): SecurityScanReport {
-  const masked = <T>(environment: T): T => {
-    const { host } = (environment ?? {}) as { host?: unknown };
-    return typeof host === 'string' && maskedUserInfo(host) !== host
-      ? { ...environment, host: maskedUserInfo(host) }
-      : environment;
-  };
-  return {
-    ...report,
-    environment: masked(report.environment),
-    ...(report.nextBaseline
-      ? {
-          nextBaseline: {
-            ...report.nextBaseline,
-            environment: masked(report.nextBaseline.environment),
-          },
-        }
-      : {}),
-  };
+  return USER_INFO.test(host)
+    ? host.replace(USER_INFO, '$1***@')
+    : withoutUserInfo(host);
 }
 
 /**
@@ -1120,13 +1088,11 @@ async function scanRealms(
   let baseline = settings.baseline;
   return overRealms(options, local, {
     ask: async (path) => {
-      const report = withMaskedHost(
-        await frodo.security.scan({
-          ...scanArguments(local, options, path),
-          ...settings.scan,
-          baseline,
-        })
-      );
+      const report = await frodo.security.scan({
+        ...scanArguments(local, options, path),
+        ...settings.scan,
+        baseline,
+      });
       if (settings.chain) baseline = report.nextBaseline;
       return report;
     },
@@ -1320,16 +1286,22 @@ function exitCodeOf(run: RealmRun, allowFailures?: boolean): 0 | 1 | 2 {
 
 /**
  * Prints the reports of a run as JSON, by one rule: stdout holds one JSON array with the report of each realm
- * that was scanned, `[]` when none was (the run could not list the realms, there were none, or every one failed);
- * a run for the one realm that is named holds that report as an object, and nothing when it could not be scanned.
+ * that was scanned, and a run for the one realm that is named holds that report as an object. A run that scanned
+ * no realm holds `[]`, whatever stopped it: a local file, the login, the list of realms or every realm.
  * @param options the options of the command
  * @param reports the reports to print, in the order of the realms
  */
 function printJsonReports(options: SecurityOptions, reports: object[]): void {
-  if (namedRealm(options)) {
-    if (reports.length)
-      printMessage(JSON.stringify(reports[0], null, 2), 'data');
-  } else printMessage(JSON.stringify(reports, null, 2), 'data');
+  const one = namedRealm(options) && reports.length === 1;
+  printMessage(JSON.stringify(one ? reports[0] : reports, null, 2), 'data');
+}
+
+/**
+ * Says on stdout that a run with `--json` scanned no realm, for a run that ends before it looks at one.
+ * @param options the options of the command
+ */
+export function printNoJsonReport(options: SecurityOptions): void {
+  if (options.json) printJsonReports(options, []);
 }
 
 /** Scan one realm or compose independent scans across every realm. */
@@ -1343,9 +1315,13 @@ export async function scanSecurity(
     baseline = readBaselineIfAny(options);
   } catch (error) {
     printError(error, 'Error scanning security configuration');
+    printNoJsonReport(options);
     return exitCodeOfError(error);
   }
-  if (baseline && !belongsToThisEnvironment(baseline, options)) return 1;
+  if (baseline && !belongsToThisEnvironment(baseline, options)) {
+    printNoJsonReport(options);
+    return 1;
+  }
   const run = await scanRealms(options, local, {
     baseline: baseline?.data ?? null,
     scan: { failOn: options.failOn, strictCatalogue: options.strictCatalogue },
@@ -1356,7 +1332,7 @@ export async function scanSecurity(
     allowFailures: options.allowFailures,
   });
   if ('refused' in run) {
-    if (options.json) printJsonReports(options, []);
+    printNoJsonReport(options);
     return run.refused;
   }
   if (options.json) {
@@ -2481,13 +2457,18 @@ export async function diffSecurityBaseline(
     baseline = readBaseline(options);
   } catch (error) {
     printError(error, 'Error diffing security baseline');
+    printNoJsonReport(options);
     return exitCodeOfError(error);
   }
   if (!baseline) {
     printMessage(`Baseline does not exist: ${baselineFile(options)}`, 'error');
+    printNoJsonReport(options);
     return 1;
   }
-  if (!belongsToThisEnvironment(baseline, options)) return 1;
+  if (!belongsToThisEnvironment(baseline, options)) {
+    printNoJsonReport(options);
+    return 1;
+  }
   const run = await scanRealms(options, local, {
     baseline: baseline.data,
     onReport: (report) => {
@@ -2495,7 +2476,7 @@ export async function diffSecurityBaseline(
     },
   });
   if ('refused' in run) {
-    if (options.json) printJsonReports(options, []);
+    printNoJsonReport(options);
     return run.refused;
   }
   const changes = run.reports.length

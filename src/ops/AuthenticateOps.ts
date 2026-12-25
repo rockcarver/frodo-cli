@@ -11,15 +11,16 @@ import {
 } from '@rockcarver/frodo-lib';
 import open from 'open';
 import { accessNoticeLines } from '../utils/AccessProfileText';
-// The active-command registry, not ResolveInteractiveInputs itself: that
-// file's graph reaches the frodo-lib-importing interactive prompts, which
-// breaks tests that mock frodo-lib wholesale (see ActiveActionCommandState).
-import { getActiveActionCommand } from '../utils/interactive/ActiveActionCommandState';
 // The credential vocabulary lives in the interactive layer
 // (ConnectionProfilePickers -- both the profile preference picker and
 // this per-invocation override speak the same words); imported for use
 // below AND re-exported so ops/ and cli/ consumers keep their
 // established import path.
+import { withoutUserInfo } from '../utils/connection/HostUserInfo';
+// The active-command registry, not ResolveInteractiveInputs itself: that
+// file's graph reaches the frodo-lib-importing interactive prompts, which
+// breaks tests that mock frodo-lib wholesale (see ActiveActionCommandState).
+import { getActiveActionCommand } from '../utils/interactive/ActiveActionCommandState';
 import type { CredentialOverrideType } from '../utils/interactive/ConnectionProfilePickers';
 import { EXIT_ALL_SIGNAL } from '../utils/interactive/ExitAll';
 // The login the resolution pass made for its pickers (record 0044): zero-import
@@ -278,7 +279,7 @@ async function login(
     getCredentialOverride()
   );
   verboseMessage(
-    `Connected to ${state.getHost()} [${
+    `Connected to ${withoutUserInfo(state.getHost())} [${
       state.getRealm() ? state.getRealm() : 'root'
     }] as ${tokens.subject}`
   );
@@ -556,7 +557,7 @@ export async function getTokensInteractive(
       promptHandler: cliBrowserLoginPromptHandler,
     });
     verboseMessage(
-      `Connected to ${state.getHost()} [${
+      `Connected to ${withoutUserInfo(state.getHost())} [${
         state.getRealm() ? state.getRealm() : 'root'
       }] as ${tokens.subject}`
     );

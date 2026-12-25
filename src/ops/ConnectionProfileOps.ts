@@ -4,6 +4,7 @@ import {
   accessNoticeLines,
   isInteractiveFlow,
 } from '../utils/AccessProfileText';
+import { withoutUserInfo } from '../utils/connection/HostUserInfo';
 import {
   createObjectTable,
   createTable,
@@ -109,7 +110,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         ]);
         Object.keys(connectionsData).forEach((c) => {
           table.push([
-            c,
+            withoutUserInfo(c),
             connectionsData[c].alias,
             connectionsData[c].svcacctName || connectionsData[c].svcacctId,
             connectionsData[c].username,
@@ -120,7 +121,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         printMessage(table.toString(), 'data');
       } else {
         Object.keys(connectionsData).forEach((c) => {
-          printMessage(`${c}`, 'data');
+          printMessage(withoutUserInfo(c), 'data');
         });
         // getUniqueNames(5, Object.keys(connectionsData));
       }
@@ -335,7 +336,13 @@ export async function describeConnectionProfile(
       browserLoginClientId: 'Browser Login Client Id',
       browserLoginScope: 'Browser Login Scope',
     };
-    const table = createObjectTable(profile, keyMap);
+    // an earlier version saved a host with the user information that was typed
+    const table = createObjectTable(
+      showSecrets
+        ? profile
+        : { ...profile, tenant: withoutUserInfo(profile.tenant) },
+      keyMap
+    );
     printMessage(table.toString(), 'data');
     if (showSecrets && jwk) {
       printMessage(JSON.stringify(jwk), 'data');
