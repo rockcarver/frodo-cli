@@ -1694,7 +1694,9 @@ function evidenceEntries(
 // A finding of a journey has its way to Success in the evidence `path`, as the labels of the library,
 // `name[NodeType]outcome` (a long way is cut in the middle by the marker `[n steps not shown]`, and a journey that the
 // analysis could not follow has a marker in brackets instead of a way), and what the analysis concluded in `verdict`.
-// The description shows the way as a table, from Start to Success, and says what the verdict means. Only this text
+// Where other ways are as serious, the library gives up to four of them in `otherPaths`, each like `path`, the number
+// of further ones that it found in `morePaths`, and `morePathsIsMinimum` when there may be still more.
+// The description shows each way as a table, from Start to Success, and says what the verdict means. Only this text
 // changes: the finding, a baseline and `--json` hold what the library says.
 
 /**
@@ -1810,13 +1812,49 @@ function journeyPathSection(
   };
 }
 
+/** The members of the evidence that say what other ways there are than `path`. */
+const OTHER_PATHS_EVIDENCE = ['otherPaths', 'morePaths', 'morePathsIsMinimum'];
+
 /**
- * The evidence of a journey finding: the meaning of its verdict beside the verdict, and its path as a section of its
- * own. Evidence that is not of this shape, and a path that is empty, stay with the other entries.
+ * The other ways of a journey finding: the ways of `otherPaths`, and the line that says that there are more than are
+ * shown, when there are. Nothing when the evidence has no `otherPaths`, or one of the three members is of another shape
+ * than the library gives: they then stay with the other entries.
+ */
+function otherWays(
+  value: (name: string) => unknown
+): { paths: unknown[]; more?: string } | undefined {
+  const others = value('otherPaths');
+  const counted = value('morePaths') ?? 0;
+  const minimum = value('morePathsIsMinimum') ?? false;
+  if (
+    !Array.isArray(others) ||
+    typeof counted !== 'number' ||
+    !Number.isSafeInteger(counted) ||
+    counted < 0 ||
+    typeof minimum !== 'boolean'
+  )
+    return undefined;
+  // `Array.from`, so that a missing item of a list is no way either
+  const paths = Array.from(others, withoutTrailingEmpty);
+  if (!paths.every((path) => Array.isArray(path) && path.length > 0))
+    return undefined;
+  if (counted > 0)
+    return {
+      paths,
+      more: `and ${minimum ? 'at least ' : ''}${counted} more`,
+    };
+  return { paths, more: minimum ? 'there may be more' : undefined };
+}
+
+/**
+ * The evidence of a journey finding: the meaning of its verdict beside the verdict, and its ways as sections of their
+ * own, `Journey path` when `path` is the only one, else `Path 1` (that of `path`), `Path 2` and so on, with the line
+ * about further ways after the last. Evidence that is not of this shape, and a path that is empty, stay with the other
+ * entries.
  */
 function journeyEvidence(entries: Array<[string, unknown]>): {
   entries: Array<[string, unknown]>;
-  path: DocumentPart[];
+  paths: DocumentPart[];
 } {
   const value = (name: string): unknown =>
     entries.find(([key]) => key === name)?.[1];
@@ -1832,14 +1870,27 @@ function journeyEvidence(entries: Array<[string, unknown]>): {
       : [key, item]
   );
   if (!Array.isArray(labels) || labels.length === 0)
-    return { entries: described, path: [] };
+    return { entries: described, paths: [] };
   const ending =
     known?.ending && value('denyReachesSuccess') === true
       ? DENIED_ENDING
       : known?.ending;
+  const others = otherWays(value);
+  const ways = [labels, ...((others?.paths ?? []) as unknown[][])];
+  // the ways are numbered when there is something to say of another one
+  const numbered = ways.length > 1 || others?.more !== undefined;
+  const paths = ways.map((way, index) =>
+    journeyPathSection(
+      numbered ? `Path ${index + 1}` : 'Journey path',
+      way,
+      ending
+    )
+  );
+  if (others?.more) paths.push({ section: '', text: others.more });
+  const shown = others ? ['path', ...OTHER_PATHS_EVIDENCE] : ['path'];
   return {
-    entries: described.filter(([key]) => key !== 'path'),
-    path: [journeyPathSection('Journey path', labels, ending)],
+    entries: described.filter(([key]) => !shown.includes(key)),
+    paths,
   };
 }
 
@@ -1856,7 +1907,7 @@ function evidenceSection(entries: Array<[string, unknown]>): DocumentPart {
 }
 
 /**
- * The evidence of a finding, and for a journey finding its path after it. Evidence that cannot be read (a revoked proxy,
+ * The evidence of a finding, and for a journey finding its ways after it. Evidence that cannot be read (a revoked proxy,
  * keys that throw) is one line that says so; the rest of the finding is printed.
  */
 function evidenceSections(finding: SecurityFinding): DocumentPart[] {
@@ -1876,7 +1927,7 @@ function evidenceSections(finding: SecurityFinding): DocumentPart[] {
     // a path that cannot be read stays an evidence entry, as the layout shows it
     return [evidenceSection(entries)];
   }
-  return [evidenceSection(shown.entries), ...shown.path];
+  return [evidenceSection(shown.entries), ...shown.paths];
 }
 
 /**

@@ -13,6 +13,10 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: `frodo security describe` shows the other ways of a journey finding that are as serious as its path (frodo-lib 5.0.0-95)** ([the other ways of a finding](https://github.com/rockcarver/frodo-lib/pull/1471)): the section `Journey path` showed one way. Where the library finds others, the sections are `Path 1`, `Path 2` and so on, at most five, followed by `and N more`, `and at least N more` or `there may be more` when not every way is shown. The evidence of such a finding, in `--json` of `describe` and `scan`, has `otherPaths` and `morePaths` beside `path`, and `morePathsIsMinimum` when there may be still more. A finding with one way is as before, and so are the ids, severities and fingerprints of findings and the baselines. `frodo security` is an experimental feature.
+
+- **What to change**: nothing, unless a script reads the section `Journey path` from the text output, which is `Path 1` for a finding with other ways: read `evidence.path` and `evidence.otherPaths` of `--json` instead.
+
 **Changed: a realm typed with slashes around it is that realm, so `/alpha` and `alpha/` are `alpha`** ([a realm typed as a path](https://github.com/rockcarver/frodo-cli/issues/1501)): the slashes at the start and the end come off the realm argument, `FRODO_REALM` and `--target-realm` of `frodo idm remote-proxy setup`, and a realm of slashes only is the root realm `/`. A sub-realm `/parent/child` is the same as `parent/child`. Before, the text went on as it was typed, and `/alpha` was not handled as `alpha`:
 
 - `frodo config push themes /alpha`, `frodo config push all-static /alpha` and `frodo theme import` with `/alpha` wrote the themes under a new key `/alpha` of the theme document of the tenant (`ui/themerealm`) with exit code 0, and the realm `alpha` did not get them.
