@@ -73,17 +73,22 @@ A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding
 
 ## The path and the verdict of a journey finding
 
-`describe` shows the way that a journey finding rests on under `Journey path`: `Start`, then each step with its node, its node type and the outcome that leaves it, and `Success` with how it is reached. On a terminal too narrow for the columns, each step is two lines: its node, then its node type and outcome. A long way is cut in the middle (`[n steps not shown]`). A journey that the scan could not follow shows the reason instead, with no `Success`. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
+`describe` shows the way that a journey finding rests on under `Journey path`, as a table with the columns `#`, `Node type`, `Node` and `Outcome`. The first row is the start of the journey (`EntryNode`), then each step has its node type, its node and the outcome that leaves it, and the last row is `Success` (`SuccessOutcomeNode`) with how it is reached.
 
 ```text
 Journey path
-  Node                    Node type                 Outcome
-  Start
-  Platform Username       ValidatedUsernameNode     outcome
-  Identify Existing User  IdentifyExistingUserNode  false
-  Not Found               MessageNode               true
-  Success: reached with no proof of who is asking
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │
+  │ 4 │ MessageNode              │ Not Found              │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
 ```
+
+On a narrower terminal the cells of `Outcome`, then of `Node`, wrap at their spaces. When the table still does not fit, each node is two lines instead: its number and name, then its node type and outcome. A long way is cut in the middle: a row without a number says how many steps are not shown. A journey that the scan could not follow shows the reason instead of a table. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
 
 Under `Evidence`, the verdict of the journey has its meaning beside it. A proof is a step that proves who is asking, such as a password that Identity Store Decision checks.
 

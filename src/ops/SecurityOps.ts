@@ -36,7 +36,6 @@ import { printable, shownName } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
-  documentWidth,
   printDocument,
   printError,
   printMessage,
@@ -1695,7 +1694,7 @@ function evidenceEntries(
 // A finding of a journey has its way to Success in the evidence `path`, as the labels of the library,
 // `name[NodeType]outcome` (a long way is cut in the middle by the marker `[n steps not shown]`, and a journey that the
 // analysis could not follow has a marker in brackets instead of a way), and what the analysis concluded in `verdict`.
-// The description shows the way in columns, from Start to Success, and says what the verdict means. Only this text
+// The description shows the way as a table, from Start to Success, and says what the verdict means. Only this text
 // changes: the finding, a baseline and `--json` hold what the library says.
 
 /**
@@ -1744,61 +1743,66 @@ const DENIED_ENDING =
 const isCutMarker = (label: unknown): boolean =>
   typeof label === 'string' && /^\[\d+ steps not shown\]$/.test(label);
 
-const PATH_COLUMNS = ['Node', 'Node type', 'Outcome'];
-const COLUMN_GAP = 2;
+const PATH_HEAD = ['#', 'Node type', 'Node', 'Outcome'];
+/** The columns of that table that wrap on a narrow terminal: the outcome (the comment of `Success`), then the node. */
+const PATH_WRAPS = [3, 2];
+/** The node types of the first and the last row of the table, which are no steps of the path of the library. */
+const ENTRY_NODE_TYPE = 'EntryNode';
+const SUCCESS_NODE_TYPE = 'SuccessOutcomeNode';
 
 /**
- * The path of a journey finding as lines: the names of the columns, `Start`, a line for each step with its node, node
- * type and outcome, and `Success` with how it is reached. A label that is no step (a marker, or anything else) is
- * written as it is. `Success` is written only for a path that is whole, every line a step or the marker of the steps
- * left out in the middle, and only when the verdict says that the path reaches it. When the columns are wider than
- * `room`, each step is two lines instead: its node, then its type and outcome. The layout of the description does not
- * draw a list in columns, so the columns are made here; it still wraps a line that does not fit.
+ * One path of a journey finding as a section: a table of the number of the row, the node type, the node and the outcome
+ * that leaves it, from `Start` to `Success` with how it is reached. A label that is no step (the marker of the steps left
+ * out, or anything else) is a row of its own without a number. `Success` is written only for a path that is whole, every
+ * line a step or that marker, and only when the verdict says that the path reaches it. A path that holds no step at all
+ * (a journey that was not verified or not analysed) is written as it is. On a terminal too narrow for the table, each
+ * node is an item of two lines: its number and name, then its node type and outcome.
  */
-function journeyPathLines(
+function journeyPathSection(
+  title: string,
   labels: readonly unknown[],
-  ending: string | undefined,
-  room: number | undefined
-): string[] {
+  ending: string | undefined
+): DocumentPart {
   const lines = labels.map((label): string[] | string => {
     const step = typeof label === 'string' ? labelParts(label) : undefined;
     return step
       ? [
-          step.name || '(no name)',
           step.type,
+          step.name || '(no name)',
           step.outcome.replace(CHILD_NODE_PREFIX, ''),
         ].map((cell) => neutralise(cell))
       : neutralise(evidenceLines(label).join(' '));
   });
-  const steps = lines.filter((line): line is string[] => Array.isArray(line));
-  if (!steps.length) return lines as string[];
+  if (!lines.some(Array.isArray))
+    return { section: title, text: lines.join('\n') };
   const whole = labels.every(
     (label, index) => Array.isArray(lines[index]) || isCutMarker(label)
   );
-  const widths = [0, 1].map((column) =>
-    [PATH_COLUMNS, ...steps].reduce(
-      (width, cells) => Math.max(width, displayWidth(cells[column])),
-      0
-    )
-  );
-  const inColumns = (cells: string[]): string =>
-    `${cells[0]}${' '.repeat(widths[0] - displayWidth(cells[0]) + COLUMN_GAP)}${cells[1]}${' '.repeat(widths[1] - displayWidth(cells[1]) + COLUMN_GAP)}${cells[2]}`.trimEnd();
-  const fits =
-    room === undefined ||
-    [PATH_COLUMNS, ...steps].every(
-      (cells) => displayWidth(inColumns(cells)) <= room
-    );
-  return [
-    ...(fits ? [inColumns(PATH_COLUMNS)] : []),
-    'Start',
-    ...lines.flatMap((line) => {
-      if (!Array.isArray(line)) return [line];
-      return fits
-        ? [inColumns(line)]
-        : [line[0], `  ${line[1]} -> ${line[2]}`.trimEnd()];
-    }),
-    ...(whole && ending ? [`Success: ${ending}`] : []),
+  const nodes = [
+    [ENTRY_NODE_TYPE, 'Start', ''],
+    ...lines,
+    ...(whole && ending ? [[SUCCESS_NODE_TYPE, 'Success', ending]] : []),
   ];
+  const rows: string[][] = [];
+  const narrow: string[] = [];
+  let number = 0;
+  for (const node of nodes) {
+    if (!Array.isArray(node)) {
+      rows.push(['', '', node, '']);
+      narrow.push(node);
+      continue;
+    }
+    const [type, name, outcome] = node;
+    number += 1;
+    rows.push([String(number), type, name, outcome]);
+    narrow.push(
+      `${number}. ${name}\n${type}${outcome ? ` -> ${outcome}` : ''}`
+    );
+  }
+  return {
+    section: title,
+    table: { head: PATH_HEAD, rows, wraps: PATH_WRAPS, narrow },
+  };
 }
 
 /**
@@ -1828,17 +1832,9 @@ function journeyEvidence(entries: Array<[string, unknown]>): {
     known?.ending && value('denyReachesSuccess') === true
       ? DENIED_ENDING
       : known?.ending;
-  // the text of a section is indented by two columns, and the layout leaves the last column of a terminal free
-  const width = documentWidth();
-  const room = width === undefined ? undefined : width - 3;
   return {
     entries: described.filter(([key]) => key !== 'path'),
-    path: [
-      {
-        section: 'Journey path',
-        text: journeyPathLines(labels, ending, room).join('\n'),
-      },
-    ],
+    path: [journeyPathSection('Journey path', labels, ending)],
   };
 }
 

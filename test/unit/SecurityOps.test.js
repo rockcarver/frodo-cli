@@ -3239,15 +3239,43 @@ describe('the path, the verdict and the console route of a journey finding', () 
     'Not Found[MessageNode]true',
   ];
 
-  const IN_COLUMNS = [
-    '  Node                    Node type                 Outcome',
-    '  Start',
-    '  Platform Username       ValidatedUsernameNode     outcome',
-    '  Timer Start             TimerStartNode            outcome',
-    '  Identify Existing User  IdentifyExistingUserNode  false',
-    '  Not Found               MessageNode               true',
-    '  Success: reached with no proof of who is asking',
+  const AS_TABLE = [
+    '  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐',
+    '  │ # │ Node type                │ Node                   │ Outcome                                │',
+    '  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤',
+    '  │ 1 │ EntryNode                │ Start                  │                                        │',
+    '  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │',
+    '  │ 3 │ TimerStartNode           │ Timer Start            │ outcome                                │',
+    '  │ 4 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │',
+    '  │ 5 │ MessageNode              │ Not Found              │ true                                   │',
+    '  │ 6 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │',
+    '  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘',
   ].join('\n');
+
+  /** The cells of the rows of the table of a path, without its header; a row that wraps is one row for each line. */
+  const tableRows = (section) =>
+    section
+      .split('\n')
+      .filter((line) => line.startsWith('  │'))
+      .slice(1)
+      .map((line) =>
+        line
+          .slice(3, -1)
+          .split('│')
+          .map((cell) => cell.trim())
+      );
+
+  /** The comment of the row of `Success`, its wrapped lines joined; undefined when there is no such row. */
+  const successComment = (section) => {
+    const rows = tableRows(section);
+    const at = rows.findIndex((row) => row[2] === 'Success');
+    return at < 0
+      ? undefined
+      : rows
+          .slice(at)
+          .map((row) => row[3])
+          .join(' ');
+  };
 
   const MEANING =
     'a way reaches Success with no proof of who is asking, through steps that the scan understands';
@@ -3297,46 +3325,54 @@ describe('the path, the verdict and the console route of a journey finding', () 
 
   const pathOf = (text) => sectionOf(text, 'Journey path');
 
-  test('the way is printed in columns from Start to Success, and the verdict with its meaning beside it', async () => {
+  test('the way is a table from Start to Success, and the verdict has its meaning beside it', async () => {
     const run = await journeyFinding({});
-    for (const columns of [undefined, 80, 120]) {
+    for (const columns of [undefined, 101, 120]) {
       const out = await described(run, columns);
-      expect(pathOf(out)).toBe(IN_COLUMNS);
+      expect(pathOf(out)).toBe(AS_TABLE);
       // the path is no row of the evidence any more, and the other rows are as they were
-      expect(sectionRows(out, 'Evidence').map(([label]) => label)).toEqual([
-        'verdict',
-        'identitySource',
-        'callers',
-      ]);
-      expect(valueOf(out, 'verdict').replace(/ +/g, ' ')).toBe(
-        `UNGATED_DEFINITE: ${MEANING}`
-      );
+      expect(
+        rowsOf(sectionOf(out, 'Evidence')).map(([label]) => label)
+      ).toEqual(['verdict', 'identitySource', 'callers']);
+      expect(
+        rowsOf(sectionOf(out, 'Evidence'))[0][1].join(' ').replace(/ +/g, ' ')
+      ).toBe(`UNGATED_DEFINITE: ${MEANING}`);
     }
   });
 
-  test('on a terminal too narrow for the columns each step is two lines, and nothing is lost', async () => {
+  test('on a terminal of 80 columns the comment of Success wraps in its column, and no word is cut', async () => {
+    const out = await described(await journeyFinding({}), 80);
+    const section = pathOf(out);
+    expect(section.split('\n').slice(-5)).toEqual([
+      '  │ 5 │ MessageNode              │ Not Found              │ true              │',
+      '  │ 6 │ SuccessOutcomeNode       │ Success                │ reached with no   │',
+      '  │   │                          │                        │ proof of who is   │',
+      '  │   │                          │                        │ asking            │',
+      '  └───┴──────────────────────────┴────────────────────────┴───────────────────┘',
+    ]);
+    // one free column at the right edge of the terminal
+    for (const line of section.split('\n'))
+      expect(line.length).toBeLessThanOrEqual(79);
+  });
+
+  test('on a terminal too narrow for the table each node is a numbered item of two lines, and nothing is lost', async () => {
     const run = await journeyFinding({});
     expect(pathOf(await described(run, 50))).toBe(
       [
-        '  Start',
-        '  Platform Username',
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
         '    ValidatedUsernameNode -> outcome',
-        '  Timer Start',
+        '  3. Timer Start',
         '    TimerStartNode -> outcome',
-        '  Identify Existing User',
+        '  4. Identify Existing User',
         '    IdentifyExistingUserNode -> false',
-        '  Not Found',
+        '  5. Not Found',
         '    MessageNode -> true',
-        '  Success: reached with no proof of who is asking',
+        '  6. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
       ].join('\n')
-    );
-    // the widest line of the columns decides: they stay while it fits with the free column of the terminal
-    const widest = Math.max(
-      ...IN_COLUMNS.split('\n').map((line) => line.length)
-    );
-    expect(pathOf(await described(run, widest + 1))).toBe(IN_COLUMNS);
-    expect(pathOf(await described(run, widest))).toContain(
-      '    MessageNode -> true'
     );
   });
 
@@ -3383,8 +3419,10 @@ describe('the path, the verdict and the console route of a journey finding', () 
     async (verdict, meaning, ending) => {
       const out = await described(await journeyFinding({ verdict }), undefined);
       expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
-      expect(pathOf(out).split('\n').slice(-1)).toEqual([
-        `  Success: ${ending}`,
+      expect(tableRows(pathOf(out)).pop().slice(1)).toEqual([
+        'SuccessOutcomeNode',
+        'Success',
+        ending,
       ]);
     }
   );
@@ -3397,7 +3435,12 @@ describe('the path, the verdict and the console route of a journey finding', () 
     async (verdict, meaning) => {
       const out = await described(await journeyFinding({ verdict }), undefined);
       expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
-      expect(pathOf(out)).not.toContain('Success:');
+      expect(pathOf(out)).not.toContain('Success');
+      expect(tableRows(pathOf(out))[0].slice(1)).toEqual([
+        'EntryNode',
+        'Start',
+        '',
+      ]);
     }
   );
 
@@ -3426,8 +3469,8 @@ describe('the path, the verdict and the console route of a journey finding', () 
     );
     // a key this long makes the evidence a list: the verdict and its meaning are one item, the path its own section
     expect(out).toContain(`  verdict\n    UNGATED_DEFINITE: ${MEANING}\n`);
-    expect(out).toContain(
-      '  Success: reached through an outcome of a proof step that should deny'
+    expect(successComment(pathOf(out))).toBe(
+      'reached through an outcome of a proof step that should deny'
     );
   });
 
@@ -3438,12 +3481,18 @@ describe('the path, the verdict and the console route of a journey finding', () 
       }),
       undefined
     );
-    expect(pathOf(out).split('\n').slice(1)).toEqual([
-      '  Start',
-      '  Platform Username  ValidatedUsernameNode  outcome',
-      '  [12 steps not shown]',
-      '  Not Found          MessageNode            true',
-      '  Success: reached with no proof of who is asking',
+    // the marker of the steps left out has no number of its own
+    expect(tableRows(pathOf(out))).toEqual([
+      ['1', 'EntryNode', 'Start', ''],
+      ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
+      ['', '', '[12 steps not shown]', ''],
+      ['3', 'MessageNode', 'Not Found', 'true'],
+      [
+        '4',
+        'SuccessOutcomeNode',
+        'Success',
+        'reached with no proof of who is asking',
+      ],
     ]);
   });
 
@@ -3459,7 +3508,7 @@ describe('the path, the verdict and the console route of a journey finding', () 
       ],
     ],
   ])(
-    'the marker of %s is written as it is, with no Start and no Success',
+    'the marker of %s is written as it is, with no table, no Start and no Success',
     async (_name, path) => {
       const out = await described(
         await journeyFinding({ verdict: 'UNGATED_POSSIBLE', path }),
@@ -3469,18 +3518,18 @@ describe('the path, the verdict and the console route of a journey finding', () 
     }
   );
 
-  test('a label that is no step is written as it is, and such a way does not end in Success', async () => {
+  test('a label that is no step is a row of its own, and such a way does not end in Success', async () => {
     const out = await described(
       await journeyFinding({
         path: [PATH[0], 'something else', { a: 1 }],
       }),
       undefined
     );
-    expect(pathOf(out).split('\n').slice(1)).toEqual([
-      '  Start',
-      '  Platform Username  ValidatedUsernameNode  outcome',
-      '  something else',
-      '  {"a": 1}',
+    expect(tableRows(pathOf(out))).toEqual([
+      ['1', 'EntryNode', 'Start', ''],
+      ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
+      ['', '', 'something else', ''],
+      ['', '', '{"a": 1}', ''],
     ]);
   });
 
@@ -3497,16 +3546,17 @@ describe('the path, the verdict and the console route of a journey finding', () 
       }),
       undefined
     );
-    // the widest name and the widest type set the columns, two spaces between them
-    const row = (name, type, outcome) =>
-      `  ${name.padEnd(19)}${type.padEnd(21)}${outcome}`;
-    expect(pathOf(out).split('\n').slice(2, -1)).toEqual([
-      row('Ask [v2] again', 'PageNode', 'outcome'),
-      row('Menu', 'ChoiceCollectorNode', 'Sign up [email]'),
-      row('Say\\x1b[31m\\x0ait', 'MessageNode', 'tr\\u{202e}ue'),
-      row('(no name)', 'TimerStartNode', 'outcome'),
+    expect(
+      tableRows(pathOf(out))
+        .slice(1, -1)
+        .map((row) => row.slice(1))
+    ).toEqual([
+      ['PageNode', 'Ask [v2] again', 'outcome'],
+      ['ChoiceCollectorNode', 'Menu', 'Sign up [email]'],
+      ['MessageNode', 'Say\\x1b[31m\\x0ait', 'tr\\u{202e}ue'],
+      ['TimerStartNode', '(no name)', 'outcome'],
       // the outcome of a node in a page has the id of that node in front, which is left out
-      row('Page', 'PageNode', 'true'),
+      ['PageNode', 'Page', 'true'],
     ]);
     expect(out).not.toContain('\u001b');
     expect(out).not.toContain('\u202e');
