@@ -107,7 +107,10 @@ export async function configManagerImportSchedules(
     printError(error, 'Error importing schedules');
     return false;
   }
-  const run = new OperationRun({ unit: 'schedule', allowFailures });
+  const run = new OperationRun({
+    unit: 'schedule',
+    allowFailures: allowFailures && !schedulesName,
+  });
   const seen = nothingSeen();
   let missing = false;
   let pushed = 0;

@@ -250,7 +250,10 @@ export async function configManagerImportVariables(
       return false;
     }
 
-    const run = new OperationRun({ unit: 'variable', allowFailures });
+    const run = new OperationRun({
+      unit: 'variable',
+      allowFailures: allowFailures && !variableName,
+    });
     let outcomes: PushOutcome[] = [];
     // the variable that `-i` names is in no file that can be used
     let missing = false;

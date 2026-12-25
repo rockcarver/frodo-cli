@@ -4547,8 +4547,7 @@ Error processing realms/alpha/themes/Broken/Broken.json
   Error parsing JSON from realms/alpha/themes/Broken/Broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 theme failed:
-  - realms/alpha/themes/Broken/Broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/themes/Broken/Broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4556,7 +4555,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name that no file holds, a file cannot be read, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4614,8 +4613,7 @@ Error importing themes
 Error processing realms/alpha/themes/Empty/Empty.json
   The file realms/alpha/themes/Empty/Empty.json does not exist.
 1 of 1 theme failed:
-  - realms/alpha/themes/Empty/Empty.json: The file realms/alpha/themes/Empty/Empty.json does not exist.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/themes/Empty/Empty.json: The file realms/alpha/themes/Empty/Empty.json does not exist.",
   "stdout": "",
 }
 `;
@@ -4623,7 +4621,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name that no file holds, a folder has no JSON, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4800,8 +4798,7 @@ Error importing themes
 Error processing realms/alpha/themes/Out/Out.json
   The file of the journeyFooter does not exist.
 1 of 1 theme failed:
-  - realms/alpha/themes/Out/Out.json: The file of the journeyFooter does not exist.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/themes/Out/Out.json: The file of the journeyFooter does not exist.",
   "stdout": "",
 }
 `;
@@ -4809,7 +4806,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name whose page is not there, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4828,8 +4825,7 @@ Error importing themes
 Error processing realms/alpha/themes/Out/Out.json
   the journeyFooter refers to a file that is not inside the folder of the object.
 1 of 1 theme failed:
-  - realms/alpha/themes/Out/Out.json: the journeyFooter refers to a file that is not inside the folder of the object.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/themes/Out/Out.json: the journeyFooter refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
@@ -4837,7 +4833,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name whose page leaves the folder, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -5132,8 +5128,7 @@ Error processing alpha/oracle-id
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 1 theme failed:
-  - alpha/oracle-id: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/oracle-id: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -5167,7 +5162,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",

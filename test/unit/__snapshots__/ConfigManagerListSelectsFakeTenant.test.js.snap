@@ -178,8 +178,7 @@ Error processing endpoints/zion/zion.json
   Error parsing JSON from endpoints/zion/zion.json
     The text is not valid JSON.
 1 of 1 endpoint failed:
-  - endpoints/zion/zion.json: The text is not valid JSON.
-The exit code stays 0 because --allow-failures was given.",
+  - endpoints/zion/zion.json: The text is not valid JSON.",
   "stdout": "",
 }
 `;
@@ -187,7 +186,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints push: -i that no folder holds, a broken file beside it, --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

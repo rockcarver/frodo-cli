@@ -1191,7 +1191,7 @@ exports[`config pull and push of the variables against a fake tenant variables p
 }
 `;
 
-exports[`config pull and push of the variables against a fake tenant variables push: -i with a variable that cannot be written succeeds with --allow-failures: what the command printed 1`] = `
+exports[`config pull and push of the variables against a fake tenant variables push: -i with a variable that cannot be written fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
 Error importing variables
@@ -1205,13 +1205,12 @@ Error processing esv-a
       Message: fake tenant operation failed
 ⚠ 0 variables pushed.
 1 of 1 variable failed:
-  - esv-a: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - esv-a: fake tenant operation failed",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the variables against a fake tenant variables push: -i with a variable that cannot be written succeeds with --allow-failures: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the variables against a fake tenant variables push: -i with a variable that cannot be written fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -1222,7 +1221,7 @@ exports[`config pull and push of the variables against a fake tenant variables p
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /environment/variables/esv-a",
