@@ -985,13 +985,15 @@ const serviceAccountJwkFileOption = withHelpGroup(
   OptionCategory.Authentication
 );
 
-const amsterPrivateKeyPassphraseOption = withHelpGroup(
-  new Option(
-    '--passphrase <passphrase>',
-    'The passphrase for the Amster private key if it is encrypted.'
-  ),
-  AUTHENTICATION_OPTIONS_HEADING,
-  OptionCategory.Authentication
+const amsterPrivateKeyPassphraseOption = markSecret(
+  withHelpGroup(
+    new Option(
+      '--passphrase <passphrase>',
+      'The passphrase for the Amster private key if it is encrypted.'
+    ),
+    AUTHENTICATION_OPTIONS_HEADING,
+    OptionCategory.Authentication
+  )
 );
 
 const amsterPrivateKeyFileOption = withHelpGroup(

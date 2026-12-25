@@ -44,12 +44,13 @@ import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
  * NOT_A_BYPASS with a line saying why it answers nothing. What the editor does
  * with them is in SavedConfirmationBypass.pty.test.js.
  *
- * Seven more attributes are held to the same rule although they answer no
- * question: the options that change what a run does to a tenant or to its
- * connection (https://github.com/rockcarver/frodo-cli/issues/1673). They are
- * the rows of TENANT_EFFECT below, one row for each, so that a reviewer reads
- * what a saved one would do and which spellings and commands there are today.
- * The seven attributes themselves are never suspects: the table is where a
+ * More attributes are held to the same rule although they answer no question:
+ * the options that change what a run does to a tenant or to its connection, or
+ * what it shows of a secret (https://github.com/rockcarver/frodo-cli/issues/1673
+ * and https://github.com/rockcarver/frodo-cli/issues/1769). They are the rows
+ * of TENANT_EFFECT below, one row for each, so that a reviewer reads what a
+ * saved one would do and which spellings and commands there are today. Those
+ * attributes themselves are never suspects: the table is where a
  * new spelling of one of them is noticed (a spelling that is not in its row
  * fails the test). The word list finds other options that read like them.
  *
@@ -162,9 +163,124 @@ const TENANT_EFFECT = [
       'frodo service cors delete',
     ],
   },
+  {
+    attribute: 'prune',
+    spellings: ['--prune'],
+    why: 'deletes secret versions for good, or drops the records of a baseline',
+    commands: ['frodo config push secrets', 'frodo security baseline update'],
+  },
+  {
+    attribute: 'rotateSecret',
+    spellings: ['--rotate-secret'],
+    why: 'writes a new client secret on every run, and the proxy fails until it is applied',
+    commands: ['frodo idm remote-proxy setup'],
+  },
+  {
+    attribute: 'reUuid',
+    spellings: ['--re-uuid'],
+    why: 'creates duplicate objects on every import',
+    commands: [
+      'frodo journey import',
+      'frodo node import',
+      'frodo script import',
+    ],
+  },
+  {
+    attribute: 'reUuidScripts',
+    spellings: ['--re-uuid-scripts'],
+    why: 'creates duplicate scripts on every import',
+    commands: ['frodo config import'],
+  },
+  {
+    attribute: 'reUuidJourneys',
+    spellings: ['--re-uuid-journeys'],
+    why: 'creates new journey nodes on every import',
+    commands: ['frodo config import'],
+  },
+  {
+    attribute: 'reUuidCustomNodes',
+    spellings: ['--re-uuid-custom-nodes'],
+    why: 'creates duplicate custom nodes on every import',
+    commands: ['frodo config import'],
+  },
+  {
+    attribute: 'repair',
+    spellings: ['--repair'],
+    why: 'writes to the tenant when the command was run to look at it',
+    commands: ['frodo feature validate'],
+  },
+  {
+    attribute: 'validate',
+    spellings: ['--no-validate'],
+    why: 'skips the check before every write of the command',
+    commands: [
+      'frodo config import',
+      'frodo config push journeys',
+      'frodo conn save',
+      'frodo conn set',
+      'frodo conn service-account add',
+      'frodo journey import',
+    ],
+  },
+  {
+    attribute: 'notValidate',
+    spellings: ['--not-validate'],
+    why: 'writes a relationship without the check of its target',
+    commands: [
+      'frodo idm schema relationship create',
+      'frodo idm schema relationship update',
+    ],
+  },
+  {
+    attribute: 'includeActiveValues',
+    spellings: ['--include-active-values'],
+    why: 'puts secret values into an export file, or writes the ones of a file to the tenant',
+    commands: [
+      'frodo config export',
+      'frodo config import',
+      'frodo esv secret export',
+      'frodo esv secret import',
+    ],
+  },
+  {
+    attribute: 'env',
+    spellings: ['-E, --env <key=value>'],
+    why: 'fills placeholders of what is written with a value of an earlier run, which may be a secret',
+    many: { atLeast: 390 },
+  },
+  {
+    attribute: 'envFile',
+    spellings: ['--env-file <file>'],
+    why: 'fills placeholders of what is written from a file that an earlier run named',
+    many: { atLeast: 390 },
+  },
+  {
+    attribute: 'forceUpdate',
+    spellings: ['-F, --force-update'],
+    why: 'writes every object again although nothing changed',
+    many: { atLeast: 390 },
+  },
+  {
+    attribute: 'showSecrets',
+    spellings: ['--show-secrets'],
+    why: 'prints passwords, secrets and private keys',
+    commands: ['frodo conn describe', 'frodo conn service-account describe'],
+  },
+  {
+    attribute: 'allowedHosts',
+    spellings: ['--allowed-hosts <host...>'],
+    why: 'widens the hosts that the HTTP server answers to',
+    commands: ['frodo mcp server start'],
+  },
+  {
+    attribute: 'externalIdpIssuer',
+    spellings: ['--external-idp-issuer <url>'],
+    why: 'lets the tokens of a third party open the server',
+    commands: ['frodo mcp server start'],
+  },
 ];
 const TENANT_EFFECT_ATTRIBUTES = TENANT_EFFECT.map((row) => row.attribute);
-/** Every attribute of the rule, the three confirmations and the seven of the table. */
+/** Every attribute of the rule, the three confirmations and the ones of the table. */
 const NEVER_SAVED = [...BYPASS, ...TENANT_EFFECT_ATTRIBUTES];
 
 /** The two commands that declare `-I, --ignore-encrypted-secrets`. */
@@ -235,15 +351,10 @@ const NOT_A_BYPASS = {
   '--no-coords': 'content of an export file',
   '--no-decode': 'content of an export file',
   '--no-deps': 'dependencies of an export or an import: no question exists',
-  '--no-validate': 'validation of a journey import: a check, not a question',
-  '-F, --force-update':
-    'writes an import or an update although nothing changed: no question exists for it, and a bypass of a delete is --force',
   '--force-login-as-user':
     'which credential the login uses: it answers no question',
   '--allow-custom-automatic':
     'lets a security command use the custom mitigation plans that a catalogue layer declares as automatic; left out of TENANT_EFFECT on purpose, because the security commands that declare it write no tenant object today: it joins the table in the change that adds a command that applies a mitigation',
-  '--not-validate':
-    'skips a check on a write: no question exists (a risk, listed in the pull request of #1668)',
   '--no-custom-layer-warning': 'a warning of a run, not a question',
   '--no-preferred-device-flow': 'which login a profile prefers',
   '--preferred-credential <type>': 'which credential later commands use',
@@ -268,7 +379,6 @@ const NOT_A_BYPASS = {
   '--no-use-in-placeholders': 'a secret property',
   '--full':
     'locks, runs and unlocks in one command; the question about encrypted secrets is still asked',
-  '--prune': 'asks first on a terminal; -y is never saved',
   '--realm-only': 'narrows what a delete visits',
   '--skipped': 'a display switch',
   '-a, --all':
@@ -379,6 +489,22 @@ describe('the options that answer a confirmation in advance, in the command tree
         'llt',
         'clean',
         'deep',
+        'prune',
+        'rotateSecret',
+        'reUuid',
+        'reUuidScripts',
+        'reUuidJourneys',
+        'reUuidCustomNodes',
+        'repair',
+        'validate',
+        'notValidate',
+        'includeActiveValues',
+        'env',
+        'envFile',
+        'forceUpdate',
+        'showSecrets',
+        'allowedHosts',
+        'externalIdpIssuer',
       ]);
       expect(new Set(TENANT_EFFECT_ATTRIBUTES).size).toBe(
         TENANT_EFFECT_ATTRIBUTES.length
@@ -480,7 +606,6 @@ describe('the options that answer a confirmation in advance, in the command tree
       );
       // the real tree holds options that match the words force, auto and accept, and the list explains them
       for (const flags of [
-        '-F, --force-update',
         '--force-login-as-user',
         '--allow-custom-automatic',
       ]) {
@@ -683,4 +808,43 @@ describe('the options that answer a confirmation in advance, in the command tree
       expect(failures).toEqual([]);
     });
   });
+});
+
+describe('the options that change what an import writes and only what an export reads', () => {
+  const marked = (flags) =>
+    rows.filter(
+      (r) => r.option.flags === flags && isNeverSavedOption(r.option)
+    );
+  const unmarked = (flags) =>
+    rows.filter(
+      (r) => r.option.flags === flags && !isNeverSavedOption(r.option)
+    );
+  const writes = (command) =>
+    command.name() === 'import' || fullName(command).includes(' push ');
+
+  it.each(['--no-deps', '-d, --default'])(
+    '%s is never saved on an import or a push, and kept on the others',
+    (flags) => {
+      expect(marked(flags).length).toBeGreaterThan(2);
+      expect(
+        unmarked(flags)
+          .filter((r) => writes(r.command))
+          .map((r) => r.id)
+      ).toEqual([]);
+      expect(
+        marked(flags)
+          .filter((r) => !writes(r.command))
+          .map((r) => r.id)
+      ).toEqual([]);
+      for (const { command, option } of marked(flags)) {
+        const attribute = option.attributeName();
+        expect(saveCommandDefaults(command, { [attribute]: true })).toEqual([]);
+        writeDefaultsStore({
+          [commandStoreKey(command)]: { [attribute]: false },
+        });
+        expect(applicableCommandDefaults(command)).toEqual({});
+        writeDefaultsStore({});
+      }
+    }
+  );
 });

@@ -8,6 +8,7 @@ import {
   importSaml2ProvidersFromFile,
   importSaml2ProvidersFromFiles,
 } from '../../ops/Saml2Ops';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -42,7 +43,9 @@ export default function setup() {
       ).conflicts(['entityId', 'all'])
     )
     .addOption(
-      new Option('--no-deps', 'Do not include any dependencies (scripts).')
+      markNeverSaved(
+        new Option('--no-deps', 'Do not include any dependencies (scripts).')
+      )
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'entityId', 'file'],

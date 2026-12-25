@@ -2,6 +2,7 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportJourneys } from '../../../ops/configManager/FrConfigJourneysOps';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -21,9 +22,11 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not push the scripts that the journeys use, nor the inner journeys of a journey that is named.'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not push the scripts that the journeys use, nor the inner journeys of a journey that is named.'
+        )
       )
     )
     .addOption(

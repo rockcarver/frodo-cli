@@ -32,6 +32,7 @@ import {
 } from '../../../ops/McpServerOps.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
+import { markSecret } from '../../../utils/interactive/SecretOptions';
 import { unresolvedEsvServerOption } from '../../../utils/operation/UnresolvedEsvOption';
 import c from '../../../utils/terminal/ColorTheme';
 import { printMessage } from '../../../utils/terminal/Console';
@@ -251,9 +252,11 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option(
-        '--mcp-auth-token <secret>',
-        'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host.'
+      markSecret(
+        new Option(
+          '--mcp-auth-token <secret>',
+          'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host.'
+        )
       )
     )
     .addOption(
