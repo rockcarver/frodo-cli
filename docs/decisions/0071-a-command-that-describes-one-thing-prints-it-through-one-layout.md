@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-18
+status: accepted
+date: 2026-12-25
 decision-makers:
   - maintainers
 applies-to:
@@ -8,6 +8,7 @@ applies-to:
   - test/unit/PropertyLayoutGuard.test.js
 issues:
   - rockcarver/frodo-cli#1737
+seal: sha256-g1:4bc265aaf337a4843af14db2343a74a8b4fe277916848acdea3aefba6121326f
 ---
 
 # A command that describes one thing prints it through one layout

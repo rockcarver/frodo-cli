@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-17
+status: accepted
+date: 2026-12-25
 decision-makers:
   - maintainers
 applies-to:
@@ -8,6 +8,7 @@ applies-to:
   - test/unit/CommandNames.test.js
 issues:
   - rockcarver/frodo-cli#1716
+seal: sha256-g1:068bb664b75c7038caaf523ff8f21541855bf74512180a47d8e35740dfa6f105
 ---
 
 # A command group is named in the singular and a plural name is one list command

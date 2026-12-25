@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-23
+status: accepted
+date: 2026-12-25
 decision-makers:
   - maintainers
 applies-to:
@@ -21,6 +21,7 @@ issues:
   - rockcarver/frodo-lib#1441
 supersedes:
   - 0042
+seal: sha256-g1:fd649be5889841bada0c8d2e486a639acc448ca46fd7bd60efd1268241957ea6
 ---
 
 # An application folder holds everything an application owns, and no secret value
