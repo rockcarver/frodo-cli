@@ -2,6 +2,7 @@ import confirm from '@inquirer/confirm';
 import { state } from '@rockcarver/frodo-lib';
 import { canPrompt } from './interactive/PromptGateState';
 import { printMessage } from './terminal/Console';
+import { terminalSafe } from './terminal/TerminalSafe';
 
 /** What to do with a bulk delete: nothing is deleted by a dry run, `--yes` proceeds, a terminal is asked, and anything else is refused. */
 export type BulkDeleteGate = 'dry-run' | 'proceed' | 'ask' | 'refuse';
@@ -156,7 +157,7 @@ export async function confirmBulkDelete({
   );
   if (typed) return askTyped(typed);
   const answered = await confirm({
-    message: `Delete ${what}? This cannot be undone. Continue?`,
+    message: terminalSafe(`Delete ${what}? This cannot be undone. Continue?`),
     default: false,
   });
   if (!answered) printMessage('Delete aborted.', 'warn');
@@ -234,7 +235,9 @@ export async function confirmProceed({
   if (showPlan && !(await showPlan())) return false;
   if (warning) printMessage(warning, 'warn');
   const answered = await confirm({
-    message: `${what.charAt(0).toUpperCase()}${what.slice(1)}? Continue?`,
+    message: terminalSafe(
+      `${what.charAt(0).toUpperCase()}${what.slice(1)}? Continue?`
+    ),
     default: false,
   });
   if (!answered) printMessage(declined, 'warn');

@@ -13,6 +13,16 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: a push never fills a placeholder with a credential variable of Frodo**: `${NAME}` takes the value of `-E, --env`, else of `--env-file`, else of the environment variable of the process, but never of the environment for `FRODO_SA_JWK`, `FRODO_PASSWORD`, `FRODO_NEW_PASSWORD`, `FRODO_AMSTER_PRIVATE_KEY`, `FRODO_AMSTER_PASSPHRASE`, `FRODO_MASTER_KEY`, `FRODO_LOG_KEY`, `FRODO_LOG_SECRET`, `FRODO_AUTHENTICATION_HEADER_OVERRIDES`, `FRODO_CONFIGURATION_HEADER_OVERRIDES`, `FRODO_MCP_AUTH_TOKEN` or `FRODO_CI_PAT`. A file that names one fails to push and the variable is named. The same holds for the variable that `frodo esv secret import` looks a value up in. **What to change**: hand the value over under another variable name, or with `-E NAME=value`.
+
+**Changed: a redirect to another server takes no credential along**: a redirect of the tenant or of the log API to another host or port is followed without any credential when the request only reads, and refused when the request writes or signs in. **What to change**: give the host that the requests end up at.
+
+**Changed: a file with a secret in it is readable by its owner only**: an export or a saved key that holds private key material, an encrypted value or the value of a secret, such as the JWK file of `frodo admin generate-rfc7523-authz-grant-artefacts --save` or an export of secrets with `--include-active-values`, has the mode 0600. **What to change**: a job that reads such a file as another user changes the mode itself.
+
+**Changed: control characters of tenant values are written out on a terminal**: a name, a description or a message of the tenant that holds a control sequence is shown with `\u001b` and the like in its place, in messages, tables, progress lines and prompts. Data that goes into a pipe or a file is unchanged, except the text of a table. **What to change**: nothing, unless a script reads such a character out of an error or a table.
+
+**Changed: the OAuth proxy of the MCP server sends no browser to an address of the request, and checks who asks for a token**: with `--registered-client-id`, `/oauth2/authorize` answers a wrong `client_id` with 400 and no redirect, and `/oauth2/token` answers 403 to a request whose `Host` is not one of this server (see `--allowed-hosts`) or whose `Origin` is not local, as `/mcp` does. It does not follow a redirect of the upstream token endpoint. **What to change**: a client that reaches the server by another name needs that name in `--allowed-hosts`.
+
 **Changed: a realm typed with slashes around it is that realm, so `/alpha` and `alpha/` are `alpha`** ([a realm typed as a path](https://github.com/rockcarver/frodo-cli/issues/1501)): the slashes at the start and the end come off the realm argument, `FRODO_REALM` and `--target-realm` of `frodo idm remote-proxy setup`, and a realm of slashes only is the root realm `/`. A sub-realm `/parent/child` is the same as `parent/child`. Before, the text went on as it was typed, and `/alpha` was not handled as `alpha`:
 
 - `frodo config push themes /alpha`, `frodo config push all-static /alpha` and `frodo theme import` with `/alpha` wrote the themes under a new key `/alpha` of the theme document of the tenant (`ui/themerealm`) with exit code 0, and the realm `alpha` did not get them.

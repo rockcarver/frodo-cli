@@ -143,7 +143,6 @@ export interface PlaceholderEnvironment {
   getEnvs(): Record<string, string>;
   setEnv(key: string, value: string): void;
   setEnvs(env: Record<string, string>, clear?: boolean): void;
-  getUseProcessEnvironmentForPlaceholders?(): boolean;
 }
 
 /** A key set in a file that is only a placeholder: `"jwkSet": "${NAME}"`. */
@@ -160,6 +159,25 @@ function isJsonObject(value: string): boolean {
 }
 
 /**
+ * The value that the library fills a placeholder with, from the state or, when the state says so, from the process. The
+ * library decides which variables of the process it reads (never a credential variable of Frodo), so this is not read
+ * here.
+ * @param {(text: string) => string} fill the library's fill of a text
+ * @param {string} name the name of the placeholder
+ * @returns {string | undefined} the value, or undefined if the library fills none
+ */
+function valueThatIsFilled(
+  fill: (text: string) => string,
+  name: string
+): string | undefined {
+  try {
+    return fill(`\${${name}}`);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Read an agent file for a push. The library fills a placeholder into the text of the file before
  * it is parsed, so a key set (JSON text, with quotes) in a variable would break the string it is
  * put into. For the variables that stand for a whole `jwkSet`, and only for them, the value that
@@ -170,12 +188,14 @@ function isJsonObject(value: string): boolean {
  * @param {string} file the path of the file
  * @param {(file: string) => T} read the library's read of a file with the placeholders filled
  * @param {PlaceholderEnvironment} env the state of the library
+ * @param {(text: string) => string} fill the library's fill of the placeholders of a text (`fillFileSetPlaceholders`)
  * @returns {T} what `read` answers
  */
 export function readAgentFile<T>(
   file: string,
   read: (file: string) => T,
-  env: PlaceholderEnvironment
+  env: PlaceholderEnvironment,
+  fill: (text: string) => string
 ): T {
   let text = '';
   try {
@@ -185,11 +205,7 @@ export function readAgentFile<T>(
   }
   const escaped = new Map<string, string>();
   for (const [, name] of text.matchAll(KEY_SET_PLACEHOLDER)) {
-    const value =
-      env.getEnv(name) ??
-      (env.getUseProcessEnvironmentForPlaceholders?.() === true
-        ? process.env[name]
-        : undefined);
+    const value = valueThatIsFilled(fill, name);
     if (value !== undefined && isJsonObject(value)) {
       escaped.set(name, JSON.stringify(value).slice(1, -1));
     }

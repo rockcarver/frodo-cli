@@ -236,6 +236,7 @@ describe('readAgentFile', () => {
   let environment;
   let processSwitch;
   let reads;
+  let refused;
 
   const FILE =
     '{ "_id": "zion-issuer", "jwkSet": "${ZION_ISSUER_JWKSET}", "other": "${OTHER}" }';
@@ -265,7 +266,22 @@ describe('readAgentFile', () => {
     setEnvs: (env, clear) => {
       environment = clear ? { ...env } : { ...environment, ...env };
     },
-    getUseProcessEnvironmentForPlaceholders: () => processSwitch,
+  };
+
+  /**
+   * The library's fill of one placeholder: the value of the state, else, when the state says so, the variable of the
+   * process; a name in `refused` is one that the library does not read from the process.
+   */
+  const fill = (text) => {
+    const name = text.slice(2, -1);
+    const value =
+      environment[name] ??
+      (processSwitch && !refused.includes(name)
+        ? process.env[name]
+        : undefined);
+    if (value === undefined)
+      throw new Error(`No value found for placeholder "${name}"`);
+    return value;
   };
 
   const write = (content = FILE) => {
@@ -279,6 +295,7 @@ describe('readAgentFile', () => {
     environment = {};
     processSwitch = false;
     reads = [];
+    refused = [];
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -294,7 +311,7 @@ describe('readAgentFile', () => {
     });
     environment = { ZION_ISSUER_JWKSET: keySet, OTHER: 'plain' };
 
-    const object = readAgentFile(write(), read, state);
+    const object = readAgentFile(write(), read, state, fill);
 
     expect(object).toEqual({
       _id: 'zion-issuer',
@@ -312,7 +329,7 @@ describe('readAgentFile', () => {
   it('fills a value that is not a JSON object as it is: one that somebody already escaped by hand still works', () => {
     environment = { ZION_ISSUER_JWKSET: '{\\"keys\\":[]}', OTHER: 'plain' };
 
-    expect(readAgentFile(write(), read, state)).toEqual({
+    expect(readAgentFile(write(), read, state, fill)).toEqual({
       _id: 'zion-issuer',
       jwkSet: '{"keys":[]}',
       other: 'plain',
@@ -323,18 +340,41 @@ describe('readAgentFile', () => {
     process.env.ZION_ISSUER_JWKSET = jwks(publicRsa);
     environment = { OTHER: 'plain' };
 
-    expect(() => readAgentFile(write(), read, state)).toThrow(
+    expect(() => readAgentFile(write(), read, state, fill)).toThrow(
       'No value found for placeholder "ZION_ISSUER_JWKSET"'
     );
 
     processSwitch = true;
-    expect(readAgentFile(write(), read, state).jwkSet).toBe(jwks(publicRsa));
+    expect(readAgentFile(write(), read, state, fill).jwkSet).toBe(
+      jwks(publicRsa)
+    );
+  });
+
+  it('does not copy a variable that the library does not read from the process', () => {
+    process.env.ZION_ISSUER_JWKSET = jwks(publicRsa);
+    environment = { OTHER: 'plain' };
+    processSwitch = true;
+    refused = ['ZION_ISSUER_JWKSET'];
+
+    // the library refuses it: nothing is copied into the state for the read
+    expect(() =>
+      readAgentFile(
+        write(),
+        (file) => {
+          reads.push({ ...environment });
+          return fs.readFileSync(file, 'utf8');
+        },
+        state,
+        fill
+      )
+    ).not.toThrow();
+    expect(reads).toEqual([{ OTHER: 'plain' }]);
   });
 
   it('fails and names the variable when nothing has a value, and fills nothing', () => {
     environment = { OTHER: 'plain' };
 
-    expect(() => readAgentFile(write(), read, state)).toThrow(
+    expect(() => readAgentFile(write(), read, state, fill)).toThrow(
       'No value found for placeholder "ZION_ISSUER_JWKSET"'
     );
   });
@@ -346,7 +386,7 @@ describe('readAgentFile', () => {
       '{ "jwkSet": "${ZION_ISSUER_JWKSET}", "other": "${MISSING}" }'
     );
 
-    expect(() => readAgentFile(file, read, state)).toThrow('MISSING');
+    expect(() => readAgentFile(file, read, state, fill)).toThrow('MISSING');
 
     expect(environment).toEqual(before);
     // the escaped value was in the state while the file was read
@@ -358,7 +398,7 @@ describe('readAgentFile', () => {
     process.env.ZION_ISSUER_JWKSET = jwks(publicRsa);
     environment = { OTHER: 'plain' };
 
-    readAgentFile(write(), read, state);
+    readAgentFile(write(), read, state, fill);
 
     expect(environment).toEqual({ OTHER: 'plain' });
   });
@@ -373,20 +413,21 @@ describe('readAgentFile', () => {
     environment = { OTHER: 'x' };
 
     // a placeholder inside a longer text, an unset key set, and no key set at all
-    readAgentFile(write('{ "jwkSet": "keys-${OTHER}" }'), read, watching);
+    readAgentFile(write('{ "jwkSet": "keys-${OTHER}" }'), read, watching, fill);
     readAgentFile(
       write('{ "jwkSet": null, "other": "${OTHER}" }'),
       read,
-      watching
+      watching,
+      fill
     );
-    readAgentFile(write('{ "other": "${OTHER}" }'), read, watching);
+    readAgentFile(write('{ "other": "${OTHER}" }'), read, watching, fill);
 
     expect(touched).toEqual([]);
   });
 
   it('leaves the error of a file that cannot be read to the reader', () => {
     expect(() =>
-      readAgentFile(path.join(dir, 'missing.json'), read, state)
+      readAgentFile(path.join(dir, 'missing.json'), read, state, fill)
     ).toThrow(/ENOENT/);
   });
 });

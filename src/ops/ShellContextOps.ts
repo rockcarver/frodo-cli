@@ -1,6 +1,7 @@
 import util from 'node:util';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import c from '../utils/terminal/ColorTheme';
+import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import { AM_METHOD_DOCS, AmApi, createAmApi } from './ShellAmOps';
 import { buildDocsByMethod, MethodHelpDoc } from './ShellAutoCompleteOps';
 import { createHelpContext } from './ShellHelpOps';
@@ -87,7 +88,9 @@ export function installConsoleContext(
   context.openidm = bindings.openIdm;
   context.am = bindings.am;
 
-  const { write, colors } = output;
+  const { colors } = output;
+  // what a script prints can hold values of the tenant
+  const write = (text: string) => output.write(terminalSafe(text));
   state.setDebugHandler((message) => {
     if (!message || !state.getDebug()) return;
     const text =

@@ -20,6 +20,7 @@ import {
   type DocumentPart,
   type LayoutOptions,
 } from './PropertyLayout';
+import { terminalSafe, terminalSafeCell } from './TerminalSafe';
 
 const arcSpinner = {
   frames: ['◜', '◠', '◝', '◞', '◡', '◟'],
@@ -35,7 +36,23 @@ function writeObjectToStderr(
   depth: number,
   color: (value: string) => string = (value) => value
 ): void {
-  console.error(color(inspect(message, { depth, colors: false })));
+  console.error(
+    terminalSafe(color(inspect(message, { depth, colors: false })))
+  );
+}
+
+/**
+ * Writes what a person reads to stderr. It can hold values of the tenant, so no
+ * control sequence but a color gets through (see `terminalSafe`).
+ * @param {string} message the message
+ * @param {boolean} newline whether to end the line
+ */
+function writeTextToStderr(message: string, newline: boolean): void {
+  if (newline) {
+    console.error(terminalSafe(message));
+  } else {
+    process.stderr.write(terminalSafe(message));
+  }
 }
 
 /**
@@ -58,10 +75,18 @@ function data(message: string | object, newline = true) {
       maxArrayLength: null,
       colors: process.env.NO_COLOR === undefined,
     });
-  } else if (newline) {
-    console.log(message);
   } else {
-    process.stdout.write(message);
+    // data that goes into a pipe or a file is what it is; a terminal gets it
+    // without control sequences
+    const shown =
+      process.stdout.isTTY && typeof message === 'string'
+        ? terminalSafe(message)
+        : message;
+    if (newline) {
+      console.log(shown);
+    } else {
+      process.stdout.write(shown);
+    }
   }
 }
 
@@ -73,10 +98,8 @@ function text(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3);
-  } else if (newline) {
-    console.error(message);
   } else {
-    process.stderr.write(message);
+    writeTextToStderr(message, newline);
   }
 }
 
@@ -88,10 +111,8 @@ function success(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.positive);
-  } else if (newline) {
-    console.error(c.positive(message));
   } else {
-    process.stderr.write(c.positive(message));
+    writeTextToStderr(c.positive(message), newline);
   }
 }
 
@@ -103,10 +124,8 @@ function info(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.command);
-  } else if (newline) {
-    console.error(c.command(message));
   } else {
-    process.stderr.write(c.command(message));
+    writeTextToStderr(c.command(message), newline);
   }
 }
 
@@ -118,10 +137,8 @@ function warn(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.warning);
-  } else if (newline) {
-    console.error(c.warning(message));
   } else {
-    process.stderr.write(c.warning(message));
+    writeTextToStderr(c.warning(message), newline);
   }
 }
 
@@ -133,10 +150,8 @@ function error(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.error);
-  } else if (newline) {
-    console.error(c.error(message));
   } else {
-    process.stderr.write(c.error(message));
+    writeTextToStderr(c.error(message), newline);
   }
 }
 
@@ -148,10 +163,8 @@ function debug(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 6, c.debug);
-  } else if (newline) {
-    console.error(c.debug(message));
   } else {
-    process.stderr.write(c.debug(message));
+    writeTextToStderr(c.debug(message), newline);
   }
 }
 
@@ -401,7 +414,7 @@ function renderProgressIndicators() {
     }
   }
 
-  logUpdateStderr(lines.join('\n'));
+  logUpdateStderr(terminalSafe(lines.join('\n')));
 }
 
 /**
@@ -569,7 +582,7 @@ export function stopProgressIndicator(
     }
     const finalMsg = message || ind.message;
     if (finalMsg) {
-      console.error(colorFn(`${statusIcon} ${finalMsg}`));
+      console.error(terminalSafe(colorFn(`${statusIcon} ${finalMsg}`)));
     }
   }
   indicators.delete(id);
@@ -596,12 +609,38 @@ export function cleanupProgressIndicators() {
 }
 
 /**
+ * A table whose cells hold no control sequence but colors, wherever it is
+ * written: a cell is often a value of the tenant. What was put into the table
+ * stays as it is; only what is drawn is made safe.
+ */
+class TerminalTable extends Table {
+  override toString(): string {
+    const table = this as unknown as { options: { head: unknown } };
+    const rows = Array.from({ length: this.length }, (_, at) => this[at]);
+    const { head } = table.options;
+    // by index: `map` and `splice` would build further tables
+    rows.forEach((row, at) => {
+      this[at] = terminalSafeCell(row);
+    });
+    table.options.head = terminalSafeCell(head);
+    try {
+      return super.toString();
+    } finally {
+      rows.forEach((row, at) => {
+        this[at] = row;
+      });
+      table.options.head = head;
+    }
+  }
+}
+
+/**
  * Create an empty table
  * @param {string[]} head header row as an array of strings
  * @returns {any} an empty table
  */
 export function createTable(head) {
-  const table = new Table({
+  const table = new TerminalTable({
     head: head.map((h) => (typeof h === 'string' ? c.heading(h) : h)),
     chars: {
       top: '',
@@ -631,7 +670,7 @@ export function createTable(head) {
  * @deprecated Use `printDocument`.
  */
 export function createKeyValueTable() {
-  const table = new Table({
+  const table = new TerminalTable({
     chars: {
       top: '',
       'top-mid': '',
@@ -746,7 +785,7 @@ export function createObjectTable(object, keyMap = {}) {
 
   const level = 0;
 
-  const table = new Table({
+  const table = new TerminalTable({
     chars: {
       top: '',
       'top-mid': '',
