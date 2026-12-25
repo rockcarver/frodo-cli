@@ -221,6 +221,7 @@ describe('HTTP transport', () => {
       const server = await startServer({ transport: 'http', cache: false });
       expect(loginCount()).toBe(1);
       expect(logoutCount()).toBe(0);
+      await waitFor(() => lockfileExists(server), 'the lockfile');
       expect(lockfileExists(server)).toBe(true);
 
       server.child.kill(signal);
