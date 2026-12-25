@@ -1877,6 +1877,22 @@ describe('the baseline file of a run', () => {
       expect(stderr()).not.toContain('Refusing');
     });
 
+    test('a baseline of an earlier version, whose host holds ***@, is the baseline of that host', async () => {
+      await expect(
+        createSecurityBaseline(withoutBaselineOption())
+      ).resolves.toBe(true);
+      const baseline = JSON.parse(readFileSync(baselineFile(), 'utf8'));
+      baseline.environment.host = 'https://***@openam-matrix.example.com/am';
+      writeFileSync(baselineFile(), JSON.stringify(baseline));
+      clear();
+      await expect(
+        scanSecurity(withoutBaselineOption({ json: true }))
+      ).resolves.toBe(0);
+      expect(stderr()).not.toContain('Refusing');
+      expect(stderr()).not.toContain('was made for');
+      expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+    });
+
     test('a baseline of another host is refused, and the refusal and the warning name the hosts without the user information', async () => {
       await expect(
         createSecurityBaseline(withoutBaselineOption())
