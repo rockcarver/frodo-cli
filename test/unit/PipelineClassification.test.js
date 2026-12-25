@@ -93,7 +93,7 @@ describe('pipeline.yml facts that rulesets and records rely on', () => {
   });
 
   it('makes the gate wait for the guidance job', () => {
-    expect(job('test-gate')).toMatch(/needs: \[build, changes, test, guidance\]/);
+    expect(job('test-gate')).toMatch(/needs: \[build, changes, test, test-refresh, guidance\]/);
     expect(job('test-gate')).toContain('if: ${{ !cancelled() }}');
   });
 
@@ -242,10 +242,10 @@ describe('pipeline.yml splits the test job into shards', () => {
     expect(test).toContain("name: 'Test'");
     expect(test).toContain('needs: [build, changes]');
     // the whole line: `... || true` would run the tests for every pull request
-    expect(test).toMatch(/^ {4}if: needs\.changes\.outputs\.code == 'true'\s*$/m);
+    expect(test).toMatch(/^ {4}if: needs\.changes\.outputs\.code == 'true' && github\.head_ref != 'automated\/lockfile-refresh'\s*$/m);
     expect(test).toContain('node-version: [26]');
     expect(job('test-gate')).toContain("result='${{ needs.test.result }}'");
-    expect(job('test-gate')).toMatch(/needs: \[build, changes, test, guidance\]/);
+    expect(job('test-gate')).toMatch(/needs: \[build, changes, test, test-refresh, guidance\]/);
     expect(job('test-gate')).toContain("name: 'Test gate'");
     expect(job('test-gate')).toContain('if: ${{ !cancelled() }}');
     // the five binary jobs (the release path and the gate's check) wait for every shard too
@@ -258,8 +258,9 @@ describe('pipeline.yml splits the test job into shards', () => {
     ]) {
       expect(job(id)).toContain('needs: [build, test]');
     }
-    // nothing else reads the result of the test job (or of one shard) than the gate
-    expect(WORKFLOW.match(/needs\.test\./g)).toHaveLength(1);
+    // besides the gate only the condition of the linux-x64 binary job reads the result of the test job
+    expect(WORKFLOW.match(/needs\.test\./g)).toHaveLength(3);
+    expect(job('linux-x64-binary-release').match(/needs\.test\.result/g)).toHaveLength(2);
   });
 
   it('keeps the sequencer, the file it reads and its base class where the Jest step expects them', () => {
@@ -480,20 +481,23 @@ describe('the push trigger of pipeline.yml', () => {
 describeIfBash('Test gate step', () => {
   const script = stepRun('name: Fail if any test matrix leg did not succeed');
 
-  function gate({ build = 'success', changes = 'success', code, guidanceNeeded = 'false', test, guidance }) {
+  function gate({ build = 'success', changes = 'success', code, guidanceNeeded = 'false', test, refresh = 'skipped', headRef = 'some-branch', guidance }) {
     const values = {
       'needs.build.result': build,
       'needs.changes.result': changes,
       'needs.changes.outputs.code': code,
       'needs.changes.outputs.guidance': guidanceNeeded,
       'needs.test.result': test,
+      'needs.test-refresh.result': refresh,
       'needs.guidance.result': guidance,
     };
     const filled = script.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_, expr) => {
       if (!(expr in values)) throw new Error(`the gate uses an expression this test does not set: ${expr}`);
       return values[expr];
     });
-    const result = spawnSync('bash', ['-e', '-c', filled], { encoding: 'utf8' });
+    // set in every case: CI runs these tests with the branch of its own pull request
+    const env = { ...process.env, GITHUB_HEAD_REF: headRef };
+    const result = spawnSync('bash', ['-e', '-c', filled], { encoding: 'utf8', env });
     return { ok: result.status === 0, out: result.stdout };
   }
 
@@ -508,6 +512,26 @@ describeIfBash('Test gate step', () => {
 
     it('fails when the guidance job ran anyway, because the filter and the job disagree', () => {
       expect(gate({ code: 'true', test: 'success', guidance: 'success' }).ok).toBe(false);
+    });
+  });
+
+  describe('a pull request of the lockfile refresh', () => {
+    const run = { code: 'true', guidance: 'skipped', headRef: 'automated/lockfile-refresh', test: 'skipped' };
+
+    it('passes when the job without the secret passed and the usual one was skipped', () => {
+      expect(gate({ ...run, refresh: 'success' }).ok).toBe(true);
+    });
+
+    it.each(['failure', 'cancelled', 'skipped'])('fails when the job without the secret %s', (refresh) => {
+      expect(gate({ ...run, refresh }).ok).toBe(false);
+    });
+
+    it('fails when the job with the secret ran on that branch', () => {
+      expect(gate({ ...run, test: 'success', refresh: 'success' }).ok).toBe(false);
+    });
+
+    it('fails on any other branch when the job without the secret ran', () => {
+      expect(gate({ code: 'true', test: 'success', refresh: 'success', guidance: 'skipped' }).ok).toBe(false);
     });
   });
 
@@ -856,9 +880,9 @@ describe('pipeline.yml ci-only (workflow_dispatch with release-type = ci-only)',
 /**
  * A release publishes what the dispatched ref contains, and core 0005 makes a
  * release a dispatch on `main`. Nothing in the release jobs checks the ref, so
- * the first step of `build` (which every release job needs) refuses a real
- * release from any other ref. Dry runs and `ci-only` publish nothing and stay
- * possible from a branch. docs/PIPELINE.md, "Dry run".
+ * a step of `build` (which every release job needs) in front of the checkout
+ * refuses a real release from any other ref. Dry runs and `ci-only` publish
+ * nothing and stay possible from a branch. docs/PIPELINE.md, "Dry run".
  */
 describe('pipeline.yml refuses a release that is not dispatched from main', () => {
   const REFUSAL = 'Refuse a release that is not dispatched from main';
@@ -875,8 +899,10 @@ describe('pipeline.yml refuses a release that is not dispatched from main', () =
     return Boolean(new Function('values', `return ${js};`)(values));
   }
 
-  it('is the first step of the build job, so nothing is checked out, built or signed before it', () => {
-    expect(steps('build')[0]).toBe(refusal());
+  it('comes before the checkout of the build job, so nothing is checked out, built or signed before it', () => {
+    // Only the refusal of the lockfile refresh branch is in front of it.
+    expect(steps('build')[1]).toBe(refusal());
+    expect(steps('build')[2]).toContain('uses: actions/checkout@');
   });
 
   it('fails the job with a message that says what to do, and reads the ref from the environment', () => {
@@ -1131,6 +1157,131 @@ describe('the `Proxy Tests` step of the `test-live` job', () => {
       const result = runStep({ FAKE_DEAD_PROXY_EXIT: code });
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('as it must');
+    });
+  });
+});
+
+/**
+ * The pull request of the lockfile refresh (.github/workflows/lockfile-refresh.yml)
+ * brings dependency versions that nobody has looked at yet, and CI runs them.
+ * Its run gets what a Dependabot pull request gets: no secret and a token that
+ * only reads. A secret that a job refers to is sent to its runner whatever the
+ * condition of the step, so no job that runs for that branch refers to one.
+ * docs/PIPELINE.md, "Lockfile refresh".
+ */
+describe('pipeline.yml and the branch of the lockfile refresh', () => {
+  const BRANCH = 'automated/lockfile-refresh';
+  const header = (id) => job(id).split('    steps:')[0];
+  /** A job without its comment lines: what GitHub reads. */
+  const code = (id) => job(id).split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+  const runsForIt = (id) =>
+    !header(id).includes("github.event_name == 'workflow_dispatch'") &&
+    !header(id).includes("github.event_name != 'pull_request'") &&
+    !header(id).includes(`github.head_ref != '${BRANCH}'`);
+
+  it('is the branch that the refresh pushes', () => {
+    const refresh = fs.readFileSync(path.join(ROOT, '.github/workflows/lockfile-refresh.yml'), 'utf8');
+    expect(refresh).toContain(`branch='${BRANCH}'`);
+  });
+
+  it('gives no job that runs for it a secret', () => {
+    const ids = jobIds().filter(runsForIt);
+    expect(ids).toEqual(expect.arrayContaining(['changes', 'guidance', 'build', 'test-refresh', 'test-gate', 'linux-x64-binary-release']));
+    expect(ids).not.toContain('test');
+    expect(ids.filter((id) => /\bsecrets\s*[.[]/.test(code(id)))).toEqual([]);
+  });
+
+  it('gives every job that runs npm for it a token that only reads', () => {
+    const npmJobs = jobIds().filter(runsForIt).filter((id) => /\bnpm (ci|i|run|test)\b/.test(code(id)));
+    expect(npmJobs).toEqual(expect.arrayContaining(['guidance', 'build', 'test-refresh', 'linux-x64-binary-release']));
+    const readsOnly = (id) => /\n {4}permissions:\n {6}contents: read\n(?! {6})/.test(job(id));
+    expect(npmJobs.filter((id) => !readsOnly(id))).toEqual([]);
+    expect(readsOnly('test')).toBe(true);
+  });
+
+  it('tests it with the suites of the test job, in the same shards', () => {
+    const shards = (id) => job(id).match(/^ {8}shard: \[([^\]]*)\]/m)[1];
+    expect(shards('test-refresh')).toBe(shards('test'));
+    const JEST = 'run: npm run test:binary -- --shard=${{ matrix.shard }}/${{ env.SHARDS }}';
+    expect(job('test')).toContain(JEST);
+    for (const line of [JEST, 'run: npm ci', 'run: npm run build:binary', 'run: ./dist-sea/frodo -v']) {
+      expect(job('test-refresh')).toContain(line);
+    }
+  });
+
+  /** Evaluates the condition of the linux-x64 binary job. */
+  function binaryRuns({ build = 'success', test, headRef = '' }) {
+    const condition = header('linux-x64-binary-release').match(/\n {4}if: \$\{\{ (.+) \}\}\n/)[1];
+    const values = { 'needs.build.result': build, 'needs.test.result': test, 'github.head_ref': headRef };
+    const js = condition
+      .replace('!cancelled()', 'true')
+      .replace(/needs\.build\.result|needs\.test\.result|github\.head_ref/g, (name) => `values[${JSON.stringify(name)}]`);
+    // eslint-disable-next-line no-new-func
+    return Boolean(new Function('values', `return ${js};`)(values));
+  }
+
+  it('still builds the binary for it, and elsewhere only after the tests passed', () => {
+    expect(binaryRuns({ test: 'success' })).toBe(true);
+    expect(binaryRuns({ test: 'skipped', headRef: BRANCH })).toBe(true);
+    expect(binaryRuns({ test: 'skipped', headRef: 'some-branch' })).toBe(false);
+    expect(binaryRuns({ test: 'skipped' })).toBe(false);
+    expect(binaryRuns({ test: 'failure', headRef: BRANCH })).toBe(false);
+    expect(binaryRuns({ test: 'success', build: 'failure' })).toBe(false);
+  });
+
+  it('puts no job that a release needs behind the job that every other run skips', () => {
+    const others = jobIds().filter((id) => id !== 'test-gate' && id !== 'test-refresh');
+    expect(others.filter((id) => code(id).split('    steps:')[0].includes('test-refresh'))).toEqual([]);
+  });
+
+  describe('a run on the branch that is not a pull request', () => {
+    const REFUSAL = 'Refuse a run on the lockfile refresh branch that is not a pull request';
+    const refusal = () => steps('build').find((s) => s.includes(`name: ${REFUSAL}`));
+    const ref = `refs/heads/${BRANCH}`;
+
+    /** Evaluates the `if:` of the refusal step for one run. */
+    function refuses(values) {
+      const condition = refusal().match(/\n\s+if: (.+)\n/)[1];
+      const js = condition.replace(/github\.event_name|github\.ref/g, (name) => `values[${JSON.stringify(name)}]`);
+      const leftover = js.replace(/values\["[a-z_.]+"\]|'[^']*'|==|!=|&&|\s/g, '');
+      if (leftover) throw new Error(`the condition uses something this test does not evaluate: ${leftover}`);
+      return Boolean(new Function('values', `return ${js};`)(values));
+    }
+
+    it('fails in the first step of the build job', () => {
+      expect(steps('build')[0]).toBe(refusal());
+      expect(refusal()).toContain('exit 1');
+      expect(refusal()).not.toContain('continue-on-error');
+      expect(header('build')).not.toContain('continue-on-error');
+    });
+
+    it.each(['push', 'workflow_dispatch'])('refuses a %s on the branch', (event) => {
+      expect(refuses({ 'github.event_name': event, 'github.ref': ref })).toBe(true);
+    });
+
+    it('lets its pull request, and every run of another ref, through', () => {
+      expect(refuses({ 'github.event_name': 'pull_request', 'github.ref': 'refs/pull/1/merge' })).toBe(false);
+      expect(refuses({ 'github.event_name': 'push', 'github.ref': 'refs/heads/main' })).toBe(false);
+      expect(refuses({ 'github.event_name': 'workflow_dispatch', 'github.ref': 'refs/heads/main' })).toBe(false);
+      expect(refuses({ 'github.event_name': 'workflow_dispatch', 'github.ref': 'refs/heads/feature' })).toBe(false);
+    });
+
+    it('leaves no job with a secret or an id-token that runs when the build job failed', () => {
+      const needs = (id) => {
+        const found = header(id).match(/^ {4}needs:\s*(\[[^\]]*\]|[a-z0-9-]+)/m);
+        return found ? found[1].match(/[a-z0-9-]+/g) : [];
+      };
+      // A job is skipped when a job it needs failed or was skipped, unless its
+      // own condition asks for the status (always, cancelled, failure).
+      const skippedWithBuild = (id) =>
+        !/^ {4}if:.*\b(always|cancelled|failure)\(\)/m.test(header(id)) &&
+        needs(id).some((need) => need === 'build' || skippedWithBuild(need));
+      // `release` and `npm-release` take the token of the workflow, which can write.
+      const trusted = jobIds().filter((id) => /\bsecrets\s*[.[]/.test(code(id)) || id === 'npm-release');
+      expect(trusted).toEqual(
+        expect.arrayContaining(['test', 'test-live', 'release', 'npm-release', 'macos-intel-binary-release', 'macos-arm64-binary-release'])
+      );
+      expect(trusted.filter((id) => !skippedWithBuild(id))).toEqual([]);
     });
   });
 });
