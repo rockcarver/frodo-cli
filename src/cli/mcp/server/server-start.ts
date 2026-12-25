@@ -8,6 +8,7 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import {
   cliBrowserLoginPromptHandler,
+  getTokens,
   getUseDeviceFlow,
 } from '../../../ops/AuthenticateOps.js';
 import { loadClaimMappingConfig } from '../../../ops/McpClaimMapping.js';
@@ -563,8 +564,11 @@ export default function setup() {
             useDeviceFlow: getUseDeviceFlow(),
             promptHandler: cliBrowserLoginPromptHandler,
           });
-        } else {
-          await frodo.login.getTokens();
+        } else if (!(await getTokens())) {
+          // the login of every command, which applies the credential that the
+          // operator asked for and has said why it failed
+          process.exitCode = 1;
+          return;
         }
       }
       const activeHost = sanitizeHost(state.getHost());
