@@ -152,9 +152,11 @@ class) is what makes every other surface treat it as a secret:
   (what the MCP server accepts), `--llt`, `--clean`, `--deep` (also the
   attribute of `--no-deep`), `--prune`, `--rotate-secret`, the `--re-uuid`
   options, `--repair`, `--no-validate` and `--not-validate`,
-  `--include-active-values`, `-E, --env` and `--show-secrets`, by attribute
-  name, in the list of `DefaultsStore.ts` that sits next to the one of the
-  confirmation bypass. They are decided on the command line of the run, so a person can still
+  `--include-active-values`, `-E, --env`, `--env-file`, `-F, --force-update`
+  and `--show-secrets`, by attribute name, in the list of `DefaultsStore.ts`
+  that sits next to the one of the confirmation bypass. `-d, --default` and
+  `--no-deps` are marked as never saved on the imports and pushes that declare
+  them; the exports keep them. They are decided on the command line of the run, so a person can still
   pick one in the editor for the run at hand, and `frodo settings defaults` lists
   a stale entry as ignored.
 - Commander gives an optional-value option the next argument that does not

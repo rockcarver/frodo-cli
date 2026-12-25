@@ -7,6 +7,7 @@ import {
   importOAuth2ClientsFromFile,
   importOAuth2ClientsFromFiles,
 } from '../../ops/OAuth2ClientOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
@@ -36,7 +37,9 @@ export default function setup() {
       ).conflicts(['appId', 'all'])
     )
     .addOption(
-      new Option('--no-deps', 'Do not include any dependencies (scripts).')
+      markNeverSaved(
+        new Option('--no-deps', 'Do not include any dependencies (scripts).')
+      )
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'appId', 'file'],

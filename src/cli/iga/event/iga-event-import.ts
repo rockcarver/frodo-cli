@@ -8,6 +8,7 @@ import {
   importEventsFromFiles,
   importFirstEventFromFile,
 } from '../../../ops/cloud/iga/IgaEventOps';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import c from '../../../utils/terminal/ColorTheme';
 import {
   printMessage,
@@ -60,9 +61,11 @@ export default function setup() {
       ).conflicts(['eventId', 'eventName', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not import any dependencies (email templates, etc.).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not import any dependencies (email templates, etc.).'
+        )
       )
     )
     .addHelpText(

@@ -2,6 +2,7 @@ import { Option, type Command } from 'commander';
 import {
   clearDefaultsByPath,
   isConfirmationBypassAttribute,
+  isNeverSavedOption,
   isTenantEffectAttribute,
   readDefaultsStore,
 } from '../../utils/interactive/DefaultsStore';
@@ -17,26 +18,23 @@ import {
 import { FrodoCommand } from '../FrodoCommand';
 
 /**
- * Whether a saved entry holds a secret that the listing must not print: the value of an option that is a secret, and of
- * `-E, --env`, which fills placeholders and often with secrets. An earlier version may have saved either.
+ * The option that a saved entry is of, found in the command tree by the path that the store keys by.
  * @param command this command, from which the command of the entry is found
  * @param storePath the path of the command of the entry, as the store keys it
  * @param name the attribute name of the option
- * @returns true if the value is not printed
+ * @returns the option, or undefined when no command of that path declares it
  */
-function holdsSecret(
+function optionOf(
   command: Command,
   storePath: string,
   name: string
-): boolean {
-  if (name === 'env') return true;
+): Option | undefined {
   let found: Command | undefined = command;
   while (found.parent) found = found.parent;
   for (const word of storePath.split(' ').slice(1)) {
     found = found?.commands.find((child) => child.name() === word);
   }
-  const option = found?.options.find((each) => each.attributeName() === name);
-  return !!option && isSecretOption(option);
+  return found?.options.find((each) => each.attributeName() === name);
 }
 
 /**
@@ -93,10 +91,14 @@ export default function setup() {
           for (const [name, value] of Object.entries(store[storePath])) {
             // An entry that an earlier version saved is still in the file but
             // is never applied: say so, so that it does not read as active.
-            const secret = holdsSecret(command, storePath, name);
+            const option = optionOf(command, storePath, name);
+            // `-E, --env` is no secret option, and its values are often secrets
+            const secret =
+              name === 'env' || (!!option && isSecretOption(option));
             const note = isConfirmationBypassAttribute(name)
               ? ' (ignored: a confirmation bypass is never applied as a default)'
-              : isTenantEffectAttribute(name)
+              : isTenantEffectAttribute(name) ||
+                  (option && isNeverSavedOption(option))
                 ? ' (ignored: an option that changes what a run does to a tenant or its connection is never applied as a default)'
                 : secret
                   ? ' (ignored: a secret is never applied as a default)'

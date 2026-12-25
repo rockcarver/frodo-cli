@@ -156,3 +156,12 @@ test.each([
     }
   }
 );
+
+test('the keys of the model training command, which is not registered, are secrets too', async () => {
+  const { default: setup } =
+    await import('../../src/cli/admin/admin-train-auto-access-model.ts');
+  const marked = setup()
+    .options.filter((option) => isSecretOption(option))
+    .map((option) => option.long);
+  expect(marked).toEqual(expect.arrayContaining(['--api-key', '--api-secret']));
+});

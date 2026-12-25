@@ -7,6 +7,7 @@ import {
   importEverythingFromFile,
   importEverythingFromFiles,
 } from '../../ops/ConfigOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -56,9 +57,11 @@ export default function setup() {
       ).default(false, 'off')
     )
     .addOption(
-      new Option(
-        '-d, --default',
-        'Import all scripts including the default scripts.'
+      markNeverSaved(
+        new Option(
+          '-d, --default',
+          'Import all scripts including the default scripts.'
+        )
       )
     )
     .addOption(

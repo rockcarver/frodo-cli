@@ -121,11 +121,16 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  * - `includeActiveValues` (`--include-active-values`) puts secret values into
  *   an export, or writes the ones of a file to the tenant;
  * - `env` (`-E, --env`) fills the placeholders of what is written, and its
- *   values are often secrets;
+ *   values are often secrets; `envFile` (`--env-file`) reads them from a file;
+ * - `forceUpdate` (`-F, --force-update`) writes although nothing changed;
  * - `showSecrets` (`--show-secrets` of `conn describe` and `conn
  *   service-account describe`) prints credentials;
  * - `allowedHosts` and `externalIdpIssuer` (of `mcp server start`) widen what
  *   the server accepts.
+ *
+ * `-d, --default` and `--no-deps` change what an import writes, and only what
+ * an export reads: the imports and pushes that declare them mark them as never
+ * saved (`markNeverSaved`), and the exports keep them.
  */
 export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'insecure',
@@ -146,6 +151,8 @@ export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'notValidate',
   'includeActiveValues',
   'env',
+  'envFile',
+  'forceUpdate',
   'showSecrets',
   'allowedHosts',
   'externalIdpIssuer',

@@ -249,6 +249,18 @@ const TENANT_EFFECT = [
     many: { atLeast: 390 },
   },
   {
+    attribute: 'envFile',
+    spellings: ['--env-file <file>'],
+    why: 'fills placeholders of what is written from a file that an earlier run named',
+    many: { atLeast: 390 },
+  },
+  {
+    attribute: 'forceUpdate',
+    spellings: ['-F, --force-update'],
+    why: 'writes every object again although nothing changed',
+    many: { atLeast: 390 },
+  },
+  {
     attribute: 'showSecrets',
     spellings: ['--show-secrets'],
     why: 'prints passwords, secrets and private keys',
@@ -339,8 +351,6 @@ const NOT_A_BYPASS = {
   '--no-coords': 'content of an export file',
   '--no-decode': 'content of an export file',
   '--no-deps': 'dependencies of an export or an import: no question exists',
-  '-F, --force-update':
-    'writes an import or an update although nothing changed: no question exists for it, and a bypass of a delete is --force',
   '--force-login-as-user':
     'which credential the login uses: it answers no question',
   '--allow-custom-automatic':
@@ -490,6 +500,8 @@ describe('the options that answer a confirmation in advance, in the command tree
         'notValidate',
         'includeActiveValues',
         'env',
+        'envFile',
+        'forceUpdate',
         'showSecrets',
         'allowedHosts',
         'externalIdpIssuer',
@@ -594,7 +606,6 @@ describe('the options that answer a confirmation in advance, in the command tree
       );
       // the real tree holds options that match the words force, auto and accept, and the list explains them
       for (const flags of [
-        '-F, --force-update',
         '--force-login-as-user',
         '--allow-custom-automatic',
       ]) {
@@ -797,4 +808,43 @@ describe('the options that answer a confirmation in advance, in the command tree
       expect(failures).toEqual([]);
     });
   });
+});
+
+describe('the options that change what an import writes and only what an export reads', () => {
+  const marked = (flags) =>
+    rows.filter(
+      (r) => r.option.flags === flags && isNeverSavedOption(r.option)
+    );
+  const unmarked = (flags) =>
+    rows.filter(
+      (r) => r.option.flags === flags && !isNeverSavedOption(r.option)
+    );
+  const writes = (command) =>
+    command.name() === 'import' || fullName(command).includes(' push ');
+
+  it.each(['--no-deps', '-d, --default'])(
+    '%s is never saved on an import or a push, and kept on the others',
+    (flags) => {
+      expect(marked(flags).length).toBeGreaterThan(2);
+      expect(
+        unmarked(flags)
+          .filter((r) => writes(r.command))
+          .map((r) => r.id)
+      ).toEqual([]);
+      expect(
+        marked(flags)
+          .filter((r) => !writes(r.command))
+          .map((r) => r.id)
+      ).toEqual([]);
+      for (const { command, option } of marked(flags)) {
+        const attribute = option.attributeName();
+        expect(saveCommandDefaults(command, { [attribute]: true })).toEqual([]);
+        writeDefaultsStore({
+          [commandStoreKey(command)]: { [attribute]: false },
+        });
+        expect(applicableCommandDefaults(command)).toEqual({});
+        writeDefaultsStore({});
+      }
+    }
+  );
 });

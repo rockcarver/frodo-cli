@@ -389,7 +389,9 @@ const TENANT_EFFECT = [
   'clean',
   'deep',
   'env',
+  'envFile',
   'externalIdpIssuer',
+  'forceUpdate',
   'includeActiveValues',
   'insecure',
   'llt',
@@ -421,7 +423,9 @@ function makeTenantEffectCommand(): Command {
   for (const flags of [
     '--allowed-hosts <host...>',
     '-E, --env <key=value>',
+    '--env-file <file>',
     '--external-idp-issuer <url>',
+    '-F, --force-update',
     '--include-active-values',
     '--not-validate',
     '--prune',
@@ -478,7 +482,7 @@ describe('an option with a tenant effect is never saved', () => {
     for (const name of [
       'insecureHost',
       'allowedHost',
-      'envFile',
+      'envFiles',
       'allowUnresolvedEsv',
       'cleanup',
       'deepClean',
