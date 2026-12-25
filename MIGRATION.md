@@ -27,7 +27,7 @@ listed here, is decided by
 
 **Changed: an unknown Identity Governance status keeps what Identity Governance provides, and a stored `isIGA: false` is not used any more (frodo-lib 5.0.0-94)** ([the status stays unknown unless a login found it out](https://github.com/rockcarver/frodo-lib/pull/1468)): when a login cannot find out whether a PingOne Advanced Identity Cloud environment has Identity Governance (the scopes of service accounts cannot be read, or it is a browser or device login, which does not read them, and the connection profile does not hold `isIGA: true`), a delete of all endpoints, schedules or email templates, and `frodo config delete`, keep the items of Identity Governance. A `false` that a connection profile holds is ignored and a service account login asks the environment again: one with Identity Governance that was recorded as without it has its parts in a full export and in the application commands again. The status, and a detected deployment type, are not carried over to another environment. **What to change**: if the environment has no Identity Governance and you want those items deleted or those parts left out, set `FRODO_IGA=false`.
 
-**Changed: `--debug` output does not show credentials**: the values of sensitive names, tokens, passwords of URLs and the values of the current connection are written as `<redacted>` in every debug line. There is no option that shows them.
+**Changed: `--debug` output masks credentials**: the values of sensitive names, bearer values, passwords of URLs and the values of the current connection are written as `<redacted>` in debug lines. There is no option that shows them.
 
 - **What to change**: nothing, unless a script reads a value from the debug output.
 
