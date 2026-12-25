@@ -30,7 +30,7 @@ import { causeOf } from '../utils/advice/ErrorCause';
 import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { fileNameOf } from '../utils/ConfigTreePath';
-import { refuseListedId } from '../utils/ListedId';
+import { listedIdRefusal, refuseListedId } from '../utils/ListedId';
 import {
   unreadableSources,
   type ClearingError,
@@ -699,7 +699,7 @@ export async function configManagerDeleteJourneys(
       printError(error, 'Error reading realms');
       return false;
     }
-    return await deleteAllJourneys(realms, dryRun, allowFailures, deep);
+    return await deleteAllJourneys(realms, dryRun, allowFailures, deep, plan);
   } finally {
     state.setRealm(realmBefore);
   }
@@ -1008,19 +1008,37 @@ async function deleteNamedJourney(
 }
 
 /**
+ * Whether the delete of all journeys sends no request for a listed journey id: the library's delete refuses an id that is
+ * blank or holds `?` or `;`, and its request layer a path that leaves its route (`#`, a backslash, `%2f`, `%5c`, a dot
+ * segment, a control character, a blank at the end). A dry run asks this, so that it says what the run says
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md);
+ * `test/unit/JourneyDeleteDryRunParityFakeTenant.test.js` runs both against the library.
+ */
+function isNeverSent(id: unknown): boolean {
+  return (
+    typeof id !== 'string' ||
+    id.trim() === '' ||
+    /[?;#\\\p{Cc}]|%2f|%5c| $/iu.test(id) ||
+    /^(\.|%2e){1,2}$/i.test(id.trim())
+  );
+}
+
+/**
  * Delete every journey of the realms, then every orphaned node of each realm.
  * See {@link configManagerDeleteJourneys}.
  * @param {string[]} realms the realms
  * @param {boolean} dryRun show what would be deleted
  * @param {boolean} allowFailures keep the result true when a deletion failed
  * @param {boolean} deep delete the node artifacts of each journey too
+ * @param {boolean} asPlan the dry run is the plan shown before a question
  * @returns {Promise<boolean>} true if the command succeeded
  */
 async function deleteAllJourneys(
   realms: string[],
   dryRun: boolean,
   allowFailures: boolean,
-  deep: boolean
+  deep: boolean,
+  asPlan: boolean
 ): Promise<boolean> {
   if (realms.length === 0) {
     printMessage('No realms found to delete journeys from.', 'warn');
@@ -1043,16 +1061,39 @@ async function deleteAllJourneys(
       continue;
     }
     state.setRealm(currentRealm);
+    // one message and one failed item for a journey that is never sent, in the dry run and in the run; the plan before a
+    // question says the message and counts no failure: it is complete, so the question follows, and the run counts it
+    const refuseJourney = (journeyId: string): boolean => {
+      const listed = {
+        subject: 'Journey',
+        listedId: journeyId,
+        where: ` in realm '${printable(currentRealm)}'`,
+      };
+      if (!asPlan) {
+        return refuseListedId({
+          ...listed,
+          run,
+          label: `journey ${shownIdInSingleQuotes(journeyId)} in realm '${printable(currentRealm)}'`,
+        });
+      }
+      const refusal = listedIdRefusal(listed);
+      if (refusal !== undefined) printMessage(refusal, 'error');
+      return refusal !== undefined;
+    };
 
     try {
       if (dryRun) {
         const journeys = await readJourneys();
         for (const journey of journeys) {
+          const journeyId = journey._id as string;
+          // an id that is deleted although it is no plain name is planned
+          if (isNeverSent(journeyId) && refuseJourney(journeyId)) continue;
           printMessage(
-            `Dry run: would delete journey '${journey._id}' in realm '${currentRealm}'.`
+            `Dry run: would delete journey '${journeyId}' in realm '${currentRealm}'.`
           );
+          run.recordSuccess();
+          journeyCount += 1;
         }
-        journeyCount += journeys.length;
         if (journeys.length === 0) printNoJourneys(currentRealm);
       } else {
         // unless `deep` is given: the delete of a journey already takes its nodes with it,
@@ -1068,6 +1109,7 @@ async function deleteAllJourneys(
             run.recordSuccess();
             journeyCount += 1;
           } else {
+            if (isNeverSent(journeyId) && refuseJourney(journeyId)) continue;
             const error = (status as { error?: FrodoError }).error;
             printError(
               error ??
@@ -1114,6 +1156,8 @@ async function deleteAllJourneys(
       } else if (dryRun) {
         for (const node of orphans) {
           printMessage(`Dry run: would delete ${describeNode(node)}.`);
+          // counted as the run counts it, so that both say `N of M failed`
+          run.recordSuccess();
         }
         orphanCount += orphans.length;
       } else if (orphans.length > 0) {
