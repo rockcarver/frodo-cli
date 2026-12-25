@@ -178,6 +178,35 @@ export function verboseMessage(message) {
 }
 
 /**
+ * What takes the values of the connection out of a debug line of text. The
+ * program sets it (`app.ts`): the rules it uses are not the terminal's.
+ */
+let scrubDebugText: (text: string) => string = (text) => text;
+
+/**
+ * Sets what takes the values of the connection out of a debug line of text.
+ * @param scrub the text without them
+ */
+export function setDebugScrub(scrub: (text: string) => string): void {
+  scrubDebugText = scrub;
+}
+
+/**
+ * A debug message as it may be written. This is the one place debug output
+ * passes: the values of sensitive names and what is a credential by its shape
+ * are replaced by the rules of the library, and a text is then read for the
+ * values of the connection.
+ * @param {string | object} message the message
+ * @returns {string | object} what may be written
+ */
+function printableDebug(message: string | object): string | object {
+  const named = frodo.utils.getPrintableResponseData({
+    response: { data: message },
+  }) as string | object;
+  return typeof named === 'string' ? scrubDebugText(named) : named;
+}
+
+/**
  * Output a debug message
  * @param {Object} message the message
  */
@@ -185,7 +214,7 @@ export function debugMessage(message) {
   if (!message) return;
   if (state.getDebug()) {
     clearTransientFrame();
-    debug(message);
+    debug(printableDebug(message));
   }
 }
 
