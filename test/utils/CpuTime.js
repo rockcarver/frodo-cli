@@ -4,8 +4,11 @@ import { createContext, runInContext } from 'vm';
  * The CPU time of a function, for the tests that say a step of the scrub reads a
  * text once and not once for each of its characters.
  *
- * - The time is the CPU time of the process (`process.cpuUsage`), not the wall
- *   time: a pause of the machine does not count.
+ * - The time is the CPU time of the thread that runs the function
+ *   (`process.threadCpuUsage`), not the wall time: a pause of the machine does
+ *   not count. Not the CPU time of the process: that also counts the threads of
+ *   the garbage collector, which collect what earlier tests left behind while
+ *   the function runs.
  * - A run that is under the bound ends the measurement (a run under the bound
  *   proves that the least of the runs is under it), so a quiet machine costs
  *   one run; a machine under load gets the least of a few runs.
@@ -21,11 +24,11 @@ export const hardLimit = (boundMs) => Math.max(3 * boundMs, 5000);
  * The CPU time of one run, in milliseconds.
  * @param {() => unknown} run the function to run
  * @param {number} hardLimitMs the wall time after which the run is interrupted
- * @returns {number} the user and system time of the process during the run
+ * @returns {number} the user and system time of the thread during the run
  */
 export function cpuMilliseconds(run, hardLimitMs) {
   const context = createContext({ run });
-  const before = process.cpuUsage();
+  const before = process.threadCpuUsage();
   try {
     runInContext('run()', context, { timeout: hardLimitMs });
   } catch (error) {
@@ -37,7 +40,7 @@ export function cpuMilliseconds(run, hardLimitMs) {
     }
     throw error;
   }
-  const used = process.cpuUsage(before);
+  const used = process.threadCpuUsage(before);
   return (used.user + used.system) / 1000;
 }
 
