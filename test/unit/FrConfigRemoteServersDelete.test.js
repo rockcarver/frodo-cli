@@ -551,11 +551,29 @@ describe('a named delete with --force', () => {
 });
 
 describe('a delete that the library says did not go as planned', () => {
+  test('a connector server that is gone by the time of the delete was changed by someone else: no advice about names, and false also with --allow-failures', async () => {
+    deleteConnectorServer
+      .mockReset()
+      .mockRejectedValue(
+        libraryError('CONNECTOR_SERVER_NOT_FOUND', 'the words of the library')
+      );
+
+    expect(await configManagerDeleteRemoteServers('free', false, true)).toBe(
+      false
+    );
+
+    expect(printMessage).toHaveBeenCalledWith(
+      "Connector server 'free' is not in the configuration any more, it was changed by someone else: nothing was written.",
+      'error'
+    );
+    expect(printError).not.toHaveBeenCalled();
+    expect(output()).not.toContain(
+      ERROR_CODE_HINTS.CONNECTOR_SERVER_NOT_FOUND
+    );
+    expect(output()).not.toContain('failed:');
+  });
+
   test.each([
-    [
-      'CONNECTOR_SERVER_NOT_FOUND',
-      "Connector server 'free' is not in the configuration: nothing was written.",
-    ],
     [
       'CONNECTOR_SERVER_CONFIG_CHANGED',
       "The server clusters that list connector server 'free' are not the ones that were seen: nothing was written.",

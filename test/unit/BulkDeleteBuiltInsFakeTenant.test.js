@@ -272,4 +272,23 @@ describe('config delete --all on an IGA tenant', () => {
     },
     TIMEOUT
   );
+
+  test(
+    'with FRODO_IGA=false the run deletes them all and its line of what is never touched names none of them',
+    async () => {
+      const result = await run('config delete --all --global-only -y', {
+        env: { FRODO_IGA: 'false' },
+        fake: { realms: ['alpha'], emptyCollections: true },
+      });
+
+      expect(result.deleted).toEqual(
+        TYPES.flatMap((type) => ids(type, [...type.iga, ...type.own])).sort()
+      );
+      expect(result.output).toContain('Never touched: ');
+      expect(result.output).not.toContain(
+        'the endpoints, schedules and email templates of Identity Governance'
+      );
+    },
+    TIMEOUT
+  );
 });

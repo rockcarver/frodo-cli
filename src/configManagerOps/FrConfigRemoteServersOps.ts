@@ -32,10 +32,9 @@ const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
 /**
  * The codes of the library for a delete of a connector server that did not go as planned: the configuration is not as it
  * was looked up, or did not read back as it was written. That is no write that failed among others, so it fails the
- * command whatever `--allow-failures` says.
+ * command whatever `--allow-failures` says, as `CONNECTOR_SERVER_NOT_FOUND` does, which is worded here.
  */
 const NOT_AS_PLANNED: ReadonlySet<string> = new Set<FrodoError['code']>([
-  'CONNECTOR_SERVER_NOT_FOUND',
   'CONNECTOR_SERVER_CONFIG_CHANGED',
   'CONNECTOR_SERVER_CONFIG_RESTORED',
   'CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN',
@@ -244,8 +243,18 @@ async function deleteNamedRemoteServer(
           ),
     });
   } catch (error) {
+    const { code } = error as FrodoError;
+    // the connector server was there when it was looked up: someone else took it away since, which is no wrong name, so
+    // the message of the library and its advice about names are not used
+    if (code === 'CONNECTOR_SERVER_NOT_FOUND') {
+      printMessage(
+        `Connector server '${target}' is not in the configuration any more, it was changed by someone else: nothing was written.`,
+        'error'
+      );
+      return false;
+    }
     printError(error as Error);
-    if (NOT_AS_PLANNED.has((error as FrodoError).code)) {
+    if (NOT_AS_PLANNED.has(code)) {
       printErrorHint(error);
       return false;
     }

@@ -44,6 +44,8 @@ export type DeleteStep = {
   never: string[];
   /** What the step leaves alone only without `--reset`: with it the run returns that to its default, so the line does not list it. */
   neverUnlessReset?: string[];
+  /** What the step leaves alone only where the tenant has or may have Identity Governance, so that the line lists it only there. */
+  neverWithIga?: string[];
   /**
    * True if the step can spare the objects of the baseline of platform defaults.
    * A step that deletes through the regular `-a` of its type cannot, so it is
@@ -56,7 +58,7 @@ const ALL: Deployment[] = ['cloud', 'forgeops', 'classic'];
 const CLOUD_FORGEOPS: Deployment[] = ['cloud', 'forgeops'];
 const CLOUD: Deployment[] = ['cloud'];
 
-/** What the steps of schedules, email templates and endpoints leave of Identity Governance: said once for the three. */
+/** What the steps of schedules, email templates and endpoints leave of Identity Governance: the line says it once for the three. */
 const IGA_BUILT_INS =
   'the endpoints, schedules and email templates of Identity Governance';
 
@@ -213,7 +215,8 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm schedule delete -a',
-    never: ['the settings of the scheduler', IGA_BUILT_INS],
+    never: ['the settings of the scheduler'],
+    neverWithIga: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -273,7 +276,8 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'email template delete -a',
-    never: [IGA_BUILT_INS],
+    never: [],
+    neverWithIga: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -283,7 +287,8 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm endpoint delete -a',
-    never: ['endpoints that run a script file', IGA_BUILT_INS],
+    never: ['endpoints that run a script file'],
+    neverWithIga: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {

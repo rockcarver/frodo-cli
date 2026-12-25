@@ -511,7 +511,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       [
         'a connector server that is gone by the time of the write is not written',
         { answerRequests: [read(3, without('free'))] },
-        'is not in the configuration provisioner.openicf.connectorinfoprovider: nothing was written.',
+        'is not in the configuration any more, it was changed by someone else: nothing was written.',
       ],
       [
         'server clusters that changed after they were looked up are not written',
