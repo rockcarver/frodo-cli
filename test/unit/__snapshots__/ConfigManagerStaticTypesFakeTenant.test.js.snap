@@ -19313,7 +19313,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-There is no password policy file for realm '/etc/x': expected 'realms/etc/x/password-policy/%2Fetc%2Fx_user-password-policy.json'.",
+There is no password policy file for realm 'etc/x': expected 'realms/etc/x/password-policy/etc%2Fx_user-password-policy.json'.",
   "stdout": "",
 }
 `;
@@ -24392,7 +24392,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "/etc/x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-There is no secret-mappings folder for realm '/etc/x': expected 'realms/etc/x/secret-mappings/'.",
+There is no secret-mappings folder for realm 'etc/x': expected 'realms/etc/x/secret-mappings/'.",
   "stdout": "",
 }
 `;
