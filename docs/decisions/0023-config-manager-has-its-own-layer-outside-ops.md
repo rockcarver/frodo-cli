@@ -1,11 +1,13 @@
 ---
-status: deprecated
-date: 2026-10-24
-decision-makers: maintainers
+status: superseded by 0072
+date: 2026-12-24
+decision-makers:
+  - maintainers
 applies-to:
   - src/configManagerOps/**
   - src/cli/config-manager/**
-  - src/utils/FrConfig.ts
+  - src/utils/configtree/FrConfig.ts
+seal: sha256-g1:8d57e3b50df94e29af6573338504cbe41e72033fcf3eee64395c3ef1e434fb04
 ---
 
 # The config-manager operations form a layer of their own outside src/ops (deprecated)

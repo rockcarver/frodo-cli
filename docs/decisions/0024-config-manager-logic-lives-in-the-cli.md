@@ -1,12 +1,14 @@
 ---
-status: deprecated
-date: 2026-10-24
-decision-makers: maintainers
+status: superseded by 0072
+date: 2026-12-24
+decision-makers:
+  - maintainers
 applies-to:
   - src/configManagerOps/**
   - src/cli/config-manager/**
-  - src/utils/FrConfig.ts
+  - src/utils/configtree/FrConfig.ts
   - src/utils/Config.ts
+seal: sha256-g1:ea8f526bb689ec19ad0881d5865da1a420531f9be75d69ad942dded4375ab2bf
 ---
 
 # The config-manager logic lives in the CLI instead of the library (deprecated)
@@ -51,7 +53,6 @@ Overall size: L.
 - Library and CLI release in lockstep for any change to the layout.
 
 ### Remediation
-
 Direction only; not scheduled. The logic moves into frodo-lib behind the facade, returning and accepting a set of files (path and content) so that the library does no terminal work; the CLI keeps what is terminal: arguments, progress, writing and reading the files, standard input, exit codes. `src/configManagerOps/` folds into `src/ops/` (record 0023).
 
 - Order: library module first, library release, pin bump, then the CLI rewrite per cluster (record 0012). Foundations first, then the simple entities, then the transform-heavy ones.
