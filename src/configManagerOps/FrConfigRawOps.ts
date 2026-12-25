@@ -229,14 +229,21 @@ export async function configManagerImportRaw(
       );
       return false;
     }
-    const run = new OperationRun({ unit: 'raw config', allowFailures });
-    let matched = false;
-    const files = getJsonFiles(rawDir);
-    for (const filePath of files) {
-      const rawPath = filePath
+    const rawPathOf = (filePath: string) =>
+      filePath
         .slice(rawDir.length)
         .replace(/\.json$/, '')
         .replace(/\\/g, '/');
+    const files = getJsonFiles(rawDir);
+    // a path that is the path of a file names that object, which is not forgiven; a part of a path selects files, as a filter does
+    const named = files.some((filePath) => rawPathOf(filePath) === path);
+    const run = new OperationRun({
+      unit: 'raw config',
+      allowFailures: allowFailures && !named,
+    });
+    let matched = false;
+    for (const filePath of files) {
+      const rawPath = rawPathOf(filePath);
       if (path && !rawPath.startsWith(path)) {
         continue;
       }

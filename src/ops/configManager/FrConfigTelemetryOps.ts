@@ -111,7 +111,10 @@ export async function configManagerImportTelemetry(
       return false;
     }
 
-    const run = new OperationRun({ unit: 'telemetry exporter', allowFailures });
+    const run = new OperationRun({
+      unit: 'telemetry exporter',
+      allowFailures: allowFailures && !name,
+    });
     let outcomes: PushOutcome[] = [];
     let notFound = false;
     const pushed = await pushIntoFolder(

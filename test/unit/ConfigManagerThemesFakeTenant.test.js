@@ -1137,6 +1137,7 @@ add(
   },
   {
     id: 'themes push: a theme by its name that no file holds, a folder has no JSON, with --allow-failures',
+    exit: 1,
     world: fewThemes(),
     args: ['push', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
     files: few,
@@ -1163,6 +1164,7 @@ add(
   },
   {
     id: 'themes push: a theme by its name that no file holds, a file cannot be read, with --allow-failures',
+    exit: 1,
     world: fewThemes(),
     args: ['push', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
     files: {
@@ -1172,6 +1174,7 @@ add(
   },
   {
     id: 'themes push: a theme by its name whose page is not there, with --allow-failures',
+    exit: 1,
     world: fewThemes(),
     args: ['push', 'themes', 'alpha', '-n', 'Out', '--allow-failures'],
     files: {
@@ -1185,6 +1188,7 @@ add(
   },
   {
     id: 'themes push: a theme by its name whose page leaves the folder, with --allow-failures',
+    exit: 1,
     world: fewThemes(),
     args: ['push', 'themes', 'alpha', '-n', 'Out', '--allow-failures'],
     files: {
@@ -1250,6 +1254,7 @@ add(
   },
   {
     id: 'themes push: a theme by its name, the write is refused by the tenant, with --allow-failures',
+    exit: 1,
     world: fewThemes(),
     args: ['push', 'themes', 'alpha', '-n', 'Oracle', '--allow-failures'],
     files: few,

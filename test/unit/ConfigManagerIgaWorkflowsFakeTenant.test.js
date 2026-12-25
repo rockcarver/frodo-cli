@@ -511,7 +511,8 @@ add(
     },
   },
   {
-    id: 'iga push: -i of a workflow whose publish fails is a failure that --allow-failures allows',
+    id: 'iga push: -i of a workflow whose publish fails fails although --allow-failures is given',
+    exit: 1,
     args: ['push', 'iga-workflows', '-i', 'zion-grant', '--allow-failures'],
     world: [],
     files: flowFile('zion-grant', header('zion-grant')),
@@ -701,8 +702,10 @@ add(
     },
   },
   {
-    // a workflow that a file holds but that cannot be used is a failure that the flag allows, not one that is not there
-    id: 'iga push: -n of a workflow whose step cannot be used is a failure that --allow-failures allows',
+    // a workflow that a file holds but that cannot be used is a failure, not one that is not there; the one that is named is
+    // not forgiven
+    id: 'iga push: -n of a workflow whose step cannot be used fails although --allow-failures is given',
+    exit: 1,
     args: ['push', 'iga-workflows', '-n', 'zion-grant', '--allow-failures'],
     world: [],
     files: {

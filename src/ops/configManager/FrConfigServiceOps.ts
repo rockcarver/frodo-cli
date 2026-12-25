@@ -338,7 +338,10 @@ export async function configManagerImportServices(
       selected === undefined
         ? undefined
         : (service: JsonObject) => typeIdOf(service) === selected;
-    const run = new OperationRun({ unit: 'service', allowFailures });
+    const run = new OperationRun({
+      unit: 'service',
+      allowFailures: allowFailures && selected === undefined,
+    });
     const seen: FilesSeen[] = [];
     const selection = nothingSeenOfSelection();
     const leftOut: string[] = [];
@@ -393,8 +396,7 @@ export async function configManagerImportServices(
         `Service '${selected}' not found in ${realmsDir}`,
         'fail'
       );
-      // the files of other services that cannot be used are summarised, and nothing is forgiven
-      run.doNotAllowFailures();
+      // the files of other services that cannot be used are summarised
       run.finish();
       return false;
     }

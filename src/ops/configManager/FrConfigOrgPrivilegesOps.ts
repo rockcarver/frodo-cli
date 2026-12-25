@@ -161,7 +161,10 @@ export async function configManagerImportOrgPrivileges(
     printError(error, 'Error pushing org privileges');
     return false;
   }
-  const run = new OperationRun({ unit: 'configuration', allowFailures });
+  const run = new OperationRun({
+    unit: 'configuration',
+    allowFailures: allowFailures && !name,
+  });
   const selection = nothingSeenOfSelection();
   const seen = { ...nothingSeenOfFiles(), ...selection };
   const isNamed = (configuration: JsonObject): boolean =>

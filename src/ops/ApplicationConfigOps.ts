@@ -637,7 +637,7 @@ export async function configManagerImportApplications(
     // a command that fails in any case does not say that the option keeps its exit code at 0
     const run = new OperationRun({
       unit: 'application',
-      allowFailures: allowFailures && !askedFailed,
+      allowFailures: allowFailures && !asked && !askedFailed,
     });
     for (const [index, outcome] of outcomes.entries()) {
       const reason = reasons[index];

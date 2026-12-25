@@ -1059,7 +1059,7 @@ describe('what a push does with the outcomes that it is given', () => {
     expect(words()).toMatch(SUMMARY);
   });
 
-  test('a push that names a journey and no realm holds it: the file that cannot be used is the failure, and --allow-failures forgives it', async () => {
+  test('a push that names a journey and no realm holds it: the file that cannot be used is the failure, and --allow-failures does not forgive it', async () => {
     pushJourneys.mockResolvedValue([
       unusable('alpha', 'Broken'),
       noFile('bravo'),
@@ -1077,8 +1077,9 @@ describe('what a push does with the outcomes that it is given', () => {
 
     expect(
       await journeys.configManagerImportJourneys('Login', undefined, true, true, true)
-    ).toBe(true);
+    ).toBe(false);
     expect(words()).toMatch(SUMMARY);
+    expect(words()).not.toContain('The exit code stays 0');
   });
 
   test.each([

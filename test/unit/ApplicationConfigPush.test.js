@@ -207,11 +207,11 @@ describe('what fails the command whatever --allow-failures says', () => {
     }
   );
 
-  test('any other failure of the named application is forgiven by the option', async () => {
+  test('any other failure of the named application is not forgiven by the option either', async () => {
     expect(await run([failed('alpha/One', 'the connector refused it')])).toBe(
-      true
+      false
     );
-    expect(messages()).toMatch(/The exit code stays 0/);
+    expect(messages()).not.toMatch(/The exit code stays 0/);
   });
 
   test('a folder that is left alone for the selection is a warning and no failure', async () => {

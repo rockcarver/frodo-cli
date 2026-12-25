@@ -1263,6 +1263,7 @@ add(
   },
   {
     id: 'managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named, with --allow-failures',
+    exit: 1,
     args: ['push', 'managed-objects', '-i', 'schema', '--allow-failures'],
     files: withBrokenSchemaType,
   },
@@ -1308,11 +1309,13 @@ add(
   },
   {
     id: 'managed-objects push: a type whose folder is named schema, its script file is not there, that type is named, with --allow-failures',
+    exit: 1,
     args: ['push', 'managed-objects', '-i', 'schema', '--allow-failures'],
     files: withoutItsScript,
   },
   {
     id: 'managed-objects push: a type whose folder is named schema, a schema file of it is not JSON, that type is named, with --allow-failures',
+    exit: 1,
     args: ['push', 'managed-objects', '-i', 'schema', '--allow-failures'],
     files: {
       ...withSchemaType,
@@ -1365,6 +1368,7 @@ add(
   },
   {
     id: 'managed-objects push: a schema file is not JSON, one type, with --allow-failures',
+    exit: 1,
     args: ['push', 'managed-objects', '-i', 'alpha_user', '--allow-failures'],
     files: {
       ...withSchemas,
@@ -1486,6 +1490,7 @@ add(
   },
   {
     id: 'managed-objects push: the write of the configuration cannot be done, one type, with --allow-failures',
+    exit: 1,
     args: ['push', 'managed-objects', '-i', 'alpha_user', '--allow-failures'],
     files: withSchemas,
     fake: {
