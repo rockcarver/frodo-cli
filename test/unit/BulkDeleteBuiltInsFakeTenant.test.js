@@ -72,7 +72,8 @@ const store = () => ({
  * Runs a command line once against a fresh tenant of the store.
  * @param {string} line the command line without the host
  * @param {object} [what] the tenant
- * @param {boolean} [what.iga] true for a tenant that has Identity Governance
+ * @param {boolean | 'unknown'} [what.iga] true for a tenant that has Identity Governance, false for one without it, 'unknown'
+ * for one that does not tell: the read of the scopes of its service accounts fails
  * @param {Record<string, string>} [what.env] what the environment has besides
  * @param {object} [what.fake] what the fake tenant has besides (`startFakeAm`)
  * @returns {Promise<{ status: number, output: string, deleted: string[] }>} what the command printed, and the ids that the tenant was asked to delete, sorted
@@ -86,10 +87,11 @@ async function run(line, { iga = true, env = {}, fake: extra = {} } = {}) {
     idmEntities: store(),
     // a service account login finds out from the scopes that the tenant offers
     // whether it has Identity Governance. A tenant without it offers others;
-    // one whose scopes cannot be read is not known to be without it.
-    ...(iga
-      ? { igaWorkflows: [] }
-      : {
+    // one whose scopes cannot be read (the fake answers 404) is not known to be
+    // without it.
+    ...(iga === true ? { igaWorkflows: [] } : {}),
+    ...(iga === false
+      ? {
           answerRequests: [
             {
               method: 'GET',
@@ -97,7 +99,8 @@ async function run(line, { iga = true, env = {}, fake: extra = {} } = {}) {
               body: [{ scope: 'fr:idm:*' }],
             },
           ],
-        }),
+        }
+      : {}),
     ...extra,
   });
   try {
@@ -225,6 +228,18 @@ describe.each(TYPES)('$command on an IGA tenant', (type) => {
 
       expect(result.status).toBe(0);
       expect(result.deleted).toEqual(ids(type, [type.iga[0]]));
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a tenant that does not tell whether it has Identity Governance: -a -y keeps its items',
+    async () => {
+      const result = await run(`${type.command} -a -y`, { iga: 'unknown' });
+
+      expect(result.status).toBe(0);
+      expect(result.deleted).toEqual(ids(type, own));
+      expect(said(result.output, kept)).toEqual([...type.iga].sort());
     },
     TIMEOUT
   );
