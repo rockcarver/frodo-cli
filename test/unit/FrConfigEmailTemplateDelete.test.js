@@ -17,6 +17,8 @@ const messages = (type) =>
 const deleted = [];
 let templates = [];
 let failingNames = new Set();
+/** The ids that the (mocked) library says are built in; which ids are, is the library's rule. */
+let builtIns = new Set();
 let readFails = false;
 
 const template = (name) => ({ _id: `emailTemplate/${name}`, displayName: name });
@@ -24,6 +26,11 @@ const template = (name) => ({ _id: `emailTemplate/${name}`, displayName: name })
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
   frodo: {
+    idm: {
+      config: {
+        isBuiltInConfigEntity: (entity) => builtIns.has(entity._id),
+      },
+    },
     utils: {
       getFilePath: (file) => file,
       saveJsonToFile: () => {},
@@ -65,6 +72,7 @@ beforeEach(() => {
   printed.length = 0;
   deleted.length = 0;
   failingNames = new Set();
+  builtIns = new Set();
   readFails = false;
   templates = [template('welcome'), template('registration'), template('test')];
 });
@@ -181,5 +189,43 @@ describe('one template by name', () => {
 
     expect(deleted).toEqual([]);
     expect(messages('error').join('\n')).toContain('refused test');
+  });
+});
+
+describe('built-in email templates', () => {
+  beforeEach(() => {
+    builtIns = new Set(['emailTemplate/registration']);
+  });
+
+  test('a delete of all leaves them, names each, and is not a failure', async () => {
+    expect(await configManagerDeleteEmailTemplates(undefined, false)).toBe(
+      true
+    );
+
+    expect(deleted).toEqual(['welcome', 'test']);
+    expect(messages(undefined)).toEqual([
+      'Keeping built-in email template: registration',
+      'Deleting emailTemplate: welcome',
+      'Deleting emailTemplate: test',
+    ]);
+  });
+
+  test('the plan says which are kept, and deletes nothing', async () => {
+    expect(await configManagerDeleteEmailTemplates(undefined, true)).toBe(true);
+
+    expect(deleted).toEqual([]);
+    expect(messages(undefined)).toEqual([
+      'Keeping built-in email template: registration',
+      'Dry run: Deleting emailTemplate: welcome',
+      'Dry run: Deleting emailTemplate: test',
+    ]);
+  });
+
+  test('the one that is named is deleted', async () => {
+    expect(await configManagerDeleteEmailTemplates('registration', false)).toBe(
+      true
+    );
+
+    expect(deleted).toEqual(['registration']);
   });
 });

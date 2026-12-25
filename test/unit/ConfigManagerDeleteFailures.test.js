@@ -590,7 +590,9 @@ for (const file of new Set(CASES.map((c) => c.file))) {
       target.endsWith('/utils/OperationRun') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/PlainName') ||
-      target.endsWith('/utils/ConfigTreePath')
+      target.endsWith('/utils/ConfigTreePath') ||
+      // what a delete of all leaves: it asks the (stubbed) library, which says that nothing is built in
+      target.endsWith('/ops/BuiltInConfig')
     ) {
       continue;
     }
