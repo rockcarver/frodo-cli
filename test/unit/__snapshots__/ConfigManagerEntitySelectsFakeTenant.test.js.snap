@@ -1,0 +1,1444 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings pull: -i, the folder of the type is a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
+Error exporting connector mappings
+Error writing sync/mappings/zion/zion.json
+  The path 'sync/mappings' is a file, not a folder.
+1 of 1 mapping failed:
+  - zion: The path 'sync/mappings' is a file, not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings pull: -i, the folder of the type is a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i beside a folder that writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #f3e91a90cb": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zion",
+            "source": "managed/alpha_user",
+            "target": "system/zion/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #f3e91a90cb",
+  ],
+  "untouched": [
+    "sync/mappings/matrix/matrix.json",
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i of a mapping that an application owns, a broken folder beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+mapping zion is owned by application "zion-app" (realm alpha) and is pushed by "push apps".
+The file sync/mappings/matrix/matrix.json cannot be read as the JSON of a connector mapping, and the connector mapping that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i of a mapping that an application owns, a broken folder beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "frodo-config-manager.json",
+    "realms/alpha/applications/zion-app/application.json",
+    "sync/mappings/matrix/matrix.json",
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, a folder without its JSON beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/matrix/matrix.json
+  The file sync/mappings/matrix/matrix.json does not exist.
+1 of 2 mappings failed:
+  - sync/mappings/matrix/matrix.json: The file sync/mappings/matrix/matrix.json does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, a folder without its JSON beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #f3e91a90cb": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zion",
+            "source": "managed/alpha_user",
+            "target": "system/zion/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #f3e91a90cb",
+  ],
+  "untouched": [
+    "sync/mappings/matrix/notes.txt",
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, a script of the mapping refers to a file outside its folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zion/zion.json
+  The file sync/mappings/zion/zion.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.
+1 of 1 mapping failed:
+  - sync/mappings/zion/zion.json: The file sync/mappings/zion/zion.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, a script of the mapping refers to a file outside its folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, the named folder writes a member name twice, a broken folder beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/matrix/matrix.json
+  Error parsing JSON from sync/mappings/matrix/matrix.json
+    The text is not valid JSON.
+Error importing connector mappings
+Error processing sync/mappings/zion/zion.json
+  The file sync/mappings/zion/zion.json writes a member name twice in one object once its placeholders are filled.
+2 of 2 mappings failed:
+  - sync/mappings/matrix/matrix.json: The text is not valid JSON.
+  - sync/mappings/zion/zion.json: The file sync/mappings/zion/zion.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, the named folder writes a member name twice, a broken folder beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/matrix/matrix.json",
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, two folders of the named mapping: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/copy/copy.json
+  Error reading file sync/mappings/copy/copy.json
+    The file sync/mappings/copy/copy.json holds the same name as the file sync/mappings/zion/zion.json.
+Error importing connector mappings
+Error processing sync/mappings/zion/zion.json
+  Error reading file sync/mappings/zion/zion.json
+    The file sync/mappings/zion/zion.json holds the same name as the file sync/mappings/copy/copy.json.
+2 of 2 mappings failed:
+  - sync/mappings/copy/copy.json: The file sync/mappings/copy/copy.json holds the same name as the file sync/mappings/zion/zion.json.
+  - sync/mappings/zion/zion.json: The file sync/mappings/zion/zion.json holds the same name as the file sync/mappings/copy/copy.json.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, two folders of the named mapping: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/copy/copy.json",
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors pull: -i, the folder of the type is a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+Error exporting connector definitions
+Error writing sync/connectors/zion.json
+  The path 'sync/connectors' is a file, not a folder.
+1 of 1 connector failed:
+  - sync/connectors/zion.json: The path 'sync/connectors' is a file, not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors pull: -i, the folder of the type is a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+  ],
+  "untouched": [
+    "sync/connectors",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i beside a file that writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i beside a file that writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/provisioner.openicf/zion #15e2c9c054": {
+        "_id": "provisioner.openicf/zion",
+        "configurationProperties": {
+          "csvFile": "/data/zion.csv",
+        },
+        "connectorRef": {
+          "connectorName": "org.zion.Connector",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/provisioner.openicf/zion #15e2c9c054",
+  ],
+  "untouched": [
+    "sync/connectors/matrix.json",
+    "sync/connectors/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i of a connector that an application owns, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+connector zion is owned by application "zion-app" (realm alpha) and is pushed by "push apps".
+The file sync/connectors/matrix.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i of a connector that an application owns, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "frodo-config-manager.json",
+    "realms/alpha/applications/zion-app/application.json",
+    "sync/connectors/matrix.json",
+    "sync/connectors/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i of a connector that no application owns, in a tree with applications, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+The file sync/connectors/oracle.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i of a connector that no application owns, in a tree with applications, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/provisioner.openicf/matrix #403ade8d05": {
+        "_id": "provisioner.openicf/matrix",
+        "configurationProperties": {
+          "csvFile": "/data/matrix.csv",
+        },
+        "connectorRef": {
+          "connectorName": "org.zion.Connector",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/provisioner.openicf/matrix #403ade8d05",
+  ],
+  "untouched": [
+    "frodo-config-manager.json",
+    "realms/alpha/applications/zion-app/application.json",
+    "sync/connectors/matrix.json",
+    "sync/connectors/oracle.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i, the named file writes a member name twice, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/matrix.json
+  Error parsing JSON from sync/connectors/matrix.json
+    The text is not valid JSON.
+Error importing connector definitions
+Error processing sync/connectors/zion.json
+  The file sync/connectors/zion.json writes a member name twice in one object once its placeholders are filled.
+2 of 2 connectors failed:
+  - sync/connectors/matrix.json: The text is not valid JSON.
+  - sync/connectors/zion.json: The file sync/connectors/zion.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i, the named file writes a member name twice, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/matrix.json",
+    "sync/connectors/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i, two files of the named id, one writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/copy.json
+  Error reading file sync/connectors/copy.json
+    The file sync/connectors/copy.json holds the same _id as the file sync/connectors/zion.json.
+Error importing connector definitions
+Error processing sync/connectors/zion.json
+  Error reading file sync/connectors/zion.json
+    The file sync/connectors/zion.json holds the same _id as the file sync/connectors/copy.json.
+2 of 2 connectors failed:
+  - sync/connectors/copy.json: The file sync/connectors/copy.json holds the same _id as the file sync/connectors/zion.json.
+  - sync/connectors/zion.json: The file sync/connectors/zion.json holds the same _id as the file sync/connectors/copy.json.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i, two files of the named id, one writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/copy.json",
+    "sync/connectors/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects pull: -i, the folder of the type is a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+Error exporting managed objects
+Error writing managed-objects/alpha_user/alpha_user.json
+  The path 'managed-objects' is a file, not a folder.
+1 of 1 managed object failed:
+  - alpha_user: The path 'managed-objects' is a file, not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects pull: -i, the folder of the type is a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [
+    "managed-objects",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i beside a folder that writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i beside a folder without its JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+The file managed-objects/alpha_role/alpha_role.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i beside a folder without its JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/notes.txt",
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i of a type in a folder named schema that cannot be written, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_user
+  Error importing sub config managed
+    Error importing idm config entities
+      Error importing idm config entity managed
+        Error updating config entity managed
+          Network error:
+            URL: http://127.0.0.1:<port>/openidm/config/managed
+            Status: 500
+            Code: ERR_BAD_RESPONSE
+            Reason: Internal Server Error
+            Message: fake tenant operation failed
+1 of 1 managed object failed:
+  - alpha_user: fake tenant operation failed
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i of a type in a folder named schema that cannot be written, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i of a type whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing \${QA/schema/NAME}
+  Error importing sub config managed
+    Error importing idm config entities
+      Error importing idm config entity managed
+        Error updating config entity managed
+          Network error:
+            URL: http://127.0.0.1:<port>/openidm/config/managed
+            Status: 500
+            Code: ERR_BAD_RESPONSE
+            Reason: Internal Server Error
+            Message: fake tenant operation failed
+1 of 1 managed object failed:
+  - \${QA/schema/NAME}: fake tenant operation failed
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i of a type whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i that no folder holds, beside a folder without its JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i that no folder holds, beside a folder without its JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/notes.txt",
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, a schema file that the tenant refuses, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_user/schema/alpha_user.schema.boss.json
+  Error updating managed alpha_user schema property boss
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/schema/managed/alpha_user/properties/boss?waitForCompletion=true
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+1 of 2 managed objects failed:
+  - alpha_user/schema/alpha_user.schema.boss.json: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, a schema file that the tenant refuses, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+    {
+      "PUT /openidm/schema/managed/alpha_user/properties/boss?waitForCompletion=true #81249e0bad": {
+        "type": "relationship",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+    "PUT /openidm/schema/managed/alpha_user/properties/boss?waitForCompletion=true #81249e0bad",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/schema/alpha_user.schema.boss.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, a script of the type refers to a file outside its folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_user/alpha_user.json
+  The file managed-objects/alpha_user/alpha_user.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
+1 of 1 managed object failed:
+  - managed-objects/alpha_user/alpha_user.json: The file managed-objects/alpha_user/alpha_user.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, a script of the type refers to a file outside its folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, the named folder writes a member name twice, a broken folder beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_role/alpha_role.json
+  Error parsing JSON from managed-objects/alpha_role/alpha_role.json
+    The text is not valid JSON.
+Error importing managed objects
+Error processing managed-objects/alpha_user/alpha_user.json
+  The file managed-objects/alpha_user/alpha_user.json writes a member name twice in one object once its placeholders are filled.
+2 of 2 managed objects failed:
+  - managed-objects/alpha_role/alpha_role.json: The text is not valid JSON.
+  - managed-objects/alpha_user/alpha_user.json: The file managed-objects/alpha_user/alpha_user.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, the named folder writes a member name twice, a broken folder beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, the type cannot be written, a schema file beside it, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_user
+  Error importing sub config managed
+    Error importing idm config entities
+      Error importing idm config entity managed
+        Error updating config entity managed
+          Network error:
+            URL: http://127.0.0.1:<port>/openidm/config/managed
+            Status: 500
+            Code: ERR_BAD_RESPONSE
+            Reason: Internal Server Error
+            Message: fake tenant operation failed
+Error importing managed objects
+Error processing alpha_user/schema/alpha_user.schema.boss.json
+  Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
+2 of 2 managed objects failed:
+  - alpha_user: fake tenant operation failed
+  - alpha_user/schema/alpha_user.schema.boss.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, the type cannot be written, a schema file beside it, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/schema/alpha_user.schema.boss.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, two folders of the named type: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_user/alpha_user.json
+  Error reading file managed-objects/alpha_user/alpha_user.json
+    The file managed-objects/alpha_user/alpha_user.json holds the same name as the file managed-objects/copy/copy.json.
+Error importing managed objects
+Error processing managed-objects/copy/copy.json
+  Error reading file managed-objects/copy/copy.json
+    The file managed-objects/copy/copy.json holds the same name as the file managed-objects/alpha_user/alpha_user.json.
+2 of 2 managed objects failed:
+  - managed-objects/alpha_user/alpha_user.json: The file managed-objects/alpha_user/alpha_user.json holds the same name as the file managed-objects/copy/copy.json.
+  - managed-objects/copy/copy.json: The file managed-objects/copy/copy.json holds the same name as the file managed-objects/alpha_user/alpha_user.json.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i, two folders of the named type: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/copy/copy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: every type, one whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing \${QA/schema/NAME}
+  Error replacing the managed objects
+    Error importing idm config entities
+      Error importing idm config entity managed
+        Error updating config entity managed
+          Network error:
+            URL: http://127.0.0.1:<port>/openidm/config/managed
+            Status: 500
+            Code: ERR_BAD_RESPONSE
+            Reason: Internal Server Error
+            Message: fake tenant operation failed
+1 of 1 managed object failed:
+  - \${QA/schema/NAME}: fake tenant operation failed
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: every type, one whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges pull: -i, the folder of the type is a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+Error exporting organization privileges
+Error writing org-privileges/alphaOrgPrivileges.json
+  The path 'org-privileges' is a file, not a folder.
+1 of 1 configuration failed:
+  - org-privileges/alphaOrgPrivileges.json: The path 'org-privileges' is a file, not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges pull: -i, the folder of the type is a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
+  ],
+  "untouched": [
+    "org-privileges",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i beside a file that writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i beside a file that writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/alphaOrgPrivileges #ee946903e4": {
+        "_id": "alphaOrgPrivileges",
+        "privilegeAssignments": [],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/alphaOrgPrivileges #ee946903e4",
+  ],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+    "org-privileges/bravoOrgPrivileges.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i beside a folder that is named like a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+The file org-privileges/bravoOrgPrivileges.json cannot be read as the JSON of a privileges configuration, and the privileges configuration that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i beside a folder that is named like a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/alphaOrgPrivileges #ee946903e4": {
+        "_id": "alphaOrgPrivileges",
+        "privilegeAssignments": [],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/alphaOrgPrivileges #ee946903e4",
+  ],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i that no file holds, beside a file that writes a member name twice, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Organization privileges configuration 'bravoOrgPrivileges' not found: no file in ./org-privileges holds the _id 'bravoOrgPrivileges'.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i that no file holds, beside a file that writes a member name twice, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i, the named file writes a member name twice, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  The file org-privileges/alphaOrgPrivileges.json writes a member name twice in one object once its placeholders are filled.
+Error importing organization privileges
+Error processing org-privileges/bravoOrgPrivileges.json
+  Error parsing JSON from org-privileges/bravoOrgPrivileges.json
+    The text is not valid JSON.
+2 of 2 configurations failed:
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json writes a member name twice in one object once its placeholders are filled.
+  - org-privileges/bravoOrgPrivileges.json: The text is not valid JSON.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i, the named file writes a member name twice, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+    "org-privileges/bravoOrgPrivileges.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i, two files of the named id, one writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error reading file org-privileges/alphaOrgPrivileges.json
+    The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/copy.json.
+Error importing organization privileges
+Error processing org-privileges/copy.json
+  Error reading file org-privileges/copy.json
+    The file org-privileges/copy.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.
+2 of 2 configurations failed:
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/copy.json.
+  - org-privileges/copy.json: The file org-privileges/copy.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant org-privileges push: -i, two files of the named id, one writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+    "org-privileges/copy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies pull: -i, the folder of the type is a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+remote proxies 'external.idm/zion': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+Error exporting remote proxies
+Error writing remote-proxies/zion.json
+  The path 'remote-proxies' is a file, not a folder.
+1 of 1 remote proxy failed:
+  - remote-proxies/zion.json: The path 'remote-proxies' is a file, not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies pull: -i, the folder of the type is a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
+  ],
+  "untouched": [
+    "remote-proxies",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i beside a file that writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i beside a file that writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/external.idm/zion #fd3b67a939": {
+        "_id": "external.idm/zion",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://zion.example.com/",
+        "password": "&{esv.proxy.password|none}",
+        "userName": "proxy-user",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/external.idm/zion #fd3b67a939",
+  ],
+  "untouched": [
+    "remote-proxies/matrix.json",
+    "remote-proxies/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i that no file holds, beside a file that writes a member name twice, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Remote proxy 'oracle' not found: no file in remote-proxies holds the _id 'external.idm/oracle'.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i that no file holds, beside a file that writes a member name twice, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i, the named file writes a member name twice, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Error importing remote proxies
+Error processing remote-proxies/matrix.json
+  Error parsing JSON from remote-proxies/matrix.json
+    The text is not valid JSON.
+Error importing remote proxies
+Error processing remote-proxies/zion.json
+  The file remote-proxies/zion.json writes a member name twice in one object once its placeholders are filled.
+2 of 2 remote proxies failed:
+  - remote-proxies/matrix.json: The text is not valid JSON.
+  - remote-proxies/zion.json: The file remote-proxies/zion.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i, the named file writes a member name twice, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/matrix.json",
+    "remote-proxies/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i, two files of the named id, one writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Error importing remote proxies
+Error processing remote-proxies/copy.json
+  Error reading file remote-proxies/copy.json
+    The file remote-proxies/copy.json holds the same _id as the file remote-proxies/zion.json.
+Error importing remote proxies
+Error processing remote-proxies/zion.json
+  Error reading file remote-proxies/zion.json
+    The file remote-proxies/zion.json holds the same _id as the file remote-proxies/copy.json.
+2 of 2 remote proxies failed:
+  - remote-proxies/copy.json: The file remote-proxies/copy.json holds the same _id as the file remote-proxies/zion.json.
+  - remote-proxies/zion.json: The file remote-proxies/zion.json holds the same _id as the file remote-proxies/copy.json.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant remote-proxies push: -i, two files of the named id, one writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/copy.json",
+    "remote-proxies/zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i beside an entry of the tenant without an id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i beside an entry of the tenant without an id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "aliases": [
+    "one"
+  ],
+  "secretId": "esv-zion"
+}
+",
+    "realms/bravo/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "aliases": [
+    "one"
+  ],
+  "secretId": "esv-zion"
+}
+",
+  },
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i of a mapping that one realm holds and another does not: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i of a mapping that one realm holds and another does not: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "aliases": [
+    "one"
+  ],
+  "secretId": "esv-zion"
+}
+",
+  },
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i, the folder of the mappings of a realm is a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+Error exporting secret mappings
+Error writing realms/alpha/secret-mappings/esv-zion.json
+  The path 'realms/alpha/secret-mappings' is a file, not a folder.
+1 of 2 secret mappings failed:
+  - realms/alpha/secret-mappings/esv-zion.json: The path 'realms/alpha/secret-mappings' is a file, not a folder.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings pull: -i, the folder of the mappings of a realm is a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
+  ],
+  "untouched": [
+    "realms/alpha/secret-mappings",
+  ],
+  "written": {
+    "realms/bravo/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "aliases": [
+    "one"
+  ],
+  "secretId": "esv-zion"
+}
+",
+  },
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i beside a file that writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i beside a file that writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #3de5425919": {
+        "_id": "esv-zion",
+        "aliases": [
+          "one",
+        ],
+        "secretId": "esv-zion",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #3de5425919",
+  ],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-matrix.json",
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i that no file holds, beside a file that writes a member name twice, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Secret mapping 'esv-oracle' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i that no file holds, beside a file that writes a member name twice, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i, the named file writes a member name twice, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-matrix.json
+  Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
+    The text is not valid JSON.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  The file realms/alpha/secret-mappings/esv-zion.json writes a member name twice in one object once its placeholders are filled.
+2 of 2 secret mappings failed:
+  - realms/alpha/secret-mappings/esv-matrix.json: The text is not valid JSON.
+  - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i, the named file writes a member name twice, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-matrix.json",
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i, two files of the named id, one writes a member name twice: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/copy.json
+  Error reading file realms/alpha/secret-mappings/copy.json
+    The file realms/alpha/secret-mappings/copy.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion.json.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  Error reading file realms/alpha/secret-mappings/esv-zion.json
+    The file realms/alpha/secret-mappings/esv-zion.json holds the same _id as the file realms/alpha/secret-mappings/copy.json.
+2 of 2 secret mappings failed:
+  - realms/alpha/secret-mappings/copy.json: The file realms/alpha/secret-mappings/copy.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion.json.
+  - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json holds the same _id as the file realms/alpha/secret-mappings/copy.json.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant secretstore-mappings push: -i, two files of the named id, one writes a member name twice: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/secret-mappings/copy.json",
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;

@@ -5619,10 +5619,9 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '../../outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6030,10 +6029,9 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference 'C:\\outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference 'C:\\outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6110,10 +6108,9 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '/etc/hosts' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '/etc/hosts' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6345,10 +6342,9 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '..\\..\\outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '..\\..\\outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6605,10 +6601,9 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '../../outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -12017,10 +12012,9 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '../../../etc/passwd' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '../../../etc/passwd' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
