@@ -135,6 +135,12 @@ const ALLOWED = [
     why: 'the folder of `config export` that its own listing found empty: the directory is typed by the person, the folder name is a constant of the command, and a folder that is not empty is not removed',
   },
   {
+    module: 'src/ops/McpServerToken.ts',
+    call: 'fs.unlinkSync(temporary)',
+    via: [],
+    why: 'the temporary file that the module made itself, with a random name, next to the token file in the config directory',
+  },
+  {
     module: 'src/ops/McpServerLockfile.ts',
     call: 'fs.rmSync(getMcpHttpLockfilePath(port), { force: true })',
     via: [],
