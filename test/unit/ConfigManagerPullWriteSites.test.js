@@ -201,7 +201,7 @@ const EXEMPT = [
     module: 'src/utils/Config.ts',
     inFunction: 'extractDataToFile',
     reason:
-      'the extraction of the commands of the first generation (`config export`, `script export`), which name their files with the typed file name of the library',
+      'the extraction of the commands of the first generation (`config export`, `script export`); its path is made by `exportedFilePath`, which passes the gate',
   },
   {
     module: 'src/utils/Config.ts',
@@ -786,7 +786,8 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigRawOps.ts': 1,
   'src/ops/configManager/FrConfigSamlOps.ts': 2,
   'src/ops/ApplicationMigrateOps.ts': 1,
-  'src/utils/Config.ts': 1,
+  // the file sets of a pull, and `exportedFilePath` for the exports of the commands of the first generation
+  'src/utils/Config.ts': 2,
 };
 
 describe('the gate calls of each module', () => {

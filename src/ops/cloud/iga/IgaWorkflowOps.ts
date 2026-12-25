@@ -11,6 +11,7 @@ import {
   type WorkflowImportOptions,
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedData } from '../../../utils/Config';
+import { nameInFolder, nameInStem } from '../../../utils/ConfigTreePath';
 import { OperationRun } from '../../../utils/OperationRun';
 import c from '../../../utils/terminal/ColorTheme';
 import {
@@ -731,6 +732,15 @@ export function getWorkflowExportFromFile(
 }
 
 /**
+ * The folder of the extracted scripts of a workflow, which the references of the export start with.
+ * @param {{ id: string; status: string }} workflow the workflow
+ * @returns {string} `<id>/<status>`, each one name
+ */
+function workflowFolder(workflow: { id: string; status: string }): string {
+  return `${nameInStem(workflow.id, '')}/${nameInFolder(workflow.status, '')}`;
+}
+
+/**
  * Extracts scripts from a workflow export into separate files.
  * @param {WorkflowExportInterface} exportData The workflow export
  * @param {string} workflowId The workflow id to extract a specific script from. If undefined, will extract scripts from all workflows.
@@ -769,7 +779,7 @@ export function extractWorkflowScriptsToFiles(
               );
               const extractedFile = extractDataToFile(
                 scriptText,
-                `${workflow.id}/${workflow.status}/${scriptFileName}`,
+                `${workflowFolder(workflow)}/${scriptFileName}`,
                 directory
               );
               (
@@ -800,7 +810,7 @@ export function extractWorkflowScriptsToFiles(
               );
               (step[step.type] as ScriptTask).script = extractDataToFile(
                 scriptText,
-                `${workflow.id}/${workflow.status}/${scriptFileName}`,
+                `${workflowFolder(workflow)}/${scriptFileName}`,
                 directory
               );
               continue;

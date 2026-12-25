@@ -512,7 +512,12 @@ const modulesUnderTest = new Set(
     path.resolve(root, file).replace(/\.ts$/, '')
   )
 );
-const realModules = new Set(['/utils/OperationRun', '/utils/advice/ErrorCause']);
+// ConfigTreePath is pure (the names of the files that are written come from it)
+const realModules = new Set([
+  '/utils/OperationRun',
+  '/utils/advice/ErrorCause',
+  '/utils/ConfigTreePath',
+]);
 const mocked = new Map();
 for (const file of new Set(CASES.map((c) => c.file))) {
   const source = fs.readFileSync(path.resolve(root, file), 'utf8');
@@ -561,6 +566,10 @@ for (const [target, names] of mocked) {
   jest.unstable_mockModule(target, () => exports);
 }
 const { printError, printMessage } = spies.get(consoleTarget);
+// the path of an exported file is itself, as `getFilePath` of the stub answers it
+spies
+  .get(path.resolve(root, 'src/utils/Config'))
+  .exportedFilePath.mockImplementation((file) => file);
 
 // the directories of the full export exist: nothing is created on disk
 jest.unstable_mockModule('fs', () => ({

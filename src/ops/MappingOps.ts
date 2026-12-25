@@ -9,7 +9,13 @@ import {
   type MappingSkeleton,
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
-import { extractDataToFile, getExtractedJsonData } from '../utils/Config';
+import {
+  exportedFilePath,
+  extractDataToFile,
+  extractedObjectFolder,
+  getExtractedJsonData,
+} from '../utils/Config';
+import { nameInStem } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -607,7 +613,7 @@ export async function renameMappings(
  */
 export function extractMappingScriptsToDirectory(
   mapping: MappingSkeleton,
-  directory: string = mapping.name
+  directory: string = nameInStem(mapping.name, '')
 ): boolean {
   const scripts = findIdmScripts(mapping);
   if (!scripts.length) return false;
@@ -629,7 +635,7 @@ export function extractMappingScriptsToDirectory(
     }
     objectSource.source = extractDataToFile(
       script.source,
-      `${fileName}.${script.type}`,
+      `${nameInStem(fileName, `.${script.type}`)}.${script.type}`,
       directory
     );
   }
@@ -672,17 +678,16 @@ export function writeSyncJsonToDirectory(
     }
     attempt(`sync/${mapping.name}`, () => {
       const fileName = getTypedFilename(mapping.name, 'sync');
+      // the folder of the mapping, which the list refers to
+      const folder = nameInStem(mapping.name, '');
       if (
         extract &&
-        extractMappingScriptsToDirectory(
-          mapping,
-          `${directory}/${mapping.name}`
-        )
+        extractMappingScriptsToDirectory(mapping, `${directory}/${folder}`)
       ) {
         mappingPaths.push(
           extractDataToFile(
             mapping,
-            `${mapping.name}/${fileName}`,
+            `${folder}/${fileName}`,
             directory,
             keepModifiedProperties
           )
@@ -729,12 +734,10 @@ export function writeMappingJsonToDirectory(
 ) {
   const mappingType = getMappingTypeFromId(mapping._id);
   const fileName = getTypedFilename(mapping.name, mappingType);
+  const folder = `${directory}/${nameInStem(mapping.name, '')}`;
   let filePath;
-  if (
-    extract &&
-    extractMappingScriptsToDirectory(mapping, `${directory}/${mapping.name}`)
-  ) {
-    filePath = getFilePath(`${directory}/${mapping.name}/${fileName}`, true);
+  if (extract && extractMappingScriptsToDirectory(mapping, folder)) {
+    filePath = exportedFilePath(`${folder}/${fileName}`);
   } else {
     filePath = getFilePath(`${directory}/${fileName}`, true);
   }
@@ -779,7 +782,7 @@ export function getLegacyMappingsFromFiles(
         }
         resolveAllExtractedScriptsForImport(
           resolvedMapping,
-          `${syncJsonDir}/${resolvedMapping.name}`
+          extractedObjectFolder(syncJsonDir, mapping, resolvedMapping.name)
         );
         sync.mappings.push(resolvedMapping);
       }
@@ -850,7 +853,7 @@ function getMappingImportDataFromFile(file: string): MappingExportInterface {
     if (mapping.idm) {
       importData.sync = getLegacyMappingsFromFiles([
         {
-          path: `${filePath.substring(0, filePath.lastIndexOf('/'))}/sync.idm.json`,
+          path: `${baseDir}/sync.idm.json`,
           content: data,
         },
       ]);
