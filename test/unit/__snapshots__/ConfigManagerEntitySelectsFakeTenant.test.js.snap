@@ -156,6 +156,33 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
 }
 `;
 
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, the named folder writes a member name twice, a broken folder beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zion/zion.json
+  The file sync/mappings/zion/zion.json writes a member name twice in one object once its placeholders are filled.
+The file sync/mappings/matrix/matrix.json cannot be read as the JSON of a connector mapping, and the connector mapping that was named is in another file, so it was left alone.
+1 of 1 mapping failed:
+  - sync/mappings/zion/zion.json: The file sync/mappings/zion/zion.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, the named folder writes a member name twice, a broken folder beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/matrix/matrix.json",
+    "sync/mappings/zion/zion.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connector-mappings push: -i, two folders of the named mapping: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
@@ -308,6 +335,33 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
     "realms/alpha/applications/zion-app/application.json",
     "sync/connectors/matrix.json",
     "sync/connectors/oracle.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i, the named file writes a member name twice, a broken file beside it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/zion.json
+  The file sync/connectors/zion.json writes a member name twice in one object once its placeholders are filled.
+The file sync/connectors/matrix.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.
+1 of 1 connector failed:
+  - sync/connectors/zion.json: The file sync/connectors/zion.json writes a member name twice in one object once its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant connectors push: -i, the named file writes a member name twice, a broken file beside it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/matrix.json",
+    "sync/connectors/zion.json",
   ],
   "written": {},
 }
@@ -499,6 +553,59 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   ],
   "untouched": [
     "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i of a type whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing \${QA/schema/NAME}
+  Error importing sub config managed
+    Error importing idm config entities
+      Error importing idm config entity managed
+        Error updating config entity managed
+          Network error:
+            URL: http://127.0.0.1:<port>/openidm/config/managed
+            Status: 500
+            Code: ERR_BAD_RESPONSE
+            Reason: Internal Server Error
+            Message: fake tenant operation failed
+1 of 1 managed object failed:
+  - \${QA/schema/NAME}: fake tenant operation failed
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: -i of a type whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
   ],
   "written": {},
 }
@@ -725,6 +832,58 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
   "untouched": [
     "managed-objects/alpha_user/alpha_user.json",
     "managed-objects/copy/copy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: every type, one whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing \${QA/schema/NAME}
+  Error replacing the managed objects
+    Error importing idm config entities
+      Error importing idm config entity managed
+        Error updating config entity managed
+          Network error:
+            URL: http://127.0.0.1:<port>/openidm/config/managed
+            Status: 500
+            Code: ERR_BAD_RESPONSE
+            Reason: Internal Server Error
+            Message: fake tenant operation failed
+1 of 1 managed object failed:
+  - \${QA/schema/NAME}: fake tenant operation failed
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`what -i and -n name in config pull and push of the entity types, against a fake tenant managed-objects push: every type, one whose name is a placeholder that holds /schema/ cannot be written, --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #6afc7efacc": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_user",
+            "schema": {
+              "properties": {},
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/managed #6afc7efacc",
+  ],
+  "untouched": [
+    "managed-objects/alpha_user/alpha_user.json",
   ],
   "written": {},
 }

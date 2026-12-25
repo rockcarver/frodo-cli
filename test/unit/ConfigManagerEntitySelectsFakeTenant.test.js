@@ -349,6 +349,15 @@ const SCENARIOS = [
       ...applicationTree({ connectorId: 'zion' }),
     }
   ),
+  push(
+    'connectors push: -i, the named file writes a member name twice, a broken file beside it',
+    'connectors',
+    ['-i', 'zion'],
+    connectors({
+      zion: twice('"_id": "provisioner.openicf/zion"'),
+      matrix: 'not json\n',
+    })
+  ),
   pull(
     'connectors pull: -i, the folder of the type is a file',
     'connectors',
@@ -411,6 +420,16 @@ const SCENARIOS = [
       }),
       ...applicationTree({ mappingNames: ['zion'] }),
     },
+    { world: sync([]) }
+  ),
+  push(
+    'connector-mappings push: -i, the named folder writes a member name twice, a broken folder beside it',
+    'connector-mappings',
+    ['-i', 'zion'],
+    mappingFolders({
+      zion: twice('"name": "zion"'),
+      matrix: 'not json\n',
+    }),
     { world: sync([]) }
   ),
   pull(
@@ -532,6 +551,24 @@ const SCENARIOS = [
         failRequests: [{ method: 'PUT', path: '/openidm/config/managed' }],
       },
     }
+  ),
+  // a placeholder name may hold slashes, so the outcome of a type can spell `/schema/`
+  ...[
+    ['-i of a type', ['-i', 'alpha_user']],
+    ['every type, one', []],
+  ].map(([which, args]) =>
+    push(
+      `managed-objects push: ${which} whose name is a placeholder that holds /schema/ cannot be written, --allow-failures`,
+      'managed-objects',
+      [...args, '--allow-failures', '-E', 'QA/schema/NAME=alpha_user'],
+      managedFolders({ alpha_user: json(managed('${QA/schema/NAME}')) }),
+      {
+        world: managedWorld(['alpha_user']),
+        fake: {
+          failRequests: [{ method: 'PUT', path: '/openidm/config/managed' }],
+        },
+      }
+    )
   ),
   pull(
     'managed-objects pull: -i, the folder of the type is a file',
