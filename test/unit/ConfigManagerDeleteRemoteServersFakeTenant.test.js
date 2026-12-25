@@ -420,6 +420,144 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
   });
 
+  describe('the requests of a named delete, in order', () => {
+    /** The requests for IDM configuration with what they carry; the two reads of the lookup have no fixed order, so they are sorted. */
+    const exchange = () => {
+      const lines = requests()
+        .filter(({ url }) => url.includes('/openidm/config'))
+        .map(({ method, url, headers, body }) =>
+          [
+            `${method} ${decodeURIComponent(url)}`,
+            JSON.stringify(headers),
+            body ? JSON.stringify(JSON.parse(body)) : '',
+          ]
+            .join(' ')
+            .trim()
+        );
+      lines.splice(1, 2, ...lines.slice(1, 3).sort());
+      return lines;
+    };
+    const run = (args, fake = {}) =>
+      deleteRemoteServers(args, {
+        fake: {
+          recordHeaders: ['accept-api-version', 'content-type', 'if-match'],
+          ...fake,
+        },
+      });
+    const without = (name, change = (config) => config) => {
+      const config = structuredClone(STORE[CONFIG]);
+      config.remoteConnectorClients = config.remoteConnectorClients.filter(
+        (server) => server.name !== name
+      );
+      return change(config);
+    };
+    /** What the n-th read of the configuration answers: the first is the read of the command, the second the one of the lookup, the third the check before the write, the fourth the read after it. */
+    const read = (nth, body) => ({
+      method: 'GET',
+      path: `/openidm/config/${CONFIG}`,
+      nth,
+      body,
+    });
+    const failingRead = (nth) => ({
+      method: 'GET',
+      path: `/openidm/config/${CONFIG}`,
+      nth,
+    });
+    /** A configuration that IDM did not keep as it was sent: a member of it is gone. */
+    const notKept = () =>
+      without('free', (config) => {
+        delete config.connectorsLocation;
+        return config;
+      });
+
+    it.each([
+      ['of a connector server that nothing names', ['-i', 'free']],
+      [
+        'with --force, out of its server clusters',
+        ['-i', 'rcs', '--force', '-y'],
+      ],
+    ])(
+      '%s',
+      async (_what, args) => {
+        const { code } = await run(args);
+
+        expect(code).toBe(0);
+        expect(exchange()).toMatchSnapshot();
+      },
+      TIMEOUT
+    );
+
+    it.each([
+      [
+        'a configuration that does not read back is written back',
+        { answerRequests: [read(4, notKept())] },
+        "It was written back as it was before, and connector server 'free' is not deleted.",
+      ],
+      [
+        'a configuration that cannot be read after the write is left as written',
+        { failRequests: [failingRead(4)] },
+        'was written, but it could not be read again to check it.',
+      ],
+      [
+        'a write back that the tenant refuses is said',
+        {
+          answerRequests: [read(4, notKept())],
+          failRequests: [
+            { method: 'PUT', path: `/openidm/config/${CONFIG}`, nth: 2 },
+          ],
+        },
+        'It could NOT be written back as it was before: the write failed;',
+      ],
+      [
+        'a connector server that is gone by the time of the write is not written',
+        { answerRequests: [read(3, without('free'))] },
+        'is not in the configuration any more, it was changed by someone else: nothing was written.',
+      ],
+      [
+        'server clusters that changed after they were looked up are not written',
+        {
+          answerRequests: [
+            read(3, {
+              ...STORE[CONFIG],
+              remoteConnectorClientsGroups: [
+                { name: 'late', serversList: [{ name: 'free' }] },
+              ],
+            }),
+          ],
+        },
+        "The server clusters that list connector server 'free' are not the ones that were seen (seen: none; now: late): nothing was written.",
+      ],
+    ])(
+      '%s: exit 1, also with --allow-failures',
+      async (_what, fake, message) => {
+        const { code, output } = await run(
+          ['-i', 'free', '--allow-failures'],
+          fake
+        );
+
+        expect(code).toBe(1);
+        expect(output).toContain(message);
+        expect(output).not.toContain("Deleted connector server 'free'.");
+        expect(exchange()).toMatchSnapshot();
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a check before the write that cannot be read is a failed delete, which --allow-failures forgives',
+      async () => {
+        const { code, output } = await run(['-i', 'free', '--allow-failures'], {
+          failRequests: [failingRead(3)],
+        });
+
+        expect(code).toBe(0);
+        expect(output).toContain('1 of 1 connector server failed:');
+        expect(exchange()).toMatchSnapshot();
+      },
+      TIMEOUT
+    );
+  });
+
   describe('a delete of all connector servers', () => {
     it(
       '-d reads the configuration, then looks up what names them with two reads, writes nothing, and lists the holders',
