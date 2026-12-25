@@ -13,7 +13,7 @@ listed here, is decided by
 
 ### From 4.x
 
-**Breaking change: a host that holds a user name or a password is refused** ([a typed password is not printed](https://github.com/rockcarver/frodo-cli/issues/1659)): `https://user:password@host/am` as the host argument, in `FRODO_HOST`, `--idm-host`, `FRODO_IDM_HOST`, `--target` or `--source`, or typed at a prompt ends the command with exit code 1, before anything is sent. Messages that name the host would print the password. A connection profile that an earlier version saved with user information is still found by its alias or a part of its host, and `conn list`, `conn describe`, `conn delete`, the `session` commands and the login lines print it without.
+**Breaking change: a host that holds a user name or a password is refused** ([a typed password is not printed](https://github.com/rockcarver/frodo-cli/issues/1659)): `https://user:password@host/am` as the host argument, in `FRODO_HOST`, `--idm-host`, `FRODO_IDM_HOST`, `--target` or `--source`, or typed at a prompt ends the command with exit code 1, before anything is sent. Messages that name the host would print the password. A text with an at sign is read as user information also without a scheme (`token@host`); the alias of a saved connection profile is accepted with one. A connection profile that an earlier version saved with user information is still found by its alias or a part of its host, and `conn list`, `conn describe`, `conn delete`, the `session` commands and the login lines print it without.
 
 - **What to change**: give the host without user information, and log in with the username and password arguments or with a connection profile.
 

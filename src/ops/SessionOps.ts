@@ -1,5 +1,5 @@
 import { frodo, state, type CachedSessionSummary } from '@rockcarver/frodo-lib';
-import { withoutUserInfo } from '../utils/connection/HostUserInfo';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
@@ -251,7 +251,7 @@ async function resolveSessionHost(
  * @returns {boolean} true if it is the same host
  */
 function isSessionOfHost(sessionHost: string, host: string): boolean {
-  return withoutUserInfo(sessionHost) === withoutUserInfo(host);
+  return removeUserInfo(sessionHost) === removeUserInfo(host);
 }
 
 /**
@@ -272,7 +272,7 @@ export function listSessions(): void {
   ]);
   for (const session of sessions) {
     table.push([
-      withoutUserInfo(session.host),
+      removeUserInfo(session.host),
       session.realm,
       describeFrodoSessionType(session.tokenType),
       session.subject,
@@ -296,7 +296,7 @@ export async function describeSession(host: string): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const shownHost = withoutUserInfo(resolvedHost);
+  const shownHost = removeUserInfo(resolvedHost);
   const sessions = listCachedSessions().filter((session) =>
     isSessionOfHost(session.host, resolvedHost)
   );
@@ -355,7 +355,7 @@ export async function deleteSession(host: string): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const shownHost = withoutUserInfo(resolvedHost);
+  const shownHost = removeUserInfo(resolvedHost);
   const hadInteractiveSession = listCachedSessions().some(
     (session) =>
       isSessionOfHost(session.host, resolvedHost) &&

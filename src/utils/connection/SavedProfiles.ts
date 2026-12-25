@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
-import { withoutUserInfo } from './HostUserInfo';
+import { removeUserInfo } from './HostUserInfo';
 
 /** A saved connection profile: the host it is saved under and its alias. */
 export type SavedProfile = { host: string; alias?: string };
@@ -30,7 +30,7 @@ export function savedConnectionProfiles(): SavedProfile[] {
  * @returns {string} the host to compare
  */
 export function normalizedHost(host: string): string {
-  return withoutUserInfo(host).trim().replace(/\/+$/, '').toLowerCase();
+  return removeUserInfo(host).trim().replace(/\/+$/, '').toLowerCase();
 }
 
 /**

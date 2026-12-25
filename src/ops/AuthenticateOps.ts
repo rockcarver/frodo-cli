@@ -11,7 +11,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import open from 'open';
 import { accessNoticeLines } from '../utils/AccessProfileText';
-import { withoutUserInfo } from '../utils/connection/HostUserInfo';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 // The active-command registry, not ResolveInteractiveInputs itself: that
 // file's graph reaches the frodo-lib-importing interactive prompts, which
 // breaks tests that mock frodo-lib wholesale (see ActiveActionCommandState).
@@ -279,7 +279,7 @@ async function login(
     getCredentialOverride()
   );
   verboseMessage(
-    `Connected to ${withoutUserInfo(state.getHost())} [${
+    `Connected to ${removeUserInfo(state.getHost())} [${
       state.getRealm() ? state.getRealm() : 'root'
     }] as ${tokens.subject}`
   );
@@ -557,7 +557,7 @@ export async function getTokensInteractive(
       promptHandler: cliBrowserLoginPromptHandler,
     });
     verboseMessage(
-      `Connected to ${withoutUserInfo(state.getHost())} [${
+      `Connected to ${removeUserInfo(state.getHost())} [${
         state.getRealm() ? state.getRealm() : 'root'
       }] as ${tokens.subject}`
     );

@@ -6,7 +6,7 @@ import {
   getTokensInteractive,
   printAccessNotice,
 } from '../../ops/AuthenticateOps';
-import { withoutUserInfo } from '../../utils/connection/HostUserInfo';
+import { removeUserInfo } from '../../utils/connection/HostUserInfo';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage } from '../../utils/terminal/Console';
 import {
@@ -116,7 +116,7 @@ classic:  "openid"'
           return;
         }
         printMessage(
-          `Logged in to ${withoutUserInfo(state.getHost())} [${
+          `Logged in to ${removeUserInfo(state.getHost())} [${
             state.getRealm() ? state.getRealm() : 'root'
           }]`,
           'info'

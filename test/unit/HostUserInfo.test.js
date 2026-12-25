@@ -10,9 +10,10 @@ import cp from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { frodo, state } from '@rockcarver/frodo-lib';
 import {
   hasUserInfo,
-  withoutUserInfo,
+  removeUserInfo,
 } from '../../src/utils/connection/HostUserInfo.ts';
 import { sameHost } from '../../src/utils/connection/SavedProfiles.ts';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
@@ -40,10 +41,11 @@ describe('a host with user information', () => {
     ['https:\\\\u:pw@host.example.com', 'https:\\\\host.example.com'],
     ['//u:pw@host.example.com', '//host.example.com'],
     ['u:pw@host.example.com/am', 'host.example.com/am'],
-    ['ht\ttps://u:pw@host.example.com', 'https://host.example.com'],
+    ['ht\ttps://u:pw@host.example.com', 'ht\ttps://host.example.com'],
+    ['token@host.example.com', 'host.example.com'],
   ])('%j holds it', (host, without) => {
     expect(hasUserInfo(host)).toBe(true);
-    expect(withoutUserInfo(host)).toBe(without);
+    expect(removeUserInfo(host)).toBe(without);
   });
 
   test.each([
@@ -52,11 +54,30 @@ describe('a host with user information', () => {
     'https://host.example.com/a@b',
     'https://[::1]:8443/am',
     'zion',
-    'admin@prod',
     '',
   ])('%j holds none and is kept', (host) => {
     expect(hasUserInfo(host)).toBe(false);
-    expect(withoutUserInfo(host)).toBe(host);
+    expect(removeUserInfo(host)).toBe(host);
+  });
+
+  // the library writes the host of an export without its user information, with the function that this one copies
+  test.each([
+    'https://u:pw@host.example.com/am',
+    'HTTPS://u:p@ss@host.example.com',
+    'https:/token@host.example.com',
+    'https:\\\\u:pw@host.example.com',
+    '//token@host.example.com',
+    'u:pw@host.example.com',
+    'token@host.example.com',
+    'admin@prod',
+    'ht\ttps://u:pw@host.example.com',
+    ' https://u:pw@host.example.com',
+    'https://host.example.com/am?a=b@c',
+    'https://@host.example.com',
+    'zion',
+  ])('%j is read as the library reads it', (host) => {
+    state.setHost(host);
+    expect(removeUserInfo(host)).toBe(frodo.utils.getMetadata().origin);
   });
 
   test('two hosts are the same whatever the user information, the case and a slash at the end', () => {
@@ -169,6 +190,28 @@ describe('the command line and a host with user information', () => {
       run(['config', 'export', '-a', '--target', typed, plain]),
       "option '--target <host url>'"
     );
+  });
+
+  test('a token without a scheme in front of the host is refused too', () => {
+    expectRefused(
+      run(['journey', 'list', `${SECRET}@openam-zion.example.com`]),
+      "argument 'host'"
+    );
+  });
+
+  test('the alias of a saved profile with an at sign in it is a name and is not refused', () => {
+    fs.writeFileSync(
+      path.join(home, 'Connections.json'),
+      JSON.stringify({ [plain]: { alias: 'admin@zion' } })
+    );
+    const described = run(['conn', 'describe', 'admin@zion']);
+    const unknown = run(['journey', 'list', 'admin@matrix']);
+
+    expect(described.status).toBe(0);
+    expect(described.output).toContain(plain);
+    // a text with an at sign that is no alias reads as user information
+    expect(unknown.status).toBe(1);
+    expect(unknown.output).toContain("the host in argument 'host' holds");
   });
 
   test('a host with no user information logs in and is printed as before', () => {

@@ -1802,7 +1802,7 @@ describe('the baseline file of a run', () => {
     const typed = (password, host = 'openam-matrix.example.com') =>
       `https://admin:${password}@${host}/am`;
     // since frodo-lib 5.0.0-83 the library writes the host of a report and of a baseline without its user information, so the
-    // CLI has nothing left to mask there; the host of the current run is still masked by the CLI in its own text (`***@`)
+    // CLI has nothing left to mask there; the CLI's own text names a host without it as well
     const written = 'https://openam-matrix.example.com/am';
     const everythingPrinted = () => `${stdout()}\n${stderr()}`;
     const baselineFile = () =>
@@ -1907,7 +1907,7 @@ describe('the baseline file of a run', () => {
       clear();
       await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
       expect(stderr()).toContain(
-        `it was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `it was made for ${written} (cloud), not for https://openam-zion.example.com/am (cloud)`
       );
       clear();
       await expect(
@@ -1919,7 +1919,7 @@ describe('the baseline file of a run', () => {
         )
       ).resolves.toBe(0);
       expect(stderr()).toContain(
-        `was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `was made for ${written} (cloud), not for https://openam-zion.example.com/am (cloud)`
       );
       expect(everythingPrinted()).not.toContain(canary);
       expect(everythingPrinted()).not.toContain('ZIONCANARY789');

@@ -15,7 +15,7 @@ import {
 } from '../ops/AuthenticateOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
 import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
-import { refuseUserInfo } from '../utils/connection/HostUserInfo.js';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo.js';
 import { flushAuthoringPrint } from '../utils/interactive/AuthoringPrintState.js';
 // Type-only: the credential vocabulary lives in the interactive layer
 // (see docs/INTERACTIVE-COMMANDS.md, layering).

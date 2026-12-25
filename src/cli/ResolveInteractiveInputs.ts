@@ -47,7 +47,7 @@ import fs from 'fs';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import type { Command, Option } from 'commander';
 import { reportLoginFailure, tryLoginInPass } from '../ops/AuthenticateOps';
-import { refuseUserInfo } from '../utils/connection/HostUserInfo';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo';
 import {
   armAuthoringPrint,
   revokeAuthoringPrint,

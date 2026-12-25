@@ -4,7 +4,7 @@ import {
   accessNoticeLines,
   isInteractiveFlow,
 } from '../utils/AccessProfileText';
-import { withoutUserInfo } from '../utils/connection/HostUserInfo';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import {
   createObjectTable,
   createTable,
@@ -110,7 +110,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         ]);
         Object.keys(connectionsData).forEach((c) => {
           table.push([
-            withoutUserInfo(c),
+            removeUserInfo(c),
             connectionsData[c].alias,
             connectionsData[c].svcacctName || connectionsData[c].svcacctId,
             connectionsData[c].username,
@@ -121,7 +121,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         printMessage(table.toString(), 'data');
       } else {
         Object.keys(connectionsData).forEach((c) => {
-          printMessage(withoutUserInfo(c), 'data');
+          printMessage(removeUserInfo(c), 'data');
         });
         // getUniqueNames(5, Object.keys(connectionsData));
       }
@@ -340,7 +340,7 @@ export async function describeConnectionProfile(
     const table = createObjectTable(
       showSecrets
         ? profile
-        : { ...profile, tenant: withoutUserInfo(profile.tenant) },
+        : { ...profile, tenant: removeUserInfo(profile.tenant) },
       keyMap
     );
     printMessage(table.toString(), 'data');

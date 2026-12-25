@@ -26,7 +26,7 @@ import sanitizeFilename from 'sanitize-filename';
 import packageJson from '../../package.json' with { type: 'json' };
 import { causeOf } from '../utils/advice/ErrorCause';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
-import { withoutUserInfo } from '../utils/connection/HostUserInfo';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import {
   normalizedHost,
   sameHost,
@@ -309,23 +309,6 @@ function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
   return loaded;
 }
 
-/** The user information of a URL (`https://user:password@host/am`) after its scheme. */
-const USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i;
-
-/**
- * A host without the user information that a URL may carry (`https://user:password@host/am`), which is
- * written `***@` the way the library writes the user information of a redirect URI. A saved connection
- * profile or a baseline of an earlier version may hold it, and it must not reach a message.
- * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md
- * @param host the host as it was saved
- * @returns the host with the user information masked
- */
-function maskedUserInfo(host: string): string {
-  return USER_INFO.test(host)
-    ? host.replace(USER_INFO, '$1***@')
-    : withoutUserInfo(host);
-}
-
 /**
  * Whether a baseline file may be compared with what this run scans. A baseline records the host and
  * the deployment type it was made for; the finding ids do not hold either, so the findings of one
@@ -353,15 +336,11 @@ function belongsToThisEnvironment(
     !!deployment &&
     recorded.deployment !== deployment;
   if (!otherHost && !otherDeployment) return true;
+  // a saved connection profile or a baseline of an earlier version may hold user information, which no message says
   const describe = (where: unknown, kind: unknown) =>
-    `${typeof where === 'string' ? where : 'an unknown host'} (${typeof kind === 'string' ? kind : 'unknown deployment type'})`;
-  const was = describe(
-    typeof recorded?.host === 'string'
-      ? maskedUserInfo(recorded.host)
-      : recorded?.host,
-    recorded?.deployment
-  );
-  const now = describe(host ? maskedUserInfo(host) : host, deployment);
+    `${typeof where === 'string' ? removeUserInfo(where) : 'an unknown host'} (${typeof kind === 'string' ? kind : 'unknown deployment type'})`;
+  const was = describe(recorded?.host, recorded?.deployment);
+  const now = describe(host, deployment);
   if (options.baseline) {
     printMessage(
       `WARNING baseline ${loaded.file} was made for ${was}, not for ${now}; its records are compared anyway`,
