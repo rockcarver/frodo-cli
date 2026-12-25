@@ -32,6 +32,7 @@ import {
   printMessage,
   stopProgressIndicator,
 } from '../utils/terminal/Console';
+import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import {
   getLegacyMappingsFromFiles,
   writeMappingJsonToDirectory,
@@ -1009,7 +1010,7 @@ async function confirmChange(
     );
     return false;
   }
-  return confirm({ message: question, default: false });
+  return confirm({ message: terminalSafe(question), default: false });
 }
 
 /** One row of a property table: `path` is the property's dot-path (just its own name, when not nested under --recursive). */

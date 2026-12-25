@@ -908,7 +908,8 @@ export async function configManagerImportAgents(
               const client = readAgentFile(
                 path.join(clientDir, file),
                 (clientFile) => readJsonFile(clientFile),
-                state
+                state,
+                (text) => frodo.utils.fillFileSetPlaceholders(text)
               ) as IdObjectSkeletonInterface;
               const clientId = client._id;
               // nothing is sent for a file that holds no id: it would be written to an object named `undefined`

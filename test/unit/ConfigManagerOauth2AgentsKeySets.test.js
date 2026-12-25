@@ -133,6 +133,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
         fs.writeFileSync(filename, JSON.stringify(copy, null, 2));
       },
       readJsonFile,
+      // the library's fill of one placeholder, which `readAgentFile` asks for
+      fillFileSetPlaceholders: (text) => {
+        const name = text.slice(2, -1);
+        if (environment[name] === undefined) {
+          throw new FrodoError(`No value found for placeholder "${name}"`);
+        }
+        return environment[name];
+      },
       escapePlaceholders,
       findFilesByName: jest.fn(),
       isBase64Encoded: jest.fn(),
