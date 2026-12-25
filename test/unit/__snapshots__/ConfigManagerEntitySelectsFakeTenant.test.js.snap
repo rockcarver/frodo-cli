@@ -529,8 +529,7 @@ Error processing alpha_user
             Reason: Internal Server Error
             Message: fake tenant operation failed
 1 of 1 managed object failed:
-  - alpha_user: fake tenant operation failed
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - alpha_user: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -582,8 +581,7 @@ Error processing \${QA/schema/NAME}
             Reason: Internal Server Error
             Message: fake tenant operation failed
 1 of 1 managed object failed:
-  - \${QA/schema/NAME}: fake tenant operation failed
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - \${QA/schema/NAME}: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -654,8 +652,7 @@ Error processing alpha_user/schema/alpha_user.schema.boss.json
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 2 managed objects failed:
-  - alpha_user/schema/alpha_user.schema.boss.json: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - alpha_user/schema/alpha_user.schema.boss.json: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -683,7 +680,7 @@ exports[`what -i and -n name in config pull and push of the entity types, agains
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/managed",
@@ -775,8 +772,7 @@ Error processing alpha_user/schema/alpha_user.schema.boss.json
   Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
 2 of 2 managed objects failed:
   - alpha_user: fake tenant operation failed
-  - alpha_user/schema/alpha_user.schema.boss.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - alpha_user/schema/alpha_user.schema.boss.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.",
   "stdout": "",
 }
 `;

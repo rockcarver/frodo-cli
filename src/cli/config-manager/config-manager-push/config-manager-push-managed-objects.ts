@@ -21,7 +21,7 @@ const deploymentTypes = [
  * of it. A push without `-i` is one request for the whole folder, as the push of the connector mappings is for its folder.
  */
 const WHAT_THE_PUSH_DOES =
-  'Without -i the whole folder is sent in one request that replaces the managed configuration of the tenant: the types that the folder lacks are deleted, and when one type or file cannot be used or is refused (for an ESV placeholder, for example) nothing is sent and the command exits with code 1, so the other items do not run and --allow-failures does not change that. With -i only that type is merged into the configuration, and --allow-failures keeps exit code 0 only when a custom relationship schema file fails after its type was written.';
+  'Without -i the whole folder is sent in one request that replaces the managed configuration of the tenant: the types that the folder lacks are deleted, and when one type or file cannot be used or is refused (for an ESV placeholder, for example) nothing is sent and the command exits with code 1, so the other items do not run and --allow-failures does not change that. With -i only that type is merged into the configuration, and it exits with code 1 when anything of it fails, whatever --allow-failures says.';
 
 export default function setup() {
   const program = new FrodoCommand(

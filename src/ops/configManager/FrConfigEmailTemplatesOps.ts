@@ -100,7 +100,10 @@ export async function configManagerImportEmailTemplates(
     return false;
   }
   const templatesDir = `${getWorkingDirectory()}/${EMAIL_TEMPLATES_FOLDER}`;
-  const run = new OperationRun({ unit: 'email template', allowFailures });
+  const run = new OperationRun({
+    unit: 'email template',
+    allowFailures: allowFailures && !templateName,
+  });
   const seen = nothingSeen();
   const leftOut: string[] = [];
   let missing = false;

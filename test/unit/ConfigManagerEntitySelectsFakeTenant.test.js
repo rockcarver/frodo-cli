@@ -515,6 +515,7 @@ const SCENARIOS = [
       [SCHEMA_FILE]: json({ type: 'relationship' }),
     },
     {
+      exit: 1,
       world: managedWorld(['alpha_user']),
       fake: {
         idmSchemaProperties: {},
@@ -533,6 +534,7 @@ const SCENARIOS = [
       [SCHEMA_FILE]: json({ type: 'relationship' }),
     },
     {
+      exit: 1,
       world: managedWorld(['alpha_user']),
       fake: {
         idmSchemaProperties: {},
@@ -546,6 +548,7 @@ const SCENARIOS = [
     ['-i', 'alpha_user', '--allow-failures'],
     managedFolders({ schema: json(managed('alpha_user')) }),
     {
+      exit: 1,
       world: managedWorld(['alpha_user']),
       fake: {
         failRequests: [{ method: 'PUT', path: '/openidm/config/managed' }],
@@ -563,6 +566,7 @@ const SCENARIOS = [
       [...args, '--allow-failures', '-E', 'QA/schema/NAME=alpha_user'],
       managedFolders({ alpha_user: json(managed('${QA/schema/NAME}')) }),
       {
+        exit: 1,
         world: managedWorld(['alpha_user']),
         fake: {
           failRequests: [{ method: 'PUT', path: '/openidm/config/managed' }],

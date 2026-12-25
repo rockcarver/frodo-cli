@@ -120,7 +120,7 @@ export async function configManagerImportLocales(
       return result.outcomes;
     },
     'locales',
-    { unit: 'locale', allowFailures }
+    { unit: 'locale', allowFailures: allowFailures && !name }
   );
   const localesDir = `${frodo.utils.getWorkingDirectory()}/${LOCALES_FOLDER}`;
   if (seen.folderMissing) {

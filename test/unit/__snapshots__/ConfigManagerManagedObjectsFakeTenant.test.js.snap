@@ -4801,8 +4801,7 @@ Error processing alpha_user/schema/alpha_user.schema.manager.json
   Error parsing JSON from managed-objects/alpha_user/schema/alpha_user.schema.manager.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 managed objects failed:
-  - alpha_user/schema/alpha_user.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - alpha_user/schema/alpha_user.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4981,7 +4980,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/managed",
@@ -7089,8 +7088,7 @@ Error processing schema/schema/schema.schema.manager.json
   Error parsing JSON from managed-objects/schema/schema/schema.schema.manager.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 managed objects failed:
-  - schema/schema/schema.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - schema/schema/schema.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -7254,7 +7252,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/managed",
@@ -7457,8 +7455,7 @@ Error processing managed-objects/schema/schema.json
   Error parsing JSON from managed-objects/schema/schema.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 managed object failed:
-  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -7622,8 +7619,7 @@ Error importing managed objects
 Error processing managed-objects/schema/schema.json
   The file of the script in "onCreate" does not exist.
 1 of 1 managed object failed:
-  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.",
   "stdout": "",
 }
 `;
@@ -13791,8 +13787,7 @@ Error processing alpha_user/schema/alpha_user.schema.reports.json
 3 of 3 managed objects failed:
   - alpha_user: fake tenant operation failed
   - alpha_user/schema/alpha_user.schema.manager.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
-  - alpha_user/schema/alpha_user.schema.reports.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - alpha_user/schema/alpha_user.schema.reports.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.",
   "stdout": "",
 }
 `;

@@ -206,7 +206,7 @@ export async function configManagerImportInternalRoles(
       }
     },
     'internal roles',
-    { unit: 'internal role', allowFailures }
+    { unit: 'internal role', allowFailures: allowFailures && !named }
   );
   const rolesDir = `${frodo.utils.getWorkingDirectory()}/${ROLES_FOLDER}`;
   if (seen.folderMissing) {

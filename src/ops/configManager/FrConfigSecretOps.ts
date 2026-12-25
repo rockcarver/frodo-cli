@@ -391,7 +391,10 @@ export async function configManagerImportSecrets(
     const missingFolder = await missingSecretsFolder();
     if (missingFolder) return failed(missingFolder);
 
-    const run = new OperationRun({ unit: 'secret', allowFailures });
+    const run = new OperationRun({
+      unit: 'secret',
+      allowFailures: allowFailures && !secretName,
+    });
     let outcomes: SecretsPushOutcome[] = [];
     let missing: string | undefined;
     const done = await pushIntoFolder(

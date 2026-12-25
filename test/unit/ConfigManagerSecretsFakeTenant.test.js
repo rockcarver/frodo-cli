@@ -462,7 +462,8 @@ add(
     world: [],
   },
   {
-    id: 'secrets push: -i with a secret that cannot be written succeeds with --allow-failures',
+    id: 'secrets push: -i with a secret that cannot be written fails although --allow-failures is given',
+    exit: 1,
     args: [
       'push',
       'secrets',

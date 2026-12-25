@@ -4156,8 +4156,7 @@ Error processing realms/alpha/services/bad.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 ✖ Service import completed with failures.
 1 of 1 service failed:
-  - realms/alpha/services/bad.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/services/bad.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4165,7 +4164,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, a file cannot be read, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4468,8 +4467,7 @@ Error processing realms/alpha/services/id-repositories.json
     The link 'realms/alpha/services/id-repositories/Out.json' leads out of the folder of the file set.
 ✖ Service import completed with failures.
 1 of 1 service failed:
-  - realms/alpha/services/id-repositories.json: The link 'realms/alpha/services/id-repositories/Out.json' leads out of the folder of the file set.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/services/id-repositories.json: The link 'realms/alpha/services/id-repositories/Out.json' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -4477,7 +4475,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`config pull and push of services against a fake tenant services push: a service by its id, a next descendent of it leaves the tree, with --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-next.json": "{
@@ -8494,8 +8492,7 @@ Error processing alpha/oauth-oidc
       Message: fake tenant operation failed
 ✖ Service import completed with failures.
 1 of 1 service failed:
-  - alpha/oauth-oidc: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/oauth-oidc: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -8517,7 +8514,7 @@ exports[`config pull and push of services against a fake tenant services push: t
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
