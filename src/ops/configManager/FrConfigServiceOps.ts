@@ -150,12 +150,12 @@ function narrowedServicesPull(
  * Export all services to separate files in fr-config-manager format. Every service (and every file of its next descendents) is
  * one operation of the run: a service that cannot be pulled is a finding of the library, printed and named in the one summary,
  * and the other services of the realm and the other realms are still written. `DataStoreService` is never written.
- * A service that is named and not delivered fails the command whatever `allowFailures` says: no realm has it, its realm
- * cannot be read, it cannot be read, or the library refuses it or one of its next descendents.
+ * Any failure of a pull of a named service fails the command whatever `allowFailures` says: no realm has it, a realm
+ * cannot be read, it cannot be read or written, or the library refuses it or one of its next descendents.
  * @param {string} realm The realm to export services from
  * @param {string} name The name of the service to export
  * @param {boolean} allowFailures true to succeed although some services could not be exported (the failures are still summarised)
- * @returns {Promise<boolean>} false if a named service is not delivered, the realms cannot be listed, or a service cannot be read or exported (unless failures are allowed). No services when none was named is a success.
+ * @returns {Promise<boolean>} false if a named service is not delivered, the realms cannot be listed, or a service cannot be read or exported (unless failures are allowed and no service is named). No services when none was named is a success.
  */
 export async function configManagerExportServices(
   realm?: string,

@@ -462,7 +462,7 @@ function selectedEvents(
  * @param {string} file import file name
  * @param {string} eventId The event ID
  * @param {string} eventName The event name
- * @param {boolean} allowFailures true to report an event that could not be imported but still succeed. Default: false
+ * @param {boolean} allowFailures the value of `--allow-failures`, which does not apply to the one event that is named by its id or name. Default: false
  * @param {EventImportOptions} options import options
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
