@@ -27,7 +27,8 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * Two commands that look an object up by its name are pinned as they are, because this change leaves them alone: the library
  * deletes the node that `frodo node delete -n` names inside one call, and `frodo app delete -n` gets the id of the
  * application for its name from the tenant. `frodo app delete -n` sends that id as it is, apart from what the request layer
- * of the library refuses. Since frodo-lib 5.0.0-83
+ * of the library refuses: since frodo-lib 5.0.0-94 (https://github.com/rockcarver/frodo-lib/pull/1469) it refuses to delete
+ * an id that holds a slash, a `?` or a `;`. Since frodo-lib 5.0.0-83
  * (https://github.com/rockcarver/frodo-lib/pull/1391, the delete of a custom node refuses an id that is not a plain id) the
  * library refuses the listed id of `frodo node delete -n` itself: that is a fact about the library, the command still has no
  * check of its own, and https://github.com/rockcarver/frodo-cli/issues/1639 is not closed by it. A change of what they send
@@ -505,19 +506,19 @@ describe('app delete -a, when every listed id is a plain name', () => {
 });
 
 describe.each([
-  ['a/b', 'a/b', true],
-  ['a?b', 'a?b', true],
-  [';x', ';x', true],
-  [' x', '%20x', true],
-  ['..', '..', false],
-  ['%2e%2e', '%2e%2e', false],
-  ['a\u0001b', 'a%01b', false],
+  ['a/b', 'a/b', 'the delete'],
+  ['a?b', 'a?b', 'the delete'],
+  [';x', ';x', 'the delete'],
+  [' x', '%20x', 'nothing'],
+  ['..', '..', 'everything'],
+  ['%2e%2e', '%2e%2e', 'everything'],
+  ['a\u0001b', 'a%01b', 'everything'],
 ])(
   'app delete -n, which this change leaves alone, for the application that the tenant gives the id %j for its name',
-  (id, segment, sent) => {
+  (id, segment, refused) => {
     // the id comes back from the tenant for a typed name, so it is not a listed id of a delete of all applications: the
     // command sends it as it is (the read of the status and the delete, only the delete with --no-deep), apart from what
-    // the request layer of the library refuses
+    // the library refuses: nothing, the delete of the id, or every request that holds it
     const tenant = useTenant(() => ({
       realms: ['alpha', 'bravo'],
       idmEntities: {
@@ -559,19 +560,23 @@ describe.each([
     const idRequests = () =>
       tenant.log().filter((entry) => entry.includes('/alpha_application/'));
 
+    // each row: the requests that hold the id, and those that are left when the delete of it is refused (null for a
+    // plan, which deletes nothing)
     test.each([
       [
         'the delete with the objects that the application owns',
         ['-y'],
         [byId, deleted],
+        [byId],
       ],
       [
         'the delete of the record alone (--no-deep)',
         ['-y', '--no-deep'],
         [deleted],
+        [],
       ],
-      ['the plan (-d)', ['-d'], [byId]],
-    ])('%s', (_what, flags, requests) => {
+      ['the plan (-d)', ['-d'], [byId], null],
+    ])('%s', (_what, flags, requests, leftOfRefusedDelete) => {
       const run = tenant.run(['app', 'delete', '-n', 'Target', ...flags], {
         realm: 'alpha',
       });
@@ -579,8 +584,18 @@ describe.each([
       // not refused by the command, whatever the library does with the id
       expect(run.output).not.toContain('is not a plain name');
       expect(run.output).not.toContain('is listed');
-      expect(run.status).toBe(sent ? 0 : 1);
-      expect(idRequests()).toEqual(sent ? requests : []);
+      const deleteRefused =
+        refused === 'the delete' && leftOfRefusedDelete !== null;
+      expect(run.status).toBe(
+        refused === 'everything' || deleteRefused ? 1 : 0
+      );
+      expect(idRequests()).toEqual(
+        refused === 'everything'
+          ? []
+          : deleteRefused
+            ? leftOfRefusedDelete
+            : requests
+      );
     });
   }
 );

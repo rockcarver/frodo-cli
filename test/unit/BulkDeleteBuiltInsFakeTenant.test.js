@@ -84,9 +84,20 @@ async function run(line, { iga = true, env = {}, fake: extra = {} } = {}) {
     recordPath: record,
     journey: 'service-account',
     idmEntities: store(),
-    // the tenant offers the governance scope: that is how a service account
-    // login finds out that it has Identity Governance
-    ...(iga ? { igaWorkflows: [] } : {}),
+    // a service account login finds out from the scopes that the tenant offers
+    // whether it has Identity Governance. A tenant without it offers others;
+    // one whose scopes cannot be read is not known to be without it.
+    ...(iga
+      ? { igaWorkflows: [] }
+      : {
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/environment/scopes/service-accounts',
+              body: [{ scope: 'fr:idm:*' }],
+            },
+          ],
+        }),
     ...extra,
   });
   try {
