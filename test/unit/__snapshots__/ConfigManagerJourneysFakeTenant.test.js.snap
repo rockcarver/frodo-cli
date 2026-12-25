@@ -21196,9 +21196,9 @@ exports[`config pull and push of journeys against a fake tenant pull: a journey 
 {
   "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
 • Exported 0 of 1 alpha realm journeys.
-journeys 'alpha/a/b': the journey could not be read (HTTP 404)
+journeys 'alpha/a/b': the journey could not be read
 1 of 1 journey failed:
-  - alpha/a/b: the journey could not be read (HTTP 404)",
+  - alpha/a/b: the journey could not be read",
   "stdout": "",
 }
 `;
@@ -21210,7 +21210,6 @@ exports[`config pull and push of journeys against a fake tenant pull: a journey 
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/a/b",
   ],
   "untouched": [],
   "written": {},

@@ -53,6 +53,7 @@ import {
   setAuthoringPrintFlush,
 } from '../utils/interactive/AuthoringPrintState';
 import {
+  correctDeploymentTypeForPreview,
   liveMultiOptionPreview,
   liveOptionPreview,
   livePositionalPreview,
@@ -599,6 +600,7 @@ async function loginForPickers(command: Command): Promise<void> {
     endCommand(1);
   }
   recordPassLogin(attempt.session);
+  correctDeploymentTypeForPreview(state.getDeploymentType());
 }
 
 /**
@@ -1427,7 +1429,11 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
             // counts. Otherwise as if the probe didn't exist --
             // untranslated sentinel, pre-existing semantics.
             if (probe.conclusive) {
-              state.setDeploymentType(probe.deploymentType);
+              // A detected type belongs to the host that the state has, and a
+              // host of the command line is not in the state yet: write it
+              // first, so that another host does not take the type over.
+              state.setHost(host);
+              state.setDeploymentType(probe.deploymentType, true);
               setDeploymentTypeForPreview(probe.deploymentType);
             }
           } catch {
@@ -1726,6 +1732,7 @@ async function runConnectionPage(
       endCommand(1);
     }
     recordPassLogin(attempt.session);
+    correctDeploymentTypeForPreview(state.getDeploymentType());
     realm = await realmRowSetup(command);
     if (afterLogin(realm !== undefined) === 'conclude') {
       notePassRealmPickDone();
