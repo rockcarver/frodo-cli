@@ -26,6 +26,8 @@ describe('frodo config-manager pull all-static', () => {
   // dynamic configuration: they are steps of pull all and NOT steps of pull all-static (frodo-cli#1250, #1257,
   // #1343), so none of these replays runs them and no file of an agent kind is written or compared here. A live check
   // against a development tenant (frodo-cli#1260) confirmed it: a pull all-static wrote no agents folder at all.
+  // The two Cloud recordings are of a development tenant (frodo-cli#1102): both replays exit with code 0, every step
+  // succeeds, and they ask for nothing that the recordings do not hold.
   test('"frodo config-manager pull all-static -D allStaticDir1": should export the all-static in fr-config-manager style"', async () => {
     const dirName = 'allStaticDir1';
     const CMD = `frodo config-manager pull all-static -D ${dirName}`;
@@ -36,7 +38,8 @@ describe('frodo config-manager pull all-static', () => {
     const CMD = `frodo config-manager pull all-static -D ${dirName}`;
     await testExport(CMD, { env: {...env.env, FRODO_TEST_NAME: 'allRealms' } }, undefined, undefined, dirName, false);
   });
-  // This replay exits with code 1 and prints a summary of the steps that failed: org-privileges and password-policy.
+  // The ForgeOps recording has not been made again. This replay exits with code 1 and prints a summary of the steps that
+  // failed: org-privileges and password-policy.
   // The recording predates those steps, so their requests are missing ("Network error").
   // Until it is re-recorded (frodo-cli#1102), the exit code snapshot says so. Before a failed step failed
   // the command (decision record 0040) the exit code was 0, which hid it.
