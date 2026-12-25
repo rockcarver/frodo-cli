@@ -21,14 +21,14 @@ issues:
   - rockcarver/frodo-lib#1441
 supersedes:
   - 0042
-seal: sha256-g1:fd649be5889841bada0c8d2e486a639acc448ca46fd7bd60efd1268241957ea6
+seal: sha256-g1:6af1c6b51c9cff326c8560a286235c2de2d0cc04f824b97a659f13032e5ef777
 ---
 
 # An application folder holds everything an application owns, and no secret value
 
 ## Context and problem statement
 
-On 2026-12-23 the maintainers decided how secrets are written into an application folder, whose files the library makes ([core 0028](core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md)). That changes one rule of [everything an application owns is in one folder](0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md). An accepted record is not edited, so this record replaces that one and carries over every decision of it. It also states how a push writes an application, for the core record on file sets. Commands have the names of [the configuration command group](0066-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration.md).
+On 2026-12-23 the maintainers decided how secrets are written into an application folder, whose files the library makes ([core 0028](core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md)). That changes one rule of [everything an application owns is in one folder](0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md). An accepted record is not edited, so this record replaces that one and carries over every decision of it. It also states how a push writes an application, for the core record on file sets. Commands have the names of [the configuration command group](0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md).
 
 ## Decision
 
