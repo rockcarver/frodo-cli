@@ -25,8 +25,9 @@ Two records describe the config-manager commands, since renamed to the `frodo co
 
 - **The operations of these commands are part of the ops layer, in `src/ops/configManager/`,** and follow the rules of `src/ops/`. There is no second layer.
 - **The format of a configuration tree belongs to the library.** What the files of a type hold, their paths and how they are split and merged are the library's file-set functions of the type. Where a type has them, the ops module keeps only what is the command's: options, selection and its words, guards, the folder on disk, output, exit code, and the composition of a delete from library functions.
+- **A new configuration type gets its file-set functions in the library first;** its module in `src/ops/configManager/` only wraps them.
 - **A rule or a call that another consumer would also need is built in the library first** (record 0036). A command file holds no layout logic, and the layout and placeholder helpers are not copied into other commands.
-- **`src/configManagerOps/` takes no new module and no new configuration type.** What stays there is `raw`, `config-metadata`, `restart` and the generic agents operations. A module leaves the folder only when no accepted record is left without a file by the move.
+- **`src/configManagerOps/` takes no new module and no new configuration type.** On 2026-12-24 four modules stayed there: `raw`, `config-metadata`, `restart` and the generic agents operations. A module leaves the folder only when no accepted record is left without a file by the move.
 - **An accepted record that binds `src/configManagerOps/**` binds `src/ops/configManager/**` the same way,** for example those on [standard input](0003-synchronous-stdin-reads-go-through-one-helper.md), [the plain form](0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md), [application folders](0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md), [selectors](0059-a-selector-is-an-id-or-a-name-never-a-path.md), [file references](0061-a-file-reference-must-stay-inside-the-config-folder.md) and [names that a tenant gives](0063-a-name-that-a-tenant-gives-is-one-name-in-the-config-folder.md).
 
 ## Consequences
@@ -34,7 +35,7 @@ Two records describe the config-manager commands, since renamed to the `frodo co
 - One place holds the operations behind the commands, and the older records keep their reach without being replaced.
 - A test that reads the source folder of these operations reads both folders.
 - Kept in sync: `docs/CONTRIBUTE.md` and the skills that say where new code goes.
-- Not covered: the names of the moved files and functions, which did not change; whether they follow the verbs of [record 0009](0009-ops-functions-are-named-after-the-command-verb.md) is not decided here.
+- Known deviation: the moved functions keep their `configManager<Verb><Type>` names, which do not follow [record 0009](0009-ops-functions-are-named-after-the-command-verb.md). They stay a deviation until a later change renames them.
 
 ## Alternatives considered
 
