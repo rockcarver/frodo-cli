@@ -440,12 +440,14 @@ add(
   },
   {
     // the words of the refusal are the library's
-    id: 'iga pull: -n of a workflow that cannot be written is a failure that --allow-failures allows',
+    id: 'iga pull: -n of a workflow that cannot be written fails although --allow-failures is given',
+    exit: 1,
     args: ['pull', 'iga-workflows', '-n', '..', '--allow-failures'],
     world: [flow('..', { id: 'wf-dots' })],
   },
   {
-    id: 'iga pull: -i of a workflow that cannot be written is a failure that --allow-failures allows, not one that is not there',
+    id: 'iga pull: -i of a workflow that cannot be written fails although --allow-failures is given, not as one that is not there',
+    exit: 1,
     args: ['pull', 'iga-workflows', '-i', 'wf-dots', '--allow-failures'],
     world: [flow('..', { id: 'wf-dots' })],
   },

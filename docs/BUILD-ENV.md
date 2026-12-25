@@ -484,12 +484,19 @@ variable is an internal switch, not an option; the decision record [A web consol
 ## 7. npm package contents
 
 `files` allowlist: `dist/**/*.cjs` and `dist/**/*.cjs.map` (every built
-`.cjs` and its map, at any depth), LICENSE, README.md, CHANGELOG.md; npm adds
-`package.json`. Previously (2026-10) the tarball shipped `.eslintcache`,
+`.cjs` and its map, at any depth), LICENSE, README.md, CHANGELOG.md and
+THIRD-PARTY-NOTICES.txt; npm adds `package.json`. Previously (2026-10) the tarball shipped `.eslintcache`,
 `testResults.json`, `tools/reports/*.json` (~700 KB of MCP assessment output)
 and a stray debug log. The allowlist matters even though consumers use
 `dist/`: `npm pack` is the supply-chain surface, and junk in the tarball is
 junk in every install.
+
+`THIRD-PARTY-NOTICES.txt` holds the name, version and licence text of every
+package whose code is in the bundle, read from the source maps as in the daily
+check, followed by the notices file of the bundled library.
+`tools/third-party-notices.mjs` writes it: the `Build` job for the npm package,
+which `npm-release` refuses to publish without, and each binary job for the
+zip of its binary, with the licence of the Node.js that the binary is made of.
 
 The globs must reach below `dist/` because the web shell's worker is built to
 `dist/cli/shell/engine-worker.cjs` (`frodo shell --web` spawns it). Until the
@@ -550,6 +557,10 @@ tenant smoke test included, after an update pull request that skipped it.
 
 ## 9. Dependency automation
 
+- `lockfile-refresh.yml` (weekly, and by hand) moves the lockfile within the
+  declared ranges, with versions at least 7 days old, in one pull request that
+  a person merges. The checks of that pull request get no secret and a token
+  that only reads ([PIPELINE.md](PIPELINE.md), "Lockfile refresh").
 - `dependabot.yml` (both repos): weekly npm + github-actions updates. Bundled
   packages (every package that shipped source imports, and the exact
   `@rockcarver/frodo-lib` pin) and the bundler (`tsdown`) are not grouped: each
@@ -605,6 +616,10 @@ tenant smoke test included, after an update pull request that skipped it.
   merge any pull request at any time.
   NOTE: Dependabot "rules" in repo settings only triage alerts — they cannot
   merge PRs; the workflow is the mechanism.
+- `shipped-dependencies.yml` (daily, and by hand) lists what the CLI ships of
+  other people's code, the bundled library included, and the Node.js of the
+  released binaries, and keeps the findings in one issue; it blocks nothing
+  ([PIPELINE.md](PIPELINE.md), "Shipped dependencies").
 - Known GitHub quirk (hit 3× on 2026-10-03): the mergeability service lags
   behind green check-runs — combined commit status shows `pending` with 0
   statuses and `mergeStateStatus` is BLOCKED/UNKNOWN although every check

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
  * The delete of CORS configurations: the operation behind `frodo service cors
- * delete` (`configManagerDeleteCors` in src/configManagerOps/FrConfigCorsOps.ts), with
+ * delete` (`configManagerDeleteCors` in src/ops/configManager/FrConfigCorsOps.ts), with
  * the library replaced by a stub that keeps the named CORS configurations of the
  * global CORS service and the IDM CORS filter in memory. The run tracker, the
  * cause helper, the plain-name rule and the module under test are real.
@@ -92,7 +92,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteCors, IDM_CORS_FILTER_DEFAULTS } =
-  await import('../../src/configManagerOps/FrConfigCorsOps');
+  await import('../../src/ops/configManager/FrConfigCorsOps');
 
 /** A configuration as the library lists it: an id and the type `configuration`. */
 const configuration = (id, type = 'configuration') => ({

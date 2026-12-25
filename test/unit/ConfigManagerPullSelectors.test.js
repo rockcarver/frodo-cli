@@ -23,6 +23,7 @@
  */
 import { jest } from '@jest/globals';
 import {
+  isNamedBy,
   pulledObjectFolders,
   recordingFileSetWriter,
 } from '../utils/ObjectFolderFileSets.js';
@@ -71,17 +72,29 @@ const lib = {
   },
   authn: {
     node: {
-      // the pull of the library: one request, every custom node, one folder for each
-      pullCustomNodesConfig: jest.fn(async () =>
-        pulledObjectFolders(
+      // the pull of the library: one request, every custom node or the one that is selected, one folder for each
+      pullCustomNodesConfig: jest.fn(async (select) => {
+        const chosen = world.customNodes.filter(
+          (node) => !select || isNamedBy(select, node)
+        );
+        return pulledObjectFolders(
           'custom-nodes/nodes',
-          world.customNodes.map((node) => ({
+          chosen.map((node) => ({
             name: node.displayName,
             json: { ...node, script: { file: `${node.displayName}.js` } },
             files: { [`${node.displayName}.js`]: node.script },
-          }))
-        )
-      ),
+          })),
+          select && chosen.length === 0
+            ? [
+                {
+                  kind: 'unreadable',
+                  ...select,
+                  message: 'the list holds no custom node with this id',
+                },
+              ]
+            : []
+        );
+      }),
       // no pull of the custom nodes reads one node by name any more
       readCustomNode: jest.fn(async (id, name) =>
         world.customNodes.find((n) => n.displayName === name)
@@ -233,13 +246,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerExportCustomNodes } =
-  await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
+  await import('../../src/ops/configManager/FrConfigCustomNodesOps.ts');
 const { configManagerExportIgaWorkflows } =
-  await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
+  await import('../../src/ops/configManager/FrConfigIgaWorkflowsOps.ts');
 const { configManagerExportSecrets } =
-  await import('../../src/configManagerOps/FrConfigSecretOps.ts');
+  await import('../../src/ops/configManager/FrConfigSecretOps.ts');
 const { configManagerExportVariables } =
-  await import('../../src/configManagerOps/FrConfigVariableOps.ts');
+  await import('../../src/ops/configManager/FrConfigVariableOps.ts');
 
 beforeEach(() => {
   printed.length = 0;

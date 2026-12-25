@@ -5,7 +5,7 @@ import { describe, expect, test } from '@jest/globals';
 
 /**
  * The defaults that `frodo service cors delete --deep` resets the IDM CORS
- * filter to (`IDM_CORS_FILTER_DEFAULTS` in src/configManagerOps/FrConfigCorsOps.ts)
+ * filter to (`IDM_CORS_FILTER_DEFAULTS` in src/ops/configManager/FrConfigCorsOps.ts)
  * are the `initParams` and the `urlPatterns` that the Cloud and ForgeOps
  * fixtures of this repository hold. The fixtures are exports of a tenant: one
  * that is re-recorded with other values fails this test, so that the constant is
@@ -24,7 +24,7 @@ const read = (file) =>
   );
 
 const { IDM_CORS_FILTER_DEFAULTS } =
-  await import('../../src/configManagerOps/FrConfigCorsOps');
+  await import('../../src/ops/configManager/FrConfigCorsOps');
 
 /** The IDM CORS filter of each fixture, by where it comes from. */
 const FIXTURES = {

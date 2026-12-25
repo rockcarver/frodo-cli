@@ -255,7 +255,7 @@ jest.unstable_mockModule(src('utils/Config'), () => ({
 }));
 
 const { configManagerExportSaml } = await import(
-  src('configManagerOps/FrConfigSamlOps.ts')
+  src('ops/configManager/FrConfigSamlOps.ts')
 );
 const { configManagerExportOAuth2Agents } = await import(
   src('configManagerOps/FrConfigOauth2AgentOps.ts')
@@ -1124,12 +1124,9 @@ describe('a selector of pull saml', () => {
     }
   });
 
-  test.each([
-    [false, false],
-    [true, true],
-  ])(
-    'a named provider that cannot be read is a failure: with --allow-failures %s the command answers %s',
-    async (allowFailures, answer) => {
+  test.each([false, true])(
+    'a named provider that cannot be read is a failure that is not forgiven: --allow-failures %s',
+    async (allowFailures) => {
       world.unreadable.add('alpha');
 
       expect(
@@ -1140,7 +1137,7 @@ describe('a selector of pull saml', () => {
           'alpha',
           'urn:zion:idp'
         )
-      ).toBe(answer);
+      ).toBe(false);
 
       expect(errorMessages()).toContain(
         "SAML provider 'alpha/urn:zion:idp': cannot read the lists of realm alpha"

@@ -39,7 +39,7 @@ let c;
 let work;
 let logSpy;
 let errorSpy;
-let scanSpy;
+let findSpy;
 let saved;
 
 beforeAll(async () => {
@@ -74,8 +74,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  scanSpy?.mockRestore();
-  scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   logSpy.mockRestore();
   errorSpy.mockRestore();
   state.setConnectionProfilesPath(undefined);
@@ -98,17 +98,17 @@ const stderr = () => errorSpy.mock.calls.map((call) => call[0]).join('\n');
 
 /** Finds the id of the one finding, then describes it as a library would report it after `change`. */
 const describeChanged = async (change) => {
-  scanSpy?.mockRestore();
-  scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   logSpy.mockClear();
   errorSpy.mockClear();
-  const realScan = frodo.security.scan;
+  const realFind = frodo.security.find;
   await scanSecurity({ ...options(), json: true });
   const id = JSON.parse(stdout()).findings[0].id;
-  scanSpy = jest
-    .spyOn(frodo.security, 'scan')
-    .mockImplementation(async (scanOptions) => {
-      const real = await realScan(scanOptions);
+  findSpy = jest
+    .spyOn(frodo.security, 'find')
+    .mockImplementation(async (asked, findOptions) => {
+      const real = await realFind(asked, findOptions);
       return {
         ...real,
         findings: real.findings.map((finding) => ({
@@ -382,6 +382,37 @@ describe('with colour on', () => {
     expect(strip(warning)).toBe('Warning: Careful\\x1b[1m');
     expect(inner(warning)).not.toContain(ESC);
     expect(strip(stdout()) + strip(stderr())).not.toContain(ESC);
+  });
+
+  test('the header of the path table has the colour of a label on a terminal, its cells none, and the table has no colour in a pipe', async () => {
+    const journey = () => ({
+      subject: { type: 'journey', id: 'Sample' },
+      evidence: {
+        path: ['Platform Username[ValidatedUsernameNode]outcome'],
+        verdict: 'UNGATED_DEFINITE',
+      },
+    });
+    const table = () => {
+      const lines = stdout().split('\n');
+      const at = lines.findIndex((line) => strip(line) === 'Journey path');
+      return lines.slice(at + 1, lines.indexOf('', at));
+    };
+
+    await asTerminal(120, () => describeChanged(journey));
+    const bar = c.muted('│');
+    const [top, header, rule, start] = table();
+    expect(top.startsWith(`  ${c.muted('┌')[0]}`)).toBe(true);
+    expect(header).toContain(c.heading('Node type'));
+    expect(header).toContain(c.heading('Outcome'));
+    expect(header).toContain(bar);
+    expect(strip(rule)).toMatch(/^  ├─+┼─+┼─+┼─+┤$/);
+    // the cells are text: between the bars of a row there is no colour
+    expect(start.split(bar).slice(1, -1).join('')).not.toContain(ESC);
+
+    // not a terminal: the labels of the document keep the colour of the theme as they did, the table has none
+    await describeChanged(journey);
+    expect(table()).toHaveLength(7);
+    expect(table().join('\n')).not.toContain(ESC);
   });
 
   test('a check is described with the same colours: the risk painted, the rest as text', async () => {

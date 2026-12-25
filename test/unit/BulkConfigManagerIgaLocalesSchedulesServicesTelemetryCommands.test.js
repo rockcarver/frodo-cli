@@ -83,7 +83,7 @@ for (const file of [
   'FrConfigServiceOps',
   'FrConfigTelemetryOps',
 ]) {
-  jest.unstable_mockModule(`../../src/configManagerOps/${file}`, () => ops);
+  jest.unstable_mockModule(`../../src/ops/configManager/${file}`, () => ops);
 }
 
 /**

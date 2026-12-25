@@ -1,7 +1,7 @@
 import { execFileSync } from 'child_process';
 import { describe, expect, it } from '@jest/globals';
 import setupPullVariables from '../../src/cli/config-manager/config-manager-pull/config-manager-pull-variables.ts';
-import { formatEnvAssignment } from '../../src/configManagerOps/FrConfigVariableOps.ts';
+import { formatEnvAssignment } from '../../src/ops/configManager/FrConfigVariableOps.ts';
 
 /**
  * `frodo config-manager pull variables --dump` prints `NAME='value'` lines that

@@ -35,7 +35,7 @@ import { ENGINE_WORKER_ENV } from '../../ops/ShellWebServerOps';
 // another engine.
 delete process.env[ENGINE_WORKER_ENV];
 
-// Same mitigation as app.ts: frodo-lib's bundled proxy-agent parses every
+// Same mitigation as app.ts: the proxy code that frodo-lib bundles parses every
 // request URL with the deprecated `url.parse()` (DEP0169), which prints a
 // warning on each connect. The parent's `process.noDeprecation` does not
 // carry into this child process, so set it here, before frodo-lib loads.

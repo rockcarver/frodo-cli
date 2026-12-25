@@ -7,7 +7,6 @@ import {
   type VariablesExportInterface,
   type VariableSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteVariables } from '../../configManagerOps/FrConfigVariableOps';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
 import { refuseListedId } from '../../utils/ListedId';
 import {
@@ -31,6 +30,7 @@ import {
   updateProgressIndicator,
   warnSpinner,
 } from '../../utils/terminal/Console';
+import { configManagerDeleteVariables } from '../configManager/FrConfigVariableOps';
 import wordwrap from '../utils/Wordwrap';
 
 const {

@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of scripts, behind `frodo script delete` (configManagerDeleteScripts in
- * src/configManagerOps/FrConfigScriptOps.ts), without a tenant. The facade and
+ * src/ops/configManager/FrConfigScriptOps.ts), without a tenant. The facade and
  * the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime). What these tests guard:
  * default scripts are never deleted (AM answers 403 and the library's own
@@ -82,7 +82,7 @@ jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
 }));
 
 const { configManagerDeleteScripts } = await import(
-  '../../src/configManagerOps/FrConfigScriptOps.ts'
+  '../../src/ops/configManager/FrConfigScriptOps.ts'
 );
 
 beforeEach(() => {

@@ -123,14 +123,16 @@ describe('config-manager push direct-control-* are removed (#1264)', () => {
   });
 
   test('the operations module of the removed commands is gone', () => {
-    expect(
-      fs.existsSync(
-        new URL(
-          '../../src/configManagerOps/FrConfigDirectControlOps.ts',
-          import.meta.url
+    for (const folder of ['configManagerOps', 'ops/configManager']) {
+      expect(
+        fs.existsSync(
+          new URL(
+            `../../src/${folder}/FrConfigDirectControlOps.ts`,
+            import.meta.url
+          )
         )
-      )
-    ).toBe(false);
+      ).toBe(false);
+    }
   });
 
   describe('MIGRATION.md', () => {

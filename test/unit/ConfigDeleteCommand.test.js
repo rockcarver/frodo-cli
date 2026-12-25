@@ -25,6 +25,8 @@ const login = {
   deployment: 'cloud',
   host: 'https://openam-matrix.example.com/am',
   realm: 'alpha',
+  /** What the login found about Identity Governance; undefined is not found out. */
+  isIGA: undefined,
 };
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
@@ -40,6 +42,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   state: {
     getDeploymentType: () => login.deployment,
+    getIsIGA: () => login.isIGA,
     getHost: () => login.host,
     getRealm: () => login.realm,
     setRealm,
@@ -149,6 +152,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   login.deployment = 'cloud';
   login.realm = 'alpha';
+  login.isIGA = undefined;
   getTokens.mockResolvedValue(true);
   checkBulkDelete.mockReturnValue(true);
   confirmBulkDelete.mockResolvedValue(true);
@@ -390,6 +394,21 @@ describe('the question and the exit code', () => {
     runConfigDelete.mockResolvedValue({ ok: true, steps: 22 });
     expect(await run({ all: true, yes: true })).toBe(0);
   });
+
+  test.each([
+    [true, true],
+    [undefined, true],
+    [false, false],
+  ])(
+    'where the login says IGA is %s, the run is asked to name its items in the line of what is never touched: %s',
+    async (isIGA, expected) => {
+      login.isIGA = isIGA;
+
+      await run({ all: true, yes: true });
+
+      expect(runConfigDelete.mock.calls.at(-1)[0].iga).toBe(expected);
+    }
+  );
 
   test('--allow-failures, --force and -d reach the run', async () => {
     await run({ all: true, yes: true, allowFailures: true, force: true });

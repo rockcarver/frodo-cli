@@ -10,7 +10,6 @@ import {
   type ScriptSkeleton,
 } from '@rockcarver/frodo-lib';
 import chokidar from 'chokidar';
-import { configManagerDeleteScripts } from '../configManagerOps/FrConfigScriptOps';
 import { causeOf } from '../utils/advice/ErrorCause';
 import {
   extractDataToFile,
@@ -35,6 +34,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteScripts } from './configManager/FrConfigScriptOps';
 import {
   createScriptFilter,
   filterScriptExport,
@@ -775,7 +775,11 @@ export async function importScriptsFromFile(
 ): Promise<boolean> {
   const filePath = getFilePath(file);
   debugMessage(`Cli.ScriptOps.importScriptsFromFile: start`);
-  const run = new OperationRun({ unit: 'script', allowFailures });
+  // a script that is asked for is not forgiven, nor a library script that it needs
+  const run = new OperationRun({
+    unit: 'script',
+    allowFailures: allowFailures && !id && !name,
+  });
   try {
     await handleScriptFileImport(id, name, filePath, options, false, run);
     debugMessage(`Cli.ScriptOps.importScriptsFromFile: end`);

@@ -154,3 +154,7 @@ dist-sea/
 
 # Jest results of one CI test shard (.github/workflows/pipeline.yml)
 jest-shard-*.json
+
+# written by tools/third-party-notices.mjs
+THIRD-PARTY-NOTICES.txt
+sea-notices-*/

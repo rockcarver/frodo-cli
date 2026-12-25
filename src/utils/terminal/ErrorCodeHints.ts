@@ -9,7 +9,8 @@
  * brain, the CLI a thin wrapper; the library does not know its caller).
  *
  * A hint is printed after the error, only for an error that carries one of
- * these codes: after a failed login (`getTokens`), and in the result of an MCP
+ * these codes: after a failed login (`getTokens`), after a delete of a
+ * connector server that did not go as planned, and in the result of an MCP
  * tool that failed (`buildErrorResult`). An error of a library that still words
  * the advice itself carries no code, so nothing is printed twice.
  *
@@ -69,6 +70,10 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
   ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
   NODE_VERSION_INVALID: `The node type version is not a version, and nothing was sent. Give it as two or three numbers joined by dots, such as 2.0 (at most 12 characters), or leave it out, or give latest, to use the default version.`,
+  CONNECTOR_SERVER_NOT_FOUND: `Give the name of a connector server as the tenant has it: 'frodo config pull connector-servers' writes the connector servers to a file.`,
+  CONNECTOR_SERVER_CONFIG_CHANGED: `Nothing was deleted. Read the connector servers and their clusters again, and repeat the delete if it is still what you want.`,
+  CONNECTOR_SERVER_CONFIG_RESTORED: `Nothing was deleted. Check that nobody else is changing the connector servers, then repeat the delete.`,
+  CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN: `Check the connector servers and the server clusters before you change anything else: 'frodo config pull connector-servers' writes them to a file.`,
 };
 
 /** How deep to look through the errors that wrap errors. */
@@ -185,8 +190,8 @@ export function errorHintFor(error: unknown): string | undefined {
 }
 
 /**
- * Prints the advice for a failed login, after the error itself.
- * @param error the error that a login raised
+ * Prints the advice for an error, after the error itself.
+ * @param error the error that a login or an operation raised
  */
 export function printErrorHint(error: unknown): void {
   const hint = errorHintFor(error);

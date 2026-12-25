@@ -1,4 +1,4 @@
-import { configManagerDeleteCors } from '../configManagerOps/FrConfigCorsOps';
+import { configManagerDeleteCors } from './configManager/FrConfigCorsOps';
 
 /**
  * Delete the named CORS configurations of the global CORS service: the one with
