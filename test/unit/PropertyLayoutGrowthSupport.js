@@ -1,6 +1,6 @@
 /**
  * What the growth guard of the layout (PropertyLayoutGrowth.test.js) renders and how it measures it: the CPU time of a
- * thread for the same volume as one input and as many small ones. The measurement runs in a process of its own
+ * process for the same volume as one input and as many small ones. The measurement runs in a process of its own
  * (`PropertyLayoutGrowthWorker.js`), so this module imports nothing of the layout: each case is given it.
  */
 
@@ -87,14 +87,15 @@ export const CASES = [
 ];
 
 /**
- * The CPU time, in milliseconds, of this thread while `run` runs. What earlier runs left is collected first, when the
- * process was started with `--expose-gc`, so that a run does not pay for it.
+ * The CPU time, in milliseconds, of this process while `run` runs. What earlier runs left is collected first, when the
+ * process was started with `--expose-gc`, so that a run does not pay for it. Not `process.threadCpuUsage()`: Linux reads
+ * the time of one thread only to the last tick of its clock, so a run of a millisecond can come out as zero.
  */
 const cpuMs = (run) => {
   globalThis.gc?.();
-  const before = process.threadCpuUsage();
+  const before = process.cpuUsage();
   run();
-  const after = process.threadCpuUsage(before);
+  const after = process.cpuUsage(before);
   return (after.user + after.system) / 1000;
 };
 
