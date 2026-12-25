@@ -36,7 +36,8 @@
     "dist/**/*.cjs.map",
     "LICENSE",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
     "test": "npm run test:only",
