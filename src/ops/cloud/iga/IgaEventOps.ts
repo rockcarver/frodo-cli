@@ -473,8 +473,12 @@ export async function importEventFromFile(
   allowFailures: boolean = false,
   options: EventImportOptions = { deps: true }
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'event', allowFailures });
   const identifier = eventId || eventName;
+  // one event that is asked for is not forgiven
+  const run = new OperationRun({
+    unit: 'event',
+    allowFailures: allowFailures && !identifier,
+  });
   let indicatorId: string;
   try {
     const importData = readImportFile(file);

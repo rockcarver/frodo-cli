@@ -101,8 +101,11 @@ export async function configManagerExportRaw(
       return false;
     }
 
-    // Create export json file for every item to export
-    const run = new OperationRun({ unit: 'raw config', allowFailures });
+    // Create export json file for every item to export; the one item of --path is not forgiven
+    const run = new OperationRun({
+      unit: 'raw config',
+      allowFailures: allowFailures && path === undefined,
+    });
     const pulledPaths = new PulledPaths();
     const printed: IdObjectSkeletonInterface[] = [];
     for (const config of itemsToPull(list, path, pushApiVersion)) {

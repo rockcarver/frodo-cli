@@ -599,8 +599,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
 custom nodes '\${ZION}-1': its id holds a placeholder opener, which an id never holds
 1 of 1 custom node failed:
-  - \${ZION}-1: its id holds a placeholder opener, which an id never holds
-The exit code stays 0 because --allow-failures was given.",
+  - \${ZION}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -608,7 +607,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes pull: -i of a node that the library refuses, --allow-failures: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/node-designer/node-type?_queryFilter=true",

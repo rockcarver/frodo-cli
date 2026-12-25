@@ -109,7 +109,7 @@ export async function configManagerExportSecretMappings(
       return withoutEmptyFolders(pulled);
     },
     'secret mappings',
-    { unit: 'secret mapping', allowFailures }
+    { unit: 'secret mapping', allowFailures: allowFailures && !name }
   );
   if (!addressed) {
     printMessage(

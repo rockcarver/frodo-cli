@@ -2719,8 +2719,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
 ✖ Finished exporting scripts with errors.
 1 of 3 files failed:
-  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
 }
 `;
@@ -2728,7 +2727,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that two scripts have, one of them refused, and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
@@ -2857,8 +2856,7 @@ Error writing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000
   The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.
 ✖ Finished exporting scripts with errors.
 1 of 2 files failed:
-  - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json: The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json: The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -2866,7 +2864,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name whose file cannot be written, and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",

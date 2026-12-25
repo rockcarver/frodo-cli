@@ -79,7 +79,7 @@ export async function configManagerExportLocales(
       return mine;
     },
     'locales',
-    { unit: 'locale', allowFailures }
+    { unit: 'locale', allowFailures: allowFailures && !name }
   );
   if (!named) {
     printMessage(`Locale '${name}' not found.`, 'error');

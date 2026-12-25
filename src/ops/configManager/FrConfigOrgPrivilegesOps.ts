@@ -126,7 +126,10 @@ export async function configManagerExportOrgPrivileges(
       return pulled;
     },
     'organization privileges',
-    { unit: 'configuration', allowFailures }
+    {
+      unit: 'configuration',
+      allowFailures: allowFailures && name === undefined,
+    }
   );
   if (!addressed) {
     printMessage(

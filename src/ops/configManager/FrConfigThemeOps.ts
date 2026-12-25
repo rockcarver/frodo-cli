@@ -111,7 +111,11 @@ export async function configManagerExportThemes(
       printMessage('Error: for a named theme, specify a single realm', 'error');
       return false;
     }
-    const run = new OperationRun({ unit: 'theme', allowFailures });
+    // the one theme that was asked for is not forgiven
+    const run = new OperationRun({
+      unit: 'theme',
+      allowFailures: allowFailures && selected === undefined,
+    });
     // a pull that threw is printed already, and fails the command whatever `allowFailures` says
     let pullThrew = false;
     let selectedNotFound = false;
@@ -155,8 +159,6 @@ export async function configManagerExportThemes(
             addressed =
               delivered ||
               pulled.findings.some((finding) => finding.kind !== 'notice');
-            // the one theme that was asked for: nothing for the flag to allow
-            if (!delivered) run.doNotAllowFailures();
           }
           return withoutEmptyFolders(pulled);
         },
