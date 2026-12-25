@@ -155,11 +155,12 @@ describe('a negated option in the editor that is not picked', () => {
 });
 
 describe('a negated option that is picked with --save-defaults', () => {
+  // on a pull: a push never saves its --no-deps, which changes what is written
   test('is saved as the value that the flag gives, so that the next run has it', async () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-negated-'));
     setDefaultsBaseDirForTests(folder);
     try {
-      const command = await parsed(pushJourneys, ['--save-defaults']);
+      const command = await parsed(pullJourneys, ['--save-defaults']);
       picked = ['deps'];
 
       await runInvocationEditorForCommand(command);
