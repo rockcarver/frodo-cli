@@ -6,6 +6,7 @@ decision-makers:
 applies-to:
   - src/cli/config-manager/**
   - src/configManagerOps/**
+  - src/ops/configManager/**
   - src/ops/ApplicationOps.ts
   - src/ops/ApplicationConfigOps.ts
   - src/ops/ApplicationConfigDeleteOps.ts
