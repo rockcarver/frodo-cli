@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of themes, behind `frodo theme delete` (configManagerDeleteThemes in
- * src/configManagerOps/FrConfigThemeOps.ts), without a tenant. The facade and
+ * src/ops/configManager/FrConfigThemeOps.ts), without a tenant. The facade and
  * the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime). The errors of the mocked
  * library have the text of the real ones (a FrodoError whose combined message
@@ -150,7 +150,7 @@ jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
 }));
 
 const { configManagerDeleteThemes } = await import(
-  '../../src/configManagerOps/FrConfigThemeOps.ts'
+  '../../src/ops/configManager/FrConfigThemeOps.ts'
 );
 
 beforeEach(() => {

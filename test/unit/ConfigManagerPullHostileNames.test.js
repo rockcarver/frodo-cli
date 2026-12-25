@@ -120,10 +120,10 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
-const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const saml = await ops('FrConfigSamlOps');
-const agents = await ops('FrConfigOauth2AgentOps');
-const raw = await ops('FrConfigRawOps');
+const ops = async (file) => import(`../../src/${file}.ts`);
+const saml = await ops('ops/configManager/FrConfigSamlOps');
+const agents = await ops('configManagerOps/FrConfigOauth2AgentOps');
+const raw = await ops('configManagerOps/FrConfigRawOps');
 
 /** The config files that a family hands to its command. */
 const ctx = {};

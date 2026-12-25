@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerExportCsp } from '../../../configManagerOps/FrConfigCspOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportCsp } from '../../../ops/configManager/FrConfigCspOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 

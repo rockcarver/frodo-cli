@@ -1,6 +1,3 @@
-import { configManagerDeleteConnectorDefinitions } from '../configManagerOps/FrConfigConnectorDefinitionsOps';
-import { showMappingDeletePlan } from '../configManagerOps/FrConfigConnectorMappingOps';
-import { configManagerDeleteRemoteServers } from '../configManagerOps/FrConfigRemoteServersOps';
 import { configManagerDeleteApplications } from './ApplicationConfigDeleteOps';
 import { deleteCIMDProfiles } from './CIMDProfileOps';
 import { deleteSecrets, previewSecretDelete } from './cloud/SecretsOps';
@@ -17,6 +14,9 @@ import {
 } from './ConfigDeleteHolders';
 import { deleteJourneysOfRealm } from './ConfigDeleteJourneys';
 import type { SelfIdentity } from './ConfigDeleteSelf';
+import { configManagerDeleteConnectorDefinitions } from './configManager/FrConfigConnectorDefinitionsOps';
+import { showMappingDeletePlan } from './configManager/FrConfigConnectorMappingOps';
+import { configManagerDeleteRemoteServers } from './configManager/FrConfigRemoteServersOps';
 import { deleteCors } from './CorsOps';
 import {
   deleteEmailTemplates,

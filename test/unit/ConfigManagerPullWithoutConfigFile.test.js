@@ -255,7 +255,7 @@ jest.unstable_mockModule(src('utils/Config'), () => ({
 }));
 
 const { configManagerExportSaml } = await import(
-  src('configManagerOps/FrConfigSamlOps.ts')
+  src('ops/configManager/FrConfigSamlOps.ts')
 );
 const { configManagerExportOAuth2Agents } = await import(
   src('configManagerOps/FrConfigOauth2AgentOps.ts')

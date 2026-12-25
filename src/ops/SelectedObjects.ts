@@ -1,6 +1,7 @@
 import {
   FrodoError,
   type ObjectSelector,
+  type PullFinding,
   type PullResult,
   type PushOutcome,
 } from '@rockcarver/frodo-lib';
@@ -28,6 +29,22 @@ const NO_FILE_HOLDS_THE_SELECTION =
 /** The reason of the outcome of a file that cannot be used and was left alone: the object that was selected is in another one. */
 const LEFT_ALONE =
   'the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone';
+
+/**
+ * Whether a finding of a pull says that a realm has no object with the id that was selected.
+ * @param {PullFinding} finding what the pull found
+ * @returns {boolean} true for that finding
+ */
+export const isNotInRealm = (finding: PullFinding): boolean =>
+  finding.kind === 'unreadable' && finding.message === NO_OBJECT_WITH_ID;
+
+/**
+ * Whether the outcome of a push of a selection is the error of a realm that holds no file of the selected object.
+ * @param {PushOutcome} outcome what the library gave for a realm or a file
+ * @returns {boolean} true for that outcome
+ */
+export const isRealmWithoutTheSelection = (outcome: PushOutcome): boolean =>
+  outcome.error?.message === NO_FILE_HOLDS_THE_SELECTION;
 
 /**
  * Whether an object holds this text as its own member. One that only the prototype chain holds is not read, as the library's
@@ -133,7 +150,7 @@ export function selectionOutcomes(
   leftOut: string[]
 ): PushOutcome[] {
   return outcomes.flatMap((outcome) => {
-    if (outcome.error?.message === NO_FILE_HOLDS_THE_SELECTION) return [];
+    if (isRealmWithoutTheSelection(outcome)) return [];
     if (outcome.skipped !== LEFT_ALONE) return [outcome];
     if (seen.ofNamed.has(outcome.id)) {
       return [{ id: outcome.id, error: cannotBeUsed(outcome.id, seen) }];

@@ -15,7 +15,7 @@ const { deploymentMapReset } =
 const { DELETE_STEPS, OUT_OF_SCOPE } =
   await import('../../src/ops/ConfigDeleteSteps.ts');
 const { deploymentMapAllStatic } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const cloud = deploymentMapReset.cloud;
 const named = (entries) => entries.map((entry) => [entry.type, entry.scope]);

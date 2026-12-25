@@ -140,9 +140,9 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerImportCustomNodes } =
-  await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
+  await import('../../src/ops/configManager/FrConfigCustomNodesOps.ts');
 const { configManagerImportIgaWorkflows } =
-  await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
+  await import('../../src/ops/configManager/FrConfigIgaWorkflowsOps.ts');
 
 /** Writes a file below the temporary config folder. */
 function put(relative, content) {

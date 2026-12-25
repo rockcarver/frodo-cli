@@ -815,6 +815,19 @@ describe('a baseline that cannot be trusted is refused before anything is writte
 describe('what a run says that it leaves alone', () => {
   const steps = stepsFor('cloud', scopeOf({}));
 
+  test('the items of Identity Governance are named once, and only where the tenant has or may have it', () => {
+    const words =
+      'the endpoints, schedules and email templates of Identity Governance';
+
+    expect(
+      neverTouchedLine(request({ iga: true }), steps).split(words)
+    ).toHaveLength(2);
+    expect(neverTouchedLine(request({ iga: false }), steps)).not.toContain(
+      words
+    );
+    expect(neverTouchedLine(request(), steps)).not.toContain(words);
+  });
+
   test('with --reset the line names what no reset touches and no longer lists the settings objects as untouched', () => {
     const line = neverTouchedLine(request(), steps);
 
