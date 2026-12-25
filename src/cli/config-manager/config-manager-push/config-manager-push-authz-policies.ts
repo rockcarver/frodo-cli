@@ -1,6 +1,6 @@
-import { configManagerImportAuthzPolicies } from '../../../configManagerOps/FrConfigAuthzPoliciesOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportAuthzPolicies } from '../../../ops/configManager/FrConfigAuthzPoliciesOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import c from '../../../utils/terminal/ColorTheme';
 import { printMessage } from '../../../utils/terminal/Console';

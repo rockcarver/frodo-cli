@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of schedules, behind `frodo idm schedule delete` (configManagerDeleteSchedules
- * in src/configManagerOps/FrConfigSchedulesOps.ts), without a tenant. The facade
+ * in src/ops/configManager/FrConfigSchedulesOps.ts), without a tenant. The facade
  * and the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime); OperationRun and ErrorCause
  * stay real. The recorded end-to-end replay cannot notice that no request was
@@ -105,7 +105,7 @@ jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
 }));
 
 const { configManagerDeleteSchedules } =
-  await import('../../src/configManagerOps/FrConfigSchedulesOps.ts');
+  await import('../../src/ops/configManager/FrConfigSchedulesOps.ts');
 
 beforeEach(() => {
   printed.length = 0;

@@ -8,20 +8,27 @@ import {
   type PullResult,
   type PushOutcome,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
   pushSurroundings,
-} from '../ops/FileSetRuns';
-import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
+} from '../FileSetRuns';
+import { withoutEmptyFolders } from '../FlatFileNarrowing';
 import {
   leftAloneWords,
   nothingSeen,
   readerOfObjectFolders,
   type JsonObject,
   type ObjectFolderSeen,
-} from '../ops/ObjectFolderNarrowing';
+} from '../ObjectFolderNarrowing';
 import {
   holdsText,
   mayHaveFailedTheNamed,
@@ -30,14 +37,7 @@ import {
   withoutClashesOfOthers,
   withoutNotFound,
   type SelectionSeen,
-} from '../ops/SelectedObjects';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { realmList } from '../utils/configtree/FrConfig';
-import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import { realmFolderOf } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../SelectedObjects';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { getWorkingDirectory } = frodo.utils;

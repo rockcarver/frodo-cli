@@ -6,24 +6,35 @@ import {
   type PullResult,
   type PushOutcome,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { fileFilter, realmList } from '../../utils/configtree/FrConfig';
+import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import {
+  createProgressIndicator,
+  printError,
+  printMessage,
+  stopProgressIndicator,
+} from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
   pushSurroundings,
-} from '../ops/FileSetRuns';
+} from '../FileSetRuns';
 import {
   nothingSeenOfFiles,
   readerOfFiles,
   type FilesSeen,
-} from '../ops/FlatFileNarrowing';
+} from '../FlatFileNarrowing';
 import {
   asObject,
   leftAloneWords,
   textOf,
   withoutNotOfType,
   type JsonObject,
-} from '../ops/ObjectFolderNarrowing';
+} from '../ObjectFolderNarrowing';
 import {
   holdsText,
   mayHaveFailedTheNamed,
@@ -31,18 +42,7 @@ import {
   selectionOutcomes,
   withoutNotFound,
   type SelectionSeen,
-} from '../ops/SelectedObjects';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { fileFilter, realmList } from '../utils/configtree/FrConfig';
-import { realmFolderOf } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import {
-  createProgressIndicator,
-  printError,
-  printMessage,
-  stopProgressIndicator,
-} from '../utils/terminal/Console';
+} from '../SelectedObjects';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { readScripts, deleteScript } = frodo.script;

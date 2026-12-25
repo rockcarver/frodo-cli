@@ -1,24 +1,20 @@
 import { frodo, type IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
-import { withoutBuiltIns } from '../ops/BuiltInConfig';
-import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { findingsOfId, withoutMissing } from '../ops/ListSelection';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { fileFilter } from '../../utils/configtree/FrConfig';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import { refuseListedId } from '../../utils/ListedId';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { withoutBuiltIns } from '../BuiltInConfig';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ListSelection';
 import {
   nothingSeen,
   readerOfObjectFolders,
   textOf,
   withoutNotOfType,
-} from '../ops/ObjectFolderNarrowing';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { fileFilter } from '../utils/configtree/FrConfig';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../ObjectFolderNarrowing';
 
 const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
 const { getFilePath } = frodo.utils;

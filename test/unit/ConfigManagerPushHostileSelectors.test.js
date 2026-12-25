@@ -321,13 +321,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerImportConnectors } =
-  await import('../../src/configManagerOps/FrConfigConnectorDefinitionsOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorDefinitionsOps.ts');
 const { configManagerImportMappings } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps.ts');
 const { configManagerImportManagedObjects } =
-  await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
+  await import('../../src/ops/configManager/FrConfigManagedObjectsOps.ts');
 const { configManagerImportOrgPrivileges } =
-  await import('../../src/configManagerOps/FrConfigOrgPrivilegesOps.ts');
+  await import('../../src/ops/configManager/FrConfigOrgPrivilegesOps.ts');
 const { configManagerImportRemoteProxies } =
   await import('../../src/ops/RemoteProxyOps.ts');
 const { configManagerImportTrustedJwtIssuers } =

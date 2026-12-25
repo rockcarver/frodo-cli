@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { existingConfigFile } from '../configManagerOps/ConfigFileStep';
 import { causeOf } from '../utils/advice/ErrorCause';
 import {
   realmList,
@@ -32,6 +31,7 @@ import {
   pullRealmApplications,
   type RealmPull,
 } from './ApplicationConfigOps';
+import { existingConfigFile } from './configManager/ConfigFileStep';
 
 const { getWorkingDirectory } = frodo.utils;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

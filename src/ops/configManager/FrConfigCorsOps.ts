@@ -1,14 +1,14 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
-import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+import { causeOf, isNotFoundError } from '../../utils/advice/ErrorCause';
+import { OperationRun } from '../../utils/OperationRun';
 import {
   isPlainName,
   PLAIN_NAME_RULE,
   printable,
   shownIdInSingleQuotes,
-} from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { pullToFolder, pushFromFolder } from '../FileSetRuns';
 
 const { getFilePath } = frodo.utils;
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;

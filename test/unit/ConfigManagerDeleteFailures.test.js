@@ -69,7 +69,7 @@ const nameOf = (id) => id;
 const CASES = [
   {
     name: 'the operation behind node delete',
-    file: 'src/configManagerOps/FrConfigCustomNodesOps.ts',
+    file: 'src/ops/configManager/FrConfigCustomNodesOps.ts',
     summaryName: nameOf,
     unit: 'custom node',
     arrange({ failing, attempted }) {
@@ -108,7 +108,7 @@ const CASES = [
   },
   {
     name: 'the operation behind email template delete',
-    file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',
+    file: 'src/ops/configManager/FrConfigEmailTemplatesOps.ts',
     summaryName: nameOf,
     unit: 'email template',
     arrange({ failing, attempted }) {
@@ -136,7 +136,7 @@ const CASES = [
   },
   {
     name: 'the operation behind idm endpoint delete',
-    file: 'src/configManagerOps/FrConfigEndpointsOps.ts',
+    file: 'src/ops/configManager/FrConfigEndpointsOps.ts',
     summaryName: nameOf,
     unit: 'endpoint',
     arrange({ failing, attempted }) {
@@ -167,7 +167,7 @@ const CASES = [
   },
   {
     name: 'the operation behind connector delete',
-    file: 'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts',
+    file: 'src/ops/configManager/FrConfigConnectorDefinitionsOps.ts',
     summaryName: nameOf,
     unit: 'connector',
     arrange({ failing, attempted }) {
@@ -200,7 +200,7 @@ const CASES = [
   },
   {
     name: 'the operation behind mapping delete',
-    file: 'src/configManagerOps/FrConfigConnectorMappingOps.ts',
+    file: 'src/ops/configManager/FrConfigConnectorMappingOps.ts',
     summaryName: nameOf,
     unit: 'mapping',
     arrange({ failing, attempted }) {
@@ -229,7 +229,7 @@ const CASES = [
   },
   {
     name: 'the operation behind service cors delete',
-    file: 'src/configManagerOps/FrConfigCorsOps.ts',
+    file: 'src/ops/configManager/FrConfigCorsOps.ts',
     summaryName: (id) => `CORS configuration ${id}`,
     unit: 'CORS operation',
     arrange({ failing, attempted }) {
@@ -268,7 +268,7 @@ const CASES = [
   },
   {
     name: 'the operation behind script delete',
-    file: 'src/configManagerOps/FrConfigScriptOps.ts',
+    file: 'src/ops/configManager/FrConfigScriptOps.ts',
     summaryName: (id) => `${id} in realm /alpha`,
     unit: 'script',
     arrange({ failing, attempted, spy }) {
@@ -310,7 +310,7 @@ const CASES = [
   },
   {
     name: 'the operation behind connector server delete',
-    file: 'src/configManagerOps/FrConfigRemoteServersOps.ts',
+    file: 'src/ops/configManager/FrConfigRemoteServersOps.ts',
     summaryName: nameOf,
     unit: 'connector server',
     arrange({ failing, attempted, spy }) {
@@ -357,7 +357,7 @@ const CASES = [
   },
   {
     name: 'the operation behind journey delete',
-    file: 'src/configManagerOps/FrConfigJourneysOps.ts',
+    file: 'src/ops/configManager/FrConfigJourneysOps.ts',
     summaryName: (id) => `journey '${id}' in realm 'alpha'`,
     unit: 'deletion',
     arrange({ failing, attempted, spy }) {
@@ -405,7 +405,7 @@ const CASES = [
   },
   {
     name: 'the operation behind service delete',
-    file: 'src/configManagerOps/FrConfigServiceOps.ts',
+    file: 'src/ops/configManager/FrConfigServiceOps.ts',
     summaryName: (id) => `alpha/${id}`,
     unit: 'service',
     arrange({ failing, attempted, spy }) {
@@ -445,7 +445,7 @@ const CASES = [
   },
   {
     name: 'the operation behind theme delete',
-    file: 'src/configManagerOps/FrConfigThemeOps.ts',
+    file: 'src/ops/configManager/FrConfigThemeOps.ts',
     summaryName: (id) => `/${id}`,
     unit: 'realm',
     arrange({ failing, attempted, spy }) {
@@ -471,7 +471,7 @@ const CASES = [
   },
   {
     name: 'the operation behind log exporter delete',
-    file: 'src/configManagerOps/FrConfigTelemetryOps.ts',
+    file: 'src/ops/configManager/FrConfigTelemetryOps.ts',
     summaryName: (id) => `otlp/${id}`,
     unit: 'telemetry exporter',
     arrange({ failing, attempted }) {

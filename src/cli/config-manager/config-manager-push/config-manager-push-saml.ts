@@ -1,7 +1,7 @@
-import { configManagerImportSaml } from '../../../configManagerOps/FrConfigSamlOps';
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportSaml } from '../../../ops/configManager/FrConfigSamlOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';

@@ -1,24 +1,20 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { withoutBuiltIns } from '../ops/BuiltInConfig';
-import {
-  pullToFolder,
-  pushIntoFolder,
-  pushSurroundings,
-} from '../ops/FileSetRuns';
-import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
-import { readSelection } from '../ops/ListSelection';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import { refuseListedId } from '../../utils/ListedId';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { withoutBuiltIns } from '../BuiltInConfig';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import { withoutEmptyFolders } from '../FlatFileNarrowing';
+import { readSelection } from '../ListSelection';
 import {
   leftAloneWords,
   nothingSeen,
   readerOfObjectFolders,
   withoutNotOfType,
-} from '../ops/ObjectFolderNarrowing';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../ObjectFolderNarrowing';
 
 const { getWorkingDirectory } = frodo.utils;
 const { readEmailTemplates, deleteEmailTemplate } = frodo.email.template;

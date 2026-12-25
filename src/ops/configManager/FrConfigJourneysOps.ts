@@ -10,14 +10,32 @@ import {
   type TreeSkeleton,
   type VirtualFileSet,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { fileNameOf } from '../../utils/ConfigTreePath';
+import { isUnsentJourneyId } from '../../utils/domain/UnsentJourneyId';
+import { listedIdRefusal, refuseListedId } from '../../utils/ListedId';
+import {
+  unreadableSources,
+  type ClearingError,
+} from '../../utils/operation/ReferenceDelete';
+import { OperationRun } from '../../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
 import {
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
-} from '../ops/FileSetRuns';
-import { idOfPulledFile } from '../ops/FlatFileNarrowing';
-import { journeyFoldersOf, journeysOfPaths } from '../ops/JourneyFileSet';
-import { printJourneyFindingsHint } from '../ops/JourneyFindingsHint';
+} from '../FileSetRuns';
+import { idOfPulledFile } from '../FlatFileNarrowing';
+import { journeyFoldersOf, journeysOfPaths } from '../JourneyFileSet';
+import { printJourneyFindingsHint } from '../JourneyFindingsHint';
 import {
   clearJourneyReference,
   describeReference,
@@ -25,25 +43,7 @@ import {
   referenceLine,
   unlinkJourneyReference,
   type JourneyDeletePlan,
-} from '../ops/JourneyReferenceClearing';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { realmList } from '../utils/configtree/FrConfig';
-import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
-import { fileNameOf } from '../utils/ConfigTreePath';
-import { isUnsentJourneyId } from '../utils/domain/UnsentJourneyId';
-import { listedIdRefusal, refuseListedId } from '../utils/ListedId';
-import {
-  unreadableSources,
-  type ClearingError,
-} from '../utils/operation/ReferenceDelete';
-import { OperationRun } from '../utils/OperationRun';
-import {
-  isPlainName,
-  PLAIN_NAME_RULE,
-  printable,
-  shownIdInSingleQuotes,
-} from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../JourneyReferenceClearing';
 
 const { readJourneys, deleteJourney, deleteJourneys } = frodo.authn.journey;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

@@ -8,21 +8,21 @@ import {
   type PushOutcome,
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
-import {
-  namingLinkedFolders,
-  pullIntoFolder,
-  pushIntoFolder,
-} from '../ops/FileSetRuns';
-import { realmList } from '../utils/configtree/FrConfig';
-import { realmFolderOf } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/terminal/Console';
+} from '../../utils/terminal/Console';
+import {
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+} from '../FileSetRuns';
 
 /**
  * Pull and push of the authorization policies (policy sets, policies, resource types): the file-set functions of the library,

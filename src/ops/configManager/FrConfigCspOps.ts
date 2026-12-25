@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises';
 import { frodo } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
-import { printError } from '../utils/terminal/Console';
+import { printError } from '../../utils/terminal/Console';
+import { pullToFolder, pushFromFolder } from '../FileSetRuns';
 
 /**
  * The content security policies of a Cloud tenant: pull and push.

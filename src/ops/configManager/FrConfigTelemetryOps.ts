@@ -5,17 +5,17 @@ import {
   type PushOutcome,
   type TelemetryExporterCategory,
 } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { refuseListedId } from '../../utils/ListedId';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/terminal/Console';
+} from '../../utils/terminal/Console';
+import { pullToFolder, pushIntoFolder } from '../FileSetRuns';
 
 const { getFilePath } = frodo.utils;
 const { readTelemetry, deleteTelemetry } = frodo.cloud.telemetry;

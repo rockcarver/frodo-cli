@@ -6,7 +6,7 @@ import {
 
 /**
  * The delete of journeys: the operation behind `frodo journey delete`
- * (`configManagerDeleteJourneys` in src/configManagerOps/FrConfigJourneysOps.ts),
+ * (`configManagerDeleteJourneys` in src/ops/configManager/FrConfigJourneysOps.ts),
  * with the library replaced by a stub that keeps the objects that can name a
  * journey in memory and records every call in order. The run tracker, the
  * cause helper, the table of what `--force` does (JourneyReferenceClearing) and
@@ -91,7 +91,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteJourneys } =
-  await import('../../src/configManagerOps/FrConfigJourneysOps');
+  await import('../../src/ops/configManager/FrConfigJourneysOps');
 
 const JOURNEY = 'ZionLogin';
 

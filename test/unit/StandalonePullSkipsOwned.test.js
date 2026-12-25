@@ -235,13 +235,13 @@ const { configManagerExportOAuth2Agents } = await import(
   src('configManagerOps/FrConfigOauth2AgentOps.ts')
 );
 const { configManagerExportSaml } = await import(
-  src('configManagerOps/FrConfigSamlOps.ts')
+  src('ops/configManager/FrConfigSamlOps.ts')
 );
 const { configManagerExportConnectorDefinitions } = await import(
-  src('configManagerOps/FrConfigConnectorDefinitionsOps.ts')
+  src('ops/configManager/FrConfigConnectorDefinitionsOps.ts')
 );
 const { configManagerExportMappings } = await import(
-  src('configManagerOps/FrConfigConnectorMappingOps.ts')
+  src('ops/configManager/FrConfigConnectorMappingOps.ts')
 );
 const { OwnedObjects } = await import(src('ops/ApplicationOwnedObjects.ts'));
 const { frodo } = await import('@rockcarver/frodo-lib');

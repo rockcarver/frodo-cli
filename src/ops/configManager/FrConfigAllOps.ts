@@ -1,23 +1,26 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, state, type ConfigTypeInfo } from '@rockcarver/frodo-lib';
-import { configManagerExportAiAgents } from '../ops/AiAgentConfigOps';
-import { configManagerExportApplications } from '../ops/ApplicationConfigOps';
-import { configManagerExportCIMDProfiles } from '../ops/CIMDProfileConfigOps';
-import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
-import { configManagerExportTrustedJwtIssuers } from '../ops/OAuth2TrustedJwtIssuerConfigOps';
-import {
-  configManagerExportRemoteProxies,
-  configManagerImportRemoteProxies,
-} from '../ops/RemoteProxyOps';
-import { configManagerExportSoftwarePublishers } from '../ops/SoftwarePublisherConfigOps';
-import { realmFolderOf } from '../utils/ConfigTreePath';
-import { OperationRun } from '../utils/OperationRun';
+import { configManagerImportMetadata } from '../../configManagerOps/FrConfigMetadataOps';
+import { configManagerExportOAuth2Agents } from '../../configManagerOps/FrConfigOauth2AgentOps';
+import { configManagerExportRaw } from '../../configManagerOps/FrConfigRawOps';
+import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { OperationRun } from '../../utils/OperationRun';
 import {
   decideApplicationLayout,
   type ApplicationLayoutDecision,
-} from '../utils/settings/TreeLayout';
-import { printError, printMessage } from '../utils/terminal/Console';
+} from '../../utils/settings/TreeLayout';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { configManagerExportAiAgents } from '../AiAgentConfigOps';
+import { configManagerExportApplications } from '../ApplicationConfigOps';
+import { configManagerExportCIMDProfiles } from '../CIMDProfileConfigOps';
+import { pullToFolder, pushFromFolder } from '../FileSetRuns';
+import { configManagerExportTrustedJwtIssuers } from '../OAuth2TrustedJwtIssuerConfigOps';
+import {
+  configManagerExportRemoteProxies,
+  configManagerImportRemoteProxies,
+} from '../RemoteProxyOps';
+import { configManagerExportSoftwarePublishers } from '../SoftwarePublisherConfigOps';
 import {
   configFileOf,
   configFileStep,
@@ -72,8 +75,6 @@ import {
   configManagerExportManagedObjects,
   configManagerImportManagedObjects,
 } from './FrConfigManagedObjectsOps';
-import { configManagerImportMetadata } from './FrConfigMetadataOps';
-import { configManagerExportOAuth2Agents } from './FrConfigOauth2AgentOps';
 import {
   configManagerExportOrgPrivileges,
   configManagerImportOrgPrivileges,
@@ -82,7 +83,6 @@ import {
   configManagerExportPasswordPolicy,
   configManagerImportPasswordPolicy,
 } from './FrConfigPasswordPolicyOps';
-import { configManagerExportRaw } from './FrConfigRawOps';
 import { configManagerExportSaml } from './FrConfigSamlOps';
 import {
   configManagerExportSchedules,

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
  * The delete of connector servers: the operation behind `frodo connector
- * server delete` (`configManagerDeleteRemoteServers` in src/configManagerOps/
+ * server delete` (`configManagerDeleteRemoteServers` in src/ops/configManager/
  * FrConfigRemoteServersOps.ts), with the library replaced by a stub that keeps
  * the configuration of the connector servers in memory and records every call
  * in order. The lookup and the delete of one connector server are stubs that
@@ -56,7 +56,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
 }));
 
 const { configManagerDeleteRemoteServers } =
-  await import('../../src/configManagerOps/FrConfigRemoteServersOps');
+  await import('../../src/ops/configManager/FrConfigRemoteServersOps');
 const { removeServerFromEntity } =
   await import('../../src/ops/RemoteServerReferenceClearing');
 const { ERROR_CODE_HINTS } =

@@ -20,7 +20,7 @@ const ROOT = path.resolve(
 );
 const launch = path.join(ROOT, 'dist/launch.cjs');
 const { IDM_CORS_FILTER_DEFAULTS } =
-  await import('../../src/configManagerOps/FrConfigCorsOps.ts');
+  await import('../../src/ops/configManager/FrConfigCorsOps.ts');
 
 let jwk;
 beforeAll(() => {

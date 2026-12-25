@@ -1,4 +1,4 @@
-import { configManagerDeleteEndpoints } from '../configManagerOps/FrConfigEndpointsOps';
+import { configManagerDeleteEndpoints } from './configManager/FrConfigEndpointsOps';
 
 /**
  * Delete the custom IDM endpoints of the tenant: the one with the given name,

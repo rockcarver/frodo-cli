@@ -1,4 +1,4 @@
-import { configManagerDeleteSchedules } from '../configManagerOps/FrConfigSchedulesOps';
+import { configManagerDeleteSchedules } from './configManager/FrConfigSchedulesOps';
 
 /**
  * Delete the IDM schedules of the tenant: the one with the given name, or all

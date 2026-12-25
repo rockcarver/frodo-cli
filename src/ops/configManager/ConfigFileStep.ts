@@ -3,7 +3,7 @@ import {
   printError,
   printMessage,
   verboseMessage,
-} from '../utils/terminal/Console';
+} from '../../utils/terminal/Console';
 
 export type ConfigFileExporter = (filePath: string) => Promise<boolean>;
 

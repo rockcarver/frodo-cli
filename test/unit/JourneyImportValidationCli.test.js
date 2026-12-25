@@ -80,7 +80,7 @@ jest.unstable_mockModule('../../src/ops/ConfigOps', () => ({
   importEntityfromFile,
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigJourneysOps',
+  '../../src/ops/configManager/FrConfigJourneysOps',
   () => ({ configManagerImportJourneys })
 );
 

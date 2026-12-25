@@ -283,7 +283,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerImportMappings } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps.ts');
 const { referencedFilePath } =
   await import('../../src/utils/ConfigTreePath.ts');
 

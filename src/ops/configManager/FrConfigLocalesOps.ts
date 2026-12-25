@@ -1,12 +1,12 @@
 import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
-import { findingsOfId, withoutMissing } from '../ops/ListSelection';
-import { causeOf } from '../utils/advice/ErrorCause';
-import { nameInFolder } from '../utils/ConfigTreePath';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { printError, printMessage } from '../utils/terminal/Console';
+import { causeOf } from '../../utils/advice/ErrorCause';
+import { nameInFolder } from '../../utils/ConfigTreePath';
+import { refuseListedId } from '../../utils/ListedId';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import { printError, printMessage } from '../../utils/terminal/Console';
+import { pullToFolder, pushFromFolder } from '../FileSetRuns';
+import { findingsOfId, withoutMissing } from '../ListSelection';
 
 const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
 
