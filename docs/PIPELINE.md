@@ -19,6 +19,8 @@ flowchart TD
     B --> T["Test (26, 1) to (26, 4)<br/>(the Jest suites, four shards in parallel)"]
     B --> X["Cross-Platform Tests<br/>(credential file permissions)"]
     T --> TG["Test gate<br/>required check"]
+    B --> TR["Test (lockfile refresh)<br/>(that branch only, no secret)"]
+    TR --> TG
     G --> TG
     PR -->|"workflow_dispatch only (release)"| RELPATH["Release path"]
 
@@ -58,7 +60,7 @@ The workflow runs on:
   and a `dry-run` flag (off by default; see [Dry run](#dry-run)). `premajor`
   starts (or continues) an `X.0.0-1` prerelease train for the next major. A
   release is dispatched on `main`: a real one (neither `ci-only` nor a dry
-  run) from any other ref is refused by the first step of the `Build` job.
+  run) from any other ref is refused by the `Build` job before the checkout.
 
 All releases are manual. There is no PR-label-based release-type logic.
 
@@ -96,6 +98,58 @@ ruleset's bypass: the Release job authenticates with the org-wide
 `FRODO_CI_PAT` fine-grained token (repository admin identity), whose pushes
 the admin bypass admits. The GitHub Actions app cannot be a bypass actor —
 `GITHUB_TOKEN` pushes to `main` are rejected by the required status checks.
+
+## Lockfile refresh (scheduled)
+
+`lockfile-refresh.yml` is not part of the pipeline: it runs every week and by
+hand. It moves `package-lock.json` to the newest versions that the ranges of
+`package.json` allow and that are at least 7 days old, and opens one pull
+request from the branch `automated/lockfile-refresh`, or updates it. Dependabot
+moves only what `package.json` names, so a package further down the tree
+otherwise stays where it is until something else moves it.
+
+- `package.json` is not changed and nothing is forced, so the exact pin of
+  `@rockcarver/frodo-lib` stays. A version that came to `main` within the last 7
+  days is left as it is, so that it is not moved back. A new version that is
+  younger than 7 days fails the run.
+- The branch is pushed and the pull request opened with `FRODO_CI_PAT`, because
+  what `GITHUB_TOKEN` pushes starts no checks. The token needs
+  `Contents` and `Pull requests` (read and write). Only the job that runs no
+  npm gets it.
+- It is never merged automatically
+  ([core 0023](decisions/core/0023-dependency-updates-arrive-late-and-only-tooling-merges-without-a-person.md)).
+- A commit of a person on the open pull request stops the updates of it until
+  it is merged or closed.
+
+### What the CI of the refresh pull request gets
+
+The pull request brings dependency versions that nobody has looked at yet, and
+its checks run them. So `pipeline.yml` treats the branch
+`automated/lockfile-refresh` as GitHub treats a Dependabot pull request: **no
+secret, and a token that only reads**.
+
+- `Test` (which gets `FRODO_MASTER_KEY`) is skipped for the branch and
+  `Test (lockfile refresh)` runs the same suites in the same shards without it.
+  Suites that need the master key skip, as on a Dependabot pull request. It is
+  a job of its own because a job that is skipped is sent no secret, while a
+  condition around the value of one step would still send it to the runner.
+- `Test gate` expects the one of the two that belongs to the run to have passed
+  and the other to be skipped.
+- `linux-x64-binary-release` builds the binary without waiting for tests on
+  this branch. It does not need the new job: a skipped job further up would
+  skip the release jobs.
+- `Build`, both test jobs and the binary job have `contents: read` and no
+  `id-token` on every run.
+- The other workflows of a pull request either run code of `main` only or do
+  not start for a change of `package-lock.json`.
+- A run on the branch that is not a pull request, a push or a dispatch of any
+  kind, fails in the first step of the `Build` job: it would not be treated as
+  above. Every job that gets a secret needs `Build`, directly or through
+  another job, so all of them are skipped.
+
+`test/unit/PipelineClassification.test.js` fails when a job that runs for the
+branch refers to a secret, or runs `npm` with a token that can write, and when
+a job with a secret could run after a failed `Build`.
 
 ## Pipeline Jobs
 
@@ -540,6 +594,9 @@ edit. Instead the ruleset requires the single, stable name `Test gate`, whose
 outcome is derived from the whole matrix — so the Node version list and the
 number of shards can change freely without ever touching repository settings.
 
+On the branch of the lockfile refresh the matrix is `Test (lockfile refresh)`
+and the `Test` matrix is skipped (see [Lockfile refresh](#lockfile-refresh-scheduled)).
+
 The job uses `if: ${{ !cancelled() }}` so it still runs (and fails) when a
 matrix leg is cancelled or skipped, which a plain `needs` alone would
 silently accept. A skip is only accepted when `Detect code changes` reported
@@ -672,9 +729,9 @@ The version it reports is the one the next real release would take.
 
 A real release is the opposite: it publishes what the dispatched ref contains,
 and [core 0005](decisions/core/0005-releases-are-started-by-a-maintainer-through-the-pipeline.md)
-makes a release a dispatch on `main`. The first step of the `Build` job,
-`Refuse a release that is not dispatched from main`, fails a dispatch from any
-other ref that is neither `ci-only` nor a dry run. Every release job needs
+makes a release a dispatch on `main`. A step of the `Build` job in front of the
+checkout, `Refuse a release that is not dispatched from main`, fails a dispatch
+from any other ref that is neither `ci-only` nor a dry run. Every release job needs
 `Build`, so the run stops after a few seconds with an error that says to
 dispatch again with `--ref main`, and nothing is built or published. The
 refusal makes `Build` and `Test gate` fail on that run; when the ref has a pull
