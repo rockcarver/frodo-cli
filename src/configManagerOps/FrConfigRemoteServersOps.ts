@@ -6,6 +6,7 @@
 import {
   frodo,
   type ConnectorServerReference,
+  type FrodoError,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
 import {
@@ -13,25 +14,32 @@ import {
   clustersLeftEmpty,
   CONNECTOR_SERVER_CONFIG_ID,
   connectorServersOf,
-  deleteRemoteServerWithLinks,
   describeReference,
   HOLDER_RULES,
   namedPlanLines,
   planRemoteServerDelete,
   referenceLine,
   removeServerFromEntity,
-  type ServerRemoval,
 } from '../ops/RemoteServerReferenceClearing';
 import { causeOf } from '../utils/advice/ErrorCause';
-import {
-  reasonOf,
-  unreadableSources,
-  type ClearingError,
-} from '../utils/operation/ReferenceDelete';
+import { unreadableSources } from '../utils/operation/ReferenceDelete';
 import { OperationRun } from '../utils/OperationRun';
 import { printError, printMessage } from '../utils/terminal/Console';
+import { printErrorHint } from '../utils/terminal/ErrorCodeHints';
 
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
+
+/**
+ * The codes of the library for a delete of a connector server that did not go as planned: the configuration is not as it
+ * was looked up, or did not read back as it was written. That is no write that failed among others, so it fails the
+ * command whatever `--allow-failures` says.
+ */
+const NOT_AS_PLANNED: ReadonlySet<string> = new Set<FrodoError['code']>([
+  'CONNECTOR_SERVER_NOT_FOUND',
+  'CONNECTOR_SERVER_CONFIG_CHANGED',
+  'CONNECTOR_SERVER_CONFIG_RESTORED',
+  'CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN',
+]);
 
 /** What a delete of connector servers needs to know besides the name, the dry run and `--allow-failures`. */
 export type DeleteRemoteServersOptions = {
@@ -224,26 +232,23 @@ async function deleteNamedRemoteServer(
   }
 
   const run = new OperationRun({ unit: 'connector server', allowFailures });
-  let removal: ServerRemoval;
+  let removal;
   try {
-    removal = await deleteRemoteServerWithLinks(target, {
-      clusters,
+    removal = await frodo.idm.connector.deleteConnectorServer(target, {
+      removeFromClusters: clusters,
       // every server cluster that lists the name, as the lookup saw them
-      seen: unreadable
+      seenClusters: unreadable
         ? undefined
         : [...plan.clusters, ...plan.keptClusters].map(
             (reference) => reference.id
           ),
     });
   } catch (error) {
-    // a clearing that did not go as planned (the configuration changed, or did
-    // not read back as it was written) is not a write that failed among others:
-    // it fails the command whatever --allow-failures says
-    if (typeof (error as ClearingError).holderChanged === 'boolean') {
-      printMessage(reasonOf(error), 'error');
+    printError(error as Error);
+    if (NOT_AS_PLANNED.has((error as FrodoError).code)) {
+      printErrorHint(error);
       return false;
     }
-    printError(error as Error);
     run.recordFailure(target, causeOf(error));
     return run.finish();
   }

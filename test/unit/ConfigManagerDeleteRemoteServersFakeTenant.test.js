@@ -496,7 +496,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       [
         'a configuration that cannot be read after the write is left as written',
         { failRequests: [failingRead(4)] },
-        'was written, but it could not be read again to check it (',
+        'was written, but it could not be read again to check it.',
       ],
       [
         'a write back that the tenant refuses is said',
@@ -506,12 +506,12 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
             { method: 'PUT', path: `/openidm/config/${CONFIG}`, nth: 2 },
           ],
         },
-        'It could NOT be written back as it was before: the write failed (',
+        'It could NOT be written back as it was before: the write failed;',
       ],
       [
         'a connector server that is gone by the time of the write is not written',
         { answerRequests: [read(3, without('free'))] },
-        'is not in the configuration any more, it was changed by someone else: nothing was written.',
+        'is not in the configuration provisioner.openicf.connectorinfoprovider: nothing was written.',
       ],
       [
         'server clusters that changed after they were looked up are not written',
@@ -525,7 +525,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
             }),
           ],
         },
-        "The server clusters that list connector server 'free' changed after they were looked up",
+        "The server clusters that list connector server 'free' are not the ones that were seen (seen: none; now: late): nothing was written.",
       ],
     ])(
       '%s: exit 1, also with --allow-failures',
