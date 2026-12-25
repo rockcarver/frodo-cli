@@ -119,21 +119,20 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written is a failure that --allow-failures allows, not one that is not there: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written fails although --allow-failures is given, not as one that is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
 IGA workflows 'wf-dots': its name is not a name that a folder can have
 1 of 1 workflow failed:
-  - wf-dots: its name is not a name that a folder can have
-The exit code stays 0 because --allow-failures was given.",
+  - wf-dots: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written is a failure that --allow-failures allows, not one that is not there: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written fails although --allow-failures is given, not as one that is not there: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
@@ -215,21 +214,20 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
 IGA workflows 'wf-dots': its name is not a name that a folder can have
 1 of 1 workflow failed:
-  - wf-dots: its name is not a name that a folder can have
-The exit code stays 0 because --allow-failures was given.",
+  - wf-dots: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",

@@ -69,7 +69,7 @@ export async function configManagerExportTelemetry(
     'telemetry exporters',
     {
       unit: 'telemetry exporter',
-      allowFailures,
+      allowFailures: allowFailures && !name,
       objectFolder: EXPORTERS_OF_PATHS,
     }
   );

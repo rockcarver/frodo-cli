@@ -345,7 +345,8 @@ export async function configManagerExportJourneys(
     const shaped = await shapedJourneysPull(pulled, name, clean);
     const run = new OperationRun({
       unit: 'journey',
-      allowFailures: allowFailures && !shaped.unforgiven,
+      // a named journey is not forgiven, and neither is a script or an inner journey that it needs
+      allowFailures: allowFailures && !name && !shaped.unforgiven,
     });
     const written = await pullIntoFolder(
       async () => shaped.pulled,

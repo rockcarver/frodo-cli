@@ -290,7 +290,11 @@ export async function configManagerExportApplications(
       markerWritten = true;
     };
 
-    const run = new OperationRun({ unit: 'application', allowFailures });
+    // one application that is asked for is not forgiven, nor anything that it holds
+    const run = new OperationRun({
+      unit: 'application',
+      allowFailures: allowFailures && !select,
+    });
     let namedFailed = false;
     let found = 0;
     for (const currentRealm of realms) {

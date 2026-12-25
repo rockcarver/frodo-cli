@@ -5,7 +5,6 @@ import {
   type FileSetReader,
   type FrodoError,
   type FullService,
-  type PullFinding,
   type PullResult,
   type PushOutcome,
 } from '@rockcarver/frodo-lib';
@@ -26,7 +25,6 @@ import {
   stopProgressIndicator,
 } from '../../utils/terminal/Console';
 import {
-  failsTheRun,
   namingLinkedFolders,
   pullIntoFolder,
   pushIntoFolder,
@@ -149,30 +147,15 @@ function narrowedServicesPull(
 }
 
 /**
- * Whether a finding of a pull is about the service that was named, or about one of its next descendents.
- * @param {PullFinding} finding the finding
- * @param {string} realmFolder the folder of the realm
- * @param {string} name the id of the service (`_type._id`)
- * @returns {boolean} true if it is about that service
- */
-const isAboutService = (
-  finding: PullFinding,
-  realmFolder: string,
-  name: string
-): boolean =>
-  finding.id === `${realmFolder}/${name}` ||
-  (finding.id?.startsWith(`${realmFolder}/${name}/`) ?? false);
-
-/**
  * Export all services to separate files in fr-config-manager format. Every service (and every file of its next descendents) is
  * one operation of the run: a service that cannot be pulled is a finding of the library, printed and named in the one summary,
  * and the other services of the realm and the other realms are still written. `DataStoreService` is never written.
- * A service that is named and not delivered fails the command whatever `allowFailures` says: no realm has it, its realm
- * cannot be read, it cannot be read, or the library refuses it or one of its next descendents.
+ * Any failure of a pull of a named service fails the command whatever `allowFailures` says: no realm has it, a realm
+ * cannot be read, it cannot be read or written, or the library refuses it or one of its next descendents.
  * @param {string} realm The realm to export services from
  * @param {string} name The name of the service to export
  * @param {boolean} allowFailures true to succeed although some services could not be exported (the failures are still summarised)
- * @returns {Promise<boolean>} false if a named service is not delivered, the realms cannot be listed, or a service cannot be read or exported (unless failures are allowed). No services when none was named is a success.
+ * @returns {Promise<boolean>} false if a named service is not delivered, the realms cannot be listed, or a service cannot be read or exported (unless failures are allowed and no service is named). No services when none was named is a success.
  */
 export async function configManagerExportServices(
   realm?: string,
@@ -182,7 +165,11 @@ export async function configManagerExportServices(
   try {
     const named = namedRealm(realm);
     const realms = named !== undefined ? [named] : await realmList();
-    const run = new OperationRun({ unit: 'service', allowFailures });
+    // the one service that is asked for is not forgiven
+    const run = new OperationRun({
+      unit: 'service',
+      allowFailures: allowFailures && !name,
+    });
     let exported = 0;
     // a pull that threw is printed already, and fails the command whatever `allowFailures` says
     let pullThrew = false;
@@ -206,16 +193,6 @@ export async function configManagerExportServices(
           let pulled = await frodo.service.pullServicesConfig(current);
           if (name && realmFolder !== undefined) {
             pulled = narrowedServicesPull(pulled, realmFolder, name);
-            // a part of the named service that cannot be pulled is nothing that the flag forgives
-            if (
-              pulled.findings.some(
-                (finding) =>
-                  failsTheRun(finding) &&
-                  isAboutService(finding, realmFolder, name)
-              )
-            ) {
-              run.doNotAllowFailures();
-            }
           }
           exported += pulled.fileSet.files.filter((file) =>
             SERVICE_FILE.test(file.path)
@@ -227,7 +204,6 @@ export async function configManagerExportServices(
       );
       if (done === undefined) pullThrew = true;
     }
-    if (name && exported === 0) run.doNotAllowFailures();
     if (exported === 0 && !run.hasFailures && !pullThrew) {
       if (name) {
         printMessage(`Service '${name}' not found.`, 'error');
