@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of telemetry exporters, without a tenant: the ops
- * function configManagerDeleteTelemetry (src/configManagerOps/FrConfigTelemetryOps.ts),
+ * function configManagerDeleteTelemetry (src/ops/configManager/FrConfigTelemetryOps.ts),
  * which `frodo log exporter delete` runs through `deleteLogExporters`. The
  * wiring of the command is tested in NewDeleteCommands.test.js.
  *
@@ -145,7 +145,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteTelemetry } =
-  await import('../../src/configManagerOps/FrConfigTelemetryOps.ts');
+  await import('../../src/ops/configManager/FrConfigTelemetryOps.ts');
 
 const freshTenant = () => ({
   otlp: [exporter('otlp-one'), exporter('otlp-two')],

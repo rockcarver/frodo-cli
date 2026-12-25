@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 /**
  * The delete of connector definitions: the operation behind
  * `frodo connector delete` (`configManagerDeleteConnectorDefinitions` in
- * src/configManagerOps/FrConfigConnectorDefinitionsOps.ts), with the library
+ * src/ops/configManager/FrConfigConnectorDefinitionsOps.ts), with the library
  * replaced by a stub. The run tracker, the cause helper, the helpers for the
  * unreadable sources and the module under test are real.
  *
@@ -125,7 +125,7 @@ jest.unstable_mockModule('../../src/utils/operation/ImportItems', () => ({
 }));
 
 const { configManagerDeleteConnectorDefinitions } =
-  await import('../../src/configManagerOps/FrConfigConnectorDefinitionsOps');
+  await import('../../src/ops/configManager/FrConfigConnectorDefinitionsOps');
 
 const PREFIX = 'provisioner.openicf/';
 const NAMES = ['Azure', 'GoogleApps', 'salesforce'];

@@ -1,9 +1,9 @@
 import path from 'path';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configFolderProblem } from '../../../configManagerOps/ConfigFileStep';
-import { configManagerExportAllWithConfigFolder } from '../../../configManagerOps/FrConfigAllOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configFolderProblem } from '../../../ops/configManager/ConfigFileStep';
+import { configManagerExportAllWithConfigFolder } from '../../../ops/configManager/FrConfigAllOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';

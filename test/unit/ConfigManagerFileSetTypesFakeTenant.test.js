@@ -1171,7 +1171,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
       );
 
       it(
-        'pull then push with -E: the name that has a value is filled in again',
+        'pull then push with -E: the name that has a value stays text',
         async () => {
           const started = await tenant(type, {
             entity: { _id: type.id, note: 'a ${T_TEXT} b' },
@@ -1182,14 +1182,14 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
           expect(pushed.code).toBe(0);
           expect(bodiesOf(started)).toEqual([
-            { _id: type.id, note: 'a filled b' },
+            { _id: type.id, note: 'a ${T_TEXT} b' },
           ]);
         },
         TIMEOUT
       );
 
       it(
-        'pull then push with --env-file: the name that the file holds a value for is filled in again',
+        'pull then push with --env-file: the name that the file holds a value for stays text',
         async () => {
           const started = await tenant(type, {
             entity: { _id: type.id, note: 'a ${T_TEXT} b' },
@@ -1202,7 +1202,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
           expect(pushed.code).toBe(0);
           expect(bodiesOf(started)).toEqual([
-            { _id: type.id, note: 'a from-file b' },
+            { _id: type.id, note: 'a ${T_TEXT} b' },
           ]);
         },
         TIMEOUT

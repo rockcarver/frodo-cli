@@ -11,8 +11,8 @@ import ts from 'typescript';
  * of a write, not a proof that no write escapes the gate: it keeps a write from being forgotten, it
  * cannot see one that is built at run time.
  *
- * What it reads: every module of src/configManagerOps, the application, remote proxy and agent
- * modules of src/ops, and the shared writer of src/utils/Config.ts (a new module is scanned without
+ * What it reads: every module of src/ops/configManager and of src/configManagerOps, the application,
+ * remote proxy and agent modules of src/ops, and the shared writer of src/utils/Config.ts (a new module is scanned without
  * being listed here), by the syntax of the source, so a reformatted call is still found.
  *
  * What it catches (each form has a test below that fails when it is not caught):
@@ -67,7 +67,7 @@ const root = path.resolve(
 
 const SHARED_WRITER = 'src/utils/Config.ts';
 
-/** The modules that a pull writes with: every module of the folder, and the ones of src/ops named here. */
+/** The modules that a pull writes with: every module of the two folders, and the ones of src/ops named here. */
 function modulesOfPull() {
   const ops = fs
     .readdirSync(path.join(root, 'src/ops'))
@@ -79,10 +79,13 @@ function modulesOfPull() {
         name === 'RemoteProxyOps.ts'
     )
     .map((name) => `src/ops/${name}`);
-  const all = fs
-    .readdirSync(path.join(root, 'src/configManagerOps'))
-    .filter((name) => name.endsWith('.ts') && !name.includes('.test.'))
-    .map((name) => `src/configManagerOps/${name}`);
+  const all = ['src/ops/configManager', 'src/configManagerOps'].flatMap(
+    (folder) =>
+      fs
+        .readdirSync(path.join(root, folder))
+        .filter((name) => name.endsWith('.ts') && !name.includes('.test.'))
+        .map((name) => `${folder}/${name}`)
+  );
   return [...all, ...ops, SHARED_WRITER].sort();
 }
 
@@ -533,13 +536,13 @@ const exemptionOf = (module, write) =>
 describe('every write of a pull passes the gate', () => {
   test('the scan reads the modules that write', () => {
     expect(MODULES.length).toBeGreaterThan(35);
-    expect(MODULES).toContain('src/configManagerOps/FrConfigJourneysOps.ts');
+    expect(MODULES).toContain('src/ops/configManager/FrConfigJourneysOps.ts');
     expect(MODULES).toContain('src/ops/ApplicationConfigOps.ts');
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
     // a floor that says the scan finds writes: each move onto the file sets of the library takes some away
-    expect(writes).toBeGreaterThan(35);
+    expect(writes).toBeGreaterThan(20);
   });
 
   test.each(MODULES)(
@@ -779,13 +782,9 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
  * has them. A module that is not in the table has none.
  */
 const GATE_CALLS = {
-  'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
-  'src/configManagerOps/FrConfigSamlOps.ts': 3,
-  'src/configManagerOps/FrConfigScriptOps.ts': 2,
-  'src/configManagerOps/FrConfigSecretOps.ts': 1,
-  'src/ops/ApplicationConfigOps.ts': 4,
+  'src/ops/configManager/FrConfigSamlOps.ts': 2,
   'src/ops/ApplicationMigrateOps.ts': 1,
   'src/utils/Config.ts': 1,
 };

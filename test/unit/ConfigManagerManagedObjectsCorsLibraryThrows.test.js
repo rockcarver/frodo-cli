@@ -19,7 +19,8 @@ import {
  *
  * - a pull that threw writes nothing and fails the command, whatever `--allow-failures` says;
  * - a push that threw fails the command, whatever `--allow-failures` says;
- * - the library is asked for exactly what the command line says (`customRelationships`, `replaceAll`), nothing more;
+ * - the library is asked for exactly what the command line says (`customRelationships`, `replaceAll`, the type that `-i`
+ *   names), nothing more;
  * - the CLI never asks the tenant for anything itself: every call of the stub is a call of the library's file-set functions.
  *
  * The library is a deep stub (the bundled ESM of frodo-lib cannot load under jest's ESM runtime); everything of the CLI is
@@ -46,7 +47,7 @@ const state = deepStub();
 frodo.utils.constants.DEFAULT_REALM_KEY = '__default__realm__';
 frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY = 'cloud';
 frodo.utils.constants.CLASSIC_DEPLOYMENT_TYPE_KEY = 'classic';
-// the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+// the fill of a push is the library's: the reader of a named push reads each file as the push will
 const realLib = await import('@rockcarver/frodo-lib');
 frodo.utils.fillFileSetPlaceholders = (content) =>
   realLib.frodo.utils.fillFileSetPlaceholders(content);
@@ -69,8 +70,8 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const managed =
-  await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
-const cors = await import('../../src/configManagerOps/FrConfigCorsOps.ts');
+  await import('../../src/ops/configManager/FrConfigManagedObjectsOps.ts');
+const cors = await import('../../src/ops/configManager/FrConfigCorsOps.ts');
 
 let tmp;
 
@@ -177,7 +178,7 @@ describe('managed-objects', () => {
         await managed.configManagerExportManagedObjects(undefined, custom)
       ).toBe(true);
 
-      expect(calls).toEqual([[expected]]);
+      expect(calls).toEqual([[expected, undefined]]);
       expect(exists('managed-objects/o1/o1.json')).toBe(true);
     }
   );
@@ -274,10 +275,16 @@ describe('managed-objects: what the wrapper says that the library does not', () 
   test.each([[false], [true]])(
     'a pull of one named object that the tenant does not have says so and fails whatever --allow-failures says (%s)',
     async (allowFailures) => {
-      answering(
-        pullManaged,
-        pulled('managed-objects/o1/o1.json', '{"name":"o1"}\n')
-      );
+      const calls = answering(pullManaged, {
+        fileSet: { files: [], ownedFolders: [] },
+        findings: [
+          {
+            kind: 'unreadable',
+            name: 'zzz',
+            message: 'the list holds no managed object type with this name',
+          },
+        ],
+      });
 
       expect(
         await managed.configManagerExportManagedObjects(
@@ -287,50 +294,41 @@ describe('managed-objects: what the wrapper says that the library does not', () 
         )
       ).toBe(false);
 
+      // the library selects the type, and the command says in its own words that it is not there
+      expect(calls).toEqual([[false, { name: 'zzz' }]]);
       expect(printed).toEqual(['Managed object zzz not found.']);
       expect(exists('managed-objects')).toBe(false);
     }
   );
 
-  test('a pull of one named object writes that object and no other', async () => {
-    answering(pullManaged, {
+  test('a pull of one named object asks the library for it, writes what it gives, and says the findings of that object only', async () => {
+    const calls = answering(pullManaged, {
       fileSet: {
         files: [
-          { path: 'managed-objects/o1/o1.json', content: '{"name":"o1"}\n' },
           { path: 'managed-objects/o2/o2.json', content: '{"name":"o2"}\n' },
           {
             path: 'managed-objects/o2/o2.onCreate.js',
             content: 'return 1;\n',
           },
         ],
-        ownedFolders: ['managed-objects'],
-      },
-      findings: [],
-    });
-
-    expect(await managed.configManagerExportManagedObjects('o2')).toBe(true);
-
-    expect(exists('managed-objects/o1')).toBe(false);
-    expect(exists('managed-objects/o2/o2.json')).toBe(true);
-    expect(exists('managed-objects/o2/o2.onCreate.js')).toBe(true);
-  });
-
-  test('a named object is the object whose JSON holds the name, not the one whose folder has it', async () => {
-    answering(pullManaged, {
-      fileSet: {
-        files: [
-          { path: 'managed-objects/o1/o1.json', content: '{"name":"o2"}\n' },
-        ],
         ownedFolders: [],
       },
-      findings: [],
+      findings: [
+        { kind: 'refused', id: 'o2', message: 'something of o2' },
+        { kind: 'collision', id: 'o1', firstId: 'o2', message: 'of o1' },
+      ],
     });
 
-    expect(await managed.configManagerExportManagedObjects('o1')).toBe(false);
-    expect(await managed.configManagerExportManagedObjects('o2')).toBe(true);
+    expect(await managed.configManagerExportManagedObjects('o2')).toBe(false);
+
+    expect(calls).toEqual([[false, { name: 'o2' }]]);
+    expect(exists('managed-objects/o2/o2.json')).toBe(true);
+    expect(exists('managed-objects/o2/o2.onCreate.js')).toBe(true);
+    expect(printed.join('\n')).toContain('something of o2');
+    expect(printed.join('\n')).not.toContain('of o1');
   });
 
-  test('a named push reads the folder of the object whose JSON holds the name, leaves the other folders unlisted, and never replaces the configuration', async () => {
+  test('a named push asks the library for the type, gives it every folder, and never replaces the configuration', async () => {
     write('managed-objects/f1/f1.json', '{"name":"o1"}\n');
     write('managed-objects/f2/f2.json', '{"name":"o2"}\n');
     const listed = [];
@@ -343,16 +341,22 @@ describe('managed-objects: what the wrapper says that the library does not', () 
 
     expect(await managed.configManagerImportManagedObjects('o2')).toBe(true);
 
-    expect(listed).toEqual([['f2']]);
-    expect(calls.map(([, replaceAll]) => replaceAll)).toEqual([false]);
+    expect(listed).toEqual([['f1', 'f2']]);
+    expect(calls.map(([, replaceAll, select]) => [replaceAll, select])).toEqual(
+      [[false, { name: 'o2' }]]
+    );
   });
 
   test('a named push whose object is in no folder says that it is not there, and fails whatever --allow-failures says', async () => {
     write('managed-objects/f1/f1.json', '{"name":"o1"}\n');
-    answering(pushManaged, async (reader) => {
-      await reader.listDirectory('managed-objects');
-      return [];
-    });
+    answering(pushManaged, [
+      {
+        id: 'o2',
+        error: new Error(
+          'No folder of the folder managed-objects holds the managed object type that was selected.'
+        ),
+      },
+    ]);
 
     expect(await managed.configManagerImportManagedObjects('o2', true)).toBe(
       false

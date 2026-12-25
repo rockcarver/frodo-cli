@@ -15,7 +15,7 @@ const { deploymentMapReset } =
 const { DELETE_STEPS, OUT_OF_SCOPE } =
   await import('../../src/ops/ConfigDeleteSteps.ts');
 const { deploymentMapAllStatic } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const cloud = deploymentMapReset.cloud;
 const named = (entries) => entries.map((entry) => [entry.type, entry.scope]);
@@ -111,8 +111,8 @@ describe('the table against the types of config pull all and the steps of the de
   /**
    * Two of the 13 are not a step of `config pull all` on Cloud, and one of them not of `config pull all-static` either.
    * `config-metadata` is a step of the static list only: only a push writes it, and only when it is asked for. The IDM
-   * authentication configuration is a step of `all-static` on ForgeOps only (`config pull idm-authentication` reads it on
-   * any deployment). The exceptions are pinned, so that a step added for Cloud fails this test until it is taken out here.
+   * authentication configuration is a step of `pull all` and `all-static` on ForgeOps only (`config pull idm-authentication`
+   * reads it on any deployment). The exceptions are pinned, so that a step added for Cloud fails this test until it is taken out here.
    */
   const NOT_IN_PULL_ALL_ON_CLOUD = ['config-metadata', 'idm-authentication'];
   const NOT_IN_PULL_ALL_STATIC_ON_CLOUD = ['idm-authentication'];

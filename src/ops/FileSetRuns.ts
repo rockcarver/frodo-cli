@@ -55,7 +55,7 @@ import { type PushSurroundings } from './ObjectFolderNarrowing';
  * @param {PullFinding} finding what the pull found and left out of the file set
  * @param {string} what the type, as a message names it
  */
-function printFinding(finding: PullFinding, what: string): void {
+export function printFinding(finding: PullFinding, what: string): void {
   const subject =
     finding.id === undefined
       ? what
@@ -89,7 +89,7 @@ function isNotice(finding: PullFinding): boolean {
  * @param {PullFinding} finding what the pull found
  * @returns {boolean} true if the run fails for it
  */
-function failsTheRun(finding: PullFinding): boolean {
+export function failsTheRun(finding: PullFinding): boolean {
   return !isNotice(finding);
 }
 
@@ -107,7 +107,7 @@ function nameOfFinding(finding: PullFinding): string {
  * of an object of the tenant, so each line is written out: no control or format character reaches a terminal raw.
  * @param {FrodoError} error the error that the writer gave for the file
  */
-function printFailedFile(error: FrodoError): void {
+export function printFailedFile(error: FrodoError): void {
   // the lines of the message stay lines: only what is inside a line is written out
   printMessage(
     String(error.getCombinedMessage()).split('\n').map(printable).join('\n'),
@@ -374,15 +374,17 @@ export function namingLinkedFolders(
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: each outcome is one operation. Without it nothing is counted and the answer says what happened
+ * @param {(outcome: PushOutcome) => void} report Optional. Told each outcome before its error is printed, for a type whose outcomes say what was done
  * @returns {Promise<boolean | undefined>} `undefined` when the push threw (it is printed, and the caller fails whatever the run says); otherwise true if no outcome has an error
  */
-export async function pushIntoFolder(
-  push: (reader: FileSetReader) => Promise<PushOutcome[]>,
+export async function pushIntoFolder<T extends PushOutcome = PushOutcome>(
+  push: (reader: FileSetReader) => Promise<T[]>,
   what: string,
-  run?: OperationRun
+  run?: OperationRun,
+  report?: (outcome: T) => void
 ): Promise<boolean | undefined> {
   const header = `Error importing ${what}`;
-  let outcomes: PushOutcome[];
+  let outcomes: T[];
   try {
     outcomes = await push(fsFileSetReader(frodo.utils.getWorkingDirectory()));
   } catch (error) {
@@ -391,6 +393,7 @@ export async function pushIntoFolder(
   }
   let succeeded = true;
   for (const outcome of outcomes) {
+    report?.(outcome);
     if (outcome.error) {
       printError(outcome.error, header);
       run?.recordFailure(

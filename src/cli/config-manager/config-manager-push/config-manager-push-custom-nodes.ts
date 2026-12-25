@@ -1,7 +1,7 @@
 import { Option } from 'commander';
-import { configManagerImportCustomNodes } from '../../../configManagerOps/FrConfigCustomNodesOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportCustomNodes } from '../../../ops/configManager/FrConfigCustomNodesOps';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';

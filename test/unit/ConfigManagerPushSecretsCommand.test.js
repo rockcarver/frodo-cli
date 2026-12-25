@@ -20,8 +20,8 @@ import { Command } from 'commander';
  * imports; without `--prune` nothing is asked and `--dry-run` is an error
  * (a dry run that imported would be worse than none). An empty name never
  * means all secrets for a prune. A push without `--prune` is not touched. What
- * the ops functions do is covered by FrConfigSecretPushPrunePreview.test.js and
- * BulkConfigManagerPullPushFailures.test.js.
+ * the ops functions do is covered by the rows of
+ * ConfigManagerSecretsFakeTenant.test.js, which run the real commands.
  */
 
 const getTokens = jest.fn();
@@ -62,6 +62,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
       this.multiOpCalled = true;
       return this.option('--allow-failures');
     }
+    // adds --allow-unresolved-esv; the mock only lets the chain go on
+    writesEsvPlaceholders() {
+      return this;
+    }
   },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
@@ -83,7 +87,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigSecretOps',
+  '../../src/ops/configManager/FrConfigSecretOps',
   () => ({
     configManagerImportSecrets,
     findSecretVersionsToPrune,

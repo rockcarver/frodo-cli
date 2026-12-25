@@ -1,6 +1,6 @@
 /**
  * Unit tests for the step `aiagents` of `config pull all` and the absence of it
- * from `pull all-static` (src/configManagerOps/FrConfigAllOps.ts), without a
+ * from `pull all-static` (src/ops/configManager/FrConfigAllOps.ts), without a
  * tenant. AI agents are dynamic configuration: they are in `pull all` on every
  * deployment type (the step says nothing where a realm does not offer them), before
  * `apps`, which stays the last step of the Cloud and ForgeOps lists because it
@@ -14,16 +14,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 let deploymentType = 'cloud';
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       getWorkingDirectory: () => '/work',
       constants: {
@@ -72,12 +74,12 @@ const {
   configManagerExportAllWithConfigFolder,
   deploymentMapAll,
   deploymentMapAllStatic,
-} = await import('../../src/configManagerOps/FrConfigAllOps.ts');
+} = await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 
 /** How many steps each list has: the AI agents are the last one that was added. */
-const STEP_COUNTS = { cloud: 40, forgeops: 34, classic: 14 };
+const STEP_COUNTS = { cloud: 40, forgeops: 35, classic: 14 };
 
 beforeEach(() => {
   for (const spy of Object.values(spies)) spy.mockClear();

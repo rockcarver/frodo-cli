@@ -23,6 +23,7 @@
  */
 import { jest } from '@jest/globals';
 import {
+  isNamedBy,
   pulledObjectFolders,
   recordingFileSetWriter,
 } from '../utils/ObjectFolderFileSets.js';
@@ -71,17 +72,29 @@ const lib = {
   },
   authn: {
     node: {
-      // the pull of the library: one request, every custom node, one folder for each
-      pullCustomNodesConfig: jest.fn(async () =>
-        pulledObjectFolders(
+      // the pull of the library: one request, every custom node or the one that is selected, one folder for each
+      pullCustomNodesConfig: jest.fn(async (select) => {
+        const chosen = world.customNodes.filter(
+          (node) => !select || isNamedBy(select, node)
+        );
+        return pulledObjectFolders(
           'custom-nodes/nodes',
-          world.customNodes.map((node) => ({
+          chosen.map((node) => ({
             name: node.displayName,
             json: { ...node, script: { file: `${node.displayName}.js` } },
             files: { [`${node.displayName}.js`]: node.script },
-          }))
-        )
-      ),
+          })),
+          select && chosen.length === 0
+            ? [
+                {
+                  kind: 'unreadable',
+                  ...select,
+                  message: 'the list holds no custom node with this id',
+                },
+              ]
+            : []
+        );
+      }),
       // no pull of the custom nodes reads one node by name any more
       readCustomNode: jest.fn(async (id, name) =>
         world.customNodes.find((n) => n.displayName === name)
@@ -125,10 +138,38 @@ const lib = {
     },
     secret: {
       readSecrets: jest.fn(async () => world.secrets.map((s) => ({ ...s }))),
-      readVersionsOfSecret: jest.fn(async () => [
-        { status: 'ENABLED' },
-        { status: 'DESTROYED' },
-      ]),
+      // the pull of the library: one file for each secret, or the one that `{ id }` selects; a selection that no secret has is
+      // a finding, and so is an empty one
+      pullSecretsConfig: jest.fn(async (select) => {
+        if (select && !select.id) {
+          return {
+            fileSet: { files: [], ownedFolders: [] },
+            findings: [{ kind: 'refused', message: 'the selection is empty' }],
+          };
+        }
+        const found = world.secrets.filter(
+          (s) => select === undefined || s._id === select.id
+        );
+        return {
+          fileSet: {
+            files: found.map((s) => ({
+              path: `esvs/secrets/${s._id}.json`,
+              content: JSON.stringify({ _id: s._id }),
+            })),
+            ownedFolders: select ? [] : ['esvs/secrets'],
+          },
+          findings:
+            select && found.length === 0
+              ? [
+                  {
+                    kind: 'unreadable',
+                    id: select.id,
+                    message: 'the list holds no secret with this id',
+                  },
+                ]
+              : [],
+        };
+      }),
     },
     variable: {
       readVariables: jest.fn(async () =>
@@ -205,13 +246,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerExportCustomNodes } =
-  await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
+  await import('../../src/ops/configManager/FrConfigCustomNodesOps.ts');
 const { configManagerExportIgaWorkflows } =
-  await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
+  await import('../../src/ops/configManager/FrConfigIgaWorkflowsOps.ts');
 const { configManagerExportSecrets } =
-  await import('../../src/configManagerOps/FrConfigSecretOps.ts');
+  await import('../../src/ops/configManager/FrConfigSecretOps.ts');
 const { configManagerExportVariables } =
-  await import('../../src/configManagerOps/FrConfigVariableOps.ts');
+  await import('../../src/ops/configManager/FrConfigVariableOps.ts');
 
 beforeEach(() => {
   printed.length = 0;
@@ -436,7 +477,11 @@ describe('pull secrets -i', () => {
     );
 
     expect(writtenFiles()).toEqual(['esvs/secrets/esv-b.json']);
-    expect(lib.cloud.secret.readSecrets).toHaveBeenCalledTimes(1);
+    expect(lib.cloud.secret.pullSecretsConfig).toHaveBeenCalledWith(
+      { id: 'esv-b' },
+      true
+    );
+    expect(lib.cloud.secret.readSecrets).not.toHaveBeenCalled();
   });
 
   test('reports only that secret with -r', async () => {

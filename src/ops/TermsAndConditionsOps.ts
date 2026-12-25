@@ -1,4 +1,4 @@
-import { configManagerDeleteTermsAndConditions } from '../configManagerOps/FrConfigTermsAndConditionsOps';
+import { configManagerDeleteTermsAndConditions } from './configManager/FrConfigTermsAndConditionsOps';
 
 /**
  * Delete versions of the IDM terms and conditions: the one with the given

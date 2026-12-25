@@ -953,7 +953,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
     );
 
     it(
-      'pull then push with -E: the name that has a value is filled in again',
+      'pull then push with -E: the name that has a value stays text',
       async () => {
         const started = await tenant({
           entity: { _id: 'selfservice.kba', note: 'a ${KBA_TEXT} b' },
@@ -964,7 +964,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(pushed.code).toBe(0);
         expect(bodiesOf(started)).toEqual([
-          { _id: 'selfservice.kba', note: 'a filled b' },
+          { _id: 'selfservice.kba', note: 'a ${KBA_TEXT} b' },
         ]);
       },
       TIMEOUT

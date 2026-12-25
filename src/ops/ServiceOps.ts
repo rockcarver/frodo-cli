@@ -6,7 +6,6 @@ import {
   type ServiceExportInterface,
   type ServiceImportOptions,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteServices } from '../configManagerOps/FrConfigServiceOps';
 import { OperationRun } from '../utils/OperationRun';
 import {
   createProgressIndicator,
@@ -16,6 +15,7 @@ import {
   printMessage,
   stopProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteServices } from './configManager/FrConfigServiceOps';
 
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {

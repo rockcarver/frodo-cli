@@ -2628,21 +2628,25 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value fails in the file of a workflow and is filled in the file of a step: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value is filled in the file of a workflow and in the file of a step: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
-Error processing iga/workflows/a-whole/a-whole.json
-  The file iga/workflows/a-whole/a-whole.json is not JSON until its placeholders are filled, so its id cannot be checked.
-1 of 2 workflows failed:
-  - iga/workflows/a-whole/a-whole.json: The file iga/workflows/a-whole/a-whole.json is not JSON until its placeholders are filled, so its id cannot be checked.",
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value fails in the file of a workflow and is filled in the file of a step: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value is filled in the file of a workflow and in the file of a step: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
+    {
+      "POST /iga/governance/workflow?_action=publish #5023f62179": {
+        "id": "a-whole",
+        "level": 5,
+        "mutable": true,
+        "name": "a-whole",
+        "status": "published",
+      },
+    },
     {
       "POST /iga/governance/workflow?_action=publish #fa692a3258": {
         "id": "b-step",
@@ -2659,9 +2663,10 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
+    "POST /iga/governance/workflow?_action=publish #5023f62179",
     "POST /iga/governance/workflow?_action=publish #fa692a3258",
   ],
   "untouched": [
@@ -3750,23 +3755,19 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: e
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: of two folders with one id the later one fails, and a placeholder may not write an id: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: of two folders with one id the later one fails, and a placeholder makes an id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
 Error importing IGA workflows
 Error processing iga/workflows/b/b.json
   The file iga/workflows/b/b.json holds the same id as the file iga/workflows/a/a.json, or one that differs from it only in case.
-Error importing IGA workflows
-Error processing iga/workflows/c/c.json
-  The file iga/workflows/c/c.json holds an id that its placeholders write or change, which an id never does.
-2 of 3 workflows failed:
-  - iga/workflows/b/b.json: The file iga/workflows/b/b.json holds the same id as the file iga/workflows/a/a.json, or one that differs from it only in case.
-  - iga/workflows/c/c.json: The file iga/workflows/c/c.json holds an id that its placeholders write or change, which an id never does.",
+1 of 3 workflows failed:
+  - iga/workflows/b/b.json: The file iga/workflows/b/b.json holds the same id as the file iga/workflows/a/a.json, or one that differs from it only in case.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: of two folders with one id the later one fails, and a placeholder may not write an id: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: of two folders with one id the later one fails, and a placeholder makes an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -3777,11 +3778,20 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: o
         "status": "published",
       },
     },
+    {
+      "POST /iga/governance/workflow?_action=publish #d5ab2e8cbf": {
+        "id": "from-option",
+        "mutable": true,
+        "name": "c",
+        "status": "published",
+      },
+    },
   ],
   "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /iga/governance/workflow?_action=publish #2e562d8b30",
+    "POST /iga/governance/workflow?_action=publish #d5ab2e8cbf",
   ],
   "untouched": [
     "iga/workflows/a/a.json",

@@ -14,11 +14,13 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` looks the finding up again by its id, reading only what that finding needs instead of the whole realm (the lists, its subject and, for a journey, what else of the journeys it depends on), and shows it in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
    ```
+
+   For a journey finding `describe` also shows the way to Success and what the verdict means (see [The path and the verdict of a journey finding](#the-path-and-the-verdict-of-a-journey-finding)).
 
 3. **Record what you know.** `baseline create` scans the tenant itself and saves every finding of that scan as known, without asking you. It needs no scan before it, but read one first, so that you know what you record. It never replaces a file, so you run it once per file (see [One baseline file, many realms](#one-baseline-file-many-realms)). Then record each decision to accept a finding with `baseline accept`: it works only on a finding that the baseline already holds, and it needs a reason and an owner. The acceptance ends after 90 days unless `--expires` gives a day.
 
@@ -47,7 +49,7 @@ The scan finds the baseline file by itself (see [The baseline file](#the-baselin
 Each command that needs the tenant looks at the tenant itself, when you run it. No command uses the scan of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up. The only thing that one command leaves for another is the baseline file (see [The baseline file](#the-baseline-file)): `baseline create`, `baseline update` and `baseline accept` write it, and `scan`, `describe`, `baseline diff` and `baseline update` read it to compare with. What the runs that scan also have in common is the checks that they run: those that come with frodo, and the layers and the policy that you give them with `--catalogue` and `--policy`. Give the same layers and the same policy each time. `baseline diff` adds the lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; a layer that you added since the baseline was made gets no such line.
 
 - **`scan` is a look, not a step that feeds the others.** It compares the tenant with the baseline file if there is one, and prints the report. It writes no result and no file in your project. It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.
-- **`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `describe` and `baseline diff` also make their own scan; `baseline accept` needs no tenant, only the baseline file.
+- **`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `baseline diff` also makes its own scan. `describe` looks its finding up by the id. It scans a realm only where the search cannot say what a scan says: when the finding may take the place of a record of another journey check in the baseline (`Supersedes`), and when the search finds nothing, you gave a layer of your own, and a check (of any layer, the bundled one included) could not be searched by id (its subjects are in no list that can be searched, or the list could not be read). `baseline accept` needs no tenant, only the baseline file.
 - **Why `baseline update` is needed, and a scan is not enough.** A scan never changes the baseline. A finding that appeared after the baseline was made therefore stays `new` in every later scan, and makes the scan exit 1 when it is at or above `--fail-on`, until `baseline update` writes it into the baseline as known.
 
 ## The words
@@ -62,10 +64,50 @@ Each command that needs the tenant looks at the tenant itself, when you run it. 
 | `new` | The finding is not in the baseline. |
 | `known` | The finding is in the baseline, unchanged. |
 | `acknowledged` | The finding is in the baseline and was accepted with `baseline accept`, and the acceptance has not ended. |
-| `reopened` | The finding is in the baseline, but its evidence has changed, or its acceptance ended. |
-| `resolved` | The baseline holds the finding, but the scan no longer finds it. |
+| `reopened` | The finding is in the baseline, but its risk rose, its journey has a new way to Success that no gate stops (where the baseline records no ways: its evidence has changed), its acceptance ended, or it is back after it was `resolved` or `superseded`. |
+| `resolved` | The baseline holds the finding, the scan no longer finds it, and something that the check read changed, or that cannot be told. |
+| `withdrawn` | The baseline holds the finding and the scan no longer finds it, although nothing that the check read changed: a newer catalogue or a changed policy reports it no more. |
+| `superseded` | The baseline holds the finding, and another journey check reports the journey now. The new finding needs an acceptance of its own. |
 
-A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding at or above `--fail-on`, which is `high` unless you say otherwise. `known` and `acknowledged` findings are still printed, with their status (unless `--risk` hides their line), and never make it exit 1. A `resolved` finding is not printed: the scan only counts it (`N resolved` in the line `Outcome:`, and `summary.byStatus.resolved` with `--json`), so a scan says how many findings are resolved, not which ones. A resolved finding never makes a scan exit 1.
+A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding at or above `--fail-on`, which is `high` unless you say otherwise. `known` and `acknowledged` findings are still printed, with their status (unless `--risk` hides their line), and never make it exit 1. A `resolved` finding is not printed: the scan only counts it (`N resolved` in the line `Outcome:`, and `summary.byStatus.resolved` with `--json`). The same holds for a `withdrawn` and a `superseded` one, which the line names when there are any. `baseline diff` lists the records of all three, and so does the list `gone` with `--json`. A finding that is gone never makes a scan exit 1.
+
+## The path and the verdict of a journey finding
+
+`describe` shows the way that a journey finding rests on under `Journey path`: `Start`, then each step with its node, its node type and the outcome that leaves it, and `Success` with how it is reached. On a terminal too narrow for the columns, each step is two lines: its node, then its node type and outcome. A long way is cut in the middle (`[n steps not shown]`). A journey that the scan could not follow shows the reason instead, with no `Success`. `--json` keeps the path as the library writes it, one `name[NodeType]outcome` for each step.
+
+```text
+Journey path
+  Node                    Node type                 Outcome
+  Start
+  Platform Username       ValidatedUsernameNode     outcome
+  Identify Existing User  IdentifyExistingUserNode  false
+  Not Found               MessageNode               true
+  Success: reached with no proof of who is asking
+```
+
+Under `Evidence`, the verdict of the journey has its meaning beside it. A proof is a step that proves who is asking, such as a password that Identity Store Decision checks.
+
+| Verdict | Means |
+| ------- | ----- |
+| `GATED` | Every way to Success passes a step that proves who is asking. |
+| `PROBABLY_GATED` | Every way to Success that no known proof guards passes a custom step that seems to decide (a script or a custom node whose outcomes look like a decision). |
+| `UNGATED_POSSIBLE` | A way to Success that no known proof guards passes a step that the scan cannot judge (such as a script that does not look like a decision, or a node that is unknown or cannot be read), or the journey is too large to follow. |
+| `UNGATED_DEFINITE` | A way reaches Success with no proof of who is asking, through steps that the scan understands. |
+| `EMAIL_LINK_NOT_BOUND` | The only proof on a way to Success is an emailed link that is not shown to belong to the account. |
+| `GATE_CONDITION` | Success is reached through a side exit of a proof step, such as for an expired password. |
+| `NO_SUCCESS_PATH` | The journey cannot reach Success. |
+
+When a journey has more than one way to Success, the verdict and the path are of the way that the checks rate highest. For the finding of a proof step outcome that should deny and leads to Success, the path is that way.
+
+## What changed since the baseline
+
+A baseline records, for each finding, short digests of what the check read, and, for a journey, the ways to Success that no gate stops, identified by node ids and outcomes and not by names. A scan compares them with the tenant:
+
+- **A new way** to Success reopens an accepted journey finding, also a new way inside an inner journey. The lines `new step:` under the finding name the steps that the baseline does not hold, and `start ->` marks another way into the journey. A renamed step reopens nothing.
+- **Ways that are gone** keep the status, and the line of the finding ends with `(reduced)`.
+- **An edit that adds no way**, of a script, a node or an inner journey, keeps the acceptance, and the line of an accepted finding ends with `(changed since you reviewed it)` until you accept it again. `describe` lists what changed.
+- **Another check** that reports the journey now says `supersedes:` with the id of the old record.
+- **A baseline that an earlier version of frodo wrote** is taken as it is, and reopens nothing for that. The first `baseline update` adds the ways and the digests as they are then. `scan`, `baseline diff` and `baseline update` name the accepted journey findings that have more than one way, whose ways are all accepted with them: read them once.
 
 ## The first scan has no baseline
 
@@ -105,7 +147,7 @@ If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a
 
 ## Fix a finding, or accept it
 
-- **Fix it** in the tenant. The next scan no longer finds it, and counts it as `resolved`: the baseline still holds it. `baseline update --prune` removes resolved findings from the file.
+- **Fix it** in the tenant. The next scan no longer finds it, and counts it as `resolved`: the baseline still holds it. `baseline update --prune` removes resolved and superseded records from the file, and keeps the withdrawn ones: the acceptance of a withdrawn finding counts again when a later version reports it.
 - **Accept it** when you know the risk and keep it. `baseline accept` works only on a finding that the baseline already holds; otherwise it says `Unknown finding id`. For the first baseline, run `baseline create` first. For a finding that appeared after the baseline was made, or for a realm that the file does not hold yet, run `baseline update` first (`create` refuses to replace a file). It needs `-b`, `--reason` and `--owner`. The finding becomes `acknowledged`, and reports show it as `[HIGH/acknowledged]`.
 
   ```console
@@ -114,13 +156,13 @@ If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a
 
   `--check` accepts every finding of one check; when the baseline holds several realms, `--realm` says which one. `--expires` takes a day as `YYYY-MM-DD`, today or later, and ends the acceptance on that day instead of after 90 days.
 
-An acceptance does not last for ever: the finding is `reopened` the day after `--expires` (90 days after you accepted it, if you gave no date), and also as soon as its evidence changes, because then you decided about something else. To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the evidence changed, and the update drops it.
+An acceptance does not last for ever: the finding is `reopened` the day after `--expires` (90 days after you accepted it, if you gave no date), and also as soon as its risk rises or its journey has a new way (see [What changed since the baseline](#what-changed-since-the-baseline); where the baseline records no ways, as soon as its evidence changes), because then you decided about something else. To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the finding was reopened for something that changed, and the update drops it.
 
 ## The baseline file
 
 The default file is `.frodo/security-scan/<connection alias>.baseline.json`, relative to the working directory; `-D, --directory` moves it. A connection without an alias uses its host and path, without the scheme, with `/` and `:` replaced by `-`: `https://openam-matrix.example.com/am` gives `openam-matrix.example.com-am.baseline.json`. For the connection `matrix` it is `./.frodo/security-scan/matrix.baseline.json`. The file name has no realm in it. `-b, --baseline <file>` names another file; `baseline accept` has no connection and so needs `-b`.
 
-The file lists, for each finding: its id, realm, check, subject, risk, evidence fingerprint, status, the days it was first and last seen, and the acknowledgement (reason, owner, expiry). It also records the host and the versions of the tool that made it. It holds no evidence, only the fingerprint. It is meant to be committed: it is the written record of what your team decided, and a change to it is a decision that can be reviewed.
+The file lists, for each finding: its id, realm, check, subject, risk, evidence fingerprint, status, the days it was first and last seen, and the acknowledgement (reason, owner, expiry); digests of what the check read and, for a journey, of its ways; and, for a record that is gone, what became of it. It also records the host and the versions of the tool that made it. It holds no evidence and no configuration, only the fingerprint and the digests. It is meant to be committed: it is the written record of what your team decided, and a change to it is a decision that can be reviewed.
 
 `baseline create` never replaces a file that exists. It, and `baseline update`, refuse to write when their own scan had a realm that failed, a source that could not be read, or a realm in which no check ran: a baseline made from a scan that looked at nothing would say that nothing is wrong.
 
@@ -135,10 +177,14 @@ The file lists, for each finding: its id, realm, check, subject, risk, evidence 
 | `known` | keeps it `known` |
 | `acknowledged` | keeps it `acknowledged`, with its acknowledgement: the acceptance has not ended |
 | `resolved` | keeps it in the file, unless you give `--prune`, which removes the resolved findings of the realms that were scanned |
+| `superseded` | keeps it in the file, unless you give `--prune`, which removes the superseded ones too |
+| `withdrawn` | keeps it in the file, also with `--prune` |
 
-So an update can hide a new finding that nobody has looked at, and it records the tenant as it is when it runs, not as the scan or the diff before it showed it. It should follow a review: run `scan` or `baseline diff` first, read the new and reopened findings, and fix what you decided to fix. Then run `baseline update`, and after it `baseline accept` for each finding that you decided to accept: `accept` works only on a finding that the baseline holds, and for a finding whose evidence changed, an accept before the update has no effect and the update drops it. Do not run `update` blindly in a pipeline.
+Before it says that it wrote the file, `update` prints what you should look at: the reopened findings with their new steps, the findings that supersede a record, how many records are gone, with `--prune` the records that it removed, and the accepted journey findings that have more than one way.
 
-`baseline diff` makes the same comparison as `scan` against an existing baseline (without one it ends with exit code 1) and prints the same report, not a list of changes: look at the `new`, `reopened` and `resolved` counts. It adds lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; after an upgrade of frodo with a newer bundled catalogue, expect such a line. It has no `--fail-on`, `--risk`, `--checks` or `--strict-catalogue`.
+So an update can hide a new finding that nobody has looked at, and it records the tenant as it is when it runs, not as the scan or the diff before it showed it. It should follow a review: run `scan` or `baseline diff` first, read the new and reopened findings, and fix what you decided to fix. Then run `baseline update`, and after it `baseline accept` for each finding that you decided to accept: `accept` works only on a finding that the baseline holds, and for a finding that was reopened for something that changed, an accept before the update has no effect and the update drops it. Do not run `update` blindly in a pipeline.
+
+`baseline diff` makes the same comparison as `scan` against an existing baseline (without one it ends with exit code 1) and prints the same report, not a list of changes, with the list of the records that are gone added: look at the `new`, `reopened`, `resolved`, `withdrawn` and `superseded` counts. It adds lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; after an upgrade of frodo with a newer bundled catalogue, expect such a line. It has no `--fail-on`, `--risk`, `--checks` or `--strict-catalogue`.
 
 ## In a pipeline
 
@@ -161,7 +207,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 - `baseline create` makes the file once: for the realm that you name, or for every realm of the tenant when you name none. A second `baseline create` for another realm is refused (`Baseline already exists: <file>. To add a realm to it, use baseline update.`, exit code 1), and nothing is written.
 - To add a realm later, run `baseline update` with that realm. It adds the findings of that realm as known, leaves the records of the realms that are already in the file as they are, and adds the realm to the realms that the file covers, also when the realm has no finding.
-- A `scan`, a `baseline diff` or a `baseline update` that names a realm works on that realm only. The records of the other realms are not counted as `resolved`, and an update leaves them as they are, also with `--prune`, which removes only the resolved findings of the realm that was scanned.
+- A `scan`, a `baseline diff` or a `baseline update` that names a realm works on that realm only. The records of the other realms are not counted as `resolved`, and an update leaves them as they are, also with `--prune`, which removes only the resolved and superseded records of the realm that was scanned.
 - A scan of every realm compares each realm with the records that the file holds for it. A finding for which the file holds no record is `new`, also when its realm is not one that the file covers.
 - To keep a separate file for each realm, give `-b` a different file for each realm, in every command that reads or writes it.
 
@@ -171,6 +217,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 - `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
 - `check describe <id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan.
+- A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
 
@@ -179,7 +226,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 | Command | Reads | Writes |
 | ------- | ----- | ------ |
 | `frodo security scan` | the tenant, and the baseline file if there is one | no result and no file in your project |
-| `frodo security describe` | the tenant (it makes its own scan), and the baseline file if there is one | no result and no file in your project |
+| `frodo security describe` | the tenant (the lists and the subject of the finding), and the baseline file if there is one | no result and no file in your project |
 | `frodo security baseline create` | the tenant (it makes its own scan) | the baseline file (a new one: it never replaces a file that exists) |
 | `frodo security baseline update` | the tenant (it makes its own scan), and the baseline file | the baseline file (the records of the realm it scans; the other realms stay as they are) |
 | `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | no result and no file in your project |

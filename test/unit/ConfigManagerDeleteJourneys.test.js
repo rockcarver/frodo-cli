@@ -6,7 +6,7 @@ import {
 
 /**
  * The delete of journeys: the operation behind `frodo journey delete`
- * (`configManagerDeleteJourneys` in src/configManagerOps/FrConfigJourneysOps.ts),
+ * (`configManagerDeleteJourneys` in src/ops/configManager/FrConfigJourneysOps.ts),
  * with the library replaced by a stub that keeps the objects that can name a
  * journey in memory and records every call in order. The run tracker, the
  * cause helper, the table of what `--force` does (JourneyReferenceClearing) and
@@ -91,7 +91,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteJourneys } =
-  await import('../../src/configManagerOps/FrConfigJourneysOps');
+  await import('../../src/ops/configManager/FrConfigJourneysOps');
 
 const JOURNEY = 'ZionLogin';
 
@@ -1331,5 +1331,64 @@ describe('with deep, the library deletes the node artifacts of each journey too'
 
     expect(deleteJourney.mock.calls[0][1].deep).toBe(false);
     expect(deleteJourneys.mock.calls[0][0].deep).toBe(false);
+  });
+});
+
+describe('a delete of all journeys: an id that no delete request is sent for', () => {
+  const listed = [{ _id: 'zion;login' }, { _id: JOURNEY }];
+
+  beforeEach(() => readJourneys.mockResolvedValue(listed));
+
+  test('a dry run says that it is not deleted and is false, unless failures are allowed', async () => {
+    expect(await configManagerDeleteJourneys(undefined, 'alpha', true)).toBe(
+      false
+    );
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', true, true)
+    ).toBe(true);
+
+    expect(output()).toContain(
+      "Journey 'zion;login' is listed in realm 'alpha'"
+    );
+    expect(output()).not.toContain("would delete journey 'zion;login'");
+    expect(output()).toContain('1 of 2 deletions failed');
+  });
+
+  test('the plan before a question says it too and is true: the plan is complete, and the question follows', async () => {
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', true, false, {
+        plan: true,
+      })
+    ).toBe(true);
+
+    expect(output()).toContain(
+      "Journey 'zion;login' is listed in realm 'alpha'"
+    );
+    expect(output()).not.toContain('failed');
+    expect(output()).toContain('Journeys that would be deleted: 1');
+  });
+
+  test('the plan before a question is false when the journeys cannot be read', async () => {
+    readJourneys.mockRejectedValue(new Error('read refused'));
+
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', true, false, {
+        plan: true,
+      })
+    ).toBe(false);
+  });
+
+  test('the run records the same item for the status that the library gives it', async () => {
+    deleteJourneys.mockResolvedValue({
+      'zion;login': { status: 'error', nodes: {}, error: new Error('refused') },
+      [JOURNEY]: { status: 'success', nodes: {} },
+    });
+
+    expect(await configManagerDeleteJourneys(undefined, 'alpha')).toBe(false);
+
+    expect(output()).toContain(
+      "Journey 'zion;login' is listed in realm 'alpha'"
+    );
+    expect(output()).toContain('1 of 2 deletions failed');
   });
 });

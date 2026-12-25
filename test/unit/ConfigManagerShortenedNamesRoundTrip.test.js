@@ -94,9 +94,9 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
-const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const oauth2Agents = await ops('FrConfigOauth2AgentOps');
-const saml = await ops('FrConfigSamlOps');
+const ops = async (file) => import(`../../src/${file}.ts`);
+const oauth2Agents = await ops('configManagerOps/FrConfigOauth2AgentOps');
+const saml = await ops('ops/configManager/FrConfigSamlOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
 const { fileNameOf, nameInFolder } =
   await import('../../src/utils/ConfigTreePath.ts');

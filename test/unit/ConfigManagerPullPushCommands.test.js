@@ -89,29 +89,30 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  '../../src/ops/configManager/FrConfigConnectorDefinitionsOps',
   () => exportsOf('connectors')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorMappingOps',
+  '../../src/ops/configManager/FrConfigConnectorMappingOps',
   () => exportsOf('mappings')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigEmailTemplatesOps',
+  '../../src/ops/configManager/FrConfigEmailTemplatesOps',
   () => exportsOf('templates')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigInternalRolesOps',
+  '../../src/ops/configManager/FrConfigInternalRolesOps',
   () => exportsOf('roles')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigManagedObjectsOps',
+  '../../src/ops/configManager/FrConfigManagedObjectsOps',
   () => exportsOf('managed')
 );
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigVariableOps', () =>
-  exportsOf('variables')
+jest.unstable_mockModule(
+  '../../src/ops/configManager/FrConfigVariableOps',
+  () => exportsOf('variables')
 );
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigCspOps', () =>
+jest.unstable_mockModule('../../src/ops/configManager/FrConfigCspOps', () =>
   exportsOf('csp')
 );
 jest.unstable_mockModule('../../src/ops/RemoteProxyOps', () =>

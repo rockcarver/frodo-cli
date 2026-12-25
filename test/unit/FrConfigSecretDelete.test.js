@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of secrets, behind `frodo esv secret delete` (configManagerDeleteSecrets
- * and showSecretDeletePlan in src/configManagerOps/FrConfigSecretOps.ts),
+ * and showSecretDeletePlan in src/ops/configManager/FrConfigSecretOps.ts),
  * without a tenant. The facade and the console are mocked before the module is
  * imported (the bundled ESM of frodo-lib cannot load under jest's ESM runtime);
  * OperationRun stays real. Deleting a secret destroys its values for good, so
@@ -28,6 +28,7 @@ let listing = 'ok';
 const secret = (id) => ({ _id: id, activeVersion: '1', loaded: false });
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       getFilePath: (file) => file,
@@ -74,7 +75,7 @@ jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
 }));
 
 const { configManagerDeleteSecrets, showSecretDeletePlan } =
-  await import('../../src/configManagerOps/FrConfigSecretOps.ts');
+  await import('../../src/ops/configManager/FrConfigSecretOps.ts');
 
 beforeEach(() => {
   printed.length = 0;

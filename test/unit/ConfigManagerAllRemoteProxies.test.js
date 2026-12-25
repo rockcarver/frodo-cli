@@ -1,6 +1,6 @@
 /**
  * Unit tests for the remote proxies step of `config-manager pull all` and
- * `pull all-static` (src/configManagerOps/FrConfigAllOps.ts), without a tenant.
+ * `pull all-static` (src/ops/configManager/FrConfigAllOps.ts), without a tenant.
  * Every module the lists import is replaced by spies (the real ones pull in all
  * of frodo-lib, whose bundled ESM cannot load under jest's ESM runtime), so what
  * is left to check is which steps each deployment type runs. The e2e snapshots
@@ -11,16 +11,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 let deploymentType = 'cloud';
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       // where `pull all` says it writes
       getWorkingDirectory: () => '/work',
@@ -66,7 +68,7 @@ spies.configFolderProblem.mockImplementation(() => undefined);
 spies.configFileOf.mockImplementation(() => undefined);
 
 const { configManagerExportAllStatic, configManagerExportAllWithConfigFolder } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 beforeEach(() => {
   for (const spy of Object.values(spies)) spy.mockClear();

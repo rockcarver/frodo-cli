@@ -997,8 +997,9 @@ add(
     },
   },
   {
-    // changed by the move: a file that is not JSON until its placeholders are filled (one stands for a whole value) is refused; the words come from the library
-    id: 'saml push: a placeholder without a value fails that file, and so does one that stands for a whole value',
+    // changed with frodo-lib 5.0.0-90: a file in which a placeholder stands for a whole value is filled and sent, the value as
+    // one JSON value (from the move to that version it was refused); a placeholder without a value still fails its file
+    id: 'saml push: a placeholder without a value fails that file, and one that stands for a whole value is filled',
     args: ['push', 'saml', 'alpha', '-E', 'ZION_FLAG=true'],
     world: {},
     files: {

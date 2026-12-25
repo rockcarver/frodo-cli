@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { configOfStub } from './SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 /**
@@ -19,6 +20,7 @@ const sourceFile = path.resolve(
 export async function loadDeploymentMapAll(jest) {
   jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     frodo: {
+      config: configOfStub,
       utils: {
         getWorkingDirectory: () => '/work',
         constants: {
@@ -52,6 +54,6 @@ export async function loadDeploymentMapAll(jest) {
       () => exports
     );
   }
-  return (await import('../../src/configManagerOps/FrConfigAllOps.ts'))
+  return (await import('../../src/ops/configManager/FrConfigAllOps.ts'))
     .deploymentMapAll;
 }

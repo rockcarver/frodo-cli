@@ -31,8 +31,8 @@ export const KEY_SET_PUSH_SENTENCE =
  * application folder, as the one of the client secret does.
  */
 export const APPLICATION_KEY_SET_PULL_SENTENCE =
-  'A key set of the OAuth2 client that holds a private or secret key is not written: oauth2-client.json has ${APP_<NAME>_JWKSET} in its place (the name of the application in upper case, as in APP_<NAME>_CLIENT_SECRET) and a warning says so.';
+  'A key set of the OAuth2 client that holds a private or secret key is not written: oauth2-client.json has ${APP_<REALM>_<NAME>_JWKSET} in its place (as the variable of the client secret is named) and a warning says so.';
 
 /** What `push apps` does with that placeholder. */
 export const APPLICATION_KEY_SET_PUSH_SENTENCE =
-  'A key set that a pull replaced by ${APP_<NAME>_JWKSET} is filled from that variable, which holds the key set as JSON text.';
+  'A key set that a pull replaced by ${APP_<REALM>_<NAME>_JWKSET} is filled from that variable, which holds the key set as JSON text.';

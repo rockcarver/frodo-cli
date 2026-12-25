@@ -68,9 +68,9 @@ b
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-connector mappings '\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+connector mappings '\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 mappings failed:
-  - \${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - \${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;
@@ -2963,10 +2963,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
-  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
-    The file reference '../outside.js' must stay inside the config folder.
+  The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.
 1 of 1 mapping failed:
-  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.",
   "stdout": "",
 }
 `;
@@ -5445,10 +5444,10 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that holds a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+connector definitions 'provisioner.openicf/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 connectors failed:
-  - provisioner.openicf/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
+  - provisioner.openicf/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
 }
 `;

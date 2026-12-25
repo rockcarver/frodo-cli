@@ -37,6 +37,8 @@ import {
  *
  * The service objects (the search value of an entry of the config file names the file) are not a family of this table either: `pull service-objects` runs through the file-set functions of the library, and the same spellings are rows of ConfigManagerServiceObjectsFakeTenant.test.js (`the hostile spellings of a search value are one name of a file each, or none`, `lone surrogates as search values`, `two search values that differ in case`, `a search value that is too long for a file name is shortened`), which run the real command.
  *
+ * The secrets are not a family of this table either: `pull secrets` runs through the file-set functions of the library, and the ids that are not names are rows of ConfigManagerSecretsFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id, ids that differ in case, and an id whose placeholder cannot be filled`, `hostile spellings of an id are one name of a file each, or none`), which run the real command.
+ *
  * The telemetry exporters are not a family of this table either: `pull telemetry` runs through the file-set functions of the library, and the ids and the categories that are not names are rows of ConfigManagerTelemetryFakeTenant.test.js (`ids that hold a path or leave no name`, `a long id is shortened, ids that differ in case are a pair`, `a category that the tenant adds is a notice`, `a category whose name is a path`), which run the real command.
  *
  * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles, the remote proxies, the variables and the terms and conditions (a version, a language) are not families of this
@@ -47,7 +49,8 @@ import {
  *
  * The files of the SAML circles of trust are named by the library's file-set function too: their hostile ids are rows of
  * ConfigManagerSamlFakeTenant.test.js. What is the command's own for SAML stays here: the `fileName` of a provider of a
- * config file, and the realm.
+ * config file, and the realm. The files of the applications are named by the library's file-set function as well, and rows
+ * of ConfigManagerApplicationsFakeTenant.test.js pin the names of their folders.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
@@ -117,41 +120,13 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
-const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const saml = await ops('FrConfigSamlOps');
-const agents = await ops('FrConfigOauth2AgentOps');
-const raw = await ops('FrConfigRawOps');
-const secrets = await ops('FrConfigSecretOps');
-const applications = await import('../../src/ops/ApplicationConfigOps.ts');
+const ops = async (file) => import(`../../src/${file}.ts`);
+const saml = await ops('ops/configManager/FrConfigSamlOps');
+const agents = await ops('configManagerOps/FrConfigOauth2AgentOps');
+const raw = await ops('configManagerOps/FrConfigRawOps');
 
-const CONTEXT = 'AUTHENTICATION_TREE_DECISION_NODE';
 /** The config files that a family hands to its command. */
 const ctx = {};
-
-/** A reference of an application to an object, in the shape that the library gives it (the type of the object is in the property that the library names for it). */
-const reference = (ownership, type, id, more = {}) => ({
-  ownership,
-  kind: type,
-  id,
-  ...more,
-});
-
-/** One application pulled into a folder of its own, with the mappings that the tenant holds in `ctx.mappings`. */
-async function pullAnApplication() {
-  try {
-    await applications.pullApplication(
-      { _id: 'app-1', name: 'App' },
-      'alpha',
-      'realms/alpha/applications/App',
-      async () => ctx.mappings
-    );
-    return true;
-  } catch (error) {
-    printed.push(String(error?.message ?? error));
-    return false;
-  }
-}
-const NO_DATA = {};
 
 /**
  * What a name that does not fit is written as, for the longest suffix of its type: the start of the name, `~` and the
@@ -433,10 +408,6 @@ const outside = () => snapshot(root, root, tree);
 const inside = () => snapshot(tree);
 const filesInside = () =>
   Object.keys(inside()).filter((entry) => !entry.endsWith('/'));
-/** What is a file of the tree and has a name that holds this text. */
-const treeHas = (text) => filesInside().some((file) => file.includes(text));
-
-const b64 = (text) => Buffer.from(text).toString('base64');
 const json = (file, content) => {
   const target = path.join(input, file);
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -514,84 +485,6 @@ const FAMILIES = [
     },
     run: () => raw.configManagerExportRaw(ctx.raw),
     files: (n) => [`raw/${n}.json`],
-  },
-  {
-    family: 'secrets',
-    under: 'esvs/secrets',
-    arrange: (values) => {
-      facade.cloud.secret.readSecrets.mockResolvedValue(
-        values.map((name) => ({ _id: name, description: 'd' }))
-      );
-      facade.cloud.secret.readVersionsOfSecret.mockResolvedValue([]);
-    },
-    run: () => secrets.configManagerExportSecrets(false, false),
-    files: (n) => [`esvs/secrets/${n}.json`],
-  },
-  {
-    family: 'applications (an owned mapping)',
-    // the mapping has a script: the name is the one of a mapping, `<name>.onCreate.js` is the longest ending
-    suffix: '.onCreate.js',
-    under: 'realms/alpha/applications/App',
-    arrange: (values) => {
-      facade.app.readApplicationReferences.mockResolvedValue({
-        references: values.map((id) => reference('owned', 'mapping', id)),
-        problems: [],
-      });
-      ctx.mappings = values.map((name) => ({
-        name,
-        _id: `sync/${name}`,
-        onCreate: { type: 'text/javascript', source: 'create();' },
-      }));
-    },
-    run: () => pullAnApplication(),
-    files: (n) => [`realms/alpha/applications/App/mappings/${n}/${n}.json`],
-    others: ['realms/alpha/applications/App/application.json'],
-  },
-  {
-    family: 'applications (a shared script)',
-    suffix: '.js',
-    under: 'realms/alpha',
-    arrange: (values) => {
-      facade.app.readApplicationReferences.mockResolvedValue({
-        references: values.map((name, index) =>
-          reference('shared', 'script', `s${index}`, { name })
-        ),
-        problems: [],
-      });
-      facade.script.readScript.mockImplementation(async (id) => ({
-        _id: id,
-        name: values[Number(id.slice(1))],
-        context: CONTEXT,
-        language: 'JAVASCRIPT',
-        script: b64('x'),
-      }));
-      ctx.mappings = [];
-    },
-    run: () => pullAnApplication(),
-    files: (n) => [`realms/alpha/scripts/scripts-content/${CONTEXT}/${n}.js`],
-    others: ['realms/alpha/applications/App/application.json'],
-    rawAs: (value) =>
-      ({ 'a.': 'a', 'a ': 'a%20' })[value] ?? value.replaceAll(':', '%3A'),
-    nonames: ['CON', 'nul.txt'],
-  },
-  {
-    family: 'applications (a shared circle of trust)',
-    under: 'realms/alpha',
-    arrange: (values) => {
-      facade.app.readApplicationReferences.mockResolvedValue({
-        references: values.map((id) =>
-          reference('shared', 'circleOfTrust', id)
-        ),
-        problems: [],
-      });
-      facade.saml2.circlesOfTrust.exportCircleOfTrust.mockImplementation(
-        async (cot) => ({ saml: { cot: { [cot]: { _id: cot } } } })
-      );
-      ctx.mappings = [];
-    },
-    run: () => pullAnApplication(),
-    files: (n) => [`realms/alpha/realm-config/saml/COT/${n}.json`],
-    others: ['realms/alpha/applications/App/application.json'],
   },
 ];
 

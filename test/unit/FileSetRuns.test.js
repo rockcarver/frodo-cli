@@ -62,9 +62,9 @@ const { pullIntoFolder, pullToFolder, pushFromFolder } =
   await import('../../src/ops/FileSetRuns.ts');
 const { OperationRun } = await import('../../src/utils/OperationRun.ts');
 const { deploymentMapAll, deploymentMapAllStatic } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 const { configManagerExportLocales, configManagerImportLocales } =
-  await import('../../src/configManagerOps/FrConfigLocalesOps.ts');
+  await import('../../src/ops/configManager/FrConfigLocalesOps.ts');
 
 const WINDOWS = process.platform === 'win32';
 const linkTest = WINDOWS ? test.skip : test;
@@ -1280,7 +1280,7 @@ describe('pushFromFolder with the options of a run', () => {
   });
 });
 
-describe('the locales name one locale by narrowing what the library gives', () => {
+describe('the locales name one locale through the selector of the library', () => {
   const FILE_FR = {
     path: 'locales/fr.json',
     content: '{"_id":"uilocale/fr","a":1}',
@@ -1288,10 +1288,6 @@ describe('the locales name one locale by narrowing what the library gives', () =
   const FILE_KO = {
     path: 'locales/ko.json',
     content: '{"_id":"uilocale/ko","a":2}',
-  };
-  const FILE_ODD = {
-    path: 'locales/odd-name.json',
-    content: '{"_id":"uilocale/fr","a":3}',
   };
   let pull;
   let push;
@@ -1304,10 +1300,16 @@ describe('the locales name one locale by narrowing what the library gives', () =
   /** A pull that gives these files and findings. */
   const gives = (files, findings = []) =>
     pull.mockImplementation(async () =>
-      pulled(findings, { files, ownedFolders: ['locales'] })
+      pulled(findings, { files, ownedFolders: [] })
     );
+  /** The finding of the library for a selection that the list does not hold. */
+  const notInList = (name) => ({
+    kind: 'unreadable',
+    name,
+    message: 'the list holds no locale with this name',
+  });
 
-  test('a pull of all keeps every file and every finding, and is called with nothing', async () => {
+  test('a pull of all keeps every file and every finding, and passes no selector', async () => {
     const finding = {
       kind: 'refused',
       id: 'uilocale/a/b',
@@ -1318,7 +1320,7 @@ describe('the locales name one locale by narrowing what the library gives', () =
     const outcome = await configManagerExportLocales();
 
     expect(outcome).toBe(false);
-    expect(pull.mock.calls).toEqual([[]]);
+    expect(pull.mock.calls).toEqual([[undefined]]);
     expect(read('locales/fr.json')).toBe(FILE_FR.content);
     expect(read('locales/ko.json')).toBe(FILE_KO.content);
     expect(messages()[0]).toEqual([
@@ -1327,13 +1329,14 @@ describe('the locales name one locale by narrowing what the library gives', () =
     ]);
   });
 
-  test('a pull of one keeps the file that holds its id, whatever its name is, and no other file', async () => {
-    gives([FILE_KO, FILE_ODD]);
+  test('a pull of one passes the name as the selector and writes what the library gives', async () => {
+    gives([FILE_FR]);
 
     const outcome = await configManagerExportLocales('fr');
 
     expect(outcome).toBe(true);
-    expect(fs.readdirSync(at('locales'))).toEqual(['odd-name.json']);
+    expect(pull.mock.calls).toEqual([[{ name: 'fr' }]]);
+    expect(fs.readdirSync(at('locales'))).toEqual(['fr.json']);
     expect(lines()).toEqual([]);
   });
 
@@ -1355,7 +1358,7 @@ describe('the locales name one locale by narrowing what the library gives', () =
 
   test('a pull of one whose only trace is a finding is not "not found": the finding is the whole answer', async () => {
     const mine = { kind: 'refused', id: 'uilocale/a/b', message: 'Mine.' };
-    gives([FILE_FR], [mine]);
+    gives([], [mine]);
 
     const outcome = await configManagerExportLocales('a/b');
 
@@ -1368,7 +1371,7 @@ describe('the locales name one locale by narrowing what the library gives', () =
   });
 
   test('a pull of one that the tenant does not have writes nothing, prints one plain line and fails', async () => {
-    gives([FILE_FR, FILE_KO]);
+    gives([], [notInList('zzz')]);
 
     const outcome = await configManagerExportLocales('zzz');
 
@@ -1378,128 +1381,41 @@ describe('the locales name one locale by narrowing what the library gives', () =
     expect(fs.readdirSync(root)).toEqual([]);
   });
 
-  test('a pull of one that is a name only as a part of another id does not match it', async () => {
-    gives([{ path: 'locales/x.json', content: '{"_id":"uilocale/fr/x"}' }]);
-
-    expect(await configManagerExportLocales('fr')).toBe(false);
-    expect(messages()).toEqual([["Locale 'fr' not found.", 'error']]);
-  });
-
-  /** A push that lists the folder through the reader it is given, reads what it lists, and answers one outcome for each. */
-  const lists = () =>
-    push.mockImplementation(async (reader) => {
-      const entries = await reader.listDirectory('locales');
-      const seen = [];
-      for (const entry of entries ?? []) {
-        if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
-        seen.push(entry.name);
-      }
-      return seen.map((name) => ({ id: `locales/${name}` }));
-    });
   const writeLocale = (name, content) => {
     fs.mkdirSync(at('locales'), { recursive: true });
     fs.writeFileSync(at(`locales/${name}`), content);
   };
-
-  test('a push of all lists every entry of the folder and narrows nothing', async () => {
-    lists();
-    writeLocale('fr.json', '{"_id":"uilocale/fr"}');
-    writeLocale('ko.json', '{"_id":"uilocale/ko"}');
-    writeLocale('x.json', '{"_id":"access"}');
-    writeLocale('notes.txt', 'notes');
-
-    expect(await configManagerImportLocales()).toBe(true);
-
-    expect(push.mock.calls.map((args) => args.length)).toEqual([1]);
-    expect(messages()).toEqual([['Updating locales', 'text']]);
-    const listing = await push.mock.calls[0][0].listDirectory('locales');
-    expect(listing.map((entry) => entry.name).sort()).toEqual([
-      'fr.json',
-      'ko.json',
-      'notes.txt',
-      'x.json',
-    ]);
-  });
-
-  test('a push of one lists the file that holds its id, whatever the file is called, and no file that holds another id or none', async () => {
-    const seen = [];
+  /** A push that lists the folder through the reader it is given and answers one outcome for each file. */
+  const lists = () =>
     push.mockImplementation(async (reader) => {
       const entries = await reader.listDirectory('locales');
-      seen.push(...entries.map((entry) => entry.name));
-      return [{ id: 'uilocale/fr' }];
-    });
-    writeLocale('odd-name.json', '{"_id":"uilocale/fr"}');
-    writeLocale('ko.json', '{"_id":"uilocale/ko"}');
-    writeLocale('x.json', '{"_id":"access"}');
-    writeLocale('y.json', '{"a":1}');
-    writeLocale('z.json', '{"_id":7}');
-
-    expect(await configManagerImportLocales('fr')).toBe(true);
-
-    expect(seen).toEqual(['odd-name.json']);
-    expect(messages()).toEqual([['Updating locale fr', 'text']]);
-  });
-
-  test('a push of one still lists a file that cannot be parsed or read, so that the library fails it, and an entry that is no .json file as it is', async () => {
-    const seen = [];
-    push.mockImplementation(async (reader) => {
-      seen.push(
-        ...(await reader.listDirectory('locales')).map((entry) => entry.name)
-      );
-      return [{ id: 'uilocale/fr' }];
-    });
-    writeLocale('fr.json', '{"_id":"uilocale/fr"}');
-    writeLocale('bad.json', 'not json');
-    writeLocale('latin1.json', Buffer.from([0x7b, 0xff, 0x7d]));
-    writeLocale('notes.txt', 'notes');
-    fs.mkdirSync(at('locales/sub'));
-
-    expect(await configManagerImportLocales('fr')).toBe(true);
-
-    expect(seen.sort()).toEqual([
-      'bad.json',
-      'fr.json',
-      'latin1.json',
-      'notes.txt',
-      'sub',
-    ]);
-  });
-
-  test('a push of one narrows the folder locales only: another folder is listed as it is', async () => {
-    const seen = {};
-    push.mockImplementation(async (reader) => {
-      seen.other = await reader.listDirectory('other');
-      seen.none = await reader.listDirectory('nowhere');
-      return [{ id: 'uilocale/fr' }];
-    });
-    writeLocale('fr.json', '{"_id":"uilocale/fr"}');
-    fs.mkdirSync(at('other'));
-    fs.writeFileSync(at('other/x.json'), '{"_id":"access"}');
-
-    expect(await configManagerImportLocales('fr')).toBe(false);
-
-    // the reader gave the entry of the other folder as it is (an id that is not the named one does not drop it)
-    expect(seen.other.map((entry) => entry.name)).toEqual(['x.json']);
-    expect(seen.none).toBeUndefined();
-  });
-
-  test('a push of one that only a file of another sort holds is not found: the entry is listed, the library leaves it alone, and the run fails', async () => {
-    push.mockImplementation(async (reader) => {
-      const entries = await reader.listDirectory('locales');
-      return entries
+      return (entries ?? [])
         .filter((entry) => entry.name.endsWith('.json'))
-        .map((entry) => ({ id: entry.name }));
+        .map((entry) => ({ id: `locales/${entry.name}` }));
     });
-    writeLocale('fr.json.bak', '{"_id":"uilocale/fr"}');
-    writeLocale('ko.json', '{"_id":"uilocale/ko"}');
 
-    expect(await configManagerImportLocales('fr')).toBe(false);
+  test.each([
+    ['of all passes no selector', undefined, undefined],
+    ['of one passes the name as the selector', 'fr', { name: 'fr' }],
+  ])(
+    'a push %s, and the reader lists every entry of the folder',
+    async (_title, name, selector) => {
+      lists();
+      writeLocale('fr.json', '{"_id":"uilocale/fr"}');
+      writeLocale('ko.json', '{"_id":"uilocale/ko"}');
+      writeLocale('notes.txt', 'notes');
 
-    expect(messages().at(-1)).toEqual([
-      `Locale 'fr' not found in ${root}/locales`,
-      'error',
-    ]);
-  });
+      expect(await configManagerImportLocales(name)).toBe(true);
+
+      expect(push.mock.calls.map((args) => args[1])).toEqual([selector]);
+      const listing = await push.mock.calls[0][0].listDirectory('locales');
+      expect(listing.map((entry) => entry.name).sort()).toEqual([
+        'fr.json',
+        'ko.json',
+        'notes.txt',
+      ]);
+    }
+  );
 
   test('a push of one that throws is its own answer: the error is printed and nothing is "not found"', async () => {
     push.mockImplementation(async () => {
@@ -1514,15 +1430,22 @@ describe('the locales name one locale by narrowing what the library gives', () =
     );
   });
 
-  test('a push of one that no file holds prints the place that it looked in, and fails with nothing sent for it', async () => {
-    lists();
+  test('a push of one that no file holds prints the place that it looked in: the outcome that says so is not counted', async () => {
+    push.mockImplementation(async () => [
+      {
+        id: 'zzz',
+        error: new FrodoError(
+          'No file of the folder locales holds the locale that was selected.'
+        ),
+      },
+    ]);
     writeLocale('ko.json', '{"_id":"uilocale/ko"}');
 
-    expect(await configManagerImportLocales('zzz')).toBe(false);
+    expect(await configManagerImportLocales('zzz', true)).toBe(false);
 
-    expect(messages().at(-1)).toEqual([
-      `Locale 'zzz' not found in ${root}/locales`,
-      'error',
+    expect(messages()).toEqual([
+      ['Updating locale zzz', 'text'],
+      [`Locale 'zzz' not found in ${root}/locales`, 'error'],
     ]);
   });
 
@@ -1590,7 +1513,7 @@ const STEP_TYPES = [
     folder: 'kba',
     sites: [
       [14, 'journeys', 'locales'],
-      [12, 'journeys', 'locales'],
+      [13, 'journeys', 'locales'],
       [12, 'endpoints', 'locales'],
       [11, 'idm-authentication', 'locales'],
       [13, 'endpoints', 'locales'],
@@ -1641,7 +1564,7 @@ const STEP_TYPES = [
     folder: 'ui',
     sites: [
       [30, 'themes', 'variables'],
-      [25, 'themes', 'oauth-cimd-profiles'],
+      [26, 'themes', 'oauth-cimd-profiles'],
       [22, 'themes', 'secretstore-mappings'],
       [20, 'themes', 'scripts'],
       [23, 'themes', 'secretstore-mappings'],
@@ -1658,7 +1581,7 @@ const STEP_TYPES = [
     folder: 'locales',
     sites: [
       [15, 'kba', 'managed-objects'],
-      [13, 'kba', 'managed-objects'],
+      [14, 'kba', 'managed-objects'],
       [13, 'kba', 'managed-objects'],
       [12, 'kba', 'managed-objects'],
       [14, 'kba', 'managed-objects'],
@@ -1692,7 +1615,7 @@ const STEP_TYPES = [
     folder: 'sync/rcs',
     sites: [
       [21, 'remote-proxies', 'schedules'],
-      [18, 'raw', 'schedules'],
+      [19, 'raw', 'schedules'],
       [18, 'remote-proxies', 'schedules'],
       [16, 'password-policy', 'schedules'],
       [19, 'remote-proxies', 'schedules'],
@@ -1707,10 +1630,10 @@ const STEP_TYPES = [
     id: 'authentication',
     file: 'idm-authentication-config/authentication.json',
     folder: 'idm-authentication-config',
-    // in no `pull all`, and in the two static lists of ForgeOps only
+    // on ForgeOps only, in `pull all` and in the two static lists
     sites: [
       null,
-      null,
+      [10, 'endpoints', 'internal-roles'],
       null,
       [10, 'endpoints', 'kba'],
       null,
@@ -1768,7 +1691,7 @@ const STEP_TYPES = [
     folder: 'terms-conditions',
     sites: [
       [28, 'services', 'themes'],
-      [23, 'services', 'themes'],
+      [24, 'services', 'themes'],
       [20, 'schedules', 'themes'],
       [18, 'schedules', 'themes'],
       [21, 'schedules', 'themes'],
@@ -1788,7 +1711,7 @@ const STEP_TYPES = [
     // the roles are dynamic: only the two lists of `pull all` have the step, and no list pushes it
     sites: [
       [12, 'endpoints', 'journeys'],
-      [10, 'endpoints', 'journeys'],
+      [11, 'idm-authentication', 'journeys'],
     ],
   },
 ];

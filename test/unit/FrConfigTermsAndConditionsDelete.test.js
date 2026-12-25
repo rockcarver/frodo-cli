@@ -1,7 +1,7 @@
 /**
  * Unit tests for the delete of terms and conditions, behind `frodo idm terms-and-conditions delete`
  * (configManagerDeleteTermsAndConditions in
- * src/configManagerOps/FrConfigTermsAndConditionsOps.ts), without a tenant. The
+ * src/ops/configManager/FrConfigTermsAndConditionsOps.ts), without a tenant. The
  * facade and the console are mocked before the module is imported (the bundled
  * ESM of frodo-lib cannot load under jest's ESM runtime); OperationRun and
  * ErrorCause stay real.
@@ -98,7 +98,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteTermsAndConditions } =
-  await import('../../src/configManagerOps/FrConfigTermsAndConditionsOps.ts');
+  await import('../../src/ops/configManager/FrConfigTermsAndConditionsOps.ts');
 
 /** The answer of a tenant for an entity it does not have, as the library wraps it. */
 const notFound = () =>

@@ -2342,9 +2342,9 @@ exports[`config pull and push of the service objects service objects push: a pla
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
 Error importing service object
 Error processing service-objects/alpha_user/kirk.json
-  The file service-objects/alpha_user/kirk.json holds an _id that its placeholders changed, which an id never does.
+  The file service-objects/alpha_user/kirk.json holds a placeholder in the name of a member.
 1 of 1 service object failed:
-  - service-objects/alpha_user/kirk.json: The file service-objects/alpha_user/kirk.json holds an _id that its placeholders changed, which an id never does.",
+  - service-objects/alpha_user/kirk.json: The file service-objects/alpha_user/kirk.json holds a placeholder in the name of a member.",
   "stdout": "",
 }
 `;
@@ -2396,12 +2396,7 @@ exports[`config pull and push of the service objects service objects push: a pla
 
 exports[`config pull and push of the service objects service objects push: a placeholder that stands for a whole value, without quotes: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
-Error processing service-objects/alpha_user/kirk.json
-  The file service-objects/alpha_user/kirk.json is not JSON until its placeholders are filled, so its _id cannot be checked.
-1 of 2 service objects failed:
-  - service-objects/alpha_user/kirk.json: The file service-objects/alpha_user/kirk.json is not JSON until its placeholders are filled, so its _id cannot be checked.",
+  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -2417,11 +2412,18 @@ exports[`config pull and push of the service objects service objects push: a pla
         "userName": "spock",
       },
     },
+    {
+      "PUT /openidm/managed/alpha_user/b1-kirk #600cacc3ff": {
+        "_id": "b1-kirk",
+        "count": 5,
+      },
+    },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/managed/alpha_user/a2-spock #825f6b85de",
+    "PUT /openidm/managed/alpha_user/b1-kirk #600cacc3ff",
   ],
   "untouched": [
     "service-objects/alpha_user/kirk.json",

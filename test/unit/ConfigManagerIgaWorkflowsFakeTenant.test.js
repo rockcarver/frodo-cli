@@ -367,8 +367,9 @@ add(
     },
   },
   {
-    // changed with the library: the later folder of one id fails, and a placeholder may not write an id (all three were published)
-    id: 'iga push: of two folders with one id the later one fails, and a placeholder may not write an id',
+    // changed with the library: the later folder of one id fails (all three were published). Changed again with frodo-lib
+    // 5.0.0-90: a placeholder makes the id of a workflow (from the move to that version it failed the workflow)
+    id: 'iga push: of two folders with one id the later one fails, and a placeholder makes an id',
     args: ['push', 'iga-workflows', '-E', 'WF_ID=from-option'],
     world: [],
     files: {
@@ -1046,8 +1047,9 @@ add(
     },
   },
   {
-    // changed with the library: the id of the workflow file is read before its placeholders are filled (the value was filled)
-    id: 'iga push: a placeholder that stands for a whole value fails in the file of a workflow and is filled in the file of a step',
+    // changed with frodo-lib 5.0.0-90: a value without quotes is filled in the file of a workflow too, as one JSON value (from
+    // the move to that version the file of the workflow failed)
+    id: 'iga push: a placeholder that stands for a whole value is filled in the file of a workflow and in the file of a step',
     args: ['push', 'iga-workflows', '-E', 'LEVEL=5'],
     world: [],
     files: {
