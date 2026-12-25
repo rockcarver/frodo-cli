@@ -30,6 +30,7 @@ import { causeOf } from '../utils/advice/ErrorCause';
 import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { fileNameOf } from '../utils/ConfigTreePath';
+import { isUnsentJourneyId } from '../utils/domain/UnsentJourneyId';
 import { listedIdRefusal, refuseListedId } from '../utils/ListedId';
 import {
   unreadableSources,
@@ -1008,22 +1009,6 @@ async function deleteNamedJourney(
 }
 
 /**
- * Whether the delete of all journeys sends no request for a listed journey id: the library's delete refuses an id that is
- * blank or holds `?` or `;`, and its request layer a path that leaves its route (`#`, a backslash, `%2f`, `%5c`, a dot
- * segment, a control character, a blank at the end). A dry run asks this, so that it says what the run says
- * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md);
- * `test/unit/JourneyDeleteDryRunParityFakeTenant.test.js` runs both against the library.
- */
-function isNeverSent(id: unknown): boolean {
-  return (
-    typeof id !== 'string' ||
-    id.trim() === '' ||
-    /[?;#\\\p{Cc}]|%2f|%5c| $/iu.test(id) ||
-    /^(\.|%2e){1,2}$/i.test(id.trim())
-  );
-}
-
-/**
  * Delete every journey of the realms, then every orphaned node of each realm.
  * See {@link configManagerDeleteJourneys}.
  * @param {string[]} realms the realms
@@ -1063,7 +1048,7 @@ async function deleteAllJourneys(
     state.setRealm(currentRealm);
     // one message and one failed item for a journey that is never sent, in the dry run and in the run; the plan before a
     // question says the message and counts no failure: it is complete, so the question follows, and the run counts it
-    const refuseJourney = (journeyId: string): boolean => {
+    const refuseJourney = (journeyId: string, name = journeyId): boolean => {
       const listed = {
         subject: 'Journey',
         listedId: journeyId,
@@ -1073,7 +1058,7 @@ async function deleteAllJourneys(
         return refuseListedId({
           ...listed,
           run,
-          label: `journey ${shownIdInSingleQuotes(journeyId)} in realm '${printable(currentRealm)}'`,
+          label: `journey ${shownIdInSingleQuotes(name)} in realm '${printable(currentRealm)}'`,
         });
       }
       const refusal = listedIdRefusal(listed);
@@ -1084,10 +1069,21 @@ async function deleteAllJourneys(
     try {
       if (dryRun) {
         const journeys = await readJourneys();
-        for (const journey of journeys) {
+        for (const [index, journey] of journeys.entries()) {
           const journeyId = journey._id as string;
-          // an id that is deleted although it is no plain name is planned
-          if (isNeverSent(journeyId) && refuseJourney(journeyId)) continue;
+          // an id that is deleted although it is no plain name is planned; an
+          // id that is no text is named as the library names it in the run
+          if (
+            isUnsentJourneyId(journeyId) &&
+            refuseJourney(
+              journeyId,
+              typeof journeyId === 'string'
+                ? journeyId
+                : `(not text, entry ${index + 1})`
+            )
+          ) {
+            continue;
+          }
           printMessage(
             `Dry run: would delete journey '${journeyId}' in realm '${currentRealm}'.`
           );
@@ -1109,7 +1105,9 @@ async function deleteAllJourneys(
             run.recordSuccess();
             journeyCount += 1;
           } else {
-            if (isNeverSent(journeyId) && refuseJourney(journeyId)) continue;
+            if (isUnsentJourneyId(journeyId) && refuseJourney(journeyId)) {
+              continue;
+            }
             const error = (status as { error?: FrodoError }).error;
             printError(
               error ??

@@ -46,11 +46,37 @@ const NEVER_SENT = [
   'Zion%5cLogin',
   '..',
   '%2e%2e',
-  'Zion\tLogin',
   'ZionLogin ',
+  // control characters of the C0 block and DEL, raw and as an escape
+  'Zion\tLogin',
+  'Zion\u007fLogin',
+  'Zion%00Login',
+  'Zion%0aLogin',
+  'Zion%7fLogin',
+  // found once the escapes are decoded again
+  'Zion%252fLogin',
+  'Zion%255cLogin',
+  '%252e%252e',
+  // a dot segment behind a blank, a control character of the C1 block, a `;` or a slash
+  '%20..',
+  '..%3bx',
+  '.\u00a0',
+  '\u0085..',
+  'Zion/..',
 ];
-/** Ids that are deleted, two of which `-i` would refuse as no plain names. */
-const DELETED = ['Plain', ' ZionLead', 'Zion..Login'];
+/**
+ * Ids that are deleted, although `-i` would refuse them as no plain names: a
+ * control character of the C1 block and a blank that is no space are part of a
+ * name to the library.
+ */
+const DELETED = [
+  'Plain',
+  ' ZionLead',
+  'Zion..Login',
+  'Zion\u0085Login',
+  'Zion\u009bLogin',
+  'ZionLogin\u00a0',
+];
 
 /** A command line against a fresh tenant that holds the journeys. */
 async function run(options, journeys) {
@@ -159,6 +185,11 @@ describe('journey delete -a with ids that are never sent', () => {
         `Journeys that would be deleted: ${DELETED.length}`
       );
       expect(real.output).toContain(`Journeys deleted: ${DELETED.length}`);
+      for (const id of DELETED) {
+        expect(dry.output).not.toContain(
+          `Journey '${id}' is listed in realm 'alpha'`
+        );
+      }
       expect(dry.output).not.toMatch(/would delete journey '(Zion[;?#]|\.\.')/);
     },
     TIMEOUT
