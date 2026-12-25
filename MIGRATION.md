@@ -21,6 +21,10 @@ listed here, is decided by
 - A pull did not apply what a `--config-file` holds for `alpha`.
 - **What to change**: nothing in a command line or a script. A tenant that themes were pushed to with `/alpha` still holds that key, and no command removes it by itself. Push or import the themes again, so that the realm gets them. To remove the key, run `frodo idm export -i ui/themerealm <connection>`, delete the member `"/alpha"` below `realm` in `ui/themerealm.idm.json`, and run `frodo idm import -i ui/themerealm -f ui/themerealm.idm.json <connection>`.
 
+**Breaking change: `frodo mcp server start` logs in with the credential that was asked for** ([the server ignored the asked credential](https://github.com/rockcarver/frodo-cli/issues/1765)): `--force-login-as-user`, `FRODO_FORCE_LOGIN_AS_USER`, `--credential` and `FRODO_CREDENTIAL` apply to the login of the server process, as to every other command. The server ignored them and logged in as the service account of the environment.
+
+- **What to change**: remove the option or the variable from the command that starts a server which is meant to act as the service account.
+
 **Changed: `frodo security describe` shows the path of a journey finding as a table**: the section `Journey path` was three columns (`Node`, `Node type`, `Outcome`) between a line `Start` and a line `Success: <how>`. It is a table in a box now, with the columns `#`, `Node type`, `Node` and `Outcome`: the first row is `Start` (node type `EntryNode`), the last `Success` (node type `SuccessOutcomeNode`) with how it is reached as its outcome. On a narrow terminal the cells wrap, and below that each node is two lines, numbered. `--json` is unchanged. `frodo security` is an experimental feature.
 
 - **What to change**: nothing, unless a script reads that section from the text output: read `evidence.path` of `--json` instead.
