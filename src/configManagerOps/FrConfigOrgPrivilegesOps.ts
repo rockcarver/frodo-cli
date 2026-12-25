@@ -4,16 +4,14 @@ import {
   pushIntoFolder,
   pushSurroundings,
 } from '../ops/FileSetRuns';
-import {
-  narrowedFilePull,
-  nothingSeenOfFiles,
-  readerOfFiles,
-} from '../ops/FlatFileNarrowing';
+import { nothingSeenOfFiles, readerOfFiles } from '../ops/FlatFileNarrowing';
+import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
 import {
   leftAloneWords,
   withoutNotOfType,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../ops/SelectedObjects';
 import { realmList } from '../utils/configtree/FrConfig';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
@@ -39,13 +37,12 @@ const PRIVILEGE_ASSIGNMENTS = 'privilegeAssignments';
  * through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
- * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library has no way to name one
- * configuration, so the CLI narrows what the library gives (a pull keeps the file of the named configuration) and what the
- * library may read (a push lists the file of the named configuration only), which goes when the library takes the name itself
- * (`src/ops/FlatFileNarrowing.ts`). The id of a configuration is the `_id` that its file holds, never the name of the file.
- * A push of the whole folder reads the list of realms of the tenant, as it always did, and leaves alone the file of a realm that
- * the tenant does not have (and the file of the root realm of a Cloud tenant): a push never creates a configuration that the
- * realms of the tenant do not own.
+ * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library takes the configuration that
+ * is named (`select`), so the CLI only reads its answer (`src/ops/ListSelection.ts`); it refuses the two files of one id that a
+ * push names, which the library would not do for a file that it cannot read. The id of a configuration is the `_id` that its
+ * file holds, never the name of the file. A push of the whole folder reads the list of realms of the tenant, as it always did,
+ * and leaves alone the file of a realm that the tenant does not have (and the file of the root realm of a Cloud tenant): a push
+ * never creates a configuration that the realms of the tenant do not own.
  */
 
 /** The realm that a command names, or undefined for every realm (the default realm key is no name). */
@@ -118,10 +115,13 @@ export async function configManagerExportOrgPrivileges(
   const succeeded = await pullToFolder(
     async () => {
       let pulled = withoutNotOfType(
-        await frodo.idm.config.pullOrgPrivilegesConfig(namedRealm(realm))
+        await frodo.idm.config.pullOrgPrivilegesConfig(
+          namedRealm(realm),
+          name === undefined ? undefined : { id: name }
+        )
       );
       if (name !== undefined) {
-        pulled = narrowedFilePull(pulled, name);
+        pulled = findingsOfId(pulled, name);
         // a realm that has no configuration is only a notice for the library: what was named has to exist
         addressed =
           pulled.fileSet.files.length > 0 ||
@@ -163,8 +163,13 @@ export async function configManagerImportOrgPrivileges(
     return false;
   }
   const run = new OperationRun({ unit: 'configuration', allowFailures });
-  const seen = nothingSeenOfFiles();
+  const selection = nothingSeenOfSelection();
+  const seen = { ...nothingSeenOfFiles(), ...selection };
+  const isNamed = (configuration: JsonObject): boolean =>
+    configuration._id === name;
   const folder = `${frodo.utils.getWorkingDirectory()}/${ORG_PRIVILEGES_FOLDER}`;
+  const leftOut: string[] = [];
+  let missing = false;
   let listingFailure: { error: unknown } | undefined;
   const succeeded = await pushIntoFolder(
     async (reader) => {
@@ -181,21 +186,29 @@ export async function configManagerImportOrgPrivileges(
           return [];
         }
       }
-      return frodo.idm.config.pushOrgPrivilegesConfig(
-        readerOfFiles(
-          reader,
-          ORG_PRIVILEGES_FOLDER,
-          name !== undefined
-            ? (configuration) => {
-                const named = configuration._id === name;
-                return { keep: named, found: named };
-              }
-            : ofTheTenant && onlyOfTheTenant(ofTheTenant),
-          seen,
-          pushSurroundings().fill,
-          { named: name !== undefined, directoryNamedLikeAFileFails: true }
-        )
+      const files = readerOfFiles(
+        reader,
+        ORG_PRIVILEGES_FOLDER,
+        name === undefined
+          ? ofTheTenant && onlyOfTheTenant(ofTheTenant)
+          : keepingAll(isNamed),
+        seen,
+        pushSurroundings().fill,
+        {
+          directoryNamedLikeAFileFails: true,
+          ...(name === undefined ? {} : { refusesSharedId: isNamed }),
+        }
       );
+      if (name === undefined) {
+        return frodo.idm.config.pushOrgPrivilegesConfig(files);
+      }
+      const selected = readSelection(
+        await frodo.idm.config.pushOrgPrivilegesConfig(files, { id: name }),
+        selection
+      );
+      leftOut.push(...selected.leftOut);
+      missing = selected.missing;
+      return selected.outcomes;
     },
     'organization privileges',
     run
@@ -205,7 +218,7 @@ export async function configManagerImportOrgPrivileges(
     return false;
   }
   if (succeeded === undefined) return false;
-  for (const left of seen.leftOut) {
+  for (const left of leftOut) {
     printMessage(
       leftAloneWords(printable(left), 'privileges configuration'),
       'warn'
@@ -219,7 +232,7 @@ export async function configManagerImportOrgPrivileges(
     return false;
   }
   // a file that could not be read may have been the named one: its failure says so
-  if (name !== undefined && !seen.found && !run.hasFailures) {
+  if (missing && !run.hasFailures) {
     printMessage(
       `Organization privileges configuration '${printable(name)}' not found: no file in ${folder} holds the _id '${printable(name)}'.`,
       'error'

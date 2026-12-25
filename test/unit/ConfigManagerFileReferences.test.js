@@ -151,10 +151,12 @@ const lib = {
         {
           // the push of the mappings as far as the references go: each folder of `sync/mappings` is read through the reader, a
           // script with a plain file name is put in the place of its reference (a file that is not there fails the mapping), a
-          // reference with a path is kept as it is, and a reader that throws fails the mapping, or the whole replacement
+          // reference with a path is kept as it is, and a reader that throws fails the mapping, or the whole replacement. Given a
+          // selection by name, only the mapping of that name is used, and a script of it whose reference leaves its folder is
+          // refused, as the library does
           pushConnectorMappingsConfig: recorded(
             'frodo.idm.mapping.pushConnectorMappingsConfig',
-            async (reader, replaceAll) => {
+            async (reader, replaceAll, select) => {
               const folders = (
                 (await reader.listDirectory('sync/mappings')) ?? []
               ).filter((entry) => entry.isDirectory);
@@ -164,10 +166,14 @@ const lib = {
                 const file = `sync/mappings/${folder.name}/${folder.name}.json`;
                 try {
                   const mapping = JSON.parse(await reader.readFile(file));
+                  if (select && mapping.name !== select.name) continue;
                   const inline = async (node) => {
                     for (const value of Object.values(node)) {
                       if (typeof value !== 'object' || value === null) continue;
                       if (value.type === 'text/javascript' && value.file) {
+                        if (select && leaves(folder.name, value.file)) {
+                          throw new Error(LEAVES_THE_FOLDER);
+                        }
                         if (/[\\/]/.test(value.file)) continue;
                         const text = await reader.readFile(
                           `sync/mappings/${folder.name}/${value.file}`
@@ -278,6 +284,22 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 
 const { configManagerImportMappings } =
   await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
+const { referencedFilePath } =
+  await import('../../src/utils/ConfigTreePath.ts');
+
+/** What the library says of a mapping that a push names whose script refers to a file outside its folder. */
+const LEAVES_THE_FOLDER =
+  'a script of the mapping refers to a file outside the folder of the mapping';
+
+/** Whether a reference of a script of a mapping leaves the folder of the mapping, as the library judges it. */
+const leaves = (folder, reference) => {
+  try {
+    referencedFilePath(`sync/mappings/${folder}`, reference);
+    return false;
+  } catch {
+    return true;
+  }
+};
 
 /** The calls of the file system that look at a path (the first argument), recorded. */
 const touched = [];
@@ -415,6 +437,8 @@ const ROW_LIST = [
     run: () => configManagerImportMappings('m1'),
     hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
     outcome: false,
+    // the library selects the mapping that is named, and refuses a reference that leaves its folder in its own words
+    says: () => LEAVES_THE_FOLDER,
     control: {
       ref: 'm1.onCreate.js',
       files: ['sync/mappings/m1/m1.onCreate.js'],

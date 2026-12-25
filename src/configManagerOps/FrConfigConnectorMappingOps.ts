@@ -18,15 +18,16 @@ import {
   pushSurroundings,
 } from '../ops/FileSetRuns';
 import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
+import { findingsOfId, keepingAll, readSelection } from '../ops/ListSelection';
 import {
   leftAloneWords,
-  narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
   scannedEntry,
   whyReferenceLeavesFolder,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from '../ops/SelectedObjects';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
@@ -55,11 +56,10 @@ const MAPPINGS_FOLDER = 'sync/mappings';
  * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the names
  * and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static` call, for three
  * reasons: the file holds the delete and the functions that `pull apps` and `push apps` share, which are not file-set
- * functions and stay; the library has no way to name one mapping, so the CLI narrows what the library gives (a pull keeps the
- * folder of the named mapping) and what the library may read (a push lists the folder of the named mapping only), which goes
- * when the library takes the name itself (`src/ops/ObjectFolderNarrowing.ts`); and a tree that keeps what an application owns
- * in the folder of the application leaves the mappings that an application owns to `pull apps` and `push apps`, which only
- * the CLI knows.
+ * functions and stay; and a tree that keeps what an application owns in the folder of the application leaves the mappings that
+ * an application owns to `pull apps` and `push apps`, which only the CLI knows. The library takes the mapping that is named
+ * (`select`), so the CLI only reads its answer (`src/ops/ListSelection.ts`); it refuses the two folders of one name that a push
+ * names, which the library would not do for a folder that it cannot read.
  *
  * The two options of the library are set from what the command was given, because the command has none for them: the pull
  * reads the `sync` configuration only (`legacyOnly`), which is where the command always read the mappings and what a push
@@ -118,6 +118,43 @@ function withoutOwnedMappings(
 }
 
 /**
+ * The choice of a push in a tree that keeps what an application owns in the folder of the application: every folder is listed
+ * but the folder of a mapping that an application owns, which is named and left to `push apps`. With a name, only the folders of
+ * the named mapping are looked at (`found` tells that a folder holds it).
+ * @param {OwnedObjects} owned who owns what
+ * @param {string | undefined} name the name of the mapping that was named
+ * @param {(mapping: JsonObject) => boolean} isNamed whether a folder holds the named mapping
+ * @returns {(mapping: JsonObject) => { keep: boolean; found: boolean }} the choice
+ */
+function withoutOwnedFolders(
+  owned: OwnedObjects,
+  name: string | undefined,
+  isNamed: (mapping: JsonObject) => boolean
+): (mapping: JsonObject) => { keep: boolean; found: boolean } {
+  return (mapping) => {
+    if (name && !isNamed(mapping)) return { keep: true, found: false };
+    const mappingName =
+      typeof mapping.name === 'string' ? mapping.name : undefined;
+    const owners =
+      mappingName === undefined
+        ? []
+        : owned.ownersInAnyRealm('mapping', mappingName);
+    if (owners.length === 0) return { keep: true, found: !!name };
+    printMessage(
+      ownedObjectMessage(
+        'mapping',
+        mappingName as string,
+        owners,
+        true,
+        'pushed'
+      ),
+      'info'
+    );
+    return { keep: false, found: !!name };
+  };
+}
+
+/**
  * Export all mappings to separate folders in fr-config-manager format: `sync/mappings/<name>/<name>.json`, with the script
  * of a mapping in a file of its own beside it.
  * Every mapping is one operation of an {@link OperationRun}: a mapping whose files cannot be
@@ -153,12 +190,12 @@ export async function configManagerExportMappings(
   const succeeded = await pullToFolder(
     async () => {
       // the mappings of the `sync` configuration only, as they are stored (one request)
-      let pulled = await frodo.idm.mapping.pullConnectorMappingsConfig(true);
+      let pulled = await frodo.idm.mapping.pullConnectorMappingsConfig(
+        true,
+        name ? { name } : undefined
+      );
       if (name) {
-        pulled = narrowedObjectPull(pulled, MAPPINGS_FOLDER, {
-          matches: (mapping) => mapping.name === name,
-          findingId: name,
-        });
+        pulled = findingsOfId(pulled, name);
         named = pulled.fileSet.files.length + pulled.findings.length > 0;
       }
       if (owned) {
@@ -545,64 +582,62 @@ export async function configManagerImportMappings(
       return false;
   }
   const run = new OperationRun({ unit: 'mapping', allowFailures: false });
-  const seen = nothingSeen();
+  const selection = nothingSeenOfSelection();
+  const seen = { ...nothingSeen(), ...selection };
+  const leftOut: string[] = [];
+  let missing = false;
+  const isNamed = (mapping: JsonObject): boolean => mapping.name === name;
   const succeeded = await pushIntoFolder(
     async (reader) => {
-      const narrowed = readerOfObjectFolders(
+      const files = readerOfObjectFolders(
         reader,
         MAPPINGS_FOLDER,
-        name || owned
-          ? (mapping) => {
-              const mappingName =
-                typeof mapping.name === 'string' ? mapping.name : undefined;
-              // the name that was given is found even when an application owns the mapping
-              const named = !name || mapping.name === name;
-              if (!named) return { keep: false, found: false };
-              const owners =
-                owned && mappingName !== undefined
-                  ? owned.ownersInAnyRealm('mapping', mappingName)
-                  : [];
-              if (owners.length > 0) {
-                printMessage(
-                  ownedObjectMessage(
-                    'mapping',
-                    mappingName as string,
-                    owners,
-                    true,
-                    'pushed'
-                  ),
-                  'info'
-                );
-                return { keep: false, found: true };
-              }
-              return { keep: true, found: true };
-            }
-          : undefined,
+        owned
+          ? withoutOwnedFolders(owned, name, isNamed)
+          : name
+            ? keepingAll(isNamed)
+            : undefined,
         seen,
         pushSurroundings(),
         {
-          named: name !== undefined,
+          // in a tree with applications the reader leaves the broken neighbours of a named mapping alone itself: the library
+          // never sees the named one when an application owns it
+          named: owned !== undefined && name !== undefined,
           idProperty: 'name',
-          refusal: (mapping, folderName) =>
-            whyReferenceLeavesFolder(
-              mapping,
-              `${MAPPINGS_FOLDER}/${folderName}`,
-              !name
-            ),
+          ...(name
+            ? { refusesSharedId: isNamed }
+            : {
+                refusal: (mapping, folderName) =>
+                  whyReferenceLeavesFolder(
+                    mapping,
+                    `${MAPPINGS_FOLDER}/${folderName}`,
+                    true
+                  ),
+              }),
         }
       );
-      if (!dryRun) {
-        return frodo.idm.mapping.pushConnectorMappingsConfig(
-          narrowed,
-          replaceAll
+      if (name) {
+        const selected = readSelection(
+          await frodo.idm.mapping.pushConnectorMappingsConfig(
+            files,
+            replaceAll,
+            { name }
+          ),
+          selection
         );
+        leftOut.push(...selected.leftOut);
+        missing = selected.missing;
+        return selected.outcomes;
+      }
+      if (!dryRun) {
+        return frodo.idm.mapping.pushConnectorMappingsConfig(files, replaceAll);
       }
       // the push, with one folder more that holds no file (the library cannot use it): the library then checks every folder and sends nothing
-      const refused = await refusedFolderName(narrowed);
+      const refused = await refusedFolderName(files);
       const outcomes = await frodo.idm.mapping.pushConnectorMappingsConfig(
         refused === undefined
-          ? narrowed
-          : readerThatRefusesOneFolder(narrowed, refused),
+          ? files
+          : readerThatRefusesOneFolder(files, refused),
         true
       );
       const real = outcomes.filter(
@@ -632,11 +667,12 @@ export async function configManagerImportMappings(
     return ok;
   };
   if (succeeded === undefined) return finished(false);
-  for (const left of seen.leftOut) {
+  for (const left of [...seen.leftOut, ...leftOut]) {
     printMessage(leftAloneWords(printable(left), 'connector mapping'), 'warn');
   }
   // a folder that could not be read may have been the named one: its failure says so
-  if (name && !seen.found && !run.hasFailures) {
+  // (`seen.found`: an application owns the named mapping, so the library was never given its folder)
+  if (missing && !seen.found && !run.hasFailures) {
     printMessage(
       `Connector mapping '${name}' not found: no folder of ${mappingDir} holds the name '${name}'.`,
       'error'

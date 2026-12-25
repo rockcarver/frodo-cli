@@ -10,13 +10,22 @@ import {
   pushSurroundings,
 } from '../ops/FileSetRuns';
 import {
-  narrowedFilePull,
   nothingSeenOfFiles,
   readerOfFiles,
   withoutEmptyFolders,
-  type FilesSeen,
 } from '../ops/FlatFileNarrowing';
-import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { keepingAll, readSelection } from '../ops/ListSelection';
+import {
+  leftAloneWords,
+  withoutNotOfType,
+  type JsonObject,
+} from '../ops/ObjectFolderNarrowing';
+import {
+  isNotInRealm,
+  isRealmWithoutTheSelection,
+  nothingSeenOfSelection,
+  type SelectionSeen,
+} from '../ops/SelectedObjects';
 import { realmList } from '../utils/configtree/FrConfig';
 import { realmFolderOf } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
@@ -33,12 +42,12 @@ const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
  * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
  * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library takes the realm itself and
- * has no way to name one mapping, so the CLI narrows what the library gives (a pull keeps the file of the named mapping) and
- * what the library may read (a push lists the file of the named mapping only), which goes when the library takes the name
- * itself (`src/ops/FlatFileNarrowing.ts`). The id of a mapping is the `_id` that its file holds, never the name of the file.
- * A named realm without its folder of mappings fails the push whatever `--allow-failures` says, with the words that the command
- * has always used. A push of every realm reads the list of realms of the tenant, as it always did, and leaves alone the folder of
- * a realm that the tenant does not have: the library reads no list of realms for this type, so it would try the mappings of a
+ * the mapping that is named (`select`), so the CLI only reads its answer (`src/ops/ListSelection.ts`,
+ * `src/ops/SelectedObjects.ts`); it refuses the two files of one id of a realm that a push names, which the library would not do
+ * for a file that it cannot read. The id of a mapping is the `_id` that its file holds, never the name of the file. A named
+ * realm without its folder of mappings fails the push whatever `--allow-failures` says, with the words that the command has
+ * always used. A push of every realm reads the list of realms of the tenant, as it always did, and leaves alone the folder of a
+ * realm that the tenant does not have: the library reads no list of realms for this type, so it would try the mappings of a
  * realm that is not there (and a push never writes where the tenant has no realm).
  */
 
@@ -50,19 +59,20 @@ const namedRealm = (realm?: string): string | undefined =>
 const MAPPINGS_FOLDER = /^realms\/[^/]+\/secret-mappings$/;
 
 /**
- * What a pull gave, cut down to the one mapping that was named: its file (in every realm that has it), the findings about its id
- * (the id of a finding is `<realm folder>/<id>`) and the findings about a realm or the list of realms, which are what a run
- * that names a mapping still has to fail for (a realm that cannot be read may have been the one that holds it).
- * @param {PullResult} pulled what the library gave for every mapping
+ * What a pull of the one mapping that was named says: the findings about its id (the id of a finding is `<realm folder>/<id>`)
+ * and the findings about a realm or the list of realms, which are what a run that names a mapping still has to fail for (a realm
+ * that cannot be read may have been the one that holds it). The finding that a realm has no such mapping is left out, because the
+ * command says once, in its own words, that the mapping is not found.
+ * @param {PullResult} pulled what the library gave for the selection
  * @param {string} name the id of the mapping that was named
- * @returns {PullResult} the files and the findings of that mapping
+ * @returns {PullResult} the same file set and the findings of that mapping
  */
-function narrowedMappingsPull(pulled: PullResult, name: string): PullResult {
-  const narrowed = narrowedFilePull(pulled, name);
+function findingsOfMapping(pulled: PullResult, name: string): PullResult {
   return {
-    fileSet: narrowed.fileSet,
+    fileSet: pulled.fileSet,
     findings: pulled.findings.filter((finding) => {
-      const slash = finding.id.indexOf('/');
+      if (isNotInRealm(finding)) return false;
+      const slash = finding.id?.indexOf('/') ?? -1;
       return slash === -1 || finding.id.slice(slash + 1) === name;
     }),
   };
@@ -84,10 +94,13 @@ export async function configManagerExportSecretMappings(
   const succeeded = await pullToFolder(
     async () => {
       let pulled = withoutNotOfType(
-        await frodo.secretStore.pullSecretMappingsConfig(namedRealm(realm))
+        await frodo.secretStore.pullSecretMappingsConfig(
+          namedRealm(realm),
+          name ? { id: name } : undefined
+        )
       );
       if (name) {
-        pulled = narrowedMappingsPull(pulled, name);
+        pulled = findingsOfMapping(pulled, name);
         // a realm that has no mappings store is only a notice for the library: what was named has to exist
         addressed =
           pulled.fileSet.files.length > 0 ||
@@ -128,29 +141,22 @@ async function foldersOfTheTenant(): Promise<Set<string>> {
 
 /**
  * The reader that a push of the secret mappings is given: for the folder of the mappings of each realm that the library lists, the
- * reader of the working directory narrowed to the mapping that was named (when one was), with what it met kept in a record of
- * its own, so that a file that cannot be read is left alone only when the mapping that was named is in the same folder. When
+ * reader of the working directory, which refuses the files of the mapping that was named when two of one folder hold its id. When
  * the realms of the tenant are given (a push of every realm), the folder of a realm that is not one of them is not listed.
  * @param {FileSetReader} reader the reader of the working directory
  * @param {string | undefined} name the id of the mapping that was named
- * @param {FilesSeen[]} seen where a record of each folder that was listed is put
+ * @param {SelectionSeen} selection where the reader tells which files hold the named mapping and which another one
  * @param {Set<string> | undefined} ofTheTenant the names of the folders of the realms of the tenant
  * @returns {FileSetReader} the reader for the library
  */
 function readerOfMappings(
   reader: FileSetReader,
   name: string | undefined,
-  seen: FilesSeen[],
+  selection: SelectionSeen,
   ofTheTenant?: Set<string>
 ): FileSetReader {
   const folders = new Map<string, FileSetReader>();
-  const choose =
-    name === undefined
-      ? undefined
-      : (mapping: { _id?: unknown }) => {
-          const found = mapping._id === name;
-          return { keep: found, found };
-        };
+  const isNamed = (mapping: JsonObject): boolean => mapping._id === name;
   return {
     readFile: (filePath) =>
       (
@@ -168,17 +174,15 @@ function readerOfMappings(
         });
       }
       if (!MAPPINGS_FOLDER.test(listed)) return reader.listDirectory(listed);
-      const met = nothingSeenOfFiles();
-      seen.push(met);
       const scoped = readerOfFiles(
         reader,
         listed,
-        choose,
-        met,
+        name === undefined ? undefined : keepingAll(isNamed),
+        { ...nothingSeenOfFiles(), ...selection },
         pushSurroundings().fill,
         {
-          named: name !== undefined,
           directoryNamedLikeAFileFails: true,
+          ...(name === undefined ? {} : { refusesSharedId: isNamed }),
         }
       );
       folders.set(listed, scoped);
@@ -204,7 +208,8 @@ export async function configManagerImportSecretMappings(
 ): Promise<boolean> {
   const named = namedRealm(realm);
   const run = new OperationRun({ unit: 'secret mapping', allowFailures });
-  const seen: FilesSeen[] = [];
+  const leftOut: string[] = [];
+  let notFound = false;
   let missing: string | undefined;
   const succeeded = await pushIntoFolder(
     async (folderReader) => {
@@ -237,24 +242,42 @@ export async function configManagerImportSecretMappings(
           return [];
         }
       }
-      return frodo.secretStore.pushSecretMappingsConfig(
-        readerOfMappings(reader, name || undefined, seen, ofTheTenant),
-        named
+      const selection = nothingSeenOfSelection();
+      const files = readerOfMappings(
+        reader,
+        name || undefined,
+        selection,
+        ofTheTenant
       );
+      if (!name) {
+        return frodo.secretStore.pushSecretMappingsConfig(files, named);
+      }
+      // a realm that holds no file of the mapping has an outcome of its own: the command says once that it is not found
+      const selected = readSelection(
+        (
+          await frodo.secretStore.pushSecretMappingsConfig(files, named, {
+            id: name,
+          })
+        ).filter((outcome) => !isRealmWithoutTheSelection(outcome)),
+        selection
+      );
+      leftOut.push(...selected.leftOut);
+      notFound = selected.outcomes.length === 0;
+      return selected.outcomes;
     },
     'secret mappings',
     run
   );
   if (succeeded === undefined) return false;
-  for (const left of seen.flatMap((met) => met.leftOut)) {
+  for (const left of leftOut) {
     printMessage(leftAloneWords(printable(left), 'secret mapping'), 'warn');
   }
   if (missing !== undefined) {
     printMessage(missing, 'error');
     return false;
   }
-  // a file that could not be read may have been the named one: its failure says so
-  if (name && !seen.some((met) => met.found) && !run.hasFailures) {
+  // a file that could not be read may have been the named one: its outcome is a failure, which says so
+  if (notFound) {
     printMessage(`Secret mapping '${printable(name)}' not found.`, 'error');
     return false;
   }

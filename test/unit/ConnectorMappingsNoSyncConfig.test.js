@@ -136,7 +136,7 @@ describe('a tenant without a sync configuration (no file in the file set)', () =
   test('has nothing to export, which is success', async () => {
     expect(await configManagerExportMappings()).toBe(true);
 
-    expect(pullConnectorMappingsConfig).toHaveBeenCalledWith(true);
+    expect(pullConnectorMappingsConfig).toHaveBeenCalledWith(true, undefined);
     expect(messages('info')).toEqual([
       'No connector mappings found to export.',
     ]);

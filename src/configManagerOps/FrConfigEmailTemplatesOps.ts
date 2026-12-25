@@ -6,7 +6,7 @@ import {
   pushSurroundings,
 } from '../ops/FileSetRuns';
 import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
-import { withoutMissing } from '../ops/ListSelection';
+import { readSelection } from '../ops/ListSelection';
 import {
   leftAloneWords,
   nothingSeen,
@@ -40,10 +40,6 @@ const { readEmailTemplates, deleteEmailTemplate } = frodo.email.template;
 
 /** The folder of the email templates in the file set of the library. */
 const EMAIL_TEMPLATES_FOLDER = 'email-templates';
-
-/** The reason of the outcome of a folder that cannot be used and was left alone, when the named template is in another one. */
-const LEFT_ALONE =
-  /^the folder cannot be used, and .+, so this one is left alone$/;
 
 /**
  * Export email templates in fr-config-manager format.
@@ -125,7 +121,7 @@ export async function configManagerImportEmailTemplates(
         noFolder = `No email template folders found in ${templatesDir}.`;
         return [];
       }
-      const result = withoutMissing(
+      const result = readSelection(
         await frodo.email.template.pushEmailTemplatesConfig(
           readerOfObjectFolders(
             reader,
@@ -139,11 +135,8 @@ export async function configManagerImportEmailTemplates(
         )
       );
       missing = result.missing;
-      return result.outcomes.filter((outcome) => {
-        const left = LEFT_ALONE.test(outcome.skipped ?? '');
-        if (left) leftOut.push(outcome.id);
-        return !left;
-      });
+      leftOut.push(...result.leftOut);
+      return result.outcomes;
     },
     'email templates',
     run
