@@ -263,7 +263,7 @@ function redactHeader(header, where, found) {
  * The text of a response body and the way to write a changed one back in the
  * same form: a recording keeps a compressed body as chunks in base64.
  */
-function openContent(content, headers = []) {
+export function openContent(content, headers = []) {
   const plain = {
     text: content.text,
     write: (text) => {
