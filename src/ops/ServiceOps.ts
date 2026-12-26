@@ -486,19 +486,22 @@ export async function deleteRealmServices(
  * Show which services a delete would delete, deleting nothing: the service
  * with the given id (one that is not there is an error), or all services of
  * the realm of the connection, or the global services with `globalConfig`.
- * The result never depends on `--allow-failures`.
+ * A dry run ends as the delete would (record 0069), so it is handed
+ * `--allow-failures`; a plan before a question is never handed it.
  * @param {string} serviceId id of the service. If omitted, the plan of the delete of all of them is shown.
  * @param {boolean} globalConfig true for the global services, false for the services of the realm. Default: false
+ * @param {boolean} allowFailures true if a service of a realm that could not be read does not fail the preview. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function previewServiceDelete(
   serviceId?: string,
-  globalConfig = false
+  globalConfig = false,
+  allowFailures = false
 ): Promise<boolean> {
   if (globalConfig) return printGlobalServicesDeletePlan(serviceId);
   const realm = realmOfConnection();
   if (!realm) return false;
-  return configManagerDeleteServices(serviceId, realm, true, false, {
+  return configManagerDeleteServices(serviceId, realm, true, allowFailures, {
     plan: serviceId === undefined,
   });
 }

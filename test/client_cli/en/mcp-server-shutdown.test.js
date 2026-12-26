@@ -319,15 +319,20 @@ describe('stdio transport', () => {
     await expectLogouts(1);
   }, 60000);
 
-  test.each(['SIGTERM', 'SIGINT'])(
-    'with --no-cache, %s logs out the session and still ends the process',
+  test.each(['SIGTERM', 'SIGINT', 'SIGHUP'])(
+    'with --no-cache, %s logs out the session, and the stopped server ends by itself with exit code 0',
     async (signal) => {
       const server = await startServer({ transport: 'stdio', cache: false });
       expect(logoutCount()).toBe(0);
 
       server.child.kill(signal);
-      await server.exit;
+      const exit = await server.exit;
 
+      // a stop is the normal end of a server (record 0074), not a death by signal
+      expect({ code: exit.code, signal: exit.signal }).toEqual({
+        code: 0,
+        signal: null,
+      });
       await expectLogouts(1);
     },
     60000

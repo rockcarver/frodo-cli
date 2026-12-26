@@ -75,7 +75,7 @@ export default function setup() {
     .requireOneOf({ options: ['all', 'mappingId'], purpose: 'what to delete' })
     .addHelpText(
       'after',
-      `Without --force, a mapping that a schedule, another mapping or an application still names is not deleted, the command says which and exits with code 1. --allow-failures keeps the exit code at 0 for a delete that failed, but never for a refusal or for a mapping that does not exist. An answer that nothing names it is not proof that it is unused: a mapping that a script, an endpoint or a client of the REST API names is not seen.\n` +
+      `Without --force, a mapping that a schedule, another mapping or an application still names is not deleted, the command says which and exits with code 1. --allow-failures keeps the exit code at 0 for a delete that failed in a delete of many mappings (-a or -c), never with -i, and never for a refusal or for a mapping that does not exist. An answer that nothing names it is not proof that it is unused: a mapping that a script, an endpoint or a client of the REST API names is not seen.\n` +
         `Deleting all mappings deletes every one of them (of one connector with -c, of one managed object type with -t), and does not refuse for what names them. The plan that -d shows, and the plan before the question on a terminal, list what names each of them (at most 20 for each mapping), from one lookup for all; a delete with -y looks up nothing.\n\n` +
         `Usage Examples:\n` +
         `  Delete a mapping of the sync configuration (refused if other objects still name it):\n` +

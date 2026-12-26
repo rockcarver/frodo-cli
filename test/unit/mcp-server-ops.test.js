@@ -2936,20 +2936,23 @@ describe('mcp server stop (spawned dist)', () => {
     }
   );
 
-  cond('stop with no lockfile: exit 1 with the helpful message', async () => {
-    const port = await getFreePort();
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-stop-no-'));
-    try {
-      const stop = await runStop(port, tmpDir);
-      expect(stop.code).toBe(1);
-      expect(stop.output).toContain(
-        `No MCP HTTP server lockfile for port ${port}`
-      );
-      expect(stop.output).toContain('was it started with --transport http?');
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+  cond(
+    'stop with no lockfile: nothing to stop, exit 0 with the helpful message',
+    async () => {
+      const port = await getFreePort();
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-stop-no-'));
+      try {
+        const stop = await runStop(port, tmpDir);
+        expect(stop.code).toBe(0);
+        expect(stop.output).toContain(
+          `No MCP HTTP server lockfile for port ${port}: nothing to stop`
+        );
+        expect(stop.output).toContain('was it started with --transport http?');
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
     }
-  });
+  );
 
   cond(
     'stop on a stale lockfile (dead PID): exit 0, lockfile removed, stale message',
