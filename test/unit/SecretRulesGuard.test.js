@@ -44,7 +44,7 @@ const ALLOWED = {
   // the copy of the library's header names, exchange names and value shapes that scrubs what an AI client reads (`McpResultScrub.test.js` holds the header names to the library's)
   'utils/domain/McpResultScrub.ts': {
     'authorization,proxy-authorization,cookie,set-cookie,x-openam-password,x-openidm-password,x-api-key,x-api-secret,api-key,x-auth-token': 1,
-    'access_token,id_token,refresh_token,subject_token,actor_token,assertion,client_secret': 1,
+    'access_token,id_token,refresh_token,subject_token,actor_token,assertion,client_secret,client_assertion,sso_token': 1,
     "new RegExp( `\\\\b(bearer)(\\\\s+)(eyJ[\\\\w-]{2}[\\\\w-]*\\\\.[\\\\w-]+(?:\\\\.[\\\\w-]*)?|[A-Za-z0-9\\\\-._~+/*]{${MIN_BEARER_VALUE_LENGTH}}[A-Za-z0-9\\\\-._~+/*]*=*)`, 'gi' )": 1,
     '/^(bearer|basic|digest|negotiate|ntlm|dpop|token)\\s+/i': 1,
     '/^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\\s+)?<redacted>$/i': 1,
