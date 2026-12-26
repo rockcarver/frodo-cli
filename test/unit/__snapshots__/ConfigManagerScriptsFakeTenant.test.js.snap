@@ -12644,8 +12644,7 @@ Error processing realms/alpha/scripts/scripts-config/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 ✖ Finished importing scripts with errors.
 1 of 1 script failed:
-  - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -12653,7 +12652,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that no file holds, a file cannot be read, and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -12966,8 +12965,7 @@ Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000
   the script refers to a file that is not inside the folder of the scripts.
 ✖ Finished importing scripts with errors.
 1 of 1 script failed:
-  - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
 }
 `;
@@ -12975,7 +12973,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name whose reference leaves the folder of the scripts, and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -12997,8 +12995,7 @@ Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000
   The file of the script does not exist.
 ✖ Finished importing scripts with errors.
 1 of 1 script failed:
-  - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file of the script does not exist.
-The exit code stays 0 because --allow-failures was given.",
+  - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file of the script does not exist.",
   "stdout": "",
 }
 `;
@@ -13006,7 +13003,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name whose text is not there, and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -13526,8 +13523,7 @@ Error processing alpha/aaaaaaaa-0000-4000-8000-000000000002
       Message: fake tenant operation failed
 ✖ Finished importing scripts with errors.
 1 of 1 script failed:
-  - alpha/aaaaaaaa-0000-4000-8000-000000000002: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -13552,7 +13548,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000002",

@@ -1058,7 +1058,10 @@ export async function configManagerImportRemoteProxies(
     printError(error, 'Error importing remote proxies');
     return false;
   }
-  const run = new OperationRun({ unit: 'remote proxy', allowFailures });
+  const run = new OperationRun({
+    unit: 'remote proxy',
+    allowFailures: allowFailures && !name,
+  });
   const selection = nothingSeenOfSelection();
   const seen = { ...nothingSeenOfFiles(), ...selection };
   const isNamed = (proxy: JsonObject): boolean =>

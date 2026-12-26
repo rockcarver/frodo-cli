@@ -3392,6 +3392,231 @@ describe('the path, the verdict and the console route of a journey finding', () 
     expect(finding.mitigation[0].manual.console).toBe('Journeys > <journey>');
   });
 
+  /** Another way of the same journey, as the library gives it beside `path`: the other outcome of the lookup. */
+  const OTHER_PATH = [
+    PATH[0],
+    PATH[1],
+    'Identify Existing User[IdentifyExistingUserNode]true',
+    'Found[MessageNode]true',
+  ];
+
+  const OTHER_AS_TABLE = AS_TABLE.replace(
+    '│ false                                  │',
+    '│ true                                   │'
+  ).replace('│ Not Found              │', '│ Found                  │');
+
+  /** The titles of the sections of a document that show a way, in the order they are printed. */
+  const pathTitles = (text) =>
+    text.split('\n').filter((line) => /^(Journey path|Path \d+)$/.test(line));
+
+  /** What a document says between its last table and the next section. */
+  const afterTables = (text) => {
+    const lines = text.split('\n');
+    const end = lines.findLastIndex((line) => line.startsWith('  └'));
+    const next = lines.findIndex(
+      (line, index) => index > end && /^Mitigation/.test(line)
+    );
+    return lines
+      .slice(end + 1, next)
+      .filter((line) => line !== '')
+      .map((line) => line.trim());
+  };
+
+  const evidenceLabels = (text) =>
+    sectionRows(text, 'Evidence').map(([label]) => label);
+
+  test('two ways are two tables, Path 1 and Path 2, and the evidence does not repeat them as rows', async () => {
+    const out = await described(
+      await journeyFinding({ otherPaths: [OTHER_PATH], morePaths: 0 }),
+      undefined
+    );
+    expect(pathTitles(out)).toEqual(['Path 1', 'Path 2']);
+    expect(sectionOf(out, 'Path 1')).toBe(AS_TABLE);
+    expect(sectionOf(out, 'Path 2')).toBe(OTHER_AS_TABLE);
+    expect(evidenceLabels(out)).toEqual([
+      'verdict',
+      'identitySource',
+      'callers',
+    ]);
+    expect(out).not.toContain('otherPaths');
+    expect(out).not.toContain('morePaths');
+    expect(afterTables(out)).toEqual([]);
+  });
+
+  test('the four other ways that the library lists are Path 2 to Path 5, in its order', async () => {
+    const others = ['b', 'c', 'd', 'e'].map((name) => [
+      PATH[0],
+      `${name}[MessageNode]true`,
+    ]);
+    const out = await described(
+      await journeyFinding({ otherPaths: others, morePaths: 0 }),
+      undefined
+    );
+    expect(pathTitles(out)).toEqual([
+      'Path 1',
+      'Path 2',
+      'Path 3',
+      'Path 4',
+      'Path 5',
+    ]);
+    expect(
+      pathTitles(out)
+        .slice(1)
+        .map((title) => tableRows(sectionOf(out, title))[2][2])
+    ).toEqual(['b', 'c', 'd', 'e']);
+  });
+
+  test.each([
+    ['further ways were found', { morePaths: 3 }, ['and 3 more']],
+    [
+      'the search did not follow every way',
+      { morePaths: 3, morePathsIsMinimum: true },
+      ['and at least 3 more'],
+    ],
+    [
+      'the search was cut with none counted beyond those shown',
+      { morePaths: 0, morePathsIsMinimum: true },
+      ['there may be more'],
+    ],
+    ['there is no further way', { morePaths: 0 }, []],
+  ])('after the last table, when %s', async (_name, evidence, lines) => {
+    const out = await described(
+      await journeyFinding({ otherPaths: [OTHER_PATH], ...evidence }),
+      undefined
+    );
+    expect(pathTitles(out)).toEqual(['Path 1', 'Path 2']);
+    expect(afterTables(out)).toEqual(lines);
+    expect(evidenceLabels(out)).toEqual([
+      'verdict',
+      'identitySource',
+      'callers',
+    ]);
+    expect(out).not.toMatch(/otherPaths|morePaths/);
+  });
+
+  test.each([
+    ['counted', { morePaths: 2 }, ['Path 1'], ['and 2 more']],
+    [
+      'only possible',
+      { morePaths: 0, morePathsIsMinimum: true },
+      ['Path 1'],
+      ['there may be more'],
+    ],
+    ['none', { morePaths: 0 }, ['Journey path'], []],
+  ])(
+    'a finding that lists no other way, with more ways %s',
+    async (_name, evidence, titles, lines) => {
+      const out = await described(
+        await journeyFinding({ otherPaths: [], ...evidence }),
+        undefined
+      );
+      expect(pathTitles(out)).toEqual(titles);
+      expect(sectionOf(out, titles[0])).toBe(AS_TABLE);
+      expect(afterTables(out)).toEqual(lines);
+      expect(out).not.toMatch(/otherPaths|morePaths/);
+    }
+  );
+
+  test('every way ends as the verdict of the finding says, and a long one is cut as the first is', async () => {
+    const out = await described(
+      await journeyFinding({
+        denyReachesSuccess: true,
+        otherPaths: [[PATH[0], '[12 steps not shown]', PATH[3]]],
+        morePaths: 0,
+      }),
+      undefined
+    );
+    for (const title of ['Path 1', 'Path 2'])
+      expect(successComment(sectionOf(out, title))).toBe(
+        'reached through an outcome of a proof step that should deny'
+      );
+    expect(tableRows(sectionOf(out, 'Path 2')).map((row) => row[0])).toEqual([
+      '1',
+      '2',
+      '',
+      '15',
+      '16',
+    ]);
+  });
+
+  test('on a narrow terminal every way is a numbered list, and the line about more ways follows the last', async () => {
+    const out = await described(
+      await journeyFinding({
+        otherPaths: [OTHER_PATH],
+        morePaths: 1000,
+        morePathsIsMinimum: true,
+      }),
+      50
+    );
+    expect(sectionOf(out, 'Path 2')).toBe(
+      [
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  3. Timer Start',
+        '    TimerStartNode -> outcome',
+        '  4. Identify Existing User',
+        '    IdentifyExistingUserNode -> true',
+        '  5. Found',
+        '    MessageNode -> true',
+        '  6. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
+      ].join('\n')
+    );
+    expect(out).toContain('\n\n  and at least 1000 more\n\n');
+  });
+
+  test('--json keeps the other ways and their count as the library gives them', async () => {
+    const evidence = {
+      otherPaths: [OTHER_PATH],
+      morePaths: 3,
+      morePathsIsMinimum: true,
+    };
+    const run = await journeyFinding(evidence);
+    clear();
+    await expect(describeSecurityFinding({ ...run, json: true })).resolves.toBe(
+      true
+    );
+    expect(JSON.parse(stdout()).evidence).toEqual({
+      path: PATH,
+      verdict: 'UNGATED_DEFINITE',
+      identitySource: true,
+      callers: 0,
+      ...evidence,
+    });
+  });
+
+  test.each([
+    ['ways that are no list', { otherPaths: 'none', morePaths: 1 }],
+    ['a way that is no list', { otherPaths: [OTHER_PATH, 'x'], morePaths: 1 }],
+    ['an empty way', { otherPaths: [[]], morePaths: 0 }],
+    ['a count that is no count', { otherPaths: [OTHER_PATH], morePaths: -1 }],
+    ['a count that is text', { otherPaths: [OTHER_PATH], morePaths: '3' }],
+    [
+      'a mark that is no yes or no',
+      { otherPaths: [OTHER_PATH], morePaths: 1, morePathsIsMinimum: 'yes' },
+    ],
+    ['a count and no ways', { morePaths: 2 }],
+    [
+      'a way that is missing',
+      {
+        otherPaths: Object.assign(new Array(2), { 1: OTHER_PATH }),
+        morePaths: 0,
+      },
+    ],
+  ])(
+    'evidence with %s is shown as it is, beside the one way',
+    async (_name, evidence) => {
+      const out = await described(await journeyFinding(evidence), undefined);
+      expect(pathTitles(out)).toEqual(['Journey path']);
+      expect(sectionOf(out, 'Journey path')).toBe(AS_TABLE);
+      for (const key of Object.keys(evidence))
+        expect(sectionOf(out, 'Evidence')).toContain(key);
+    }
+  );
+
   test.each([
     [
       'PROBABLY_GATED',

@@ -15,13 +15,14 @@ import {
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
- * A command that names one object, to pull or to import it, has failed when that object, or something that it
+ * A command that names one object, to pull, import or push it, has failed when that object, or something that it
  * needs, is not delivered: `--allow-failures` is for the other items of a run, and here there are none. The same
  * failure in the run that names no object is still forgiven by the option.
  *
  * Every row is the real CLI of this checkout against a fake tenant (`test/utils/FakeAm.mjs`) through the real
  * library. The failure of a pull is a folder where the file of the object has to be written: the pull is run once
- * to learn the files that it writes, and then again with the folder in the way.
+ * to learn the files that it writes, and then again with the folder in the way. A push sends what a pull wrote to a
+ * tenant that refuses the writes.
  *
  * No tenant, no secret, no master key, no terminal; a temporary HOME and working directory. Skipped on Windows:
  * the CLI binary shim is a shell script.
@@ -297,6 +298,103 @@ const NEEDS = [
   },
 ];
 
+/** What a type needs besides, so that its push gets as far as the writes. */
+const PUSH_SETUP = {
+  applications: {
+    fake: {
+      agents: {
+        alpha: {
+          OAuth2Client: [
+            {
+              _id: 'zion',
+              coreOAuth2ClientConfig: { clientType: 'Public' },
+            },
+          ],
+        },
+      },
+    },
+  },
+  journeys: {
+    fake: {
+      journeyStore: {
+        alpha: {
+          trees: [tree('zion', NODE, 'UsernameCollectorNode')],
+          nodes: [{ _id: NODE, _type: { _id: 'UsernameCollectorNode' } }],
+        },
+      },
+    },
+  },
+  // a refused write of the type itself ends the run whatever is named: the write that can be forgiven is that of a
+  // custom relationship schema
+  'managed-objects': {
+    files: {
+      'managed-objects/zion/zion.json': JSON.stringify({ name: 'zion' }),
+      'managed-objects/zion/schema/zion.schema.manager.json': JSON.stringify({
+        _id: 'manager',
+        type: 'relationship',
+      }),
+    },
+    fake: { idmSchemaProperties: {} },
+    refused: [{ method: 'PUT', path: '/openidm/schema/' }],
+  },
+  csp: {
+    fake: {
+      contentSecurityPolicy: {
+        enforced: { active: true, directives: { 'default-src': ["'self'"] } },
+        'report-only': { active: false, directives: {} },
+      },
+    },
+  },
+  // a push of a secret writes a new version of it with a POST
+  secrets: {
+    env: { ZION_1: 'matrix' },
+    refused: [{ method: 'POST', path: '/environment/secrets/' }],
+  },
+  telemetry: { named: ['-c', 'otlp', '-i', 'zion'], pull: ['-i', 'zion'] },
+  variables: { env: { ZION: 'matrix' } },
+};
+
+/**
+ * The named pushes: the tree is what a pull of the tenant writes (or the `files` of the setup), and the tenant
+ * refuses the writes. `pull` is the pull that makes the tree where it is not the pull of the same name.
+ */
+const PUSHES = [
+  ...PULLS.filter(({ type }) =>
+    [
+      'aiagents',
+      'applications',
+      'connector-definitions',
+      'custom-nodes',
+      'email-templates',
+      'endpoints',
+      'iga-workflows',
+      'internal-roles',
+      'journeys',
+      'locales',
+      'managed-objects',
+      'oauth-cimd-profiles',
+      'oauth-issuers',
+      'oauth-software-publishers',
+      'org-privileges',
+      'remote-proxies',
+      'saml',
+      'schedules',
+      'scripts',
+      'secret-mappings',
+      'secrets',
+      'services',
+      'telemetry',
+      'themes',
+      'variables',
+    ].includes(type)
+  ).filter(({ named }) => named[0] !== '--cot-id'),
+  // `-n` is a name of a push only: the pull takes both policies
+  { type: 'csp', named: ['-n', 'enforced'], pull: [] },
+].map((row) => {
+  const setup = PUSH_SETUP[row.type] ?? {};
+  return { ...row, ...setup, fake: { ...row.fake, ...setup.fake } };
+});
+
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
 suite('--allow-failures and a command that names one object', () => {
@@ -333,7 +431,7 @@ suite('--allow-failures and a command that names one object', () => {
   async function run(
     words,
     args,
-    { fake = {}, classic = false, files = {}, dirs = [] } = {}
+    { fake = {}, classic = false, files = {}, dirs = [], env: more = {} } = {}
   ) {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-named-work-'));
     work.push(folder);
@@ -366,6 +464,7 @@ suite('--allow-failures and a command that names one object', () => {
       FRODO_SA_JWK: serviceAccountJwk,
       NODE_OPTIONS: '',
       NO_COLOR: '1',
+      ...more,
     };
     delete env.FORCE_COLOR;
     const result = await new Promise((resolve, reject) => {
@@ -385,7 +484,18 @@ suite('--allow-failures and a command that names one object', () => {
       child.once('error', reject);
       child.once('close', (code) => resolve({ code, output }));
     });
-    return { ...result, files: filesOf(folder).sort() };
+    const written = filesOf(folder).sort();
+    return {
+      ...result,
+      files: written,
+      // the text of every file, to push what a pull wrote
+      tree: Object.fromEntries(
+        written.map((file) => [
+          file,
+          fs.readFileSync(path.join(folder, file), 'utf8'),
+        ])
+      ),
+    };
   }
 
   const pullOptions = (row) => ({
@@ -589,6 +699,215 @@ suite('--allow-failures and a command that names one object', () => {
       );
       expect(all.output).toContain(FORGIVEN);
       expect(all.code).toBe(0);
+    },
+    TIMEOUT
+  );
+
+  test.each(PUSHES.map((row) => [`${row.type} ${row.named[0]}`, row]))(
+    'config push %s: a write that the tenant refuses fails the named push, not the push of all',
+    async (_title, row) => {
+      const options = { ...pullOptions(row), env: row.env };
+      let tree = row.files;
+      if (!tree) {
+        const pulled = await run(
+          ['config', 'pull', row.type],
+          ['alpha', ...(row.pull ?? row.named)],
+          options
+        );
+        expect([pulled.code, pulled.output]).toEqual([0, expect.any(String)]);
+        tree = pulled.tree;
+      }
+
+      const push = {
+        ...options,
+        files: tree,
+        fake: {
+          ...options.fake,
+          failRequests: row.refused ?? [{ method: 'PUT', path: '/' }],
+        },
+      };
+      const words = ['config', 'push', row.type];
+      const all = await run(words, ['alpha', '--allow-failures'], push);
+      expect([all.code, all.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+
+      const named = await run(
+        words,
+        ['alpha', ...row.named, '--allow-failures'],
+        push
+      );
+      expect([named.code, named.output]).toEqual([
+        1,
+        expect.not.stringContaining(FORGIVEN),
+      ]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'config push raw --path: a write that the tenant refuses fails it, not the push of every file',
+    async () => {
+      const options = {
+        files: {
+          'raw/openidm/config/sync.json': JSON.stringify({
+            _id: 'sync',
+            mappings: [],
+          }),
+        },
+        fake: { failRequests: [{ method: 'PUT', path: '/' }] },
+      };
+      const words = ['config', 'push', 'raw'];
+      const all = await run(words, ['--allow-failures'], options);
+      expect([all.code, all.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+
+      // a part of a path selects files, as a filter does
+      const part = await run(
+        words,
+        ['--path', '/openidm/config', '--allow-failures'],
+        options
+      );
+      expect([part.code, part.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+
+      const named = await run(
+        words,
+        ['--path', '/openidm/config/sync', '--allow-failures'],
+        options
+      );
+      expect([named.code, named.output]).toEqual([
+        1,
+        expect.not.stringContaining(FORGIVEN),
+      ]);
+    },
+    TIMEOUT
+  );
+
+  // the other side of the rule: what narrows a push without naming one object leaves the option as it was
+  test.each([
+    ['telemetry', ['-c', 'otlp']],
+    ['endpoints', ['--filename-filter', '~zion']],
+    ['schedules', ['--filename-filter', '~zion']],
+    ['scripts', ['--filenameFilter', '~zion']],
+  ])(
+    'config push %s %j: a write that the tenant refuses is still forgiven',
+    async (type, filter) => {
+      const row = PUSHES.find((push) => push.type === type);
+      const options = pullOptions(row);
+      const pulled = await run(
+        ['config', 'pull', type],
+        ['alpha', '-i', 'zion'],
+        options
+      );
+      const done = await run(
+        ['config', 'push', type],
+        ['alpha', ...filter, '--allow-failures'],
+        {
+          ...options,
+          files: pulled.tree,
+          fake: {
+            ...options.fake,
+            failRequests: [{ method: 'PUT', path: '/' }],
+          },
+        }
+      );
+      expect([done.code, done.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'config push secrets --prune --dry-run: a check that fails fails the preview of the named secret, as it fails the run',
+    async () => {
+      const options = { env: { ZION_1: 'matrix' } };
+      const pulled = await run(
+        ['config', 'pull', 'secrets'],
+        ['alpha', '-i', 'zion'],
+        options
+      );
+      const push = {
+        ...options,
+        files: pulled.tree,
+        fake: {
+          failRequests: [
+            { method: 'GET', path: '/environment/secrets/zion/versions' },
+          ],
+        },
+      };
+      const words = ['config', 'push', 'secrets'];
+      const preview = ['--prune', '--dry-run', '--allow-failures'];
+      const all = await run(words, ['alpha', ...preview], push);
+      expect([all.code, all.output]).toEqual([
+        0,
+        expect.stringContaining(FORGIVEN),
+      ]);
+
+      const named = await run(words, ['alpha', '-i', 'zion', ...preview], push);
+      expect([named.code, named.output]).toEqual([
+        1,
+        expect.not.stringContaining(FORGIVEN),
+      ]);
+    },
+    TIMEOUT
+  );
+
+  // one of the templates that an Identity Cloud tenant protects: it refuses the update with 403
+  const PROTECTED = 'frResetPassword';
+
+  test.each([
+    ['that is named', ['-i', PROTECTED], 1],
+    [
+      'that is named, with --allow-failures',
+      ['-i', PROTECTED, '--allow-failures'],
+      1,
+    ],
+    ['in a push of all of them', [], 0],
+  ])(
+    'config push email-templates: a protected template %s',
+    async (_form, args, code) => {
+      const done = await run(
+        ['config', 'push', 'email-templates'],
+        ['alpha', ...args],
+        {
+          files: {
+            [`email-templates/${PROTECTED}/${PROTECTED}.json`]: JSON.stringify({
+              _id: `emailTemplate/${PROTECTED}`,
+              subject: { en: 'zion' },
+            }),
+          },
+          fake: {
+            idmEntities: {},
+            answerRequests: [
+              {
+                method: 'PUT',
+                path: `/openidm/config/emailTemplate/${PROTECTED}`,
+                status: 403,
+                body: {
+                  code: 403,
+                  reason: 'Forbidden',
+                  message:
+                    'This operation is not available in PingOne Advanced Identity Cloud.',
+                },
+              },
+            ],
+          },
+        }
+      );
+      expect([done.code, done.output]).toEqual([
+        code,
+        expect.stringContaining(
+          'the tenant protects this email template and did not update it'
+        ),
+      ]);
     },
     TIMEOUT
   );

@@ -574,7 +574,10 @@ export async function configManagerImportJourneys(
   validate: boolean = true,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'journey', allowFailures });
+  const run = new OperationRun({
+    unit: 'journey',
+    allowFailures: allowFailures && !name,
+  });
   try {
     let nothingToImport = false;
     const pushed = await pushIntoFolder(

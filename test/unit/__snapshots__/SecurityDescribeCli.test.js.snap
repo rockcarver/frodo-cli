@@ -1,0 +1,26 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo security describe, through the CLI against a fake tenant shows each way of a journey finding with two as a table of its own, from what the library says of them 1`] = `
+"Path 1
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │
+  │ 4 │ MessageNode              │ Not Found              │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
+
+Path 2
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ true                                   │
+  │ 4 │ MessageNode              │ Found                  │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
+"
+`;

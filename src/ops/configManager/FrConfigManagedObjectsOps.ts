@@ -252,7 +252,8 @@ export async function configManagerImportManagedObjects(
 ): Promise<boolean> {
   const run = new ManagedObjectsPushRun({
     unit: 'managed object',
-    allowFailures,
+    // the one type that is named is not forgiven, nor a schema of it
+    allowFailures: allowFailures && !objectName,
   });
   const selection = nothingSeenOfSelection();
   const seen = { ...nothingSeen(), ...selection };

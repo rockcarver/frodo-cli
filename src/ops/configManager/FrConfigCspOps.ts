@@ -82,6 +82,6 @@ export async function configManagerImportCsp(
       return outcomes;
     },
     'content security policy',
-    { unit: 'policy', allowFailures }
+    { unit: 'policy', allowFailures: allowFailures && !name }
   );
 }

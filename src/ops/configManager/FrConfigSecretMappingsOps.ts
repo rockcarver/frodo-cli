@@ -207,7 +207,10 @@ export async function configManagerImportSecretMappings(
   allowFailures: boolean = false
 ): Promise<boolean> {
   const named = namedRealm(realm);
-  const run = new OperationRun({ unit: 'secret mapping', allowFailures });
+  const run = new OperationRun({
+    unit: 'secret mapping',
+    allowFailures: allowFailures && !name,
+  });
   const leftOut: string[] = [];
   let notFound = false;
   let missing: string | undefined;
