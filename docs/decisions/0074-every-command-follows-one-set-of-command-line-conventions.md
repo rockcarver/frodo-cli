@@ -48,6 +48,14 @@ The shape of a command was decided one subject and one group at a time, and much
 - Missing usage examples, `-h` snapshots and `--json` do not block a release: the tests list them, and the lists only shrink.
 - [The options of the configuration commands](0057-options-of-the-configuration-commands.md) rejected one scheme for all of frodo. This record takes one for the rules above; the letters that record gives stay.
 
+## Known deviations
+
+### Deviation 1
+
+- date: 2026-12-26
+- case: pull 1853
+- reason: `frodo esv secret version prune` asks with a prompt of its own instead of the shared guard, and a no at its question exits 0. Asking through the guard, where a no is exit 1, closes the deviation.
+
 ## Alternatives considered
 
 - Keep a record per subject: a rule then stays where nobody looks for it.
