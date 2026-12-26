@@ -98,6 +98,8 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  *   check of the TLS certificate of the tenant;
  * - `allowInsecure` (`--allow-insecure` of `conn set`) writes the same switch
  *   to a connection profile;
+ * - `requirePqc` (`--require-pqc`) refuses every server and proxy that cannot
+ *   do the post-quantum key exchange;
  * - `allowFailures` (`--allow-failures`, every command that runs many
  *   operations) makes the exit code 0 for operations that failed;
  * - `allowUnauthenticated` (`--allow-unauthenticated` of `mcp server start`)
@@ -136,6 +138,7 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
 export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'insecure',
   'allowInsecure',
+  'requirePqc',
   'allowFailures',
   'allowUnauthenticated',
   'llt',

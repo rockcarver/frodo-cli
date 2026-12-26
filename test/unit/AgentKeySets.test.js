@@ -51,6 +51,20 @@ describe('writableKeySets', () => {
     ]);
   });
 
+  it.each([
+    [
+      'the private part of a post-quantum key (priv)',
+      { kty: 'AKP', alg: 'ML-DSA-65', pub: 'public', priv: 'CANARY-priv' },
+    ],
+    [
+      'the further primes of an RSA key (oth)',
+      { ...publicRsa, oth: [{ r: 'CANARY-r', d: 'CANARY-d', t: 'CANARY-t' }] },
+    ],
+  ])('writes the placeholder for a key set that holds %s', (_what, key) => {
+    expect(write({ jwkSet: jwks(key) }).jwkSet).toBe('${ZION_CLIENT_JWKSET}');
+    expect(JSON.stringify(warnings())).not.toContain('CANARY');
+  });
+
   it('leaves the object that it was given as it was', () => {
     const config = { jwkSet: secretSet };
 

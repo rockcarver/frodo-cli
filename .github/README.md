@@ -417,6 +417,10 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 
 ## Considerations
 
+### Post-Quantum TLS
+
+`--require-pqc`, or `FRODO_REQUIRE_PQC=1`, makes frodo connect only with TLS 1.3 and the hybrid key exchange group X25519MLKEM768, and `frodo info` shows what was negotiated. See [Post-quantum TLS](../docs/POST_QUANTUM.md) for what is covered and what is not.
+
 ### Platform Passwords And Secrets
 
 Platform passwords and secrets are configuration values that are stored encrypted as part of platform configuration. Examples are oauth2 client secrets or service account passwords.

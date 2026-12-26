@@ -2,6 +2,7 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { readNegotiatedTls } from '../../ops/PqcOps';
 import {
   accessNoticeLines,
   isInteractiveFlow,
@@ -35,7 +36,8 @@ export default function setup() {
     )
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `The output includes the TLS version, the cipher and the key exchange group of the connection to the host.\n\n` +
+        `Usage Examples:\n` +
         `  Show human-readable output and login using AM base URL, username, and password (note the quotes around password to allow special characters):\n` +
         c.command(
           `  $ frodo info ${s.amBaseUrl} ${s.username} '${s.password}'\n`
@@ -57,6 +59,7 @@ export default function setup() {
         const profile = frodo.login.getAccessProfile();
         const accessProfile =
           profile && isInteractiveFlow(profile.flow) ? profile : undefined;
+        const tls = await readNegotiatedTls();
         if (!options.scriptFriendly && !options.json) {
           verboseMessage('Printing info, versions, and tokens...');
           delete info.sessionToken;
@@ -73,8 +76,20 @@ export default function setup() {
             placeholder_management: 'Placeholder Management',
             region: 'Region',
             tier: 'Tier',
+            tlsVersion: 'TLS Version',
+            tlsCipher: 'TLS Cipher',
+            tlsKeyExchangeGroup: 'Key Exchange Group',
           };
-          const table = createObjectTable(info, labels);
+          const table = createObjectTable(
+            {
+              ...info,
+              ...(tls && { tlsVersion: tls.protocol, tlsCipher: tls.cipher }),
+              ...(tls?.keyExchangeGroup && {
+                tlsKeyExchangeGroup: tls.keyExchangeGroup,
+              }),
+            },
+            labels
+          );
           printMessage(`\n${table.toString()}`);
           if (state.getCookieValue()) {
             printMessage(`\nSession token:`, 'info');
@@ -92,7 +107,11 @@ export default function setup() {
         } else {
           printMessage(
             JSON.stringify(
-              accessProfile ? { ...info, accessProfile } : info,
+              {
+                ...info,
+                ...(accessProfile && { accessProfile }),
+                ...(tls && { tls }),
+              },
               null,
               2
             ),

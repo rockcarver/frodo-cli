@@ -20,6 +20,7 @@ import {
   setOpenBrowser,
   setUseDeviceFlow,
 } from '../ops/AuthenticateOps.js';
+import { REQUIRE_PQC_FLAG, requirePqc } from '../ops/PqcOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
 import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
 import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo.js';
@@ -1124,6 +1125,15 @@ const insecureOption = withHelpGroup(
   OptionCategory.Connection
 );
 
+export const requirePqcOption = withHelpGroup(
+  new Option(
+    REQUIRE_PQC_FLAG,
+    'Require post-quantum TLS: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. An insecure connection (-k) is refused. Same as the environment variable FRODO_REQUIRE_PQC.'
+  ),
+  CONNECTION_OPTIONS_HEADING,
+  OptionCategory.Connection
+);
+
 const verboseOption = withHelpGroup(
   new Option(
     '--verbose',
@@ -1256,6 +1266,7 @@ const defaultOpts = [
   deploymentOption,
   directoryOption,
   insecureOption,
+  requirePqcOption,
   verboseOption,
   debugOption,
   curlirizeOption,
@@ -1356,6 +1367,9 @@ const stateMap = {
     state.setDirectory(directory.replaceAll('\\', '/').replaceAll('C:', '')),
   [insecureOption.attributeName()]: (insecure: boolean) =>
     state.setAllowInsecureConnection(insecure),
+  [requirePqcOption.attributeName()]: (required: boolean) => {
+    if (required) requirePqc();
+  },
   [verboseOption.attributeName()]: (verbose: boolean) =>
     state.setVerbose(verbose),
   [debugOption.attributeName()]: (debug: boolean) => state.setDebug(debug),
@@ -1692,7 +1706,7 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
   {
     name: 'FRODO_REQUIRE_PQC',
     description:
-      'Set to require post-quantum TLS for every connection: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. The values 0, false, no, off and the empty value leave it off.',
+      "Set to require post-quantum TLS for every connection: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. The values 0, false, no, off and the empty value leave it off. Same as '--require-pqc'.",
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {

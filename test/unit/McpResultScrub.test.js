@@ -1756,6 +1756,8 @@ describe('liveSecrets', () => {
       dq: 'MARKER-PRIVATE-DQ-00001',
       qi: 'MARKER-PRIVATE-QI-00001',
       k: 'MARKER-PRIVATE-K-000001',
+      oth: [{ r: 'MARKER-PRIVATE-OTH-R-01', d: 'MARKER-PRIVATE-OTH-D-01' }],
+      priv: 'MARKER-PRIVATE-PRIV-001',
     }),
     getAuthenticationHeaderOverrides: () => ({
       'X-Tenant-Access': 'AB12cd34ef',
@@ -1800,7 +1802,7 @@ describe('liveSecrets', () => {
     }
   });
 
-  test.each(['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'])(
+  test.each(['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'priv'])(
     '2: the private member %s of a key is collected, alone',
     (member) => {
       const value = `MARKER-ONLY-${member.toUpperCase()}-0000000001`;
@@ -1819,9 +1821,20 @@ describe('liveSecrets', () => {
     const jwk = state.getServiceAccountJwk();
     const text = `{"key": ${JSON.stringify(JSON.stringify(jwk))}}`;
     const scrubbed = scrubKnownValues(text, liveSecrets(state));
-    for (const member of ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k']) {
+    for (const member of ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'priv']) {
       expect(scrubbed).not.toContain(jwk[member]);
     }
+  });
+
+  test('3b: the further primes of a key (oth) are collected, each value alone', () => {
+    const found = valuesOf(liveSecrets(state));
+    expect(found).toContain('MARKER-PRIVATE-OTH-R-01');
+    expect(found).toContain('MARKER-PRIVATE-OTH-D-01');
+    const scrubbed = scrubKnownValues(
+      'the prime is MARKER-PRIVATE-OTH-R-01',
+      liveSecrets(state)
+    );
+    expect(scrubbed).toBe('the prime is <redacted>');
   });
 
   test('4: a state that has no such getter, or whose getter throws, is skipped', () => {

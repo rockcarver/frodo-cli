@@ -132,6 +132,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getCookieValue: () => mockStateSecrets.cookie,
     getDeploymentType: () => mockStateDeploymentType,
     getAllowInsecureConnection: () => false,
+    // no requirement for post-quantum TLS: the requests of the server are plain fetch (PqcOps.test.js covers it)
+    getRequirePqc: () => false,
     getDebug: () => false,
     getCurlirize: () => false,
     getState: () => ({}),
