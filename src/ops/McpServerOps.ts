@@ -2744,7 +2744,7 @@ export function buildSuccessResult(
 ): {
   content: { type: 'text'; text: string }[];
 } {
-  const serialized = scrubResultText(safeJsonStringify(result), secrets);
+  const serialized = successResultText(result, secrets);
   const payloadSizeBytes = Buffer.byteLength(serialized, 'utf8');
   const inlineLimitBytes = getInlineResultLimitBytes(result);
   if (payloadSizeBytes <= inlineLimitBytes) {
@@ -2767,7 +2767,7 @@ export function buildSuccessResult(
     content: [
       {
         type: 'text' as const,
-        text: scrubResultText(safeJsonStringify(truncatedPayload), secrets),
+        text: successResultText(truncatedPayload, secrets),
       },
     ],
   };
@@ -3061,6 +3061,80 @@ function requestSecrets(authInfo?: AuthInfo): unknown[] {
     authInfo?.extra?.sessionToken,
     authInfo?.extra?.resolvedServiceAccountJwk,
   ];
+}
+
+/**
+ * The text of a result that succeeded. A server that shows secrets (`--show-secrets`) writes the data as the tenant
+ * holds it: a text that was put in the place of a value would be stored by a write that sends the object back. Only the
+ * values that the server holds for its own connection, and those of the request, are replaced there. An error inside
+ * the result (an error that was written out, the failures of a run of many items) is still an error, and is scrubbed as
+ * one.
+ * @param {unknown} result what the tool runtime of the library returned, or what stands for it
+ * @param {readonly unknown[]} secrets the values of the request, besides the state
+ * @returns {string} the text that may be sent
+ */
+function successResultText(
+  result: unknown,
+  secrets: readonly unknown[]
+): string {
+  const text = safeJsonStringify(result);
+  if (state.getShowSecretsInToolResults?.() !== true) {
+    return scrubResultText(text, secrets);
+  }
+  const written = JSON.parse(text) as { itemResults?: unknown } | null;
+  // the failures of a run of many items, which stand beside its data
+  if (written?.itemResults !== undefined) {
+    written.itemResults = withErrorsScrubbed(
+      written.itemResults,
+      secrets,
+      true
+    );
+  }
+  return scrubKnownValues(
+    safeJsonStringify(withErrorsScrubbed(written, secrets)),
+    liveSecrets(state, ...secrets),
+    [],
+    { knownValuesOnly: true }
+  );
+}
+
+/**
+ * A value of a result with every error inside it scrubbed as the text of an error is.
+ * @param {unknown} value plain data, as JSON reads it
+ * @param {readonly unknown[]} secrets the values of the request, besides the state
+ * @param {boolean} isError true when the value is known to be about errors
+ * @returns {unknown} the value, with each error in it replaced by its scrubbed form
+ */
+function withErrorsScrubbed(
+  value: unknown,
+  secrets: readonly unknown[],
+  isError = false
+): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const { name, message, originalErrors } = value as Record<string, unknown>;
+  if (
+    isError ||
+    Array.isArray(originalErrors) ||
+    (typeof name === 'string' &&
+      name.endsWith('Error') &&
+      typeof message === 'string')
+  ) {
+    const scrubbed = scrubResultText(safeJsonStringify(value), secrets, true);
+    try {
+      return JSON.parse(scrubbed);
+    } catch {
+      return scrubbed;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => withErrorsScrubbed(entry, secrets));
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, member]) => [
+      key,
+      withErrorsScrubbed(member, secrets),
+    ])
+  );
 }
 
 /**

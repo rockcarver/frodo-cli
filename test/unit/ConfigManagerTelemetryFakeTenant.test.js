@@ -179,7 +179,8 @@ add(
     args: ['pull', 'telemetry', '-i', 'matrix-splunk', '--allow-failures'],
     world: {
       otlp: [],
-      splunk: [splunk('matrix-splunk', { token: 'sample-token-value' })],
+      // a number: no variable can stand for a secret that is one, so no file is written
+      splunk: [splunk('matrix-splunk', { token: 424242 })],
     },
   },
   {
@@ -197,7 +198,7 @@ add(
     ],
     world: {
       otlp: [],
-      splunk: [splunk('matrix-splunk', { token: 'sample-token-value' })],
+      splunk: [splunk('matrix-splunk', { token: 424242 })],
     },
   },
   {
@@ -257,8 +258,8 @@ add(
     },
   },
   {
-    // changes in the rewire: a non-empty clear token or basicAuth password is refused (the pull writes no file for that exporter); the header values already become placeholders
-    id: 'telemetry pull: an exporter with a secret in the clear gets no file',
+    // a clear token or basicAuth password becomes a variable (the pull refused the exporter before frodo-lib 5.0.0-97); the header values already become placeholders
+    id: 'telemetry pull: an exporter with a secret in the clear gets a variable in its place',
     args: ['pull', 'telemetry'],
     world: {
       otlp: [
@@ -776,7 +777,7 @@ add(
     },
   },
   {
-    // a push sends what the file holds: only the pull refuses a clear token or basicAuth password
+    // a push sends what the file holds: only the pull replaces a clear token or basicAuth password
     id: 'telemetry push: a secret in the clear is put as it is',
     args: ['push', 'telemetry'],
     files: {

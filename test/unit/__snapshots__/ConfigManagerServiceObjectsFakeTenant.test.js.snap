@@ -357,10 +357,9 @@ exports[`config pull and push of the service objects service objects pull: a log
 exports[`config pull and push of the service objects service objects pull: a property with the name of a secret in the clear, an encrypted value and a placeholder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': it holds a secret at password: a property with that name can hold only a placeholder \${NAME}, so that no secret is written to a file
+service object 'alpha_user/kirk': The value of password is not written: the file has \${SERVICE_OBJECTS_ALPHA_USER_KIRK_PASSWORD_28D77D9B} in its place, and a push fills it from the variable of that name.
 service object 'alpha_user/crypto': it holds an encrypted value at kbaInfo[0].answer.$crypto, which is never written to a file
-2 of 3 service objects failed:
-  - alpha_user/kirk: it holds a secret at password: a property with that name can hold only a placeholder \${NAME}, so that no secret is written to a file
+1 of 3 service objects failed:
   - alpha_user/crypto: it holds an encrypted value at kbaInfo[0].answer.$crypto, which is never written to a file",
   "stdout": "",
 }
@@ -380,6 +379,16 @@ exports[`config pull and push of the service objects service objects pull: a pro
     "service-objects.json",
   ],
   "written": {
+    "service-objects/alpha_user/kirk.json": "{
+  "_id": "b1-kirk",
+  "_rev": "11",
+  "authzRoles": [],
+  "givenName": "James",
+  "password": "\${SERVICE_OBJECTS_ALPHA_USER_KIRK_PASSWORD_28D77D9B}",
+  "sn": "Kirk",
+  "userName": "kirk"
+}
+",
     "service-objects/alpha_user/spock.json": "{
   "_id": "a2-spock",
   "_rev": "12",

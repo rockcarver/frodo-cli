@@ -1256,6 +1256,9 @@ describe('why a tab engine did not come up', () => {
       ["{'token': 'abc123'}", 'abc123'],
       ['cookie=abc123; Path=/', 'abc123'],
       ['private_key="abc123 def456"', 'def456'],
+      ['--value abc123', 'abc123'],
+      ['--mcp-auth-token=abc123', 'abc123'],
+      ['--authentication-header-overrides {"x-team":"abc123"}', 'abc123'],
     ])(
       'removes the value of a pair that is named like a secret: %s',
       (text, value) => {
@@ -1264,6 +1267,12 @@ describe('why a tab engine did not come up', () => {
         expect(reason).toContain('<redacted>');
       }
     );
+
+    it('keeps the words of a message that begins like a command', () => {
+      expect(engineStartFailureReason(['session expired for this user'])).toBe(
+        'session expired for this user'
+      );
+    });
 
     it('removes a long token that looks like a key, and a long hexadecimal number, wherever it stands', () => {
       const key = 'Zm9vYmFyMTIzNDU2Nzg5MEFCQ0RFRkdI';

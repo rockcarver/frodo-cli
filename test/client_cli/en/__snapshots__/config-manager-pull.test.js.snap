@@ -6,6 +6,12 @@ exports[`CLI help interface for 'config pull' should be expected english 1`] = `
 [Experimental] Export configuration optimized for CI/CD pipelines (format
 compatible with fr-config-manager).
 
+Where an object holds a secret that the tenant answers in the clear, its file
+holds a variable, \${TYPE_REALM_OBJECT_MEMBER}, in its place and a warning names
+it; a push fills it from the variable of that name. The OAuth2 client files of
+\`oauth-clients\` and \`oauth2-agents\` do this for key sets only, and \`raw\` writes
+what the tenant answers.
+
 Options:
   -h, --help                 Help
   -hh, --help-more           Help with all options.
