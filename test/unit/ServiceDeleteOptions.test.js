@@ -21,7 +21,8 @@ const ROOT = path.resolve(
 );
 const launch = path.join(ROOT, 'dist/launch.cjs');
 
-const ONE_OF = "error: one of '-i, --id <id> | -a, --all' is required";
+const ONE_OF =
+  "error: one of '-i, --service-id <service-id> | -a, --all' is required";
 const REFUSED =
   'Refusing to delete all services without confirmation: there is no interactive terminal to ask';
 const CONFLICT = 'cannot be used with';

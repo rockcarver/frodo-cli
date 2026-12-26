@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
+import { removeUserInfo } from './HostUserInfo';
 
 /** A saved connection profile: the host it is saved under and its alias. */
 export type SavedProfile = { host: string; alias?: string };
@@ -23,13 +24,23 @@ export function savedConnectionProfiles(): SavedProfile[] {
 }
 
 /**
- * True if both are the same host, ignoring a trailing slash.
+ * A host as hosts are compared: the user information is no part of the identity of a tenant (a baseline made with one
+ * password is the baseline of the same host typed with another), and neither are the case and a trailing slash.
+ * @param {string} host a host URL
+ * @returns {string} the host to compare
+ */
+export function normalizedHost(host: string): string {
+  return removeUserInfo(host).trim().replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * True if both are the same host (see {@link normalizedHost}).
  * @param {string} a a host URL
  * @param {string} b another host URL
  * @returns {boolean} true if they are the same
  */
 export function sameHost(a: string, b: string): boolean {
-  return a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+  return normalizedHost(a) === normalizedHost(b);
 }
 
 /**

@@ -1,7 +1,7 @@
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { scanSecurity } from '../../ops/SecurityOps';
+import { printNoJsonReport, scanSecurity } from '../../ops/SecurityOps';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import c from '../../utils/terminal/ColorTheme';
 import {
@@ -47,7 +47,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--json',
-        'Output in JSON format: an array with the report of each realm that was scanned ([] when none was), or the report itself when a realm is named.'
+        'Output in JSON format: an array with the report of each realm that was scanned, or the report itself when a realm is named. A run that scanned no realm holds [], whatever stopped it.'
       )
     )
     .addOption(new Option('-b, --baseline <file>', BASELINE_HELP))
@@ -119,6 +119,7 @@ export default function setup() {
         command
       );
       if (!(await getTokens())) {
+        printNoJsonReport(options);
         process.exitCode = 1;
         return;
       }

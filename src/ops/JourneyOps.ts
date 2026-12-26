@@ -14,6 +14,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { causeOf, esvPlaceholderHintOnce } from '../utils/advice/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
+import { printDryRunDelete } from '../utils/operation/DeletePreview';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -1205,19 +1206,67 @@ export async function describeJourneys(
   return run.finish();
 }
 
+/** The question before the delete of the orphaned nodes: it is given what was found. */
+export type AskBeforePrune = (nodes: OrphanedNode[]) => Promise<boolean>;
+
+/** An orphaned node as the library lists it. */
+export type OrphanedNode = Awaited<
+  ReturnType<typeof frodo.authn.node.findOrphanedNodes>
+>[number];
+
+/**
+ * Whether a listed node is refused: the library puts the id of a node into the
+ * path of the delete as it is, so a node whose id is not a plain name is not
+ * deleted. The delete and its preview say the same.
+ */
+function refuseListedNode(run: OperationRun, node: OrphanedNode): boolean {
+  return refuseListedId({
+    run,
+    subject: 'The orphaned node',
+    listedId: node._id,
+    label: `orphaned node ${shownIdInSingleQuotes(node._id)} (${printable(node._type._id)})`,
+  });
+}
+
+/**
+ * Name the orphaned nodes that would be deleted, and delete nothing
+ * @param {OperationRun} run the run that records a refused node
+ * @param {OrphanedNode[]} nodes the orphaned nodes
+ */
+export function previewOrphanedNodes(
+  run: OperationRun,
+  nodes: OrphanedNode[]
+): void {
+  let planned = 0;
+  for (const node of nodes) {
+    if (refuseListedNode(run, node)) continue;
+    run.recordSuccess();
+    planned++;
+    printDryRunDelete(
+      'orphaned node',
+      `${node._id} (${node._type?._id ?? 'unknown type'})`
+    );
+  }
+  printMessage(
+    `${planned} orphaned ${planned === 1 ? 'node' : 'nodes'} would be deleted.`
+  );
+}
+
 /**
  * Find the orphaned nodes of the realm and delete them, each node being one operation of the run. A node that cannot
  * be deleted does not stop the others. When the orphaned nodes cannot even be found, the error is printed and the
  * answer is false: there is no node to count.
  * @param {OperationRun} run the run that records what happens to the nodes
- * @param {() => Promise<boolean>} ask the question to ask before anything is deleted, answering true for yes, or undefined to delete without asking
+ * @param {AskBeforePrune} ask the question to ask before anything is deleted, answering true for yes, or undefined to delete without asking
  * @param {boolean} quietWhenNone true to say "No orphaned nodes found." only in verbose mode. Default: false
- * @returns {Promise<boolean>} a promise resolving to false if the orphaned nodes could not be found or deleted at all, true otherwise
+ * @param {boolean} dryRun true to name the orphaned nodes and delete nothing. Default: false
+ * @returns {Promise<boolean>} a promise resolving to false if the orphaned nodes could not be found, or the question was not answered with yes, true otherwise
  */
 export async function pruneOrphanedNodesInRun(
   run: OperationRun,
-  ask?: () => Promise<boolean>,
-  quietWhenNone: boolean = false
+  ask?: AskBeforePrune,
+  quietWhenNone: boolean = false,
+  dryRun: boolean = false
 ): Promise<boolean> {
   try {
     const listed = await findOrphanedNodes();
@@ -1226,17 +1275,12 @@ export async function pruneOrphanedNodesInRun(
       else printMessage('No orphaned nodes found.');
       return true;
     }
-    if (ask && !(await ask())) return true;
-    // the library puts the id of a node into the path of the delete as it is: a node whose id is not a plain name is refused
-    const orphanedNodes = listed.filter(
-      (node) =>
-        !refuseListedId({
-          run,
-          subject: 'The orphaned node',
-          listedId: node._id,
-          label: `orphaned node ${shownIdInSingleQuotes(node._id)} (${printable(node._type._id)})`,
-        })
-    );
+    if (dryRun) {
+      previewOrphanedNodes(run, listed);
+      return true;
+    }
+    if (ask && !(await ask(listed))) return false;
+    const orphanedNodes = listed.filter((node) => !refuseListedNode(run, node));
     // the library prints the error of every node it cannot delete and returns those nodes
     const failedNodes =
       orphanedNodes.length > 0 ? await removeOrphanedNodes(orphanedNodes) : [];
@@ -1264,16 +1308,18 @@ export async function pruneOrphanedNodesInRun(
  * Every orphaned node is one operation of an {@link OperationRun}: a node that cannot be deleted does not stop the
  * others, and one summary names the ones that failed. Orphaned nodes that cannot be found fail the command whatever
  * `--allow-failures` says.
- * @param {() => Promise<boolean>} ask the question to ask before anything is deleted, answering true for yes
+ * @param {AskBeforePrune} ask the question to ask before anything is deleted, answering true for yes
  * @param {boolean} allowFailures true to report nodes that could not be deleted but still succeed. Default: false
+ * @param {boolean} dryRun true to name the orphaned nodes and delete nothing. Default: false
  * @returns {Promise<boolean>} a promise resolving to true if successful, false otherwise
  */
 export async function pruneOrphanedNodes(
-  ask: () => Promise<boolean>,
-  allowFailures: boolean = false
+  ask: AskBeforePrune,
+  allowFailures: boolean = false,
+  dryRun: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'node', allowFailures });
-  const found = await pruneOrphanedNodesInRun(run, ask);
+  const found = await pruneOrphanedNodesInRun(run, ask, false, dryRun);
   return run.finish() && found;
 }
 

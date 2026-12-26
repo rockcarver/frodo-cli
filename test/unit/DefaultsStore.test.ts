@@ -385,10 +385,26 @@ const TENANT_EFFECT = [
   'allowFailures',
   'allowInsecure',
   'allowUnauthenticated',
+  'allowedHosts',
   'clean',
   'deep',
+  'env',
+  'envFile',
+  'externalIdpIssuer',
+  'forceUpdate',
+  'includeActiveValues',
   'insecure',
   'llt',
+  'notValidate',
+  'prune',
+  'reUuid',
+  'reUuidCustomNodes',
+  'reUuidJourneys',
+  'reUuidScripts',
+  'repair',
+  'rotateSecret',
+  'showSecrets',
+  'validate',
 ];
 
 function makeTenantEffectCommand(): Command {
@@ -404,6 +420,26 @@ function makeTenantEffectCommand(): Command {
   command.addOption(new Option('--deep', 'Delete more').default(false));
   command.addOption(new Option('--long', 'Long listing').default(false));
   command.addOption(new Option('--dry-run', 'Plan only'));
+  for (const flags of [
+    '--allowed-hosts <host...>',
+    '-E, --env <key=value>',
+    '--env-file <file>',
+    '--external-idp-issuer <url>',
+    '-F, --force-update',
+    '--include-active-values',
+    '--not-validate',
+    '--prune',
+    '--re-uuid',
+    '--re-uuid-custom-nodes',
+    '--re-uuid-journeys',
+    '--re-uuid-scripts',
+    '--repair',
+    '--rotate-secret',
+    '--show-secrets',
+    '--no-validate',
+  ]) {
+    command.addOption(new Option(flags, 'Decided at the run'));
+  }
   command.parent = new Command('service');
   command.parent.name('service');
   return command;
@@ -426,7 +462,7 @@ const STORED_VALUES = [
 ];
 
 describe('an option with a tenant effect is never saved', () => {
-  it('names exactly insecure, allowInsecure, allowFailures, allowUnauthenticated, llt, clean and deep', () => {
+  it('names exactly the attributes of the table', () => {
     expect([...TENANT_EFFECT_ATTRIBUTES].sort()).toEqual(TENANT_EFFECT);
     for (const name of TENANT_EFFECT) {
       expect(isTenantEffectAttribute(name)).toBe(true);
@@ -445,7 +481,8 @@ describe('an option with a tenant effect is never saved', () => {
   it('is by exact attribute name: a name that only looks alike, or an inherited one, is an ordinary option', () => {
     for (const name of [
       'insecureHost',
-      'allowedHosts',
+      'allowedHost',
+      'envFiles',
       'allowUnresolvedEsv',
       'cleanup',
       'deepClean',
@@ -465,17 +502,11 @@ describe('an option with a tenant effect is never saved', () => {
     }
   });
 
-  it('saveCommandDefaults leaves out all seven and writes the rest of the same save', () => {
+  it('saveCommandDefaults leaves out every one of them and writes the rest of the same save', () => {
     isolateHome();
     const command = makeTenantEffectCommand();
     const written = saveCommandDefaults(command, {
-      insecure: true,
-      allowInsecure: true,
-      allowFailures: true,
-      allowUnauthenticated: true,
-      llt: true,
-      clean: true,
-      deep: true,
+      ...Object.fromEntries(TENANT_EFFECT.map((name) => [name, true])),
       long: true,
       dryRun: true,
     });
@@ -568,7 +599,7 @@ describe('an option with a tenant effect is never saved', () => {
       fs.writeFileSync(getDefaultsPath(), text);
     };
 
-    it('a file that is not JSON reads as an empty store: nothing is applied, and a save writes a valid file without the seven', () => {
+    it('a file that is not JSON reads as an empty store: nothing is applied, and a save writes a valid file without them', () => {
       isolateHome();
       const command = makeTenantEffectCommand();
       writeRaw('{ "service import": { "insecure": true, ');

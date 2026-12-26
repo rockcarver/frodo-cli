@@ -1,4 +1,5 @@
 import { frodo, state, type CachedSessionSummary } from '@rockcarver/frodo-lib';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
@@ -242,6 +243,18 @@ async function resolveSessionHost(
 }
 
 /**
+ * Whether a cached session is one of the host. The user information that a
+ * saved connection profile may hold in its host is no part of the comparison:
+ * the token cache keeps the host without it.
+ * @param {string} sessionHost the host of the cached session
+ * @param {string} host the host that was resolved
+ * @returns {boolean} true if it is the same host
+ */
+function isSessionOfHost(sessionHost: string, host: string): boolean {
+  return removeUserInfo(sessionHost) === removeUserInfo(host);
+}
+
+/**
  * List every cached session across all hosts.
  */
 export function listSessions(): void {
@@ -259,7 +272,7 @@ export function listSessions(): void {
   ]);
   for (const session of sessions) {
     table.push([
-      session.host,
+      removeUserInfo(session.host),
       session.realm,
       describeFrodoSessionType(session.tokenType),
       session.subject,
@@ -283,11 +296,12 @@ export async function describeSession(host: string): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const sessions = listCachedSessions().filter(
-    (session) => session.host === resolvedHost
+  const shownHost = removeUserInfo(resolvedHost);
+  const sessions = listCachedSessions().filter((session) =>
+    isSessionOfHost(session.host, resolvedHost)
   );
   if (sessions.length === 0) {
-    printMessage(`No cached session for ${resolvedHost}`, 'info');
+    printMessage(`No cached session for ${shownHost}`, 'info');
     return;
   }
   // A plain key/value table, hand-built rather than createObjectTable()'s
@@ -298,7 +312,7 @@ export async function describeSession(host: string): Promise<void> {
   // nested under each other, so createKeyValueTable() (used the same way
   // AdminOps.ts's OAuth2 client/issuer displays already do) is a better
   // fit here than createObjectTable()'s recursive indentation.
-  printMessage(`Cached session(s) for ${resolvedHost}:\n`, 'info');
+  printMessage(`Cached session(s) for ${shownHost}:\n`, 'info');
   const table = createKeyValueTable();
   for (let index = 0; index < sessions.length; index++) {
     const session = sessions[index];
@@ -341,18 +355,19 @@ export async function deleteSession(host: string): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  const shownHost = removeUserInfo(resolvedHost);
   const hadInteractiveSession = listCachedSessions().some(
     (session) =>
-      session.host === resolvedHost &&
+      isSessionOfHost(session.host, resolvedHost) &&
       (session.tokenType === 'browserUserBearer' ||
         session.tokenType === 'browserUserSession')
   );
   const deleted = deleteHostTokens(resolvedHost);
   if (!deleted) {
-    printMessage(`No cached session for ${resolvedHost}`, 'info');
+    printMessage(`No cached session for ${shownHost}`, 'info');
     return;
   }
-  printMessage(`Deleted cached session for ${resolvedHost}`);
+  printMessage(`Deleted cached session for ${shownHost}`);
   if (hadInteractiveSession) {
     printMessage(
       'This only cleared the local session cache. It did not invalidate the session or revoke the token on the server.',

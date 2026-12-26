@@ -78,6 +78,16 @@ const DELETED = [
   'ZionLogin\u00a0',
 ];
 
+/**
+ * An id as a line of the run shows it: a control character (here the two of the
+ * C1 block) is written out, so that it does nothing at a terminal.
+ */
+const shown = (id) =>
+  id.replace(
+    /[\u0080-\u009f]/g,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`
+  );
+
 /** A command line against a fresh tenant that holds the journeys. */
 async function run(options, journeys) {
   const home = createShellTestHome();
@@ -175,10 +185,10 @@ describe('journey delete -a with ids that are never sent', () => {
       expect(failedOf(dry.output).items).toHaveLength(NEVER_SENT.length);
       for (const id of DELETED) {
         expect(dry.output).toContain(
-          `Dry run: would delete journey '${id}' in realm 'alpha'.`
+          `Dry run: would delete journey '${shown(id)}' in realm 'alpha'.`
         );
         expect(real.output).toContain(
-          `Deleted journey '${id}' in realm 'alpha'.`
+          `Deleted journey '${shown(id)}' in realm 'alpha'.`
         );
       }
       expect(dry.output).toContain(
@@ -187,7 +197,7 @@ describe('journey delete -a with ids that are never sent', () => {
       expect(real.output).toContain(`Journeys deleted: ${DELETED.length}`);
       for (const id of DELETED) {
         expect(dry.output).not.toContain(
-          `Journey '${id}' is listed in realm 'alpha'`
+          `Journey '${shown(id)}' is listed in realm 'alpha'`
         );
       }
       expect(dry.output).not.toMatch(/would delete journey '(Zion[;?#]|\.\.')/);

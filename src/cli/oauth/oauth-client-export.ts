@@ -16,7 +16,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --app-id <app-id>',
-        'App id. If specified, -a or -A cannot be used.'
+        'App id. Cannot be used with -a or -A.'
       ).conflicts(['all', 'allSeparate'])
     )
     .addOption(
@@ -34,8 +34,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all OAuth2 apps to separate files (*.oauth2.app.json) in the current directory. Cannot be used with -i or -a.'
-      ).conflicts(['appId', 'all'])
+        'Export all OAuth2 apps to separate files (*.oauth2.app.json) in the current directory. Cannot be used with -i, -a or -f.'
+      ).conflicts(['appId', 'all', 'file'])
     )
     .addOption(
       new Option(

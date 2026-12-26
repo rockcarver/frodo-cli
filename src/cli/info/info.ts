@@ -13,6 +13,7 @@ import {
   verboseMessage,
 } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { withOptionAlias } from '../OptionAlias';
 
 const { getInfo } = frodo.info;
 
@@ -22,9 +23,12 @@ export default function setup() {
     .description('Print versions and tokens.')
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(
-      new Option(
-        '-s, --scriptFriendly',
-        'Send output of operation to STDOUT in a script-friendly format (JSON) which can be piped to other commands. User messages/warnings are output to STDERR, and are not piped. For example, to only get bearer token: \n<<< frodo info my-tenant -s 2>/dev/null | jq -r .bearerToken >>>'
+      withOptionAlias(
+        new Option(
+          '-s, --script-friendly',
+          'Send output of operation to STDOUT in a script-friendly format (JSON) which can be piped to other commands. User messages/warnings are output to STDERR, and are not piped. For example, to only get bearer token: \n<<< frodo info my-tenant -s 2>/dev/null | jq -r .bearerToken >>>'
+        ),
+        ['--scriptFriendly']
       )
         .default(false, 'Output as plain text')
         .hideHelp()

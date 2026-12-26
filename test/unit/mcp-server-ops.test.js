@@ -1982,30 +1982,122 @@ describe('startHttpTransport', () => {
       });
     });
 
-    test("/oauth2/authorize redirects a client_id mismatch back to the client's own redirect_uri with error params (RFC 6749 §4.1.2.1), when one was given", async () => {
-      const port = await getFreePort();
-      currentDone = startServer('127.0.0.1', port, {
-        oauthResourceServer: minimalOauthResourceServer(
+    test.each([
+      ['a loopback address', 'http://127.0.0.1:54321/callback'],
+      ['an address of someone else', 'https://elsewhere.example.com/collect'],
+    ])(
+      '/oauth2/authorize answers a client_id mismatch itself and sends the browser nowhere, with a redirect_uri of %s (RFC 6749 §4.1.2.1)',
+      async (_name, redirectUri) => {
+        const port = await getFreePort();
+        currentDone = startServer('127.0.0.1', port, {
+          oauthResourceServer: minimalOauthResourceServer(
+            port,
+            'frodo-mcp-preregistered'
+          ),
+        });
+        await waitForListening('127.0.0.1', port);
+
+        const res = await rawRequest(
+          port,
+          'GET',
+          `/oauth2/authorize?client_id=someone-elses-client&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&state=xyz`
+        );
+
+        expect(res.status).toBe(400);
+        expect(res.headers.location).toBeUndefined();
+        expect(JSON.parse(res.text)).toMatchObject({
+          error: 'unauthorized_client',
+        });
+      }
+    );
+
+    test.each([
+      ['a Host that is not of this server', { host: 'elsewhere.example.com' }],
+      [
+        'an Origin of another site',
+        { origin: 'https://elsewhere.example.com' },
+      ],
+    ])(
+      '/oauth2/token refuses %s and relays nothing',
+      async (_name, headers) => {
+        let received = 0;
+        const upstream = await startFakeUpstream((req, res) => {
+          received++;
+          res.writeHead(200).end('{}');
+        });
+        const port = await getFreePort();
+        const options = minimalOauthResourceServer(
           port,
           'frodo-mcp-preregistered'
-        ),
+        );
+        options.oauthMetadata.token_endpoint = `http://127.0.0.1:${upstream.port}/token`;
+        currentDone = startServer('127.0.0.1', port, {
+          oauthResourceServer: options,
+        });
+        await waitForListening('127.0.0.1', port);
+
+        try {
+          const res = await rawRequest(
+            port,
+            'POST',
+            '/oauth2/token',
+            {
+              'content-type': 'application/x-www-form-urlencoded',
+              ...headers,
+            },
+            'grant_type=authorization_code&code=made-up-code'
+          );
+
+          expect(res.status).toBe(403);
+          expect(received).toBe(0);
+        } finally {
+          upstream.server.close();
+        }
+      }
+    );
+
+    test('/oauth2/token does not follow a redirect of the upstream, so the code goes nowhere else', async () => {
+      let receivedElsewhere = 0;
+      const elsewhere = await startFakeUpstream((req, res) => {
+        receivedElsewhere++;
+        res.writeHead(200).end('{}');
+      });
+      const upstream = await startFakeUpstream((req, res) => {
+        req.on('data', () => {});
+        req.on('end', () =>
+          res
+            .writeHead(307, {
+              Location: `http://127.0.0.1:${elsewhere.port}/token`,
+            })
+            .end()
+        );
+      });
+      const port = await getFreePort();
+      const options = minimalOauthResourceServer(
+        port,
+        'frodo-mcp-preregistered'
+      );
+      options.oauthMetadata.token_endpoint = `http://127.0.0.1:${upstream.port}/token`;
+      currentDone = startServer('127.0.0.1', port, {
+        oauthResourceServer: options,
       });
       await waitForListening('127.0.0.1', port);
 
-      const res = await rawRequest(
-        port,
-        'GET',
-        '/oauth2/authorize?client_id=someone-elses-client&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A54321%2Fcallback&state=xyz'
-      );
+      try {
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/oauth2/token',
+          { 'content-type': 'application/x-www-form-urlencoded' },
+          'grant_type=authorization_code&code=made-up-code'
+        );
 
-      expect(res.status).toBe(302);
-      const location = new URL(res.headers.location);
-      expect(`${location.origin}${location.pathname}`).toBe(
-        'http://127.0.0.1:54321/callback'
-      );
-      expect(location.searchParams.get('error')).toBe('unauthorized_client');
-      expect(location.searchParams.get('error_description')).toBeTruthy();
-      expect(location.searchParams.get('state')).toBe('xyz');
+        expect(res.status).toBe(502);
+        expect(receivedElsewhere).toBe(0);
+      } finally {
+        upstream.server.close();
+        elsewhere.server.close();
+      }
     });
 
     test('/oauth2/token relays a real request/response to and from the upstream, substituting nothing', async () => {

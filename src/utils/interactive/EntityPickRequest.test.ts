@@ -37,21 +37,6 @@ describe('the picks that are available on request', () => {
     const describeJourney = commandAt(['journey', 'describe'], ...journeyId);
     expect(names(familyEntityPicks(describeJourney))).toEqual([]);
     expect(names(requestablePicks(describeJourney))).toEqual(['journeyId']);
-
-    const describeNode = commandAt(
-      ['node', 'describe'],
-      '-i, --node-id <node-id>',
-      '-n, --node-name <name>'
-    );
-    expect(names(requestablePicks(describeNode))).toEqual([
-      'nodeId',
-      'nodeName',
-    ]);
-    const describeNodeType = commandAt(
-      ['node', 'type', 'describe'],
-      '-i, --node-id <node-id>'
-    );
-    expect(names(requestablePicks(describeNodeType))).toEqual(['nodeId']);
   });
 
   it('are not offered where a picker has nothing to offer or opens by itself', () => {

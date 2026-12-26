@@ -65,22 +65,22 @@ beforeEach(() => {
 });
 
 describe('the service account picker (conn service-account)', () => {
-  const NAME = '--name <name>';
+  const NAME = '--service-account-name <name>';
   const account = (name: string, svcacctId: string) => ({
     name,
     svcacctId,
     svcacctScope: null,
   });
 
-  it('belongs to describe and remove, which take an existing service account by --name', () => {
+  it('belongs to describe and remove, which take an existing service account by name', () => {
     for (const verb of ['describe', 'remove']) {
       expect(
         namesOf(commandAt(['conn', 'service-account', verb], [NAME], 'host'))
-      ).toEqual(['name']);
+      ).toEqual(['serviceAccountName']);
     }
   });
 
-  it('does not belong to add (a new service account), nor to list (it has no --name)', () => {
+  it('does not belong to add (a new service account), nor to list (it has no name option)', () => {
     expect(
       namesOf(commandAt(['conn', 'service-account', 'add'], [NAME]))
     ).toEqual([]);
@@ -207,12 +207,12 @@ describe('the secret picker of esv secret version create', () => {
 });
 
 describe('the service picker of service delete', () => {
-  const ID = '-i, --id <id>';
+  const ID = '-i, --service-id <id>';
   const GLOBAL = '-g, --global';
 
-  it('belongs to delete, whose service option is --id', () => {
+  it('belongs to delete, whose service option is --service-id', () => {
     expect(namesOf(commandAt(['service', 'delete'], [ID, GLOBAL]))).toEqual([
-      'id',
+      'serviceId',
     ]);
   });
 

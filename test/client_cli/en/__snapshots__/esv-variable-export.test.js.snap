@@ -41,7 +41,7 @@ Options:
                                    creationDate, etc.) (default: false)
   -N, --no-metadata                Does not include metadata in the export file.
   --no-decode                      Do not include decoded variable value in
-                                   export
+                                   export.
   -h, --help                       Help
   -hh, --help-more                 Help with all options.
   -hhh, --help-all                 Help with all options, environment variables,

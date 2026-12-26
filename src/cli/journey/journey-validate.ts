@@ -14,21 +14,26 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --journey-id <journey>',
-        'Name of a journey/tree. If specified, -a is ignored.'
-      )
+        'Name of a journey/tree. Cannot be used with -a.'
+      ).conflicts(['all'])
     )
-    .addOption(new Option('-a, --all', 'Validate all journeys/trees.'))
+    .addOption(
+      new Option(
+        '-a, --all',
+        'Validate all journeys/trees. Cannot be used with -i or -A.'
+      ).conflicts(['journeyId', 'allSeparate'])
+    )
     .addOption(
       new Option(
         '-f, --file <file>',
-        'Name of the journey export file to validate.'
-      )
+        'Name of the journey export file to validate. Cannot be used with -A.'
+      ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Validate all journeys/trees from separate files in a directory.'
-      )
+        'Validate all journeys/trees from separate files in a directory. Cannot be used with -a or -f.'
+      ).conflicts(['all', 'file'])
     )
     .addOption(new Option('--strict', 'Treat warnings as validation failures.'))
     .addHelpText(
@@ -75,11 +80,9 @@ export default function setup() {
       const invalidCombination =
         options.allSeparate && !options.directory
           ? '-A requires -D <directory>.'
-          : options.file && options.allSeparate
-            ? '-f cannot be combined with -A.'
-            : options.directory && !options.file && !options.allSeparate
-              ? '-D requires -f or -A.'
-              : undefined;
+          : options.directory && !options.file && !options.allSeparate
+            ? '-D requires -f or -A.'
+            : undefined;
       if (invalidCombination) {
         printMessage(`Error: ${invalidCombination}`, 'error');
         process.exitCode = 1;

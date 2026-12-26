@@ -12,8 +12,9 @@ did before applications.
 
 Options:
   --folders         New trees get one folder per application (the default).
+                    Cannot be used with --kind-paths.
   --kind-paths      New trees keep every object at the path of its own kind, as
-                    before applications.
+                    before applications. Cannot be used with --folders.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage

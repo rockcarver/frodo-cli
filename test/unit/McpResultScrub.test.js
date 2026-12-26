@@ -243,7 +243,7 @@ describe('scrubKnownValues: the lines of the sensitive headers', () => {
     );
   });
 
-  // The library keeps the list in src/utils/SensitiveDataUtils.ts and does not export it (this
+  // The library keeps the list in src/utils/secrets/SecretNames.ts and does not export it (this
   // module copies it, because it does not import the library). The built library that this
   // checkout is pinned to carries the list in its file: it is read from there, on every
   // install and every pin, and the test fails when the list cannot be found in it. A library
@@ -255,7 +255,8 @@ describe('scrubKnownValues: the lines of the sensitive headers', () => {
           path.resolve(directory),
           'src',
           'utils',
-          'SensitiveDataUtils.ts'
+          'secrets',
+          'SecretNames.ts'
         )
       : createRequire(import.meta.url).resolve('@rockcarver/frodo-lib');
     const source = fs.readFileSync(file, 'utf8');
@@ -1144,6 +1145,10 @@ describe('scrubKnownValues: a JSON web token anywhere, and the long values after
     'assertion',
     'client_secret',
     'code_verifier',
+    'client_assertion',
+    'device_code',
+    'id_token_hint',
+    'sso_token',
   ];
 
   test('3b: these are the names of an authorization exchange, no more and no less', () => {

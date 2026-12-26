@@ -21,7 +21,7 @@ export default function setup() {
     .description('Check the lock status of the environments.')
     .option(
       '-L, --local-lock-only',
-      'Only show lock status of requested environment'
+      'Only show lock status of requested environment.'
     )
     .addHelpText(
       'after',

@@ -1988,6 +1988,26 @@ async function handleHttpRequest(
   debug?.(
     `${req.method} ${routePath} from ${req.socket?.remoteAddress ?? 'unknown'}`
   );
+  // Each validator writes its own 403 response when it rejects, so call each
+  // at most once; the debug line names which gate and what it saw.
+  const passesHostAndOriginGate = (
+    req: IncomingMessage,
+    res: ServerResponse
+  ): boolean => {
+    if (!validateHost(req, res)) {
+      debug?.(
+        `rejected: invalid Host header ${hostHeaderForLog(req.headers.host)}`
+      );
+      return false;
+    }
+    if (!validateOrigin(req, res)) {
+      debug?.(
+        `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
+      );
+      return false;
+    }
+    return true;
+  };
   // Route matching ignores the query string: a request to `/mcp?x=y` names
   // the same endpoint (RFC 9110 — the query is not part of the path). The
   // health probe keeps its exact match; it has no query-bearing caller and
@@ -2154,34 +2174,11 @@ async function handleHttpRequest(
       debug?.(
         `rejected: /oauth2/authorize unknown client_id '${requestedClientId}'`
       );
-      // RFC 6749 §4.1.2.1: an authorize-endpoint error belongs in a redirect
-      // back to the client's own redirect_uri (error/error_description/state
-      // appended), not a raw response -- the client's browser is mid-flow,
-      // expecting a redirect chain back to its own callback, not a JSON
-      // error page. Only fall back to a raw response when redirect_uri
-      // itself isn't a trustworthy target (missing or unparseable) --
-      // redirecting to an unvalidated destination would make this route an
-      // open redirect instead.
-      const requestedRedirectUri = incomingParams.get('redirect_uri');
-      if (requestedRedirectUri) {
-        try {
-          const errorRedirect = new URL(requestedRedirectUri);
-          errorRedirect.searchParams.set('error', 'unauthorized_client');
-          errorRedirect.searchParams.set(
-            'error_description',
-            'Unknown client_id.'
-          );
-          const requestedState = incomingParams.get('state');
-          if (requestedState) {
-            errorRedirect.searchParams.set('state', requestedState);
-          }
-          res.writeHead(302, { Location: errorRedirect.toString() }).end();
-          return;
-        } catch {
-          // Malformed redirect_uri -- fall through to the raw response
-          // below rather than redirect to an unparseable/untrusted target.
-        }
-      }
+      // RFC 6749 §4.1.2.1: with a client identifier that is not valid, the
+      // server answers the user itself and MUST NOT redirect to the redirect_uri
+      // of the request. This server registers no redirect_uri of its own (the
+      // app registration upstream does), so an address that a request names is
+      // never one it sends a browser to.
       res.writeHead(400, { 'Content-Type': 'application/json' }).end(
         JSON.stringify({
           error: 'unauthorized_client',
@@ -2261,6 +2258,10 @@ async function handleHttpRequest(
     routePath === '/oauth2/token' &&
     oauthResourceServer?.registeredClientId
   ) {
+    // the relay passes the same Host and Origin gate as /mcp: a request that
+    // does not come to this server by one of its names, or comes from a page of
+    // another site, is not relayed
+    if (!passesHostAndOriginGate(req, res)) return;
     const upstreamTokenEndpoint =
       oauthResourceServer.oauthMetadata.token_endpoint;
     if (!upstreamTokenEndpoint) {
@@ -2330,6 +2331,9 @@ async function handleHttpRequest(
         method: 'POST',
         headers: { 'Content-Type': contentType },
         body: outgoingBody,
+        // the body holds the code and the PKCE verifier: it goes to the token
+        // endpoint and to no address that the endpoint redirects to
+        redirect: 'error',
       });
     } catch (err) {
       debug?.(
@@ -2383,21 +2387,7 @@ async function handleHttpRequest(
     return;
   }
 
-  // Each validator writes its own 403 response when it rejects, so call each
-  // at most once; the debug line names which gate and what it saw.
-  const hostOk = validateHost(req, res);
-  if (!hostOk) {
-    debug?.(
-      `rejected: invalid Host header ${hostHeaderForLog(req.headers.host)}`
-    );
-    return;
-  }
-  if (!validateOrigin(req, res)) {
-    debug?.(
-      `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
-    );
-    return;
-  }
+  if (!passesHostAndOriginGate(req, res)) return;
 
   if (req.method !== 'POST') {
     debug?.(`rejected: 405 ${req.method} on ${routePath}`);

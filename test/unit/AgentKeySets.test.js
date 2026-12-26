@@ -2,19 +2,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { frodo, state } from '@rockcarver/frodo-lib';
 
 /**
  * Private and secret key material in agent files (record 0055, core record 0013): a
  * pull replaces a key set that holds a private or symmetric key by the placeholder of a
  * variable, and a push fills the variable from the key set as it is. The module has no
- * import of the library, so nothing is mocked here; the library's placeholder
- * resolution is copied into a fake reader and shown against the real one in
- * ConfigManagerOauthIssuersFakeTenant.test.js.
+ * import of the library; the fill of a placeholder is the library's, and the last cases
+ * hold the pinned one to what a push relies on.
  */
 const {
   holdsSecretKeyMaterial,
   keySetVariable,
-  readAgentFile,
   redactKeySets,
   redactedKeySetMessage,
 } = await import('../../src/ops/AgentKeySets.ts');
@@ -231,162 +230,40 @@ describe('redactedKeySetMessage', () => {
   });
 });
 
-describe('readAgentFile', () => {
+// what the push relies on in the pinned library: a key set in a variable fills its placeholder as the string it is
+describe('the library fills a key set from a variable into an agent file', () => {
   let dir;
-  let environment;
-  let processSwitch;
-  let reads;
-
-  const FILE =
-    '{ "_id": "zion-issuer", "jwkSet": "${ZION_ISSUER_JWKSET}", "other": "${OTHER}" }';
-
-  /** The library's `readJsonFile`, copied: the placeholders are put into the TEXT before it is parsed. */
-  const read = (file) => {
-    reads.push({ ...environment });
-    let content = fs.readFileSync(file, 'utf8');
-    for (const placeholder of content.match(/\\*?\${.*?}/g) ?? []) {
-      const name = placeholder.replace(/\${(.*)}/, '$1');
-      const value =
-        environment[name] ?? (processSwitch ? process.env[name] : undefined);
-      if (value === undefined)
-        throw new Error(`No value found for placeholder "${name}"`);
-      content = content.replaceAll(placeholder, value);
-    }
-    return JSON.parse(content);
-  };
-
-  /** The part of the library's state that the function uses. */
-  const state = {
-    getEnv: (key) => environment[key],
-    getEnvs: () => environment,
-    setEnv: (key, value) => {
-      environment[key] = value;
-    },
-    setEnvs: (env, clear) => {
-      environment = clear ? { ...env } : { ...environment, ...env };
-    },
-    getUseProcessEnvironmentForPlaceholders: () => processSwitch,
-  };
-
-  const write = (content = FILE) => {
-    const file = path.join(dir, 'zion-issuer.json');
-    fs.writeFileSync(file, content);
-    return file;
-  };
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-key-sets-'));
-    environment = {};
-    processSwitch = false;
-    reads = [];
   });
   afterEach(() => {
+    state.setEnvs({}, true);
     fs.rmSync(dir, { recursive: true, force: true });
-    delete process.env.ZION_ISSUER_JWKSET;
   });
 
-  it('puts a key set from a variable into the file as the string it is', () => {
+  const read = (value) => {
+    const file = path.join(dir, 'zion-issuer.json');
+    fs.writeFileSync(
+      file,
+      '{ "_id": "zion-issuer", "jwkSet": "${ZION_ISSUER_JWKSET}" }'
+    );
+    state.setEnv('ZION_ISSUER_JWKSET', value);
+    return frodo.utils.readJsonFile(file);
+  };
+
+  it('puts it into the file as the string it is', () => {
     const keySet = jwks({
       kty: 'RSA',
       n: 'x',
       e: 'AQAB',
       d: 'private-"part"\\n',
     });
-    environment = { ZION_ISSUER_JWKSET: keySet, OTHER: 'plain' };
 
-    const object = readAgentFile(write(), read, state);
-
-    expect(object).toEqual({
-      _id: 'zion-issuer',
-      jwkSet: keySet,
-      other: 'plain',
-    });
+    expect(read(keySet).jwkSet).toBe(keySet);
   });
 
-  it('shows what the library does without it: a key set in the variable breaks the file', () => {
-    environment = { ZION_ISSUER_JWKSET: jwks(publicRsa), OTHER: 'plain' };
-
-    expect(() => read(write())).toThrow(/JSON/);
-  });
-
-  it('fills a value that is not a JSON object as it is: one that somebody already escaped by hand still works', () => {
-    environment = { ZION_ISSUER_JWKSET: '{\\"keys\\":[]}', OTHER: 'plain' };
-
-    expect(readAgentFile(write(), read, state)).toEqual({
-      _id: 'zion-issuer',
-      jwkSet: '{"keys":[]}',
-      other: 'plain',
-    });
-  });
-
-  it('takes the value from the environment of the process only when the state says so', () => {
-    process.env.ZION_ISSUER_JWKSET = jwks(publicRsa);
-    environment = { OTHER: 'plain' };
-
-    expect(() => readAgentFile(write(), read, state)).toThrow(
-      'No value found for placeholder "ZION_ISSUER_JWKSET"'
-    );
-
-    processSwitch = true;
-    expect(readAgentFile(write(), read, state).jwkSet).toBe(jwks(publicRsa));
-  });
-
-  it('fails and names the variable when nothing has a value, and fills nothing', () => {
-    environment = { OTHER: 'plain' };
-
-    expect(() => readAgentFile(write(), read, state)).toThrow(
-      'No value found for placeholder "ZION_ISSUER_JWKSET"'
-    );
-  });
-
-  it('puts the values of the state back, also after a failure', () => {
-    environment = { ZION_ISSUER_JWKSET: jwks(publicRsa), UNRELATED: 'kept' };
-    const before = { ...environment };
-    const file = write(
-      '{ "jwkSet": "${ZION_ISSUER_JWKSET}", "other": "${MISSING}" }'
-    );
-
-    expect(() => readAgentFile(file, read, state)).toThrow('MISSING');
-
-    expect(environment).toEqual(before);
-    // the escaped value was in the state while the file was read
-    expect(reads[0].ZION_ISSUER_JWKSET).not.toBe(before.ZION_ISSUER_JWKSET);
-  });
-
-  it('removes a value it took from the process environment, after the read', () => {
-    processSwitch = true;
-    process.env.ZION_ISSUER_JWKSET = jwks(publicRsa);
-    environment = { OTHER: 'plain' };
-
-    readAgentFile(write(), read, state);
-
-    expect(environment).toEqual({ OTHER: 'plain' });
-  });
-
-  it('does not touch the state for a file without a placeholder that stands for the whole key set', () => {
-    const touched = [];
-    const watching = {
-      ...state,
-      setEnv: () => touched.push('setEnv'),
-      setEnvs: () => touched.push('setEnvs'),
-    };
-    environment = { OTHER: 'x' };
-
-    // a placeholder inside a longer text, an unset key set, and no key set at all
-    readAgentFile(write('{ "jwkSet": "keys-${OTHER}" }'), read, watching);
-    readAgentFile(
-      write('{ "jwkSet": null, "other": "${OTHER}" }'),
-      read,
-      watching
-    );
-    readAgentFile(write('{ "other": "${OTHER}" }'), read, watching);
-
-    expect(touched).toEqual([]);
-  });
-
-  it('leaves the error of a file that cannot be read to the reader', () => {
-    expect(() =>
-      readAgentFile(path.join(dir, 'missing.json'), read, state)
-    ).toThrow(/ENOENT/);
+  it('reads one that somebody escaped by hand as escaped', () => {
+    expect(read('{\\"keys\\":[]}').jwkSet).toBe('{"keys":[]}');
   });
 });

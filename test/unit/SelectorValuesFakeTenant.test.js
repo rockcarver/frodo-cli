@@ -281,7 +281,7 @@ suite(
           ['idm', 'delete', '-i', 'a/b/c', 'HOST', 'alpha'],
           { journey: 'password', idmEntities: { 'a/b': {} } },
           plainLogin,
-          "option '-i, --id <id>'",
+          "option '-i, --entity-id <entity-id>'",
         ],
         [
           'idm export -i with an empty name between',
@@ -295,7 +295,7 @@ suite(
           ['service', 'delete', '-i', 'a;b', 'HOST', 'alpha'],
           { journey: 'password', services: ['a'] },
           plainLogin,
-          "option '-i, --id <id>'",
+          "option '-i, --service-id <service-id>'",
         ],
         [
           'feature describe -i with five names',

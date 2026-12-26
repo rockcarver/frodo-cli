@@ -164,7 +164,7 @@ export default function setup() {
           const managedData = getManagedObjectsFromFiles([
             {
               content: fileData,
-              path: `${options.file.substring(0, options.file.lastIndexOf('/'))}/managed.idm.json`,
+              path: `${path.dirname(options.file)}/managed.idm.json`,
             },
           ]);
           if (!(await confirmSchemaChanges(managedData.objects, options.yes))) {

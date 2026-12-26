@@ -7,6 +7,13 @@ import {
   importEverythingFromFile,
   importEverythingFromFiles,
 } from '../../ops/ConfigOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import {
+  checkCleanImport,
+  CLEAN_HELP,
+  CLEAN_YES_HELP,
+  confirmCleanImport,
+} from '../../utils/operation/CleanImport';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -25,18 +32,17 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Import all configuration from the single file -f. Cannot be used with -A.'
-      ).conflicts(['allSeparate'])
+        'Import all configuration from the single file -f. Cannot be used with -A or -g.'
+      ).conflicts(['allSeparate', 'global'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all configuration from separate (.json) files in the (working) directory -D. Cannot be used with -f or -a.'
-      ).conflicts(['file', 'all'])
+        'Import all configuration from separate (.json) files in the (working) directory -D. Cannot be used with -f, -a or -g.'
+      ).conflicts(['file', 'all', 'global'])
     )
-    .addOption(
-      new Option('--clean', 'Remove existing service(s) before importing.')
-    )
+    .addOption(new Option('--clean', CLEAN_HELP))
+    .addOption(new Option('-y, --yes', CLEAN_YES_HELP))
     .addOption(
       new Option(
         '--re-uuid-journeys',
@@ -56,9 +62,11 @@ export default function setup() {
       ).default(false, 'off')
     )
     .addOption(
-      new Option(
-        '-d, --default',
-        'Import all scripts including the default scripts.'
+      markNeverSaved(
+        new Option(
+          '--default',
+          'Import all scripts including the default scripts.'
+        )
       )
     )
     .addOption(
@@ -192,8 +200,16 @@ export default function setup() {
           process.exitCode = 1;
           program.help();
         }
+        // a run that nobody can be asked about is refused before the login
+        else if (options.clean && !checkCleanImport(options.yes)) {
+          process.exitCode = 1;
+        }
         // a failed login has printed its reason: that is the whole answer
         else if (!(await getTokens())) {
+          process.exitCode = 1;
+        }
+        // --clean deletes services: a terminal is asked before anything is written
+        else if (options.clean && !(await confirmCleanImport(options.yes))) {
           process.exitCode = 1;
         }
         // --all -a

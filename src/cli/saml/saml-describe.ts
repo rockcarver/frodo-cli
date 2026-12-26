@@ -10,7 +10,12 @@ export default function setup() {
 
   program
     .description('Describe the configuration of an entity provider.')
-    .addOption(new Option('-i, --entity-id <entity-id>', 'Entity id.'))
+    .addOption(
+      new Option(
+        '-i, --entity-id <entity-id>',
+        'Entity id.'
+      ).makeOptionMandatory()
+    )
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

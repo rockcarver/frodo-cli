@@ -43,14 +43,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all connectors to a single file. Cannot be used with -i or -A.'
-      ).conflicts(['connectorId', 'allSeparate'])
+        'Export all connectors to a single file. Cannot be used with -i, -A or --no-deps.'
+      ).conflicts(['connectorId', 'allSeparate', 'deps'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all connectors as separate files <id>.connector.idm.json. Cannot be used with -i, -f or -a.'
-      ).conflicts(['connectorId', 'file', 'all'])
+        'Export all connectors as separate files <id>.connector.idm.json. Cannot be used with -i, -f, -a or --no-deps.'
+      ).conflicts(['connectorId', 'file', 'all', 'deps'])
     )
     .addOption(
       new Option(
@@ -61,8 +61,8 @@ export default function setup() {
     .addOption(
       new Option(
         '--no-deps',
-        'Do not include the mappings of the connector in the export. Only with -i: the export of all connectors never includes mappings.'
-      )
+        'Do not include the mappings of the connector in the export. Only with -i: the export of all connectors never includes mappings. Cannot be used with -a or -A.'
+      ).conflicts(['all', 'allSeparate'])
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'connectorId'],

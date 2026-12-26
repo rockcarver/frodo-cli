@@ -164,6 +164,28 @@ const OWN_TESTS = {
   'mapping delete': 'MappingDeleteCommand.test.js',
   'journey delete': 'JourneyDeleteCommand.test.js',
   'app delete': 'AppDeleteCommand.test.js',
+  // the deletes whose dry run is checked through the real CLI against a fake tenant, one row each
+  ...Object.fromEntries(
+    [
+      'agent ai delete',
+      'agent delete',
+      'agent gateway delete',
+      'agent java delete',
+      'agent web delete',
+      'aiagent delete',
+      'authz policy delete',
+      'authz set delete',
+      'authz type delete',
+      'idm remote-proxy delete',
+      'iga workflow delete',
+      'journey prune',
+      'log key delete',
+      'oauth client delete',
+      'saml delete',
+      'secretstore delete',
+      'secretstore mapping alias delete',
+    ].map((name) => [name, 'DryRunDeleteFakeTenant.test.js'])
+  ),
 };
 
 const originalArgv = process.argv;

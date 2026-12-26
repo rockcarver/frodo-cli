@@ -4,11 +4,17 @@ import {
   deleteResourceTypeById,
   deleteResourceTypes,
   deleteResourceTypeUsingName,
+  previewDeleteResourceType,
+  previewDeleteResourceTypes,
 } from '../../ops/ResourceTypeOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import {
+  DRY_RUN_HELP,
+  planAfterHeading,
+} from '../../utils/operation/PlanHeading';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -37,10 +43,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which resource types would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all resource types. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({
       options: ['all', 'typeId', 'typeName'],
       purpose: 'what to delete',
@@ -64,7 +77,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all resource types',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -73,8 +86,19 @@ export default function setup() {
         // the framework resolves a missing entity option (a pick) inside getTokens
         // (cli record 0038), so log in before the options are read
         const loggedIn = await getTokens();
+        // a dry run of one
+        if (
+          loggedIn &&
+          options.dryRun &&
+          (options.typeId || options.typeName)
+        ) {
+          if (
+            !(await previewDeleteResourceType(options.typeId, options.typeName))
+          )
+            process.exitCode = 1;
+        }
         // delete by uuid
-        if (loggedIn && options.typeId) {
+        else if (loggedIn && options.typeId) {
           verboseMessage('Deleting authorization resource type...');
           const outcome = await deleteResourceTypeById(options.typeId);
           if (!outcome) process.exitCode = 1;
@@ -91,10 +115,16 @@ export default function setup() {
             !(await confirmBulkDelete({
               what: 'all resource types',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: planAfterHeading(() => previewDeleteResourceTypes()),
             }))
           ) {
             process.exitCode = 1;
+            return;
+          }
+          if (options.dryRun) {
+            if (!(await previewDeleteResourceTypes(options.allowFailures)))
+              process.exitCode = 1;
             return;
           }
           verboseMessage('Deleting all authorization resource types...');

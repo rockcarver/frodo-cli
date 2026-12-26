@@ -1891,7 +1891,13 @@ suite(
           expect(code).toBe(1);
           expect(stdout).toBe('');
           expect(headers(stderr, header)).toBe(1);
-          expect(stderr).toContain(`The file ${FILE} does not exist.`);
+          // the library names a folder under another spelling; a file under
+          // another spelling is one that is not there
+          expect(stderr).toContain(
+            parts[1] === 'RCS'
+              ? "The folder 'sync/RCS' is spelled otherwise than 'sync/rcs', which is what is read: rename it."
+              : `The file ${FILE} does not exist.`
+          );
           noStack(stderr);
           expect(requestsOf(started)).toEqual([]);
         },

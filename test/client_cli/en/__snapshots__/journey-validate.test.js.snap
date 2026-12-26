@@ -23,16 +23,18 @@ Arguments:
   password                    Password.
 
 Options:
-  -a, --all                   Validate all journeys/trees.
+  -a, --all                   Validate all journeys/trees. Cannot be used with
+                              -i or -A.
   -A, --all-separate          Validate all journeys/trees from separate files in
-                              a directory.
+                              a directory. Cannot be used with -a or -f.
   --allow-failures            Report operations that fail, but still exit with
                               code 0. Without this option the command runs every
                               operation, prints a summary of what failed and
                               exits with code 1.
   -f, --file <file>           Name of the journey export file to validate.
-  -i, --journey-id <journey>  Name of a journey/tree. If specified, -a is
-                              ignored. (pick from journey)
+                              Cannot be used with -A.
+  -i, --journey-id <journey>  Name of a journey/tree. Cannot be used with -a.
+                              (pick from journey)
   --strict                    Treat warnings as validation failures.
   -h, --help                  Help
   -hh, --help-more            Help with all options.

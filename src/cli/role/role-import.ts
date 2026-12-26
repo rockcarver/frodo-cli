@@ -25,16 +25,21 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --role-id <role-id>',
-        'Internal role id. If specified, only one internal role is imported and the options -n, -a or -A cannot be used.'
+        'Internal role id. If specified, only one internal role is imported. Cannot be used with -n, -a or -A.'
       ).conflicts(['roleName', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-n, --role-name <role-name>',
-        'Internal role name. If specified, only one internal role is imported and the options -i, -a or -A cannot be used.'
+        'Internal role name. If specified, only one internal role is imported. Cannot be used with -i, -a or -A.'
       ).conflicts(['roleId', 'all', 'allSeparate'])
     )
-    .addOption(new Option('-f, --file <file>', 'Name of the file to import.'))
+    .addOption(
+      new Option(
+        '-f, --file <file>',
+        'Name of the file to import. Cannot be used with -A.'
+      ).conflicts(['allSeparate'])
+    )
     .addOption(
       new Option(
         '-a, --all',
@@ -44,8 +49,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all internal roles from separate files (*.internalRole.json) in the current directory. Cannot be used with -i, -n or -a.'
-      ).conflicts(['roleId', 'roleName', 'all'])
+        'Import all internal roles from separate files (*.internalRole.json) in the current directory. Cannot be used with -i, -n, -a or -f.'
+      ).conflicts(['roleId', 'roleName', 'all', 'file'])
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'file', 'roleId', 'roleName'],

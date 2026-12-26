@@ -29,7 +29,7 @@ Arguments:
 Options:
   -A, --all-separate        Import all scripts from separate files
                             (*.script.json) in the current directory. Cannot be
-                            used with -i or -n.
+                            used with -i, -n, -f or --no-deps.
   --allow-failures          Report operations that fail, but still exit with
                             code 0. Without this option the command runs every
                             operation, prints a summary of what failed and exits
@@ -47,14 +47,14 @@ Options:
                             ESV will exist. It is not --allow-failures, which
                             only changes the exit code and never writes a
                             refused script. Never saved as a default.
-  -d, --default             Import all scripts including the default scripts.
-  -f, --file <file>         Name of the file to import.
-  -i, --script-id <uuid>    Uuid of the script. If specified, -n and -A cannot
-                            be used.
-  -n, --script-name <name>  Name of the script. If specified, -i and -A cannot
-                            be used.
+  --default                 Import all scripts including the default scripts.
+  -f, --file <file>         Name of the file to import. Cannot be used with -A
+                            or -w.
+  -i, --script-id <uuid>    Uuid of the script. Cannot be used with -n or -A.
+  -n, --script-name <name>  Name of the script. Cannot be used with -i or -A.
   --no-deps                 Do not include script dependencies (i.e. library
-                            scripts). Can only be used with -n or -i.
+                            scripts). Can only be used with -n or -i. Cannot be
+                            used with -A.
   --re-uuid                 Re-UUID. Create a new UUID for the script upon
                             import. Use this to duplicate a script or create a
                             new version of the same script. Note that you must
@@ -64,7 +64,8 @@ Options:
                             the script.
   -w, --watch               Watch for changes to the script files and import the
                             scripts automatically when the file changes. Can
-                            only be used with -A. (default: false)
+                            only be used with -A. Cannot be used with -f.
+                            (default: false)
   -h, --help                Help
   -hh, --help-more          Help with all options.
   -hhh, --help-all          Help with all options, environment variables, and

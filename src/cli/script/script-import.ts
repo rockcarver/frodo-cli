@@ -6,6 +6,7 @@ import {
   importScriptsFromFile,
   importScriptsFromFiles,
 } from '../../ops/ScriptOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { printError, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -15,17 +16,22 @@ export default function setup() {
 
   program
     .description('Import scripts.')
-    .addOption(new Option('-f, --file <file>', 'Name of the file to import.'))
+    .addOption(
+      new Option(
+        '-f, --file <file>',
+        'Name of the file to import. Cannot be used with -A or -w.'
+      ).conflicts(['allSeparate', 'watch'])
+    )
     .addOption(
       new Option(
         '-i, --script-id <uuid>',
-        'Uuid of the script. If specified, -n and -A cannot be used.'
+        'Uuid of the script. Cannot be used with -n or -A.'
       ).conflicts(['scriptName', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-n, --script-name <name>',
-        'Name of the script. If specified, -i and -A cannot be used.'
+        'Name of the script. Cannot be used with -i or -A.'
       ).conflicts(['scriptId', 'allSeparate'])
     )
     .addOption(
@@ -44,26 +50,32 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all scripts from separate files (*.script.json) in the current directory. Cannot be used with -i or -n.'
-      ).conflicts(['scriptId', 'scriptName'])
+        'Import all scripts from separate files (*.script.json) in the current directory. Cannot be used with -i, -n, -f or --no-deps.'
+      ).conflicts(['scriptId', 'scriptName', 'file', 'deps'])
     )
     .addOption(
       new Option(
         '-w, --watch',
-        'Watch for changes to the script files and import the scripts automatically when the file changes. Can only be used with -A.'
-      ).default(false, 'false')
+        'Watch for changes to the script files and import the scripts automatically when the file changes. Can only be used with -A. Cannot be used with -f.'
+      )
+        .conflicts(['file'])
+        .default(false, 'false')
     )
     .addOption(
-      new Option(
-        '-d, --default',
-        'Import all scripts including the default scripts.'
+      markNeverSaved(
+        new Option(
+          '--default',
+          'Import all scripts including the default scripts.'
+        )
       )
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not include script dependencies (i.e. library scripts). Can only be used with -n or -i.'
-      ).conflicts(['allSeparate'])
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not include script dependencies (i.e. library scripts). Can only be used with -n or -i. Cannot be used with -A.'
+        ).conflicts(['allSeparate'])
+      )
     )
     .requireOneOf({
       options: ['allSeparate', 'file'],

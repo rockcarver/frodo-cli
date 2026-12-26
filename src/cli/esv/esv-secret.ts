@@ -11,7 +11,7 @@ import VersionCmd from './esv-secret-version.js';
 export default function setup() {
   const program = new FrodoStubCommand('frodo esv secret');
 
-  program.description('Manages secrets.');
+  program.description('Manage secrets.');
 
   program.addCommand(CreateCmd().name('create'));
 

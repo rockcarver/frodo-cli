@@ -11,6 +11,11 @@ import {
   type WorkflowImportOptions,
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedData } from '../../../utils/Config';
+import { nameInFolder, nameInStem } from '../../../utils/ConfigTreePath';
+import {
+  previewDeleteAll,
+  printDryRunDelete,
+} from '../../../utils/operation/DeletePreview';
 import { OperationRun } from '../../../utils/OperationRun';
 import c from '../../../utils/terminal/ColorTheme';
 import {
@@ -595,6 +600,82 @@ export async function deleteWorkflow(
 }
 
 /**
+ * The versions of the workflows that a delete removes: the drafts, the
+ * published ones, or both, as `deleteWorkflow` and `deleteWorkflows` take them.
+ */
+async function readWorkflowVersions(
+  deleteDraft?: boolean,
+  deletePublished?: boolean
+) {
+  const workflows = await frodo.cloud.iga.workflow.readWorkflows();
+  return workflows.filter(
+    (workflow) =>
+      (workflow.status === 'draft' && (deleteDraft || !deletePublished)) ||
+      (workflow.status === 'published' && (deletePublished || !deleteDraft))
+  );
+}
+
+/**
+ * Preview the delete of all workflows, which leaves the read only ones alone
+ * @param {boolean} deleteDraft true to delete only the draft workflows
+ * @param {boolean} deletePublished true to delete only the published workflows
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteWorkflows(
+  deleteDraft?: boolean,
+  deletePublished?: boolean,
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll({
+    kind: 'workflow',
+    plural: 'workflows',
+    read: async () =>
+      (await readWorkflowVersions(deleteDraft, deletePublished)).filter(
+        (workflow) => workflow.mutable
+      ),
+    nameOf: (workflow) => `${workflow.id} (${workflow.status})`,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one workflow
+ * @param {string} workflowId workflow id
+ * @param {boolean} deleteDraft true to delete only the draft workflow
+ * @param {boolean} deletePublished true to delete only the published workflow
+ * @returns {Promise<boolean>} true if there is a version that can be deleted, false otherwise
+ */
+export async function previewDeleteWorkflow(
+  workflowId: string,
+  deleteDraft?: boolean,
+  deletePublished?: boolean
+): Promise<boolean> {
+  try {
+    const versions = (
+      await readWorkflowVersions(deleteDraft, deletePublished)
+    ).filter((workflow) => workflow.id === workflowId);
+    const mutable = versions.filter((workflow) => workflow.mutable);
+    if (mutable.length === 0) {
+      printMessage(
+        versions.length === 0
+          ? `The workflow '${workflowId}' was not found.`
+          : `The workflow '${workflowId}' is read only and cannot be deleted.`,
+        'error'
+      );
+      return false;
+    }
+    for (const workflow of mutable) {
+      printDryRunDelete('workflow', `${workflow.id} (${workflow.status})`);
+    }
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
  * Delete workflows. If both deleteDraft and deletePublished are truthy or falsy, attempt to delete all of both types, otherwise deletes only those of one type.
  * @param {boolean} deleteDraft true to delete only the draft workflows, false otherwise
  * @param {boolean} deletePublished true to delete only the published workflows, false otherwise
@@ -731,6 +812,15 @@ export function getWorkflowExportFromFile(
 }
 
 /**
+ * The folder of the extracted scripts of a workflow, which the references of the export start with.
+ * @param {{ id: string; status: string }} workflow the workflow
+ * @returns {string} `<id>/<status>`, each one name
+ */
+function workflowFolder(workflow: { id: string; status: string }): string {
+  return `${nameInStem(workflow.id, '')}/${nameInFolder(workflow.status, '')}`;
+}
+
+/**
  * Extracts scripts from a workflow export into separate files.
  * @param {WorkflowExportInterface} exportData The workflow export
  * @param {string} workflowId The workflow id to extract a specific script from. If undefined, will extract scripts from all workflows.
@@ -769,7 +859,7 @@ export function extractWorkflowScriptsToFiles(
               );
               const extractedFile = extractDataToFile(
                 scriptText,
-                `${workflow.id}/${workflow.status}/${scriptFileName}`,
+                `${workflowFolder(workflow)}/${scriptFileName}`,
                 directory
               );
               (
@@ -800,7 +890,7 @@ export function extractWorkflowScriptsToFiles(
               );
               (step[step.type] as ScriptTask).script = extractDataToFile(
                 scriptText,
-                `${workflow.id}/${workflow.status}/${scriptFileName}`,
+                `${workflowFolder(workflow)}/${scriptFileName}`,
                 directory
               );
               continue;

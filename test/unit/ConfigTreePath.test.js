@@ -7,6 +7,7 @@ import {
   assertInside,
   encodedName,
   fileNameOf,
+  idPath,
   isOneSafeSegment,
   nameInFolder,
   nameInStem,
@@ -1575,5 +1576,33 @@ describe('what the gate lets through is what the library reads (the real getFile
     }
 
     expect(violations).toEqual(expect.arrayContaining(['..C:', '..\\']));
+  });
+});
+
+describe('idPath: the folders and the name of an id with slashes', () => {
+  it.each([
+    ['endpoint/name', 'endpoint/name'],
+    ['provisioner.openicf/zion', 'provisioner.openicf/zion'],
+    ['sync', 'sync'],
+    ['endpoint/a b:c', 'endpoint/a b:c'],
+    ['endpoint/..C:', 'endpoint/..C%3A'],
+    ['..C:/x', '..C%3A/x'],
+    ['endpoint/a\\..\\b', 'endpoint/a%5C..%5Cb'],
+  ])('%j is %j', (id, expected) => {
+    expect(idPath(id)).toBe(expected);
+  });
+
+  it.each([
+    '..',
+    '.',
+    '',
+    'endpoint/..',
+    '../x',
+    'endpoint/../../x',
+    '/etc/x',
+    'endpoint//x',
+    'endpoint/',
+  ])('%j names no object', (id) => {
+    expect(() => idPath(id)).toThrow('does not name an object');
   });
 });

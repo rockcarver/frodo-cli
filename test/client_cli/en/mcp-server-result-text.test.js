@@ -8,6 +8,11 @@
  * whose requests fail returns what failed; the text has to say what failed
  * (which journey, which node, the status of the answer) and must hold neither
  * the chosen values nor the header lines of the requests that failed.
+ *
+ * The command line refuses a host argument that holds user information, so a
+ * server can have such a host only from a connection profile that an earlier
+ * version saved; the tests of it start the server with the alias of such a
+ * profile.
  */
 import { generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
@@ -63,6 +68,15 @@ async function startServer(
     ),
     ...environment,
   };
+  const host = `127.0.0.1:${fakeAm.port}/am`;
+  if (hostUserInfo) {
+    fs.writeFileSync(
+      env.FRODO_CONNECTION_PROFILES_PATH,
+      JSON.stringify({
+        [`http://${hostUserInfo}@${host}`]: { alias: 'saved-before' },
+      })
+    );
+  }
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [
@@ -70,7 +84,7 @@ async function startServer(
       'mcp',
       'server',
       'start',
-      `http://${hostUserInfo ? `${hostUserInfo}@` : ''}127.0.0.1:${fakeAm.port}/am`,
+      hostUserInfo ? 'saved-before' : `http://${host}`,
       ...extraArguments,
       '--policy',
       'admin',

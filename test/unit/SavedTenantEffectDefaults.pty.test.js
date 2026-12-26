@@ -77,14 +77,16 @@ const ROWS = [
     words: ['mcp', 'server', 'start'],
     args: [],
     ordinary: { dryRun: true },
-    preview: ' --dry-run',
+    preview: ' -d',
   },
   {
     attributes: ['allowInsecure'],
     words: ['conn', 'set'],
     args: [],
-    ordinary: { validate: false },
-    preview: ' --no-validate',
+    // a saved `--no-validate` skips a check before a write: it is not applied either
+    stale: { validate: false },
+    ordinary: { authenticationService: 'Login' },
+    preview: ' --authentication-service Login',
   },
   {
     attributes: ['llt'],
@@ -104,6 +106,7 @@ const SPELLINGS = [
   '--llt',
   '--clean',
   '--deep',
+  '--no-validate',
 ];
 
 suite('a saved option with a tenant effect on a terminal', () => {
@@ -176,6 +179,7 @@ suite('a saved option with a tenant effect on a terminal', () => {
     async (_name, row) => {
       const entries = {
         ...Object.fromEntries(row.attributes.map((name) => [name, true])),
+        ...row.stale,
         ...row.ordinary,
       };
       const result = await run(row, entries);

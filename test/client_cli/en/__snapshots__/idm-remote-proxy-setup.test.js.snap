@@ -43,7 +43,7 @@ Options:
                              exits with code 1.
   --client-id <client-id>    OAuth2 client on the receiving tenant. Default:
                              frodo-remote-proxy-<name of this tenant>.
-  --dry-run                  Show what would be created on which tenant and
+  -d, --dry-run              Show what would be created on which tenant and
                              change nothing.
   -i, --proxy-id <proxy-id>  Name of the remote proxy. Default: the name of the
                              receiving tenant.

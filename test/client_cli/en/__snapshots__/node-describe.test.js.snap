@@ -24,12 +24,18 @@ Arguments:
   password                     Password.
 
 Options:
-  -i, --node-id <node-id>      Custom node id or service name.
+  -i, --node-id <node-id>      Custom node id or service name. Cannot be used
+                               with -n. (pick from custom node)
   --json                       Output in JSON format.
-  -n, --node-name <node-name>  Custom node display name.
+  -n, --node-name <node-name>  Custom node display name. Cannot be used with -i.
+                               (pick from custom node)
   -h, --help                   Help
   -hh, --help-more             Help with all options.
   -hhh, --help-all             Help with all options, environment variables, and
                                usage examples.
+
+Rule:
+  one of -i, --node-id <node-id> | -n, --node-name <node-name> is required -- choose which custom node
+
 "
 `;

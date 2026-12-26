@@ -146,7 +146,7 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
   'frodo feature describe::featureId': 4,
   'frodo feature install::featureId': 4,
   'frodo feature validate::featureId': 4,
-  'frodo idm delete::id': 2,
+  'frodo idm delete::entityId': 2,
   'frodo idm export::entityId': 2,
   'frodo idm import::entityId': 2,
   'frodo mapping delete::mappingId': 2,
@@ -162,7 +162,7 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
   'frodo saml export::entityId': 'url',
   'frodo saml import::entityId': 'url',
   'frodo saml metadata export::entityId': 'url',
-  'frodo service delete::id': 2,
+  'frodo service delete::serviceId': 2,
   'frodo service export::serviceId': 2,
   'frodo service import::serviceId': 2,
 };
@@ -171,8 +171,6 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
 type NoObjectRow = {
   /** Why the value is not the id or the name of an object of the tenant. */
   why: string;
-  /** The attribute of another option that, once it has a value, makes this option a filter. */
-  whenSet?: string;
 };
 
 /**
@@ -199,13 +197,13 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
   'frodo admin remove-static-user-mapping::subId': {
     why: 'a subject that is compared with the static user mappings of the authentication configuration, never put into a path; a subject may be a URL or hold a slash',
   },
-  'frodo conn service-account add::name': {
+  'frodo conn service-account add::serviceAccountName': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
-  'frodo conn service-account describe::name': {
+  'frodo conn service-account describe::serviceAccountName': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
-  'frodo conn service-account remove::name': {
+  'frodo conn service-account remove::serviceAccountName': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
   'frodo debug journey::journeyId': {
@@ -237,10 +235,6 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
   },
   'frodo log fetch::transactionId': {
     why: 'a filter on the log lines; a transaction id holds a slash (`<id>/0`)',
-  },
-  'frodo log key delete::keyId': {
-    why: 'a regular expression that selects the keys to delete, while -a is given',
-    whenSet: 'all',
   },
   'frodo log tail::transactionId': {
     why: 'a filter on the log lines; a transaction id holds a slash (`<id>/0`)',
@@ -570,12 +564,9 @@ export function refuseInvalidSelectors(actionCommand: Command): void {
     if (value === undefined) continue;
     // `--no-<name>` sets the attribute to false: the negation of the option, not a value that was typed
     if (value === false && hasNegation(actionCommand, attribute)) continue;
-    const noObject =
-      OPTIONS_THAT_NAME_NO_OBJECT[key] ??
-      OPTIONS_THAT_NAME_NO_OBJECT[`*::${attribute}`];
     if (
-      noObject &&
-      (!noObject.whenSet || actionCommand.getOptionValue(noObject.whenSet))
+      OPTIONS_THAT_NAME_NO_OBJECT[key] ??
+      OPTIONS_THAT_NAME_NO_OBJECT[`*::${attribute}`]
     ) {
       continue;
     }

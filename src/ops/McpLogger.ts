@@ -1,6 +1,7 @@
 import type { McpToolRuntimeTraceEvent } from '@rockcarver/frodo-lib';
 import winston from 'winston';
 import Transport from 'winston-transport';
+import { terminalSafe } from '../utils/terminal/TerminalSafe';
 
 export const MCP_LOG_LEVELS = [
   'off',
@@ -116,7 +117,7 @@ export class McpLogger {
     // timestamp on receipt; baking one into `data` would just be message
     // content the client never asked for.
     process.stderr.write(
-      `${new Date().toISOString()} ${MCP_STDERR_PREFIX} ${boundedRecord.level}: ${boundedRecord.data}\n`
+      `${new Date().toISOString()} ${MCP_STDERR_PREFIX} ${boundedRecord.level}: ${terminalSafe(boundedRecord.data)}\n`
     );
     const sink = record.mcpSink ?? this.sink;
     if (sink) {

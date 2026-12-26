@@ -24,10 +24,23 @@ import { getCustomNodeExportFromFile } from '../ops/NodeOps';
 import { getScriptExportByScriptFile } from '../ops/ScriptOps';
 import { getThemeExportFromFile } from '../ops/ThemeOps';
 import { errorHandler } from '../ops/utils/OpsUtils';
-import { pulledFilePath, type PulledPaths } from './ConfigTreePath';
+import {
+  assertInside,
+  nameInStem,
+  pulledFilePath,
+  referencedFilePath,
+  shownInMessage,
+  type PulledPaths,
+} from './ConfigTreePath';
 import { printMessage } from './terminal/Console';
 
-const { getFilePath, readFiles, saveTextToFile, saveJsonToFile } = frodo.utils;
+const {
+  getFilePath,
+  getWorkingDirectory,
+  readFiles,
+  saveTextToFile,
+  saveJsonToFile,
+} = frodo.utils;
 
 const { exportFullConfiguration } = frodo.config;
 
@@ -347,12 +360,58 @@ export async function getConfig(
 }
 
 /**
+ * Refuses a path whose folders or file are there already as a link that leads out of the folder.
+ * @param {string} folder the folder that nothing is written outside of
+ * @param {string} relative a path inside it, through the gate of a pull
+ * @throws {Error} if a part of the path is such a link
+ */
+function assertNoLinkOut(folder: string, relative: string): void {
+  if (!fs.existsSync(folder)) return;
+  const root = fs.realpathSync(folder);
+  let current = root;
+  for (const part of relative.split('/')) {
+    if (part === '' || part === '.') continue;
+    const next = path.join(current, part);
+    const entry = fs.lstatSync(next, { throwIfNoEntry: false });
+    // what is not there yet is made below a folder that was looked at
+    if (!entry) return;
+    if (!entry.isSymbolicLink()) {
+      current = next;
+      continue;
+    }
+    try {
+      current = fs.realpathSync(next);
+      if (current !== root) assertInside(root, current);
+    } catch {
+      throw new Error(
+        `The path '${shownInMessage(relative)}' is not written: '${shownInMessage(part)}' is a link that leads out of the export folder.`
+      );
+    }
+  }
+}
+
+/**
+ * The path of a file of an export of the commands of the first generation, for a path that holds names
+ * that the tenant gave. The file is inside the working directory (`-D`), by its text and by the links
+ * that are there, and its folders are made.
+ * @param {string} relative the path of the file, relative to the working directory
+ * @returns {string} the path of the file
+ * @throws {Error} if the file would not be inside the working directory
+ */
+export function exportedFilePath(relative: string): string {
+  const checked = pulledFilePath(relative);
+  assertNoLinkOut(getWorkingDirectory(false), checked);
+  return getFilePath(checked, true);
+}
+
+/**
  * Extracts data to a file
  * @param {any} data The data to extract
  * @param {string} file The relative file path to the directory
  * @param {string} directory The directory within the base directory to start. If not provided, defaults to base directory.
  * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  * @returns the extracted file path
+ * @throws {Error} if the file would not be inside the base directory
  */
 export function extractDataToFile(
   data: any,
@@ -360,7 +419,7 @@ export function extractDataToFile(
   directory?: string,
   keepModifiedProperties: boolean = false
 ): string {
-  const filePath = getFilePath((directory ? `${directory}/` : '') + file, true);
+  const filePath = exportedFilePath((directory ? `${directory}/` : '') + file);
   if (typeof data === 'object') {
     saveJsonToFile(data, filePath, false, false, keepModifiedProperties);
   } else {
@@ -400,10 +459,61 @@ export function extractFrConfigDataToFile(
 }
 
 /**
+ * The path of the file that a `file://` reference of an imported file names. A reference names a file of
+ * the folder of the file that holds it, or of a folder below it, also after the links of the file system
+ * are followed.
+ * @param {string} reference The reference, `file://<path>`
+ * @param {string} directory The folder of the file that holds the reference. Default: the current directory
+ * @returns {string} The path of the file
+ * @throws {Error} if the reference does not name a file inside that folder
+ */
+function extractedDataPath(reference: string, directory?: string): string {
+  const folder = directory || '.';
+  try {
+    const filePath = referencedFilePath(
+      folder,
+      reference.replace('file://', '')
+    );
+    // a file that is not there is left for the read to say
+    if (fs.existsSync(filePath)) {
+      assertInside(fs.realpathSync(folder), fs.realpathSync(filePath));
+    }
+    return filePath;
+  } catch {
+    throw new Error(
+      `The file reference '${shownInMessage(reference)}' must stay inside the folder of the file that holds it.`
+    );
+  }
+}
+
+/**
+ * The folder that the references inside one object of a list (`managed.idm.json`, `sync.idm.json`) are
+ * relative to: the folder of the file of the object when the list refers to one in a folder of its own,
+ * else the folder named after the object, next to the list.
+ * @param {string} listFolder The folder of the list
+ * @param {unknown} entry The entry of the list: the object, or the reference to its file
+ * @param {unknown} name The name of the object
+ * @returns {string} The folder, which is the folder of the list or one below it
+ * @throws {Error} if the reference leaves the folder of the list, or the name is `.` or `..`
+ */
+export function extractedObjectFolder(
+  listFolder: string,
+  entry: unknown,
+  name: unknown
+): string {
+  if (typeof entry === 'string' && entry.startsWith('file://')) {
+    const folder = path.dirname(extractedDataPath(entry, listFolder));
+    if (path.relative(listFolder, folder) !== '') return folder;
+  }
+  return name ? `${listFolder}/${nameInStem(String(name), '')}` : listFolder;
+}
+
+/**
  * Gets extracted data from a file as a string
  * @param extractedPath The file path where data was extracted
  * @param directory The directory where the extractedPath is located
  * @returns The extracted data as a string
+ * @throws {Error} if the file path is not inside the directory
  */
 export function getExtractedData(
   extractedPath: string,
@@ -413,8 +523,7 @@ export function getExtractedData(
     typeof extractedPath === 'string' &&
     extractedPath.startsWith('file://')
   ) {
-    const filePath = `${directory || '.'}/${extractedPath.replace('file://', '')}`;
-    return fs.readFileSync(filePath, 'utf8');
+    return fs.readFileSync(extractedDataPath(extractedPath, directory), 'utf8');
   }
   return null;
 }

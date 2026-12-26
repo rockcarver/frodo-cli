@@ -2443,9 +2443,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 Error pushing application 'realms/alpha/applications'
 The applications of the realm alpha could not be pushed
   Error listing the folder realms/alpha/applications
-    The path 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.
+    The folder 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what is read: rename it.
 1 of 1 application failed:
-  - realms/alpha/applications: The path 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.",
+  - realms/alpha/applications: The folder 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what is read: rename it.",
   "stdout": "",
 }
 `;
@@ -2490,9 +2490,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   Error listing the folder realms/alpha/scripts/scripts-config
-    The path 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what a push reads: rename it.
+    The folder 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what is read: rename it.
 1 of 1 application failed:
-  - alpha/Zion Portal: The path 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what a push reads: rename it.",
+  - alpha/Zion Portal: The folder 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what is read: rename it.",
   "stdout": "",
 }
 `;
@@ -2523,9 +2523,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 Error pushing application 'alpha/Matrix Federation'
 Error processing alpha/Matrix Federation
   Error listing the folder realms/alpha/realm-config/saml/COT
-    The path 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what a push reads: rename it.
+    The folder 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what is read: rename it.
 1 of 1 application failed:
-  - alpha/Matrix Federation: The path 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what a push reads: rename it.",
+  - alpha/Matrix Federation: The folder 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what is read: rename it.",
   "stdout": "",
 }
 `;
@@ -2588,9 +2588,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 Error pushing application 'realms/alpha/applications'
 The applications of the realm alpha could not be pushed
   Error listing the folder realms/alpha/applications
-    The path 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.
+    The folder 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what is read: rename it.
 1 of 1 application failed:
-  - realms/alpha/applications: The path 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what a push reads: rename it.",
+  - realms/alpha/applications: The folder 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what is read: rename it.",
   "stdout": "",
 }
 `;

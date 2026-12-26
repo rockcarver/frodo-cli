@@ -38,9 +38,8 @@ hook, before the action body, and fills missing input in order:
    Precedence: explicit flag > env var > persisted default > built-in.
    A secret, a confirmation bypass (`-y, --yes`, `--force`,
    `-I, --ignore-encrypted-secrets`) and an option that changes what a run
-   does to a tenant or its connection (`-k, --insecure`, `--allow-insecure`,
-   `--allow-failures`, `--allow-unauthenticated`, `--llt`, `--clean`,
-   `--deep`) are never saved and never applied.
+   does to a tenant, its connection or what it shows of a secret (the list
+   below) are never saved and never applied.
 2. **Connection arguments** — missing `host` (dropdown of saved
    profiles, single profile auto-assumed, free-text entry when none),
    then `username`/`password` — only when no saved profile can supply
@@ -146,12 +145,18 @@ class) is what makes every other surface treat it as a secret:
   on every command that declares them) is never written by `--save-defaults` and
   never applied from a saved default; the editor lets a person pick it for the
   run at hand only (`DefaultsStore.ts`).
-- The same holds for the options that change what a run does to a tenant or to
-  its connection: `-k, --insecure` and `--allow-insecure` (TLS verification),
-  `--allow-failures` (the exit code), `--allow-unauthenticated`, `--llt`,
-  `--clean` and `--deep` (also the attribute of `--no-deep`), by attribute name,
-  in the list of `DefaultsStore.ts` that sits next to the one of the confirmation
-  bypass. They are decided on the command line of the run, so a person can still
+- The same holds for the options that change what a run does to a tenant, to
+  its connection or to what it shows of a secret: `-k, --insecure` and
+  `--allow-insecure` (TLS verification), `--allow-failures` (the exit code),
+  `--allow-unauthenticated`, `--allowed-hosts` and `--external-idp-issuer`
+  (what the MCP server accepts), `--llt`, `--clean`, `--deep` (also the
+  attribute of `--no-deep`), `--prune`, `--rotate-secret`, the `--re-uuid`
+  options, `--repair`, `--no-validate` and `--not-validate`,
+  `--include-active-values`, `-E, --env`, `--env-file`, `-F, --force-update`
+  and `--show-secrets`, by attribute name, in the list of `DefaultsStore.ts`
+  that sits next to the one of the confirmation bypass. `--default` and
+  `--no-deps` are marked as never saved on the imports and pushes that declare
+  them; the exports keep them. They are decided on the command line of the run, so a person can still
   pick one in the editor for the run at hand, and `frodo settings defaults` lists
   a stale entry as ignored.
 - Commander gives an optional-value option the next argument that does not
@@ -178,7 +183,7 @@ next save of it encrypts them.
 **Conflicts.** Commander enforces `.conflicts()` while it parses, before the
 steps above run, so everything this pass writes goes through `commitOption`
 (`OptionConflicts.ts`), which applies the same rules
-([record 0032](decisions/0032-mutually-exclusive-options-are-declared-and-never-contradict-a-requirement.md)):
+([one set of command line conventions](decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)):
 
 - A one-of picker does not offer a member that conflicts with an option the
   user already gave (`frodo agent export -f out.json` offers no `-A`), says so
