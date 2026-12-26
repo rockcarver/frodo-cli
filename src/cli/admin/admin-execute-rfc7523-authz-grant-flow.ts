@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { type JwkRsa } from '@rockcarver/frodo-lib';
+import { type JwkPrivate } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { executeRfc7523AuthZGrantFlow } from '../../ops/AdminOps.js';
@@ -77,7 +77,7 @@ export default function setup() {
         // (a user picker, record 0038).
         if (await getTokens()) {
           printMessage(`Executing RFC7523 authorization grant flow...`);
-          let jwk: JwkRsa = undefined;
+          let jwk: JwkPrivate = undefined;
           if (options.jwkFile) {
             try {
               const data = fs.readFileSync(options.jwkFile);

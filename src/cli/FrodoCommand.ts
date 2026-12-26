@@ -1444,6 +1444,23 @@ export function replayEditorOptionStates(command: Command): void {
 }
 
 /**
+ * Whether a command writes or reads export files, whose secrets are encrypted: the export and import commands, and the
+ * commands that search an export file. The ESV commands are not among them: the values of ESV secrets are encrypted
+ * with the keys of the tenant.
+ * @param command Command whose help is rendered.
+ * @returns True if the key of export files means something to the command.
+ */
+function usesExportFiles(command: Command): boolean {
+  const path = getCommandPath(command);
+  if (path.startsWith('frodo esv ')) return false;
+  return (
+    / (export|import)$/.test(path) ||
+    path === 'frodo script list' ||
+    path === 'frodo script describe'
+  );
+}
+
+/**
  * Registry of environment variables shown in `-hhh` help.
  *
  * This list drives display only; runtime behavior is still controlled by
@@ -1663,6 +1680,19 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
     name: 'FRODO_MASTER_KEY',
     description:
       "Use this master key instead of what's in '~/.frodo/masterkey.key'. Takes precedence over FRODO_MASTER_KEY_PATH.",
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+  },
+  {
+    name: 'FRODO_EXPORT_KEY',
+    description:
+      'Key for the secrets of export files, used instead of the master key: an export encrypts them with it, and an import opens them with it. Set the same value on every machine that has to read the files. Saved connection profiles keep using the master key.',
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+    include: (command) => usesExportFiles(command),
+  },
+  {
+    name: 'FRODO_REQUIRE_PQC',
+    description:
+      'Set to require post-quantum TLS for every connection: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. The values 0, false, no, off and the empty value leave it off.',
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
