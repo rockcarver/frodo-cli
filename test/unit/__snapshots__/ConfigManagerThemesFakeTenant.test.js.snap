@@ -8020,7 +8020,7 @@ exports[`config pull and push of themes against a fake tenant themes push: the r
 
 exports[`config pull and push of themes against a fake tenant themes push: the realm that is named is not a name: what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push themes [options] [host] [realm] [username] [password]
 [Experimental] Import themes.
 The check described below does not read the two script tags of a theme

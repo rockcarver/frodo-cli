@@ -148,10 +148,7 @@ suite('service export when a service cannot be read (fake tenant)', () => {
       const { code, output } = await runCli(['-A', ...more]);
 
       expect(code).toBe(expected);
-      expect(written()).toEqual([
-        'email.service.json',
-        'session.service.json',
-      ]);
+      expect(written()).toEqual(['email.service.json', 'session.service.json']);
       expect(output).toContain('1 of 3 services failed:');
       expect(output).toContain('- x/y: The service id is not a plain id');
       expect(readsOfTheRefused()).toEqual([]);

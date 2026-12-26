@@ -3363,7 +3363,7 @@ it with its options (`-M, --master-dir`, `-e, --frodo-export-dir`, `--what-if`,
 `--prompt-prune`, `--no-prune`, `-y, --yes` and `--no-validate`), as [a major
 release may
 do](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md).
-A script that still runs it fails with `error: unknown command 'promote'` and
+A script that still runs it fails with `error: unknown command for 'frodo'.` and
 exit code 1. To replace it:
 
 | What you used it for                                | Use instead                                                                                                                                                                                                            |
@@ -3484,9 +3484,10 @@ only the old commands had, `-w, --wait`
 ([the configuration command group](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0056-the-configuration-command-group.md):
 `frodo dcc session` is the one implementation of direct control). The group
 `config-manager` is experimental, so the old spellings have no alias and print no
-notice: a command line that still runs one of them is rejected with `error:
-unknown command 'direct-control-init'` (or `-apply`, `-abort`, `-state`) and
-exit code 1, before any connection is made. Replace the command in the script:
+notice: a command line that still runs one of them (`direct-control-init`,
+`-apply`, `-abort`, `-state`) is rejected with `error: unknown command for
+'frodo config push'.` and exit code 1, before any connection is made. Replace
+the command in the script:
 
 | Removed command                                  | Use instead               |
 | ------------------------------------------------ | ------------------------- |

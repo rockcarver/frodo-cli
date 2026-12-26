@@ -178,7 +178,7 @@ test("'mcp server capabilities' applies profile, policy, and limit", async () =>
 
 test("'mcp server skills' is gone: the command was renamed without an alias", async () => {
     await expect(runMcpCommand('skills')).rejects.toThrow(
-        /unknown command 'skills'/
+        /unknown command for 'frodo mcp server'/
     );
 });
 
