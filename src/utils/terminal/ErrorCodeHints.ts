@@ -75,6 +75,12 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   CONNECTOR_SERVER_CONFIG_RESTORED: `Nothing was deleted. Check that nobody else is changing the connector servers, then repeat the delete.`,
   CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN: `Check the connector servers and the server clusters before you change anything else: 'frodo config pull connector-servers' writes them to a file.`,
   MASKED_VALUE_NOT_KEPT: `Nothing was sent. Give the secret itself in the place of <frodo:masked>. To read secrets with the tools, the person who runs the MCP server starts it with 'frodo mcp server start --show-secrets'.`,
+  ENCRYPTED_SECRET_NOT_KEPT: `Nothing was sent. Set FRODO_EXPORT_KEY to the key that the export was encrypted with (the export key, or the content of the master key file of the machine that made the export) and import again, or put the secret itself in the file in the place of the encrypted entry.`,
+  PQC_RUNTIME_UNSUPPORTED: `Run frodo as the release binary, or on a Node.js 26 that is built with OpenSSL 3.5 or later. To connect without the requirement, unset FRODO_REQUIRE_PQC.`,
+  PQC_INSECURE_REFUSED: `Leave out -k (--insecure) and unset NODE_TLS_REJECT_UNAUTHORIZED. A connection profile that was saved with -k keeps allowing insecure connections: delete it ('frodo conn delete') and save it again without -k. For a certificate of your own authority, set NODE_EXTRA_CA_CERTS to its file.`,
+  PQC_PLAIN_HTTP_REFUSED: `Use the https: address. Plain HTTP is accepted only for an address of this computer that no proxy is used for.`,
+  PQC_HANDSHAKE_FAILED: `The server, or a proxy that ends TLS on the way, has to offer TLS 1.3 with the key exchange group X25519MLKEM768. If the tenant is reachable without the proxy, list its host in NO_PROXY. To accept a classical key exchange instead, unset FRODO_REQUIRE_PQC.`,
+  SIGNING_ALGORITHM_NOT_ACCEPTED: `Use a service account with an RSA key or an EC P-256 key (PingOne Advanced Identity Cloud accepts RS256 and ES256): give it with --sa-id and --sa-jwk-file, or save a connection profile with 'frodo conn save', which creates one with an RSA key.`,
 };
 
 /** How deep to look through the errors that wrap errors. */
