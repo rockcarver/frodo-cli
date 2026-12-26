@@ -260,9 +260,10 @@ export default function setup() {
                 : `Could not check ${gap} ${gap === 1 ? 'secret' : 'secrets'} (listed above). This permanently deletes ${what} from ${state.getHost()}.`,
           }))
         ) {
-          // a no is not done; the secrets that could not be checked are still named
+          // a no is not done; the secrets that could not be checked are still named,
+          // without the line that says the exit code stays 0
           process.exitCode = 1;
-          end();
+          finishPrune(check, { forgive: false });
           return;
         }
         if (

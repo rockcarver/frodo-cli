@@ -217,6 +217,43 @@ suite('the exit code rule at a terminal, against a fake tenant', () => {
     );
   });
 
+  test(
+    'an object that was picked counts as named: a refused delete is not done, 1, also with --allow-failures',
+    async () => {
+      await startTenant({
+        idmEntities: { 'emailTemplate/zion': { _id: 'emailTemplate/zion' } },
+        failRequests: [{ method: 'DELETE', path: 'emailTemplate/zion' }],
+      });
+      const result = run(
+        [
+          'email',
+          'template',
+          'delete',
+          host(),
+          'alpha',
+          '--allow-failures',
+          ...cloud,
+        ],
+        [
+          // the one-of choice: -i, the second row; the only template is then picked
+          waitFor('Choose what to delete'),
+          settle,
+          key('down'),
+          settle,
+          key('enter'),
+          waitFor('Ready to run\\?'),
+          settle,
+          key('enter'),
+          ...finish,
+        ],
+        login()
+      );
+      expect(result.plainOutput).toContain('fake tenant operation failed');
+      expectExit(result, 1);
+    },
+    TIMEOUT
+  );
+
   describe('frodo settings theme', () => {
     test(
       'Escape at the picker leaves nothing changed: not done, 1',

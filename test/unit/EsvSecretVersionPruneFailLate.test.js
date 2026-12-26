@@ -250,6 +250,13 @@ describe('frodo esv secret version prune, a secret that cannot be checked', () =
       expect(printed()).toContain('1 of 4 operations failed:');
     });
 
+    it('after a no with --allow-failures, names the secret that could not be checked without saying that the exit code stays 0', async () => {
+      confirm.mockResolvedValue(false);
+      expect(await invoke({ all: true, allowFailures: true })).toBe(1);
+      expect(printed()).toContain('- check of secret esv-a: cannot read esv-a');
+      expect(printed()).not.toContain('The exit code stays 0');
+    });
+
     it('a no is not done: exit code 1 although nothing could fail', async () => {
       unreadable = [];
       confirm.mockResolvedValue(false);

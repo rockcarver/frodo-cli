@@ -38,8 +38,9 @@ listed here, is decided by
 - Leaving the pickers of `conn`, `settings` and `settings theme` with Escape is exit code 1 (it was 0). So is every other cancel: a double Escape, and Cancel or Escape at the "Ready to run?" step or on the connection page.
 - Ctrl+C at a prompt is exit code 130 (it was 1), as Ctrl+C of a run with no prompt is.
 - `log tail` that is stopped with Ctrl+C, SIGTERM or SIGHUP exits 0 (a shell saw 130, 143 or 129).
-- A delete or prune that names one object with `-i` or `-n` exits 1 when it does not delete it, also with `--allow-failures`, as a pull, an import and a push of one named object do.
-- **What to change**: a script that reads 0 after a no, after `conn delete` of a profile that may be gone, or after `--allow-failures` with a named delete has to handle exit code 1; one that took 130 or 143 for the normal stop of `log tail` accepts 0.
+- A delete of one object that `-i` or `-n` names exits 1 when it does not delete it, also with `--allow-failures`, as a pull, an import and a push of one named object do. A delete that takes several operations for the object it names keeps the option: `app delete` (unless `--no-deep`), `connector delete --deep`, `esv secret version prune`, `idm remote-proxy teardown`, `journey delete --force` or `--deep`, and `service cors delete --deep`.
+- `mcp server stop` with no server on the port exits 0: there is nothing to stop (it was 1).
+- **What to change**: a script that reads 0 after a no, after `conn delete` of a profile that may be gone, or after `--allow-failures` with a delete of one named object has to handle exit code 1; one that took 1 from `mcp server stop` for "no server" has to look at the message; one that took 130 or 143 for the normal stop of `log tail` accepts 0.
 
 **Breaking change: `--clean` of `config import` and of `service import -a` or `-A` asks first** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): it deletes every service that the import holds and writes it again, and asked nothing. Both commands take `-y, --yes`. Without a terminal and without it the import is refused before the login. `service import` of one service (`-i`, or a file without `-a`) does not ask.
 
@@ -1370,7 +1371,7 @@ is refused before the login and exits with code 1 unless you pass `-y`: `Pass
 -y/--yes to delete without asking, or --dry-run to only show what would be
 deleted.` The question names the tenant and no realm, because locales belong to
 the tenant. The command runs every delete, prints one summary and exits with
-code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them. It
+code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them in a delete of all (`-a`). It
 works on Cloud and ForgeOps, and `-i` gets a picker on a terminal. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
@@ -1397,7 +1398,7 @@ is refused before the login and exits with code 1 unless you pass `-y`: `Pass
 -y/--yes to delete without asking, or --dry-run to only show what would be
 deleted.` The question names the tenant and no realm, because schedules belong
 to the tenant. The command runs every delete, prints one summary and exits with
-code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them. It
+code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them in a delete of all (`-a`). It
 works on Cloud and ForgeOps, and `-i` gets a picker on a terminal. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
@@ -1459,7 +1460,7 @@ exits with code 1 unless you pass `-y`: `Pass -y/--yes to delete without asking,
 or --dry-run to only show what would be deleted.` The question names the tenant
 and no realm, because the terms and conditions belong to the tenant. The command
 runs every delete, prints one summary and exits with code 1 if any failed;
-`--allow-failures` keeps the exit code at 0 for them. It works on Cloud and
+`--allow-failures` keeps the exit code at 0 for them in a delete of all (`-a`). It works on Cloud and
 ForgeOps, and `-i` gets a picker on a terminal. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
@@ -1523,7 +1524,7 @@ and without a terminal `-a` is refused before the login and exits with code 1
 unless you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to
 only show what would be deleted.` The question names the host and the realm. The
 command runs every delete, prints one summary and exits with code 1 if any
-failed; `--allow-failures` keeps the exit code at 0 for them. It works on every
+failed; `--allow-failures` keeps the exit code at 0 for them in a delete of all (`-a`). It works on every
 deployment type, and `-i` gets a picker on a terminal. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
@@ -1570,7 +1571,7 @@ tenant. The command prints the category and the id of each exporter, never what
 is configured in it. An exporter without an id is never sent to the platform,
 which would take the missing id for every exporter of the category. The command
 runs every delete, prints one summary and exits with code 1 if any failed;
-`--allow-failures` keeps the exit code at 0 for them. It works on Cloud only and
+`--allow-failures` keeps the exit code at 0 for them in a delete of all (`-a`). It works on Cloud only and
 needs a service account: a browser or device
 login cannot reach the telemetry API. `-i` gets a picker on a terminal: with
 `-c` it lists the exporters of that category, without it the exporters whose id
@@ -1709,7 +1710,7 @@ deleted.` `-i --force` asks the same way, on a terminal, and is refused without
 one unless you pass `-y` or `-d`; `-i` without `--force` never asks. The
 question names the host and the realm. The command runs every delete, prints one
 summary and exits with code 1 if any failed; `--allow-failures` keeps the exit
-code at 0 for a delete that failed. **A circle that the tenant lists with an id
+code at 0 for a delete that failed in a delete of all (`-a`). **A circle that the tenant lists with an id
 that is not a plain name is not deleted, and no request is sent for it**: an id
 with a `/`, `\`, `?`, `#`, `%` or `;`, a `..`, a control character, a blank at
 its start or end, or that is blank or `.` is a failed circle in the plan, the

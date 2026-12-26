@@ -62,7 +62,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `A schedule is the IDM configuration schedule/<name>. Only configuration whose id starts with schedule/ is selected: the settings of the scheduler itself (scheduler) are never selected. A delete of all of them (-a) keeps the schedules of Identity Governance and names each; -i deletes the one you name, one of those included.\n` +
-        `A schedule that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
+        `A schedule that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them in a delete of all (-a), never with -i.\n\n` +
         `Usage Examples:\n` +
         `  Delete the schedule zion-sync, and log in with AM base URL, realm, username and password:\n` +
         c.command(

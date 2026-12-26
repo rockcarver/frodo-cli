@@ -224,7 +224,9 @@ describe('frodo esv secret version prune', () => {
       expect(await invoke({ all: true })).toBe(1);
       expect(pruneVersionsOfPlan).not.toHaveBeenCalled();
       expect(pruneVersionsOfSecret).not.toHaveBeenCalled();
-      expect(finishPrune).toHaveBeenCalledWith(check(plan));
+      expect(finishPrune).toHaveBeenCalledWith(check(plan), {
+        forgive: false,
+      });
     });
 
     it('does not ask with -y, and deletes the plan', async () => {
@@ -330,7 +332,9 @@ describe('frodo esv secret version prune', () => {
         finishPrune.mockReturnValue(false);
         expect(await invoke({ all: true })).toBe(1);
         expect(pruneVersionsOfPlan).not.toHaveBeenCalled();
-        expect(finishPrune).toHaveBeenCalledWith(check(plan, gap));
+        expect(finishPrune).toHaveBeenCalledWith(check(plan, gap), {
+          forgive: false,
+        });
       });
 
       it('--dry-run never deletes and ends with the summary of the run', async () => {

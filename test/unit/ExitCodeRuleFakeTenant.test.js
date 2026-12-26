@@ -1,6 +1,7 @@
 import cp from 'child_process';
 import { generateKeyPairSync } from 'crypto';
 import fs from 'fs';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -41,9 +42,9 @@ const refuses = (method, fragment) => ({
 const SCRIPT_ID = 'aaaaaaaa-0000-0000-0000-000000000001';
 
 /**
- * A delete that names one object, and the tenant that refuses it. Every kind of
- * delete that accepts `--allow-failures` and reaches a different operation is
- * here: before the rule, seven of the first fourteen exited 0 with the option.
+ * A delete of one object, and the tenant that refuses it. Every kind of delete
+ * that accepts `--allow-failures` and reaches a different operation is here:
+ * before the rule, some exited 0 with the option and some 1.
  */
 const NAMED_DELETES = [
   [
@@ -143,9 +144,13 @@ const NAMED_DELETES = [
   ],
   [
     'journey',
-    ['journey', 'delete', '-i', 'zzzJ', '--force', '-y'],
+    ['journey', 'delete', '-i', 'zzzJ'],
     {
       journeys: { zzzJ: { n1: 'UsernameCollectorNode' } },
+      // the themes that could link the journey
+      idmEntities: {
+        'ui/themerealm': { _id: 'ui/themerealm', realm: { alpha: [] } },
+      },
       emptyCollections: true,
       ...refuses('DELETE', 'trees/zzzJ'),
     },
@@ -158,23 +163,81 @@ const NAMED_DELETES = [
       ...refuses('DELETE', 'OAuth2Client/zzz'),
     },
   ],
+];
+
+const secretWithVersions = {
+  _id: 'esv-zzz',
+  activeVersion: '3',
+  loadedVersion: '3',
+  loaded: true,
+  versions: [
+    { version: '3', status: 'ENABLED', loaded: true },
+    { version: '2', status: 'ENABLED' },
+    { version: '1', status: 'DISABLED' },
+  ],
+};
+
+/**
+ * A delete that takes several operations for the one object it names, with one
+ * operation that the tenant refuses: `--allow-failures` keeps its meaning.
+ */
+const DELETES_OF_SEVERAL_OPERATIONS = [
   [
-    'versions of one secret',
-    ['esv', 'secret', 'version', 'prune', '-i', 'esv-zzz'],
+    'the teardown of a remote proxy',
+    [
+      'idm',
+      'remote-proxy',
+      'teardown',
+      '-i',
+      'zzz',
+      '-y',
+      '--keep-client',
+      '--timeout',
+      '1',
+    ],
     {
-      esvSecrets: [
+      idmEntities: {
+        'external.idm/zzz': {
+          _id: 'external.idm/zzz',
+          instanceUrl: '&{esv.remote.proxy.zzz.host}',
+          authType: 'bearer',
+          clientId: 'zzz-client',
+        },
+      },
+      variableStore: [
         {
-          _id: 'esv-zzz',
-          activeVersion: '2',
-          loadedVersion: '2',
-          loaded: true,
-          versions: [
-            { version: '2', status: 'ENABLED', loaded: true },
-            { version: '1', status: 'ENABLED' },
-          ],
+          _id: 'esv-remote-proxy-zzz-host',
+          valueBase64: Buffer.from('https://zzz.example.invalid').toString(
+            'base64'
+          ),
+          expressionType: 'string',
         },
       ],
-      ...refuses('DELETE', 'versions/1'),
+      esvSecrets: [
+        {
+          _id: 'esv-remote-proxy-zzz',
+          activeVersion: '1',
+          loadedVersion: '1',
+          loaded: true,
+          versions: [{ version: '1', status: 'ENABLED', loaded: true }],
+        },
+      ],
+      acceptWrites: true,
+      ...refuses('DELETE', 'variables/esv-remote-proxy-zzz-host'),
+    },
+  ],
+  [
+    'the prune of the versions of one secret',
+    ['esv', 'secret', 'version', 'prune', '-i', 'esv-zzz'],
+    { esvSecrets: [secretWithVersions], ...refuses('DELETE', 'versions/2') },
+  ],
+  [
+    'a forced delete of a journey',
+    ['journey', 'delete', '-i', 'zzzJ', '--force', '-y'],
+    {
+      journeys: { zzzJ: { n1: 'UsernameCollectorNode' } },
+      emptyCollections: true,
+      ...refuses('DELETE', 'trees/zzzJ'),
     },
   ],
 ];
@@ -251,6 +314,22 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
         expect(output).toMatch(/fake tenant operation failed|500/);
         expect(output).not.toContain('--allow-failures was given');
         expect(status).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it.each(DELETES_OF_SEVERAL_OPERATIONS)(
+      '%s honours --allow-failures: exit code 1 without it, 0 with it',
+      async (_kind, args, tenant) => {
+        await startTenant(tenant);
+        const failed = run([...args, ...cloud]);
+        fakeAm.stop();
+        await startTenant(tenant);
+        const allowed = run([...args, '--allow-failures', ...cloud]);
+
+        expect(failed.status).toBe(1);
+        expect(allowed.output).toContain('--allow-failures was given');
+        expect(allowed.status).toBe(0);
       },
       TIMEOUT
     );
@@ -416,54 +495,113 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
     );
   });
 
+  /**
+   * Starts `frodo log tail` against `host`, resolves `seen` once the first event
+   * is printed and `exit` with how the process ended.
+   */
+  function tail(host) {
+    // the log commands look for the connection profile of the host first
+    fs.writeFileSync(
+      path.join(home, 'Connections.json'),
+      JSON.stringify({ [host]: {} }),
+      { mode: 0o600 }
+    );
+    const child = cp.spawn(
+      process.execPath,
+      [launch, 'log', 'tail', '-c', 'am-core', ...cloud],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: environment({
+          FRODO_HOST: host,
+          FRODO_LOG_KEY: 'dummy-log-api-key',
+          FRODO_LOG_SECRET: 'dummy-log-api-secret',
+        }),
+      }
+    );
+    let output = '';
+    const exit = new Promise((resolve) =>
+      child.on('exit', (code, signal) => resolve({ code, signal }))
+    );
+    const seen = new Promise((resolve) => {
+      const collect = (data) => {
+        output += data;
+        if (output.includes('zzz-tail-event')) resolve();
+      };
+      child.stdout.on('data', collect);
+      child.stderr.on('data', collect);
+    });
+    return { child, exit, seen: Promise.race([seen, exit]) };
+  }
+
+  const tailEvents = {
+    logEvents: [
+      {
+        source: 'am-core',
+        timestamp: '2026-12-01T00:00:00Z',
+        payload: { level: 'ERROR', transactionId: 'zzz-tail-event' },
+      },
+    ],
+  };
+
   it(
     'a log tail that is stopped by SIGTERM has come to its normal end: exit code 0',
     async () => {
-      await startTenant({
-        logEvents: [
-          {
-            source: 'am-core',
-            timestamp: '2026-12-01T00:00:00Z',
-            payload: { level: 'ERROR', transactionId: 'zzz-tail-event' },
-          },
-        ],
-      });
-      // the log commands look for the connection profile of the host first
-      fs.writeFileSync(
-        path.join(home, 'Connections.json'),
-        JSON.stringify({ [`http://127.0.0.1:${fakeAm.port}/am`]: {} }),
-        { mode: 0o600 }
-      );
-      const child = cp.spawn(
-        process.execPath,
-        [launch, 'log', 'tail', '-c', 'am-core', ...cloud],
-        {
-          stdio: ['ignore', 'pipe', 'pipe'],
-          env: environment({
-            FRODO_LOG_KEY: 'dummy-log-api-key',
-            FRODO_LOG_SECRET: 'dummy-log-api-secret',
-          }),
-        }
-      );
-      let output = '';
-      const seen = new Promise((resolve) => {
-        const collect = (data) => {
-          output += data;
-          if (output.includes('zzz-tail-event')) resolve();
-        };
-        child.stdout.on('data', collect);
-        child.stderr.on('data', collect);
-      });
-      const exit = new Promise((resolve) =>
-        child.on('exit', (code, signal) => resolve({ code, signal }))
-      );
+      await startTenant(tailEvents);
+      const { child, exit, seen } = tail(`http://127.0.0.1:${fakeAm.port}/am`);
       try {
-        await Promise.race([seen, exit]);
+        await seen;
         child.kill('SIGTERM');
 
         expect(await exit).toEqual({ code: 0, signal: null });
       } finally {
         child.kill('SIGKILL');
+      }
+    },
+    TIMEOUT
+  );
+
+  it(
+    'a log tail that is stopped while a poll gets no answer ends at once, not when the request times out',
+    async () => {
+      await startTenant(tailEvents);
+      // passes every request on to the fake tenant, but never answers a poll
+      // that reads on from the first one
+      let held;
+      const pending = new Promise((resolve) => (held = resolve));
+      const proxy = http.createServer((request, response) => {
+        if (request.url.includes('_pagedResultsCookie')) return held();
+        const upstream = http.request(
+          {
+            host: '127.0.0.1',
+            port: fakeAm.port,
+            path: request.url,
+            method: request.method,
+            headers: request.headers,
+          },
+          (answer) => {
+            response.writeHead(answer.statusCode, answer.headers);
+            answer.pipe(response);
+          }
+        );
+        request.pipe(upstream);
+      });
+      await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+      const { child, exit, seen } = tail(
+        `http://127.0.0.1:${proxy.address().port}/am`
+      );
+      try {
+        await seen;
+        await pending;
+        const stoppedAt = Date.now();
+        child.kill('SIGINT');
+
+        expect(await exit).toEqual({ code: 0, signal: null });
+        // the request would time out after about 30 seconds
+        expect(Date.now() - stoppedAt).toBeLessThan(15000);
+      } finally {
+        child.kill('SIGKILL');
+        proxy.closeAllConnections();
+        proxy.close();
       }
     },
     TIMEOUT

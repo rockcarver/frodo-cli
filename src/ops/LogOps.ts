@@ -1,3 +1,5 @@
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
+import type { ClientRequest } from 'node:http';
 import {
   frodo,
   state,
@@ -336,6 +338,9 @@ function logPollError(error: unknown) {
 /** The signals that stop a tail: Ctrl+C, `kill` and a terminal that closes. */
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
+/** The diagnostics channel on which Node says each HTTP request that starts. */
+const REQUEST_START = 'http.client.request.start';
+
 /**
  * Tails the logs until it is stopped or gives up. A tail runs until somebody
  * stops it, so a stop is its normal end (record 0074): the answer is true. The
@@ -362,11 +367,22 @@ export async function tailLogs(
   let pauseTimer: NodeJS.Timeout | undefined;
   let stopping = false;
   let stop: () => void;
+  // the requests in flight while the tail runs: the library takes no signal to
+  // end a poll, and one that gets no answer would hold the process until it
+  // times out
+  const inFlight = new Set<ClientRequest>();
+  const track = (message: unknown) => {
+    const { request } = message as { request: ClientRequest };
+    inFlight.add(request);
+    request.once('close', () => inFlight.delete(request));
+  };
+  subscribe(REQUEST_START, track);
   const stopped = new Promise<boolean>((resolve) => {
     stop = () => {
       stopping = true;
-      // a pause must not hold the process after the stop
+      // neither a pause nor a poll must hold the process after the stop
       clearTimeout(pauseTimer);
+      inFlight.forEach((request) => request.destroy());
       release();
       resolve(true);
     };
@@ -381,7 +397,7 @@ export async function tailLogs(
         pauseTimer = setTimeout(resolve, milliseconds);
       }));
   try {
-    // a poll that the stop left behind ends on its own, and its loop with it
+    // the loop of a tail that was stopped ends with the poll that the stop ended
     return await Promise.race([
       stopped,
       followLogs(stream ?? createLogTailStream(source), levels, txid, nf, {
@@ -393,6 +409,7 @@ export async function tailLogs(
     ]);
   } finally {
     release();
+    unsubscribe(REQUEST_START, track);
   }
 }
 

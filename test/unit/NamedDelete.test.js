@@ -1,13 +1,17 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { refuseForgivenessOfNamedDelete } from '../../src/utils/operation/NamedDelete.ts';
+import {
+  DELETES_OF_SEVERAL_OPERATIONS,
+  refuseForgivenessOfNamedDelete,
+} from '../../src/utils/operation/NamedDelete.ts';
 import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 
 /**
- * A delete that names one object is not done when the object is not deleted,
- * whatever `--allow-failures` says (record 0074). The rule is applied in one
- * place to every command of the tree, so it is checked against every delete,
- * prune and teardown that accepts the option: a new one is covered as soon as
- * it is registered. What the commands do against a tenant is in
+ * A delete of one object is not done when it fails, whatever
+ * `--allow-failures` says (record 0074); a delete that takes several operations
+ * for the object it names keeps the option (record 0040). The rule is applied
+ * in one place to every command of the tree, so it is checked against every
+ * delete, prune and teardown that accepts the option: a new one is covered as
+ * soon as it is registered. What the commands do against a tenant is in
  * ExitCodeRuleFakeTenant.test.js.
  */
 
@@ -42,25 +46,57 @@ function after(leaf, values) {
   return forgiven;
 }
 
+const named = (name) => deletes.find((leaf) => fullName(leaf) === name);
+
 describe('--allow-failures of a delete', () => {
   it('finds the delete commands', () => {
     // a scan that finds nothing would pass for the wrong reason
     expect(deletes.length).toBeGreaterThan(30);
   });
 
-  it('is off when one object is named', () => {
-    const forgiven = deletes.flatMap((leaf) =>
-      selectors(leaf)
-        .filter(
-          (option) =>
-            after(leaf, {
-              [option.attributeName()]: 'zzz',
-              allowFailures: true,
-            }) !== false
-        )
-        .map((option) => `${fullName(leaf)} ${option.flags}`)
-    );
+  it('is off when one object is named and its delete is one operation', () => {
+    const forgiven = deletes
+      .filter((leaf) => !DELETES_OF_SEVERAL_OPERATIONS[fullName(leaf)])
+      .flatMap((leaf) =>
+        selectors(leaf)
+          .filter(
+            (option) =>
+              after(leaf, {
+                [option.attributeName()]: 'zzz',
+                allowFailures: true,
+              }) !== false
+          )
+          .map((option) => `${fullName(leaf)} ${option.flags}`)
+      );
     expect(forgiven).toEqual([]);
+  });
+
+  it('lists only commands that are there and accept the option', () => {
+    expect(
+      Object.keys(DELETES_OF_SEVERAL_OPERATIONS).filter((name) => !named(name))
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['frodo app delete', 'appId', { deep: true }, true],
+    ['frodo app delete', 'appName', { deep: false }, false],
+    ['frodo connector delete', 'connectorId', { deep: true }, true],
+    ['frodo connector delete', 'connectorId', { deep: false }, false],
+    ['frodo esv secret version prune', 'secretId', {}, true],
+    ['frodo idm remote-proxy teardown', 'proxyId', {}, true],
+    ['frodo journey delete', 'journeyId', {}, false],
+    ['frodo journey delete', 'journeyId', { force: true }, true],
+    ['frodo journey delete', 'journeyId', { deep: true }, true],
+    ['frodo service cors delete', 'corsId', {}, false],
+    ['frodo service cors delete', 'corsId', { deep: true }, true],
+  ])('%s -%s with %j keeps it: %s', (name, selector, options, kept) => {
+    expect(
+      after(named(name), {
+        [selector]: 'zzz',
+        allowFailures: true,
+        ...options,
+      })
+    ).toBe(kept);
   });
 
   it('stays for a delete of many', () => {
@@ -75,11 +111,12 @@ describe('--allow-failures of a delete', () => {
 
   it('stays for a delete of many that names what to go through', () => {
     // `secretstore mapping delete -i <store> -a` deletes every mapping of one store
-    const leaf = deletes.find(
-      (command) => fullName(command) === 'frodo secretstore mapping delete'
-    );
     expect(
-      after(leaf, { secretstoreId: 'zzz', all: true, allowFailures: true })
+      after(named('frodo secretstore mapping delete'), {
+        secretstoreId: 'zzz',
+        all: true,
+        allowFailures: true,
+      })
     ).toBe(true);
   });
 });
