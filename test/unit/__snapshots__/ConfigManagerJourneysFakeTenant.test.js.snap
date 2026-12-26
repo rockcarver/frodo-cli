@@ -18263,7 +18263,9 @@ exports[`config pull and push of journeys against a fake tenant pull: a journey 
 exports[`config pull and push of journeys against a fake tenant pull: a journey that holds a member that looks like a secret: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
-• Exported 1 alpha realm journeys.",
+• Exported 1 alpha realm journeys.
+journeys 'alpha/amsterService': The value of clientSecret is not written: the file has \${JOURNEYS_ALPHA_CFCD2084_95D5_35EF_A6E7_D7F9F98764DB_CLIENTSECRET_BB2D29E6} in its place, and a push fills it from the variable of that name.
+journeys 'alpha/amsterService': The value of password is not written: the file has \${JOURNEYS_ALPHA_CFCD2084_95D5_35EF_A6E7_D7F9F98764DB_PASSWORD_F825A20B} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
@@ -18340,8 +18342,8 @@ exports[`config pull and push of journeys against a fake tenant pull: a journey 
     "name": "Amster Jwt Decision Node"
   },
   "authorizedKeys": "/var/run/secrets/amster/authorized_keys",
-  "clientSecret": "not-a-real-secret",
-  "password": "not-a-real-password"
+  "clientSecret": "\${JOURNEYS_ALPHA_CFCD2084_95D5_35EF_A6E7_D7F9F98764DB_CLIENTSECRET_BB2D29E6}",
+  "password": "\${JOURNEYS_ALPHA_CFCD2084_95D5_35EF_A6E7_D7F9F98764DB_PASSWORD_F825A20B}"
 }
 ",
   },
