@@ -100,7 +100,7 @@ describe('the program masks its debug output', () => {
     removeShellTestHome(home);
   });
 
-  test('the answer of the authentication is written without its session', () => {
+  test('nothing of the session of the authentication is written', () => {
     const result = cp.spawnSync(
       process.execPath,
       [
@@ -132,7 +132,7 @@ describe('the program masks its debug output', () => {
     );
     const output = result.stdout + result.stderr;
 
-    expect(output).toContain("tokenId: '<redacted>'");
-    expect(output).not.toContain(`tokenId: '${SECRET}'`);
+    expect(output).toContain('AuthenticateOps.getFreshUserSessionToken: end');
+    expect(output).not.toContain(SECRET);
   });
 });

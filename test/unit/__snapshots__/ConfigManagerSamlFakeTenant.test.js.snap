@@ -2642,62 +2642,26 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a remote provider whose metadata names another entity id creates that one and fails: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a remote provider whose metadata names another entity id is refused and nothing is written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
 Error importing SAML providers
 Error processing alpha/urn:zion:sp
   Error importing alpha realm saml2 providers
-    Error creating or updating alpha realm saml2 provider urn:zion:sp
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnppb246c3A
-        Status: 404
-        Code: ERR_BAD_REQUEST
-        Reason: Not Found
-        Message: Not Found
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnppb246c3A
-        Status: 404
-        Code: ERR_BAD_REQUEST
-        Reason: Not Found
-        Message: Not Found
+    The metadata of the provider "urn:zion:sp" names another entity id, "urn:zion:other": the server would create that provider, so nothing is written.
 ✖ SAML import finished with errors.
 1 of 1 item failed:
-  - alpha/urn:zion:sp: Not Found",
+  - alpha/urn:zion:sp: The metadata of the provider "urn:zion:sp" names another entity id, "urn:zion:other": the server would create that provider, so nothing is written.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a remote provider whose metadata names another entity id creates that one and fails: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: a remote provider whose metadata names another entity id is refused and nothing is written: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #3a408022a1": {
-        "standardMetadata": "PEVudGl0eURlc2NyaXB0b3IgZW50aXR5SUQ9InVybjp6aW9uOm90aGVyIi8-",
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnppb246c3A #892327b090": {
-        "_id": "dXJuOnppb246c3A",
-        "entityId": "urn:zion:sp",
-        "serviceProvider": {},
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnppb246c3A #892327b090": {
-        "_id": "dXJuOnppb246c3A",
-        "entityId": "urn:zion:sp",
-        "serviceProvider": {},
-      },
-    },
-  ],
+  "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "POST /json/realms/root/realms/alpha/realm-config/saml2/remote/?_action=importEntity #3a408022a1",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnppb246c3A #892327b090",
-    "PUT /json/realms/root/realms/alpha/realm-config/saml2/remote/dXJuOnppb246c3A #892327b090",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/realm-config/saml/remote/sp.json",
   ],
