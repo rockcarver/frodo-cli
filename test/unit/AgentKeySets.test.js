@@ -5,6 +5,7 @@
  * (`frodo.utils.secrets.replaceKeySets`, which has its own tests for every form of a key set); the command line says
  * what was done.
  */
+import { generateKeyPairSync } from 'node:crypto';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const printMessage = jest.fn();
@@ -17,6 +18,10 @@ const { writableKeySets } = await import('../../src/ops/AgentKeySets.ts');
 const jwks = (...keys) => JSON.stringify({ keys });
 const publicRsa = { kty: 'RSA', n: 'modulus', e: 'AQAB' };
 const secretSet = jwks({ ...publicRsa, d: 'CANARY-private-part' });
+// a throwaway key, made when the test process starts
+const PEM = generateKeyPairSync('ec', {
+  namedCurve: 'P-256',
+}).privateKey.export({ type: 'pkcs8', format: 'pem' });
 
 const write = (config) =>
   writableKeySets(config, 'OAuth2Client', 'zion-client', 'alpha');
@@ -55,7 +60,7 @@ describe('writableKeySets', () => {
   });
 
   it.each([
-    ['a PEM private key', '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END'],
+    ['a PEM private key', PEM],
     ['a text that is no JSON', '{"keys": [{"kty": "RSA", "d": "CANARY"'],
   ])(
     'writes the placeholder for %s, which cannot be read as a key set',
@@ -64,6 +69,7 @@ describe('writableKeySets', () => {
 
       expect(written.jwkSet).toBe('${ZION_CLIENT_JWKSET}');
       expect(JSON.stringify(warnings())).not.toContain('CANARY');
+      expect(JSON.stringify(warnings())).not.toContain(PEM.split('\n')[1]);
       expect(warnings()).toHaveLength(1);
       expect(warnings()[0][1]).toBe('warn');
     }
