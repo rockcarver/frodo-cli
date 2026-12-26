@@ -220,7 +220,7 @@ describe('the options', () => {
     expect(help).toContain('is not proof that it is unused');
     // what --allow-failures does not turn into exit code 0 is said in the help of the command itself
     expect(help).toContain(
-      '--allow-failures keeps the exit code at 0 for a delete that failed, but never for a refusal or for a connector that does not exist.'
+      '--allow-failures keeps the exit code at 0 for a delete that failed in a delete of all connectors, or with -i together with --deep, which takes several operations, but never for a refusal or for a connector that does not exist.'
     );
     // the plan lists at most 20 holders for each connector, and the help says so
     expect(help).toContain('(at most 20 for each connector)');

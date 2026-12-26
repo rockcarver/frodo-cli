@@ -30,12 +30,13 @@ import {
  * - the plan on a terminal and the plan that stops before the question: ConfigManagerDeleteServicesFakeTenant.test.js
  *   (`a plan with an id that the library refuses is not followed by the question`), and the words of a plan with a
  *   next descendent that is not a plain name: FrConfigServicesDelete.test.js (`says that the delete stops here`);
- * - a dry run, and so the plan, that ignores `--allow-failures`: `previewServiceDelete` hands the delete `false`
- *   (src/ops/ServiceOps.ts). A plan on a terminal that stops at a service that cannot be read or at a realm that cannot
- *   be listed, a delete that runs after a clean plan was answered yes, and `-a -y -d` were run by hand against a fake
- *   tenant (a terminal, `-a` and `-a --allow-failures`: exit 1, no question, no delete; `-a -y --allow-failures`: exit 0;
- *   a plan with no failure, answered yes, with a refused delete: `-a` exit 1, `-a --allow-failures` exit 0; `-a -y -d`
- *   shows the plan and deletes nothing).
+ * - a dry run that follows `--allow-failures`, and a named delete that does not: ExitCodeRuleFakeTenant.test.js
+ *   (`a dry run of a delete of all services exits as the delete would` and `a named delete that the tenant refuses is
+ *   not done`). The plan before a question never follows it: `previewServiceDelete` hands the delete `false` there
+ *   (src/cli/service/service-delete.ts). A plan on a terminal that stops at a service that cannot be read or at a realm
+ *   that cannot be listed, and a delete that runs after a clean plan was answered yes, were run by hand against a fake
+ *   tenant (a terminal, `-a` and `-a --allow-failures`: exit 1, no question, no delete; a plan with no failure, answered
+ *   yes, with a refused delete: `-a` exit 1, `-a --allow-failures` exit 0).
  * The usage examples are only checked as runnable by UsageExamples.test.js, never as true, so the claims are pinned here.
  */
 
@@ -119,26 +120,26 @@ const SAID_ALIKE = [
     'plain',
   ],
   [
-    '--allow-failures keeps exit 0 in a delete that runs: -i, -a with -y, or -a after the question was answered yes, for a failed read or delete and a realm that cannot be listed',
-    '--allow-failures keeps the exit code at 0 in a delete that runs (-i, -a with -y, or -a after the question was answered yes), for a service that could not be read or deleted and for a realm that could not be listed.',
+    '--allow-failures keeps exit 0 in a delete of all that runs: -a with -y, or -a after the question was answered yes, for a failed read or delete and a realm that cannot be listed',
+    '--allow-failures keeps the exit code at 0 in a delete of all services that runs (-a with -y, or -a after the question was answered yes), for a service that could not be read or deleted and for a realm that could not be listed.',
     'realm',
     'realm',
   ],
   [
-    '--allow-failures forgives an id that is not a plain name in -a with -y, never with -i',
-    'In a delete of all services with -y it forgives a service with such an id too; in a delete that names the service with -i it never does.',
+    '--allow-failures forgives an id that is not a plain name in -a with -y',
+    'With -y it forgives a service with such an id too.',
     'plain',
     'plain',
   ],
   [
-    'a service that is not in the realm exits 1, also with -d and --allow-failures',
-    '--allow-failures never forgives a service that is not in the realm: -i names one service, so one that the realm does not list exits with code 1, also with -d and with --allow-failures.',
+    'a named delete is never forgiven: a service that is not there, cannot be read or is refused exits 1, also with -d and --allow-failures',
+    '--allow-failures never forgives a delete that names one service with -i: a service that the realm does not list, or that cannot be read or deleted, exits with code 1, also with -d and with --allow-failures.',
     'realm',
     'plain',
   ],
   [
-    'a dry run does not depend on --allow-failures',
-    'a dry run (-d) does not depend on --allow-failures: it exits with code 1 for a service that is not in the realm, that cannot be read or that has such an id, and for a realm that cannot be listed, also with it.',
+    'a dry run follows --allow-failures like the run it previews',
+    'a dry run (-d) follows --allow-failures like the run it previews: without the option it exits with code 1 for a service that cannot be read or that has such an id, and for a realm that cannot be listed.',
     'realm',
     'capital',
   ],
@@ -149,8 +150,8 @@ const SAID_ALIKE = [
     'realm',
   ],
   [
-    'the plan ignores --allow-failures and stops at any failed service, with exit 1 and no question',
-    'The plan is a dry run, so it ignores --allow-failures: it stops at any service that failed in it, one that cannot be read or one with such an id, and at a realm that cannot be listed, also with --allow-failures, with exit code 1, before the question and with nothing deleted.',
+    'a plan with a failure asks nothing, also with --allow-failures, and exits 1',
+    'A plan with a failure asks nothing: it stops at any service that failed in it, one that cannot be read or one with such an id, and at a realm that cannot be listed, also with --allow-failures, with exit code 1, before the question and with nothing deleted.',
     'plain',
     'plain',
   ],

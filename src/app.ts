@@ -202,7 +202,13 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     // reaching this handler IS the unwind -- the session simply ends
     // (nothing printed: every frame the gesture passed through erased
     // itself; a clean shell return is the whole point of the gesture).
-    if (e === EXIT_ALL_SIGNAL) return;
+    // The session was left before the command was done (the double Escape,
+    // or Cancel at the Ready step), so the exit code is 1 (record 0074). A
+    // live view, which the same keys quit, has set 0 before it threw.
+    if (e === EXIT_ALL_SIGNAL) {
+      process.exitCode ??= 1;
+      return;
+    }
     process.exitCode = 1;
     printError(e);
   }

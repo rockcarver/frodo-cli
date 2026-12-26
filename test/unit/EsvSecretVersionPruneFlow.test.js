@@ -8,7 +8,9 @@ import { Command } from 'commander';
  * - nothing is deleted unless there is a `-y` or a person said yes;
  * - `--dry-run` never deletes, not even with `-y`;
  * - no terminal and no `-y` refuses before the tenant is touched;
- * - declining deletes nothing and is not an error;
+ * - declining deletes nothing and is not done: exit code 1 (record 0074);
+ * - the question and the refusal are the ones of the shared guard of a delete
+ *   of many (record 0037);
  * - the versions deleted are exactly the plan that was shown;
  * - a secret that could not be checked does not stop the others; it is shown,
  *   named in the question, and ends the command with the one summary of the
@@ -39,7 +41,10 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     utils: { constants: { CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud' } },
     cloud: { secret: { readSecrets: jest.fn() } },
   },
-  state: {},
+  state: { getHost: () => 'https://tenant.example.com', getRealm: () => '' },
+}));
+jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({
+  canPrompt: () => !!process.stdin.isTTY,
 }));
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   FrodoCommand: class extends Command {
@@ -86,7 +91,7 @@ jest.unstable_mockModule('../../src/ops/cloud/SecretsOps', () => ({
   }),
 }));
 
-const { default: setupPrune, pruneGate } =
+const { default: setupPrune } =
   await import('../../src/cli/esv/esv-secret-version-prune');
 
 const version = (v) => ({ version: v });
@@ -150,21 +155,6 @@ async function invokeWithPick(options, picked) {
 const errors = () =>
   printMessage.mock.calls.filter(([, type]) => type === 'error');
 
-describe('pruneGate', () => {
-  it.each([
-    [{ interactive: true }, 'ask'],
-    [{ interactive: false }, 'refuse'],
-    [{ yes: true, interactive: true }, 'proceed'],
-    [{ yes: true, interactive: false }, 'proceed'],
-    [{ dryRun: true, interactive: true }, 'dry-run'],
-    [{ dryRun: true, interactive: false }, 'dry-run'],
-    [{ dryRun: true, yes: true, interactive: true }, 'dry-run'],
-    [{ dryRun: true, yes: true, interactive: false }, 'dry-run'],
-  ])('%j -> %s', (options, expected) => {
-    expect(pruneGate(options)).toBe(expected);
-  });
-});
-
 describe('frodo esv secret version prune', () => {
   const realIsTTY = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
 
@@ -197,9 +187,13 @@ describe('frodo esv secret version prune', () => {
       expect(confirm).toHaveBeenCalledTimes(1);
       const [question] = confirm.mock.calls[0];
       expect(question.default).toBe(false);
-      expect(question.message).toContain('3 versions');
-      expect(question.message).toContain('2 secrets');
-      expect(question.message).not.toContain('Could not check');
+      expect(question.message).toBe(
+        'Delete 3 versions of 2 secrets? This cannot be undone. Continue?'
+      );
+      expect(printMessage).toHaveBeenCalledWith(
+        'This permanently deletes 3 versions of 2 secrets from https://tenant.example.com.',
+        'warn'
+      );
       expect(pruneVersionsOfPlan).toHaveBeenCalledWith(
         plan,
         undefined,
@@ -225,12 +219,14 @@ describe('frodo esv secret version prune', () => {
       );
     });
 
-    it('deletes nothing and succeeds when the answer is no', async () => {
+    it('deletes nothing and is not done when the answer is no', async () => {
       confirm.mockResolvedValue(false);
-      expect(await invoke({ all: true })).toBe(0);
+      expect(await invoke({ all: true })).toBe(1);
       expect(pruneVersionsOfPlan).not.toHaveBeenCalled();
       expect(pruneVersionsOfSecret).not.toHaveBeenCalled();
-      expect(finishPrune).toHaveBeenCalledWith(check(plan));
+      expect(finishPrune).toHaveBeenCalledWith(check(plan), {
+        forgive: false,
+      });
     });
 
     it('does not ask with -y, and deletes the plan', async () => {
@@ -318,15 +314,16 @@ describe('frodo esv secret version prune', () => {
         );
       });
 
-      it('names the gap in the question, which still defaults to no', async () => {
+      it('names the gap above the question, which still defaults to no', async () => {
         await invoke({ all: true });
         const [question] = confirm.mock.calls[0];
         expect(question.default).toBe(false);
-        expect(question.message).toContain(
-          'Could not check 1 secret (listed above)'
+        expect(printMessage).toHaveBeenCalledWith(
+          'Could not check 1 secret (listed above). This permanently deletes the 3 versions found in the other 3 secrets from https://tenant.example.com.',
+          'warn'
         );
         expect(question.message).toContain(
-          'the 3 versions found in the other 3 secrets'
+          'Delete the 3 versions found in the other 3 secrets?'
         );
       });
 
@@ -335,7 +332,9 @@ describe('frodo esv secret version prune', () => {
         finishPrune.mockReturnValue(false);
         expect(await invoke({ all: true })).toBe(1);
         expect(pruneVersionsOfPlan).not.toHaveBeenCalled();
-        expect(finishPrune).toHaveBeenCalledWith(check(plan, gap));
+        expect(finishPrune).toHaveBeenCalledWith(check(plan, gap), {
+          forgive: false,
+        });
       });
 
       it('--dry-run never deletes and ends with the summary of the run', async () => {

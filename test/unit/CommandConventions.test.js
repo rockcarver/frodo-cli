@@ -415,11 +415,18 @@ function read(file) {
 }
 
 describe('exit codes', () => {
-  it('are 0 or 1, and 2 only where the files are listed', () => {
-    const problems = sourceFiles('src').filter((file) =>
-      [...read(file).matchAll(/process\.exitCode\s*=(?!=)\s*([^;,)]+)/g)].some(
-        (match) => !['0', '1'].includes(match[1].trim())
-      )
+  it('are 0 or 1, 130 only where Ctrl+C is noted, and 2 only where the files are listed', () => {
+    const codesOf = (file) =>
+      [...read(file).matchAll(/process\.exitCode\s*=(?!=)\s*([^;,)]+)/g)].map(
+        (match) => match[1].trim()
+      );
+    // Ctrl+C at a prompt, in the one module that notes it (record 0074)
+    const interrupt = 'src/utils/interactive/PromptInterrupt.ts';
+    expect(codesOf(interrupt)).toEqual(['INTERRUPTED_EXIT_CODE']);
+    const problems = sourceFiles('src').filter(
+      (file) =>
+        file !== interrupt &&
+        codesOf(file).some((code) => !['0', '1'].includes(code))
     );
     expect(problems.sort()).toEqual(
       [...exceptions.FILES_WITH_OTHER_EXIT_CODES].sort()

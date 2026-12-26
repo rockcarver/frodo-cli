@@ -107,6 +107,10 @@ export default function setup() {
                 ) {
                   process.exitCode = 1;
                 }
+              } else {
+                // a no is not done (record 0074)
+                printMessage('Nothing was applied.', 'warn');
+                process.exitCode = 1;
               }
             }
           }

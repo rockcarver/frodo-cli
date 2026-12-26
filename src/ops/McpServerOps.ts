@@ -806,16 +806,19 @@ function describeServerInDiscovery(
 /** The signals that stop a long-lived MCP server (see `startHttpTransport`). */
 const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT', 'SIGHUP', 'SIGQUIT'] as const;
 
+/** How long a stdio server that was told to stop has to end by itself. */
+const STDIO_STOP_GRACE_MS = 5000;
+
 /**
  * Ends the sessions of a stdio server when its client stops it: stdin reaching
  * end-of-file (the way the MCP stdio binding has a client stop a server) or
  * one of the shutdown signals.
  *
- * A signal used to end the process at once, and still does: once the sessions
- * are ended (or the time limit has passed), the handlers are removed and the
- * signal is sent again, so the process ends the way it did before, by the
- * signal, with whatever other listener the process has. After end-of-file the
- * process ends by itself, as it did before, once the logout has finished.
+ * Both are the normal end of a server (exit code 0, record 0074). After
+ * end-of-file the process ends by itself, once the logout has finished. A
+ * signal ends the sessions too and then closes stdin, so that the process ends
+ * the same way. A server that something still holds after that (a logout that
+ * is never answered) is ended by the signal, sent again without the handlers.
  */
 function endSessionsWhenStdioStops(
   sessions: McpSessionEnder,
@@ -832,7 +835,13 @@ function endSessionsWhenStdioStops(
     } else {
       printMessage(line, 'info');
     }
-    void endSessions().then(() => process.kill(process.pid, signal));
+    void endSessions().then(() => {
+      process.stdin.destroy();
+      setTimeout(
+        () => process.kill(process.pid, signal),
+        STDIO_STOP_GRACE_MS
+      ).unref();
+    });
   };
   for (const name of SHUTDOWN_SIGNALS) {
     process.on(name, onSignal);

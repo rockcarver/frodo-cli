@@ -188,7 +188,7 @@ suite('the Ready step, on a real terminal', () => {
     ).toHaveLength(1);
   });
 
-  test('Cancel runs nothing, prints nothing and exits 0', () => {
+  test('Cancel runs nothing, prints nothing and exits 1', () => {
     const result = run(connSave, [
       ...throughConnectionPage,
       ...atReady,
@@ -203,7 +203,8 @@ suite('the Ready step, on a real terminal', () => {
     // nothing is left on the screen: no frame, no printed command, no result
     expect(screenOf(result.captures.after)).toBe('');
     expect(savedHosts()).toEqual([]);
-    expect(result.exitCode).toBe(0);
+    // a cancel is not done (record 0074)
+    expect(result.exitCode).toBe(1);
   });
 
   test('Escape cancels the same way', () => {
@@ -218,7 +219,8 @@ suite('the Ready step, on a real terminal', () => {
     ]);
     expect(screenOf(result.captures.after)).toBe('');
     expect(savedHosts()).toEqual([]);
-    expect(result.exitCode).toBe(0);
+    // a cancel is not done (record 0074)
+    expect(result.exitCode).toBe(1);
   });
 
   test('a second Escape cancels at once', () => {
@@ -233,7 +235,8 @@ suite('the Ready step, on a real terminal', () => {
     ]);
     expect(screenOf(result.captures.after)).toBe('');
     expect(savedHosts()).toEqual([]);
-    expect(result.exitCode).toBe(0);
+    // a cancel is not done (record 0074)
+    expect(result.exitCode).toBe(1);
   });
 
   test('Edit options opens the editor and comes back to the step, which then runs', () => {

@@ -346,7 +346,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
         expect(navigateOf(lastPage(result.captures.field.plain))).toContain(
           '[ENTER] edit'
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
       },
       TIMEOUT
     );
@@ -476,7 +476,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
           ],
           { profiles: profiles(tenant), env: withCredentials }
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         expect(result.plainOutput).not.toContain('Connection:');
         expect(result.plainOutput).not.toContain(CONNECTED);
         expect(loginCount(requests())).toBe(1);
@@ -707,7 +707,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
 
   describe('Escape', () => {
     test(
-      'on the page before the login runs nothing, prints nothing and exits 0',
+      'on the page before the login runs nothing, prints nothing and exits 1',
       async () => {
         const tenant = await startTenant();
         const result = run(
@@ -721,7 +721,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
             { type: 'capture', label: 'after' },
           ]
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         expect(replayScreen(result.captures.after.raw).join('\n')).toBe('');
         expect(loginCount(requests())).toBe(0);
       },
@@ -729,7 +729,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
     );
 
     test(
-      'on the page after the login runs nothing, prints nothing and exits 0',
+      'on the page after the login runs nothing, prints nothing and exits 1',
       async () => {
         const tenant = await startTenant();
         const result = run(
@@ -745,7 +745,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
             { type: 'capture', label: 'after' },
           ]
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         expect(replayScreen(result.captures.after.raw).join('\n')).toBe('');
         const log = requests();
         expect(loginCount(log)).toBe(1);
@@ -841,7 +841,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
           ESCAPE,
           { type: 'wait_exit', timeoutMs: 15000 },
         ]);
-        expect(cancelled.exitCode).toBe(0);
+        expect(cancelled.exitCode).toBe(1);
         // Done only continues: no login on the page, no Connected line
         expect(
           navigateOf(lastPage(cancelled.captures.complete.plain))
