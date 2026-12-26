@@ -4481,21 +4481,23 @@ describe('startHttpTransport serves many requests to one running server', () => 
   });
 
   test('a service that cannot be served fails the start, not every request', async () => {
-    const port = await getFreePort();
-    await expect(
-      startHttpTransport(
-        {
-          listTools: () => {
-            throw new Error('no tools today');
+    const listen = jest.spyOn(net.Server.prototype, 'listen');
+    try {
+      await expect(
+        startHttpTransport(
+          {
+            listTools: () => {
+              throw new Error('no tools today');
+            },
           },
-        },
-        '127.0.0.1',
-        port
-      )
-    ).rejects.toThrow('no tools today');
-    await expect(waitForListening('127.0.0.1', port, 200)).rejects.toThrow(
-      'never accepted a connection'
-    );
+          '127.0.0.1',
+          0
+        )
+      ).rejects.toThrow('no tools today');
+      expect(listen).not.toHaveBeenCalled();
+    } finally {
+      listen.mockRestore();
+    }
   }, 30000);
 });
 

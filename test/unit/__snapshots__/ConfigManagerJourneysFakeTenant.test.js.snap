@@ -36241,9 +36241,9 @@ exports[`config pull and push of journeys against a fake tenant pull: three node
 {
   "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
 • Exported 0 of 1 alpha realm journeys.
-journeys 'alpha/ConfigManagerPushInnerTest': a node of the journey could not be read (HTTP 404): 5d969de4-98c8-44ab-9df1-4de9170205eb
+journeys 'alpha/ConfigManagerPushInnerTest': a node of the journey could not be read (HTTP 404): <whichever answered first>
 1 of 1 journey failed:
-  - alpha/ConfigManagerPushInnerTest: a node of the journey could not be read (HTTP 404): 5d969de4-98c8-44ab-9df1-4de9170205eb",
+  - alpha/ConfigManagerPushInnerTest: a node of the journey could not be read (HTTP 404): <whichever answered first>",
   "stdout": "",
 }
 `;
