@@ -779,7 +779,7 @@ Whatever the configuration, a connected client always sees the same five tools: 
 
 ### Secrets in tool results
 
-A tool shows a secret of the tenant's objects as `<frodo:masked>`. A write that carries `<frodo:masked>` keeps the stored value of the same object at the same destination; where it cannot, nothing is sent and the error says why. A call that makes a new secret, such as a log API key, returns it. The person who starts the server can switch the mask off with `--show-secrets`: the AI client, and whatever it logs or writes, then receives the secrets in clear. No tool call can set it, and it is never a saved default. With the option the server still replaces the credentials of its own connection and the values of credential headers such as `Authorization` by `<redacted>`, a text that a write would store as it stands.
+A tool shows a secret of the tenant's objects as `<frodo:masked>`. A write that carries `<frodo:masked>` keeps the stored value of the same object at the same destination; where it cannot, nothing is sent and the error says why. A call that makes a new secret, such as a log API key, returns it. The person who starts the server can switch the mask off with `--show-secrets`: the AI client, and whatever it logs or writes, then receives the secrets in clear. No tool call can set it, and it is never a saved default. With the option, what a call that succeeded answers is written as the tenant holds it, headers such as `Authorization` included, so that a write which sends an object back stores what it held; only what the server holds for its own connection reads `<redacted>` there. Errors and logs are redacted as without the option.
 
 ### Policies (`--policy`)
 

@@ -364,7 +364,7 @@ export default function setup() {
       markNeverSaved(
         new Option(
           '--show-secrets',
-          'Show secrets in the results of the tools: the AI client, and whatever it logs or writes, receives them in clear. Without it a secret reads <frodo:masked>, and a write that carries <frodo:masked> keeps the stored value of the same object at the same destination, or sends nothing. With it the server still replaces the credentials of its own connection and the values of credential headers such as Authorization by <redacted>, a text that a write would store as it stands.'
+          'Show secrets in the results of the tools: the AI client, and whatever it logs or writes, receives them in clear. Without it a secret reads <frodo:masked>, and a write that carries <frodo:masked> keeps the stored value of the same object at the same destination, or sends nothing. With it, what a call that succeeded answers is written as the tenant holds it, headers such as Authorization included, and only what the server holds for its own connection reads <redacted> there. Errors and logs are redacted as without it.'
         ).default(false)
       )
     )

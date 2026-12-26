@@ -60,6 +60,9 @@
  * 5. A value of {@link MIN_NAMED_VALUE_LENGTH} characters or more after
  *    `access_token=`, `assertion=` and the other names of an authorization
  *    exchange (also as `"name": "value"`).
+ *
+ * Data that the person who started the server asked to see (`--show-secrets`) takes rule 1 only (`knownValuesOnly`): a
+ * value that the other rules replaced would be stored as `<redacted>` by a write that sends the object back.
  */
 
 /** The text that takes the place of a value that must not be sent. */
@@ -740,23 +743,45 @@ export function replaceUrlPasswords(text: string): string {
  * @param {string} text the text that is about to be sent
  * @param {readonly unknown[]} secrets the values to look for (see {@link liveSecrets}); a value that is not text, or is shorter than its minimum, is ignored
  * @param {readonly string[]} names the names of the headers whose lines are replaced besides the shared list (see {@link sensitiveNames})
- * @param {{errorText?: boolean}} options `errorText`: the text is the text of an error, so a user info without a scheme is replaced too (see {@link replaceBareUserInfo})
+ * @param {{errorText?: boolean, knownValuesOnly?: boolean}} options `errorText`: the text is the text of an error, so a user info without a scheme is replaced too (see {@link replaceBareUserInfo}); `knownValuesOnly`: the text is data of a server that shows secrets, so only the known values are replaced
  * @returns {string} the text with the values replaced by `<redacted>`
  */
 export function scrubKnownValues(
   text: string,
   secrets: readonly unknown[] = [],
   names: readonly string[] = [],
-  options: { errorText?: boolean } = {}
+  options: { errorText?: boolean; knownValuesOnly?: boolean } = {}
 ): string {
   if (typeof text !== 'string' || text === '') return text;
   // a step that fails (an expression that runs out of its stack on a text of many
   // megabytes, a value that cannot be read) never passes the text on as it is
   try {
-    return scrubSteps(text, secrets, names, options.errorText === true);
+    return options.knownValuesOnly === true
+      ? replaceKnownValues(text, secrets)
+      : scrubSteps(text, secrets, names, options.errorText === true);
   } catch {
     return WITHHELD;
   }
+}
+
+/** Rule 1: every known value of the length it is looked for from, in each way it is written. */
+function replaceKnownValues(text: string, secrets: readonly unknown[]): string {
+  const wanted = new Set<string>();
+  for (const secret of secrets) {
+    const value = isObject(secret) ? secret.value : secret;
+    const minLength =
+      isObject(secret) && typeof secret.minLength === 'number'
+        ? secret.minLength
+        : MIN_SECRET_LENGTH;
+    if (typeof value !== 'string' || value.length < minLength) continue;
+    for (const variant of variantsOf(value)) wanted.add(variant);
+  }
+  // the longest first: a value that contains another is replaced as a whole
+  let result = text;
+  for (const secret of [...wanted].sort((a, b) => b.length - a.length)) {
+    result = result.split(secret).join(REDACTED);
+  }
+  return result;
 }
 
 function scrubSteps(
@@ -769,20 +794,7 @@ function scrubSteps(
   // next, and a rule that ran after it would stop at what that wrote (`http://<redacted>:pw@host`)
   let result = replaceUrlPasswords(text);
   if (errorText) result = replaceBareUserInfo(result);
-  const wanted = new Set<string>();
-  for (const secret of secrets) {
-    const value = isObject(secret) ? secret.value : secret;
-    const minLength =
-      isObject(secret) && typeof secret.minLength === 'number'
-        ? secret.minLength
-        : MIN_SECRET_LENGTH;
-    if (typeof value !== 'string' || value.length < minLength) continue;
-    for (const variant of variantsOf(value)) wanted.add(variant);
-  }
-  // the longest first: a value that contains another is replaced as a whole
-  for (const secret of [...wanted].sort((a, b) => b.length - a.length)) {
-    result = result.split(secret).join(REDACTED);
-  }
+  result = replaceKnownValues(result, secrets);
   const headers = headerLinesOf(names);
   result = replaceHeaderLines(result, headers.keyed, true);
   result = replaceHeaderLines(result, headers.atLineStart, false);

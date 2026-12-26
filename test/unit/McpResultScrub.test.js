@@ -2047,6 +2047,39 @@ describe('scrubKnownValues: the mask of the library', () => {
   });
 });
 
+describe('scrubKnownValues: data that a server that shows secrets writes', () => {
+  // what the person who started the server asked to see is written as the tenant holds it: a text that the scrub put
+  // in its place would be stored by a write that sends the object back
+  const SHOWN = JSON.stringify({
+    headers: {
+      Authorization: 'Bearer made-up-value-of-the-tenant',
+      'x-api-key': 'made-up-key',
+      Cookie: 'session=made-up',
+    },
+    jwt: `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from('{"sub":"zion"}').toString('base64url')}.`,
+    url: 'https://someone:made-up-password@tenant.example.com/x',
+    client_secret: 'a1b2c3d4e5'.repeat(4),
+  });
+
+  test('1: replaces the known values only', () => {
+    expect(scrubKnownValues(SHOWN, [], [], { knownValuesOnly: true })).toBe(
+      SHOWN
+    );
+    expect(
+      scrubKnownValues(`{"a": "${VALUE_A}"}`, [VALUE_A], [], {
+        knownValuesOnly: true,
+      })
+    ).toBe('{"a": "<redacted>"}');
+  });
+
+  test('2: and without the option each of these values is replaced', () => {
+    const scrubbed = scrubKnownValues(SHOWN);
+
+    expect(scrubbed).not.toContain('made-up-value-of-the-tenant');
+    expect(scrubbed).not.toContain('made-up-password');
+  });
+});
+
 describe('the getters of the state that the scrub reads exist on the library of this CLI', () => {
   // the state of the pinned library: a getter that a release renames would stop the scrub from
   // finding that value without a sign, so every name is checked against the real state

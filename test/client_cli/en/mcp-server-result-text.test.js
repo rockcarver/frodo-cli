@@ -448,6 +448,54 @@ describe('the text of a tool result that holds keys named like headers', () => {
   }, 90000);
 });
 
+describe('the text of a tool result of a server started with --show-secrets', () => {
+  const HEADERS = {
+    authorization: 'Basic YWRtaW46cGFzcw==',
+    'x-api-key': 'made-up-key',
+    accept: '*/*',
+  };
+
+  test('a header that the tenant holds is what the client reads, so that writing it back stores the same', async () => {
+    fakeAm = await startFakeAm({
+      journey: 'service-account',
+      accessToken: VALUE_A,
+      idmEntities: {
+        'external.rest': { _id: 'external.rest', headers: HEADERS },
+      },
+    });
+    const connected = await startServer(
+      [...SERVICE_ACCOUNT.arguments, '--show-secrets'],
+      SERVICE_ACCOUNT.environment,
+      'all'
+    );
+
+    const text = textOf(await readEntity(connected, 'external.rest'));
+
+    const parsed = JSON.parse(text);
+    expect((parsed.data ?? parsed).headers).toEqual(HEADERS);
+    expect(text).not.toContain(VALUE_A);
+  }, 90000);
+
+  test('the headers of a failed request inside a result stay redacted', async () => {
+    fakeAm = await startFakeAm({
+      journey: 'service-account',
+      accessToken: VALUE_A,
+      journeys: { j1: { n1: 'ScriptedDecisionNode' } },
+      failRequests: [{ method: 'DELETE', path: '/authenticationtrees/nodes/' }],
+    });
+    const connected = await startServer(
+      [...SERVICE_ACCOUNT.arguments, '--show-secrets'],
+      SERVICE_ACCOUNT.environment
+    );
+
+    const text = textOf(await callWithFailingRequests(connected, 'j1'));
+
+    expect(text).toContain('fake tenant operation failed');
+    expect(text).not.toContain(VALUE_A);
+    expect(text).toContain('"Authorization": "Bearer <redacted>"');
+  }, 90000);
+});
+
 describe('the text of a tool result when the host URL of the connection has a user info', () => {
   const USER_INFO = [
     // the user name is long (a known value) and the password is short (under 8 characters, no known value)

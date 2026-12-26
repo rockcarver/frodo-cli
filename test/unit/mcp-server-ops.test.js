@@ -40,6 +40,8 @@ let mockNeedsReauthentication = false;
 let mockStateDeploymentType;
 // Overridable per-test; the tests of the text of a tool result set these.
 let mockStateSecrets = {};
+// whether the person who started the server lets the results of its tools show secrets (`--show-secrets`)
+let mockShowSecrets = false;
 // Overridable per-test; the tests of what frodo_discover says about the credential set these. A mode of the
 // context of a request is chosen by what the state holds: a service account, else a user name and password,
 // else an interactive login, else the state itself.
@@ -140,6 +142,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getBrowserLoginScope: () => undefined,
     getBrowserLoginRedirectPort: () => undefined,
     getNeedsReauthentication: () => mockNeedsReauthentication,
+    getShowSecretsInToolResults: () => mockShowSecrets,
   },
 }));
 
@@ -5657,6 +5660,127 @@ describe('buildErrorResult: the error of a tool that failed, and the advice of t
     expect(text.indexOf('FRODO_LOG_KEY')).toBeLessThan(
       text.indexOf('needs re-authentication')
     );
+  });
+});
+
+describe('the text of a tool result of a server that shows secrets (--show-secrets)', () => {
+  const OWN = 'MARKER-A-000000001';
+  // what a tenant may hold in an object: a write that sends the object back has to send these texts, not `<redacted>`
+  const DATA = {
+    headers: {
+      Authorization: 'Bearer made-up-value-of-the-tenant',
+      'x-api-key': 'made-up-key',
+      Cookie: 'session=made-up',
+    },
+    url: 'https://someone:made-up-password@tenant.example.com/x',
+    client_secret: 'a1b2c3d4e5'.repeat(4),
+  };
+  const failure = (authorization) => ({
+    name: 'FrodoError',
+    message: 'Error deleting node',
+    originalErrors: [
+      {
+        name: 'AxiosError',
+        message: 'Request failed with status code 500',
+        headers: { Authorization: authorization },
+      },
+    ],
+  });
+
+  beforeEach(() => {
+    mockShowSecrets = true;
+    mockStateSecrets = { bearer: OWN };
+    mockNeedsReauthentication = false;
+  });
+  afterEach(() => {
+    mockShowSecrets = false;
+    mockStateSecrets = {};
+  });
+
+  test('1: data is written as the tenant holds it, credential headers too', () => {
+    const { text } = buildSuccessResult({ data: DATA }).content[0];
+
+    expect(JSON.parse(text).data).toEqual(DATA);
+    expect(text).not.toContain('<redacted>');
+  });
+
+  test('2: what the server holds for its connection is still replaced', () => {
+    const { text } = buildSuccessResult({
+      data: { headers: { Authorization: `Bearer ${OWN}` } },
+    }).content[0];
+
+    expect(text).not.toContain(OWN);
+  });
+
+  test('3: an error inside a result stays redacted, and the data beside it does not', () => {
+    const { text } = buildSuccessResult({
+      data: {
+        object: DATA,
+        nodes: {
+          n1: {
+            status: 'error',
+            error: failure('Bearer anotherMadeUpValue-999999'),
+          },
+        },
+      },
+    }).content[0];
+
+    const { object, nodes } = JSON.parse(text).data;
+    expect(object).toEqual(DATA);
+    expect(text).not.toContain('anotherMadeUpValue-999999');
+    expect(nodes.n1.error.originalErrors[0].headers.Authorization).toBe(
+      'Bearer <redacted>'
+    );
+  });
+
+  test('4: the failures of a run of many items stay redacted', () => {
+    const { text } = buildSuccessResult({
+      data: DATA,
+      itemResults: {
+        failures: [
+          { message: 'Authorization: Bearer anotherMadeUpValue-999999' },
+        ],
+      },
+    }).content[0];
+
+    const written = JSON.parse(text);
+    expect(written.data).toEqual(DATA);
+    expect(written.itemResults.failures[0].message).toBe(
+      'Authorization: Bearer <redacted>'
+    );
+  });
+
+  test('5: a result that is too large for the answer keeps its errors redacted', () => {
+    const { text } = buildSuccessResult({
+      toolName: 'frodo_dispatch',
+      itemResults: {
+        failures: [
+          { message: 'Authorization: Bearer anotherMadeUpValue-999999' },
+        ],
+      },
+      data: 'x'.repeat(300 * 1024),
+    }).content[0];
+
+    expect(JSON.parse(text).data._truncated).toBe(true);
+    expect(text).not.toContain('anotherMadeUpValue-999999');
+  });
+
+  test('6: the error of a tool that failed stays redacted', () => {
+    const { text } = buildErrorResult(
+      new Error('headers: {"Authorization":"Bearer anotherMadeUpValue-999999"}')
+    ).content[0];
+
+    expect(text).not.toContain('anotherMadeUpValue-999999');
+    expect(text).toContain('Bearer <redacted>');
+  });
+
+  test('7: without the option the headers of data are redacted as before', () => {
+    mockShowSecrets = false;
+
+    const { text } = buildSuccessResult({ data: DATA }).content[0];
+
+    expect(text).not.toContain('made-up-value-of-the-tenant');
+    expect(text).not.toContain('made-up-password');
   });
 });
 

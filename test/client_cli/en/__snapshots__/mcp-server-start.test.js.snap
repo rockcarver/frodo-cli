@@ -300,12 +300,13 @@ Options:
                                       that carries <frodo:masked> keeps the
                                       stored value of the same object at the
                                       same destination, or sends nothing. With
-                                      it the server still replaces the
-                                      credentials of its own connection and the
-                                      values of credential headers such as
-                                      Authorization by <redacted>, a text that a
-                                      write would store as it stands. (default:
-                                      false)
+                                      it, what a call that succeeded answers is
+                                      written as the tenant holds it, headers
+                                      such as Authorization included, and only
+                                      what the server holds for its own
+                                      connection reads <redacted> there. Errors
+                                      and logs are redacted as without it.
+                                      (default: false)
   --transport <transport>             Server transport mode. (choices: "stdio",
                                       "http", default: "stdio")
   -h, --help                          Help
