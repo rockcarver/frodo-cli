@@ -13,7 +13,7 @@ listed here, is decided by
 
 ### From 4.x
 
-**Breaking change: an argument that a command does not take is refused** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `frodo conn list extra` printed a warning, ran and exited 0. It now exits 1 with `error: too many arguments for 'list'.` before the command logs in, so a realm that is typed on a command that takes none can no longer be read as the user name.
+**Breaking change: an argument that a command does not take is refused** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `frodo conn list extra` printed a warning, ran and exited 0. It now exits 1 with `error: too many arguments for 'list'. Expected 0 arguments but got 1.` (the counts, never a value) before the command logs in, so a realm that is typed on a command that takes none can no longer be read as the user name.
 
 - **What to change**: remove the extra argument.
 

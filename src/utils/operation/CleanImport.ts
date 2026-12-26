@@ -10,9 +10,13 @@ import { checkProceed, confirmProceed } from '../BulkDeleteGuard';
 
 const WHAT = 'delete the services of the import and write them again';
 
-/** The help of `--clean`. */
+/** The help of `--clean` of `config import`. */
 export const CLEAN_HELP =
   'Delete the existing service(s) before importing them again. A terminal is asked first (see -y).';
+
+/** The help of `--clean` of `service import`, which asks only for several services. */
+export const SERVICE_CLEAN_HELP =
+  'Delete the existing service(s) before importing them again. With -a or -A a terminal is asked first (see -y).';
 
 /** The help of the `-y, --yes` that answers the question of `--clean`. */
 export const CLEAN_YES_HELP =

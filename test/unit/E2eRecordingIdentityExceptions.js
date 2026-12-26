@@ -139,7 +139,7 @@ export const LABELS = [
     file: 'node-delete-copied-recordings.e2e.test.js',
     cmd: 'frodo node delete -n ALU',
     pin: 'nodeByName',
-    why: 'recorded as frodo config-manager delete custom-nodes -n ALU under the name 0_n and copied unchanged; the args id of this command line is 0_n, which the test of frodo node delete -n \'Generate JWT\' in node-delete.e2e.test.js already has, so the label keeps the two recordings apart',
+    why: "recorded as frodo config-manager delete custom-nodes -n ALU under the name 0_n and copied unchanged; the args id of this command line is 0_n, which the test of frodo node delete -n 'Generate JWT' in node-delete.e2e.test.js already has, so the label keeps the two recordings apart",
   },
   {
     file: 'esv-secret-delete-copied-recordings.e2e.test.js',
@@ -177,7 +177,7 @@ export const NO_RECORDING = [
   {
     file: 'config-import.e2e.test.js',
     cmd: 'frodo config import -af test/e2e/exports/all/all.classic.json --default -m classic --no-validate',
-    pin: '0_af_default_m_no-validate',
+    pin: '0_adf_m_no-validate',
     why: 'skipped test with no recording on disk (the TODO above the test says why)',
   },
   {
@@ -189,7 +189,7 @@ export const NO_RECORDING = [
   {
     file: 'config-import.e2e.test.js',
     cmd: 'frodo config import -AD test/e2e/exports/all-separate/classic --default -m classic --no-validate',
-    pin: '0_AD_default_m_no-validate',
+    pin: '0_AdD_m_no-validate',
     why: 'skipped test with no recording on disk (the TODO above the test says why)',
   },
   {
@@ -230,6 +230,8 @@ const OPTIONS_RECORD_WHY =
 const FORCE_RECORD_WHY =
   '-f is gone from --force (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions); the recording keeps its name';
 
+const DEFAULT_RECORD_WHY =
+  '-d is gone from --default of the import (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions); the recording name stays';
 const CLEAN_YES_RECORD_WHY =
   '--clean of an import of many services asks first and -y answers the question (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions), so the e2e run, which has no terminal, passes -y; the recording keeps its name';
 
@@ -285,6 +287,20 @@ export const RENAMED = [
     was: 'frodo config import -adf test/e2e/exports/all/all.cloud-full-import.json',
     pin: '0_adf',
     why: '-d is gone from --default of the import (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions), and the command was recorded before --no-validate was added, which does not change the requests; the recording keeps its name',
+  },
+  {
+    file: 'config-import.e2e.test.js',
+    cmd: 'frodo config import -af test/e2e/exports/all/all.classic.json --default -m classic --no-validate',
+    was: 'frodo config import -adf test/e2e/exports/all/all.classic.json -m classic --no-validate',
+    pin: '0_adf_m_no-validate',
+    why: DEFAULT_RECORD_WHY,
+  },
+  {
+    file: 'config-import.e2e.test.js',
+    cmd: 'frodo config import -AD test/e2e/exports/all-separate/classic --default -m classic --no-validate',
+    was: 'frodo config import -AdD test/e2e/exports/all-separate/classic -m classic --no-validate',
+    pin: '0_AdD_m_no-validate',
+    why: DEFAULT_RECORD_WHY,
   },
   {
     file: 'service-import.e2e.test.js',

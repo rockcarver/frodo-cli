@@ -8,8 +8,8 @@ import {
 } from '../../ops/ServiceOps.js';
 import {
   checkCleanImport,
-  CLEAN_HELP,
   confirmCleanImport,
+  SERVICE_CLEAN_HELP,
 } from '../../utils/operation/CleanImport';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
@@ -55,7 +55,7 @@ export default function setup() {
         'Import all services from a single file. Cannot be used with -i or -A.'
       ).conflicts(['serviceId', 'allSeparate'])
     )
-    .addOption(new Option('--clean', CLEAN_HELP))
+    .addOption(new Option('--clean', SERVICE_CLEAN_HELP))
     .addOption(
       new Option(
         '-y, --yes',

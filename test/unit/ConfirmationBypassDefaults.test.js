@@ -145,7 +145,7 @@ const TENANT_EFFECT = [
   {
     attribute: 'clean',
     spellings: ['--clean'],
-    why: 'removes what the command does not write; no question exists in these commands',
+    why: 'removes what the command does not write; the imports ask before it, `config pull journeys` asks nothing',
     commands: [
       'frodo config import',
       'frodo config pull journeys',

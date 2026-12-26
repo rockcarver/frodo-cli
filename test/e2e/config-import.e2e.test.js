@@ -48,9 +48,9 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_caf frodo config import -caf test/e2e/exports/all/all.iga.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_AD frodo config import -AD test/e2e/exports/all-separate/iga
 // Classic
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_af_default_m_no-validate frodo config import -af test/e2e/exports/all/all.classic.json --default -m classic --no-validate
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_adf_m_no-validate frodo config import -af test/e2e/exports/all/all.classic.json --default -m classic --no-validate
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_all_clean_re-uuid-scripts_re-uuid-journeys_file_type_no-validate frodo config import --all --clean --re-uuid-scripts --re-uuid-journeys --file test/e2e/exports/all/all.classic.json --type classic --no-validate
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_AD_default_m_no-validate frodo config import -AD test/e2e/exports/all-separate/classic --default -m classic --no-validate
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_AdD_m_no-validate frodo config import -AD test/e2e/exports/all-separate/classic --default -m classic --no-validate
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_all-separate_clean_re-uuid-scripts_re-uuid-journeys_directory_type_no-validate frodo config import --all-separate --clean --re-uuid-scripts --re-uuid-journeys --directory test/e2e/exports/all-separate/classic --type classic --no-validate
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_gf_m frodo config import -gf test/e2e/exports/all-separate/classic/global/server/01.server.json -m classic
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am FRODO_TEST_NAME=0_global_file_type frodo config import --global --file test/e2e/exports/all-separate/classic/global/authenticationModules/authPushReg.authenticationModules.json --type classic
@@ -195,7 +195,7 @@ describe('frodo config import', () => {
     // TODO: Re-record test
     test.skip(`"frodo config import -adf ${allClassicExport} -m classic --no-validate" Import everything from "${allClassicFileName}", including default scripts.`, async () => {
       const CMD = `frodo config import -af ${allClassicExport} --default -m classic --no-validate`;
-      await testFail(CMD, { ...classicEnv, env: { ...classicEnv.env, FRODO_TEST_NAME: '0_af_default_m_no-validate' } });
+      await testFail(CMD, { ...classicEnv, env: { ...classicEnv.env, FRODO_TEST_NAME: '0_adf_m_no-validate' } });
     }, 300000);
 
     // TODO: Fix test. Unable get test passing consistently, even after recording mocks (probably due to the re-uuid stuff). Skip for the meantime
@@ -207,7 +207,7 @@ describe('frodo config import', () => {
     // TODO: Re-record test
     test.skip(`"frodo config import -AdD ${allSeparateClassicDirectory} -m classic --no-validate" Import everything from directory "${allSeparateClassicDirectory}"`, async () => {
       const CMD = `frodo config import -AD ${allSeparateClassicDirectory} --default -m classic --no-validate`;
-      await testFail(CMD, { ...classicEnv, env: { ...classicEnv.env, FRODO_TEST_NAME: '0_AD_default_m_no-validate' } });
+      await testFail(CMD, { ...classicEnv, env: { ...classicEnv.env, FRODO_TEST_NAME: '0_AdD_m_no-validate' } });
     }, 300000);
 
     // TODO: Fix test. Unable get test passing consistently, even after recording mocks (probably due to the re-uuid stuff). Skip for the meantime

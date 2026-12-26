@@ -34,7 +34,8 @@ Options:
                                  runs every operation, prints a summary of what
                                  failed and exits with code 1.
   --clean                        Delete the existing service(s) before importing
-                                 them again. A terminal is asked first (see -y).
+                                 them again. With -a or -A a terminal is asked
+                                 first (see -y).
   -f, --file <file>              Name of the file to import services from.
                                  Cannot be used with -A.
   -g, --global                   Import service(s) as global service(s).
