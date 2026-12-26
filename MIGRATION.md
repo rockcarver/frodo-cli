@@ -31,6 +31,16 @@ listed here, is decided by
 
 - **What to change**: a script adds `-y`; `-d` shows what would be deleted.
 
+**Breaking change: the exit codes follow one rule** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): 0 is done, or nothing needed doing (quitting a viewer or stopping a server is its normal end); 1 is not done: failed, refused, or you said no or cancelled; 2 is "could not check everything", where the help says so; 130 is interrupted with Ctrl+C. `&&` reads 0 as "that happened, carry on", so `frodo journey delete --all … && frodo journey import --all …` does not import after a no.
+
+- A no at `esv apply` is exit code 1 (it was 0).
+- `conn delete` of a profile that is not there is exit code 1 (it was 0).
+- Leaving the pickers of `conn`, `settings` and `settings theme` with Escape is exit code 1 (it was 0). So is every other cancel: a double Escape, and Cancel or Escape at the "Ready to run?" step or on the connection page.
+- Ctrl+C at a prompt is exit code 130 (it was 1), as Ctrl+C of a run with no prompt is.
+- `log tail` that is stopped with Ctrl+C, SIGTERM or SIGHUP exits 0 (a shell saw 130, 143 or 129).
+- A delete or prune that names one object with `-i` or `-n` exits 1 when it does not delete it, also with `--allow-failures`, as a pull, an import and a push of one named object do.
+- **What to change**: a script that reads 0 after a no, after `conn delete` of a profile that may be gone, or after `--allow-failures` with a named delete has to handle exit code 1; one that took 130 or 143 for the normal stop of `log tail` accepts 0.
+
 **Breaking change: `--clean` of `config import` and of `service import -a` or `-A` asks first** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): it deletes every service that the import holds and writes it again, and asked nothing. Both commands take `-y, --yes`. Without a terminal and without it the import is refused before the login. `service import` of one service (`-i`, or a file without `-a`) does not ask.
 
 - **What to change**: a script that passes `--clean` adds `-y`.
@@ -928,10 +938,10 @@ process, and they no longer exist.
 **The npm package runs the CLI in one process, and a signal ends it with the
 signal's status**: in 4.x `frodo` (`dist/launch.cjs`, the npm `bin` entry and the
 Docker image) started a second Node process and copied its exit code, which was 0
-after a signal. A command that a signal ends without a handler of its own, such
-as `frodo mcp server start --transport stdio` after SIGTERM, SIGINT or SIGHUP, is
+after a signal. A command that a signal ends without a handler of its own is
 now ended by the signal (a shell reports 143, 130, 129, as for the native
-binary); `--transport http` still exits 0 after its graceful shutdown. A script
+binary); a server that is stopped (`mcp server start`, either transport) and a
+stopped `log tail` exit 0. A script
 or supervisor has to accept the signal status as a normal stop. Source maps are
 off by default (stack traces show `dist/app.cjs` lines; `FRODO_SOURCE_MAPS=1`
 turns them on), and `ps` shows one `node .../launch.cjs` process, so
@@ -1310,27 +1320,26 @@ many of its next descendents are not plain; a delete that names it with `-i` is
 refused with an error and exit code 1, and prints no summary.
 
 For the services of a realm, `--allow-failures` keeps the exit code at 0 in a
-delete that runs (`-i`, `-a` with `-y`, or `-a` after the question was answered
-yes), for a service that could not be read or deleted and for a realm that could
-not be listed. In a delete of all services with `-y` it forgives a service with
-such an id too; in a delete that names the service with `-i` it never does.
-`--allow-failures` never forgives a service that is not in the realm: `-i` names
-one service, so one that the realm does not list exits with code 1, also with
-`-d` and with `--allow-failures`. A dry run (`-d`) does not depend on
-`--allow-failures`: it exits with code 1 for a service that is not in the realm,
-that cannot be read or that has such an id, and for a realm that cannot be
-listed, also with it.
+delete of all services that runs (`-a` with `-y`, or `-a` after the question was
+answered yes), for a service that could not be read or deleted and for a realm
+that could not be listed. With `-y` it forgives a service with such an id too.
+`--allow-failures` never forgives a delete that names one service with `-i`: a
+service that the realm does not list, or that cannot be read or deleted, exits
+with code 1, also with `-d` and with `--allow-failures`. A dry run (`-d`) follows
+`--allow-failures` like the run it previews: without the option it exits with
+code 1 for a service that cannot be read or that has such an id, and for a realm
+that cannot be listed.
 
 For the services of a realm, on a terminal, `-a` without `-y` shows a plan
-before it asks. The plan is a dry run, so it ignores `--allow-failures`: it
-stops at any service that failed in it, one that cannot be read or one with such
-an id, and at a realm that cannot be listed, also with `--allow-failures`, with
-exit code 1, before the question and with nothing deleted. A plan that shows
-such an id says that nothing was asked and nothing was deleted. With `-y` and
-without `-d` there is no plan: the services that can be deleted are deleted, and
-each one that failed counts as a failed service. A delete that names one service
-with `-i` deletes only that one. With `-i` only the named service counts:
-another service of the realm that cannot be read is a warning.
+before it asks. A plan with a failure asks nothing: it stops at any service that
+failed in it, one that cannot be read or one with such an id, and at a realm that
+cannot be listed, also with `--allow-failures`, with exit code 1, before the
+question and with nothing deleted. A plan that shows such an id says that nothing
+was asked and nothing was deleted. With `-y` and without `-d` there is no plan:
+the services that can be deleted are deleted, and each one that failed counts as
+a failed service. A delete that names one service with `-i` deletes only that
+one. With `-i` only the named service counts: another service of the realm that
+cannot be read is a warning.
 
 **New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
 them. Before, a locale was

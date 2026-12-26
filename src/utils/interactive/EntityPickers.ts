@@ -73,6 +73,7 @@ import {
 } from './PassLogin';
 import { promptInput } from './PromptGate';
 import { canPrompt } from './PromptGateState';
+import { promptInterrupted } from './PromptInterrupt';
 import { NEXT_LABEL } from './ReadyStep';
 
 /**
@@ -343,6 +344,8 @@ async function runEntityPicks(
       }
       entities = searched ?? (await load());
     } catch (error) {
+      // Ctrl+C at the search prompt is not a failed load
+      if (promptInterrupted()) throw error;
       // Loader failure is a DECLINED pick, not a satisfied one: returning
       // true here would let a delete command fall through to its destructive
       // --all branch (real incident 2026-10-14: a transient 400 on the
@@ -480,7 +483,7 @@ async function searchFirst(
       // the search text is not the option's value: the footer is the command as it stands
       preview: () => commandPreviewFor(command) ?? '',
     });
-    // '' is Esc, Ctrl-C or an empty line: all of them decline
+    // '' is Esc, Ctrl-D or an empty line: all of them decline
     if (!text) return ESCAPE;
     const found = await spec.load(text.trim(), command);
     if (typeof found !== 'string') {

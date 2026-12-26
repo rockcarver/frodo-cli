@@ -333,6 +333,16 @@ function logPollError(error: unknown) {
   return { status, reset };
 }
 
+/** The signals that stop a tail: Ctrl+C, `kill` and a terminal that closes. */
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
+/**
+ * Tails the logs until it is stopped or gives up. A tail runs until somebody
+ * stops it, so a stop is its normal end (record 0074): the answer is true. The
+ * handlers go with the first signal, so that a second one ends a tail that a
+ * poll without an answer still holds.
+ * @returns {Promise<boolean>} true if the tail was stopped, false if it gave up
+ */
 export async function tailLogs(
   source: string,
   levels: string[],
@@ -341,12 +351,65 @@ export async function tailLogs(
   stream?: LogTailStream,
   {
     keepTrying = false,
-    sleep = (milliseconds: number) =>
-      new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
+    sleep = undefined as (milliseconds: number) => Promise<void>,
     now = Date.now,
   } = {}
 ): Promise<boolean> {
-  const tailStream = stream ?? createLogTailStream(source);
+  let pauseTimer: NodeJS.Timeout | undefined;
+  let stopping = false;
+  let stop: () => void;
+  const stopped = new Promise<boolean>((resolve) => {
+    stop = () => {
+      stopping = true;
+      // a pause must not hold the process after the stop
+      clearTimeout(pauseTimer);
+      release();
+      resolve(true);
+    };
+  });
+  const release = () =>
+    STOP_SIGNALS.forEach((signal) => process.off(signal, stop));
+  STOP_SIGNALS.forEach((signal) => process.on(signal, stop));
+  const pause =
+    sleep ??
+    ((milliseconds: number) =>
+      new Promise<void>((resolve) => {
+        pauseTimer = setTimeout(resolve, milliseconds);
+      }));
+  try {
+    // a poll that the stop left behind ends on its own, and its loop with it
+    return await Promise.race([
+      stopped,
+      followLogs(stream ?? createLogTailStream(source), levels, txid, nf, {
+        keepTrying,
+        sleep: pause,
+        now,
+        stopping: () => stopping,
+      }),
+    ]);
+  } finally {
+    release();
+  }
+}
+
+/** Polls and prints until it gives up: the loop of {@link tailLogs}. */
+async function followLogs(
+  tailStream: LogTailStream,
+  levels: string[],
+  txid: string,
+  nf: string[],
+  {
+    keepTrying,
+    sleep,
+    now,
+    stopping,
+  }: {
+    keepTrying: boolean;
+    sleep: (milliseconds: number) => Promise<void>;
+    now: () => number;
+    stopping: () => boolean;
+  }
+): Promise<boolean> {
   let failures = 0;
   let pauses = 0;
   let outageSince = 0;
@@ -354,6 +417,7 @@ export async function tailLogs(
     let delay = 5000;
     try {
       const events = await tailStream.poll();
+      if (stopping()) return true;
       const noiseFilter = nf == null ? getDefaultNoiseFilter() : nf;
       const filteredLogs = events.filter(
         (el) =>
@@ -386,6 +450,7 @@ export async function tailLogs(
       failures = 0;
       pauses = 0;
     } catch (error) {
+      if (stopping()) return true;
       const { status, reset } = logPollError(error);
       // a step of the pause schedule is used up only by a pause taken from it
       const nextPause = () =>

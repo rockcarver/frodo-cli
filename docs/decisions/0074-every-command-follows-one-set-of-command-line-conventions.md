@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-25
+date: 2026-12-26
 decision-makers:
   - maintainers
 applies-to:
@@ -38,26 +38,20 @@ The shape of a command was decided one subject and one group at a time, and much
 - **Conflicts.** Options that cannot be combined, or of which a branch ignores one (read the branch), are declared with `.conflicts()` on both, by attribute name (`x` for `--no-x`), and the help says "Cannot be used with ...". `-i` and `-n`, `-a` and `-A`, `-f` and `-A` never combine.
 - **A conflict never contradicts a requirement.** Required options conflict with nothing, every member of a one-of group stays usable, and a conflict or requirement names only options of the command. Interactive mode honours conflicts (an option that scopes a picker does not block its pick). A newly refused combination goes into `MIGRATION.md`.
 - **Destroying.** A command that can destroy more than one object asks through the shared guard, `-y` skips the question and `-d` shows what it would do ([asks first](0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md), [dry runs](0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md)). `journey prune` and `--clean` of an import are such commands, which ends the one exception of [usage examples](0002-usage-examples-run-as-written-and-open-no-prompt.md). Many operations all run, then fail ([fail late](0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
-- **Exit codes.** 0: done, nothing to do, or cancelled before anything ran. 1: failed or refused. 2: it could not check everything, only where the help says so. A named exception to "cancelled is 0", to be confirmed by the maintainers: a no at the question before a delete (also of `--clean` and `journey prune`) or before a schema import, and a declined pick or value that the command needs, exit 1. Code sets the exit code and returns ([no exit](0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md)).
+- **Exit codes.** 0: done, or nothing needed doing; quitting a viewer or stopping a server is its normal end. 1: not done: it failed, was refused, or the person said no or cancelled. 2: it could not check everything, only where the help says so. 130: interrupted with Ctrl+C. A delete that names one object and does not delete it is not done, also with `--allow-failures`. For a cancel, 1 takes the place of the 0 that [the Ready step](0044-the-login-happens-in-the-resolution-pass-when-a-picker-needs-it-and-the-ready-step-is-the-last-prompt.md) and [the connection page](0046-the-realm-is-a-row-of-the-connection-page.md) give. Code sets the exit code and returns ([no exit](0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md)).
 - **Help and output.** A description starts with a verb and ends with a period or a link. Usage examples follow [examples](0002-usage-examples-run-as-written-and-open-no-prompt.md) and [every command has them](0006-every-new-command-ships-usage-examples.md). The result goes to stdout and messages about the run to stderr; `list` and `describe` have `--json`; a describe lays out as [one layout](0071-a-command-that-describes-one-thing-prints-it-through-one-layout.md); a time span is in seconds ([core 0020](core/0020-time-spans-are-seconds-on-the-command-line-and-milliseconds-in-the-library.md)).
 - **Compatibility** follows [major releases](0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md), [aliases](0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md) and [core 0019](core/0019-experimental-features-are-not-bound-by-compatibility-records.md).
 
 ## Consequences
 
+- `&&` reads 0 as "that happened, carry on": after a no at `journey delete --all && journey import --all` the import must not run. A no comes only from a person at a terminal, so a code of its own for it would have no reader.
 - Tests in `test/unit` (`CommandConventions`, `PositionalArguments`, `CommandNames`, `OptionConflicts` and others) hold what a program can check, and their exception lists only shrink. Not checked: the choice of a verb, what counts as destructive, and the stream of a message.
 - Missing usage examples, `-h` snapshots and `--json` do not block a release: the tests list them, and the lists only shrink.
 - [The options of the configuration commands](0057-options-of-the-configuration-commands.md) rejected one scheme for all of frodo. This record takes one for the rules above; the letters that record gives stay.
-
-## Known deviations
-
-### Deviation 1
-
-- date: 2026-12-26
-- case: pull 1853
-- reason: `frodo esv secret version prune` asks with a prompt of its own instead of the shared guard, and a no at its question exits 0. Asking through the guard, where a no is exit 1, closes the deviation.
 
 ## Alternatives considered
 
 - Keep a record per subject: a rule then stays where nobody looks for it.
 - Rename every second meaning of a letter: it breaks scripts for letters that cannot mislead.
 - Refuse an extra argument only without a terminal: the same line would run on one and not on another.
+- Exit 0 for a no or a cancel: `&&` would carry on as if it had happened.

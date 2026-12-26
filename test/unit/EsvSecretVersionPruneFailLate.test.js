@@ -45,6 +45,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
+// the guard of a delete of many asks only on a terminal, which jest has not
+jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({
+  canPrompt: () => !!process.stdin.isTTY,
+}));
 
 const { default: setupPrune } =
   await import('../../src/cli/esv/esv-secret-version-prune');
@@ -230,27 +234,26 @@ describe('frodo esv secret version prune, a secret that cannot be checked', () =
       expect(confirm).toHaveBeenCalledTimes(1);
       const [question] = confirm.mock.calls[0];
       expect(question.default).toBe(false);
+      // said above the question, by the warning of the guard
+      expect(printed()).toContain('Could not check 1 secret (listed above).');
       expect(question.message).toContain(
-        'Could not check 1 secret (listed above).'
-      );
-      expect(question.message).toContain(
-        'the 3 versions found in the other 3 secrets'
+        'Delete the 3 versions found in the other 3 secrets?'
       );
     });
 
-    it('deletes nothing when the answer is no; declining is not a failure but the secret that could not be checked is', async () => {
+    it('deletes nothing when the answer is no, and names the secret that could not be checked', async () => {
       confirm.mockResolvedValue(false);
       expect(await invoke({ all: true })).toBe(1);
       expect(deleted()).toEqual([]);
-      expect(printed()).toContain('Nothing was deleted.');
+      expect(printed()).toContain('Delete aborted.');
       expect(summaries()).toBe(1);
       expect(printed()).toContain('1 of 4 operations failed:');
     });
 
-    it('declining exits 0 when nothing could fail', async () => {
+    it('a no is not done: exit code 1 although nothing could fail', async () => {
       unreadable = [];
       confirm.mockResolvedValue(false);
-      expect(await invoke({ all: true })).toBe(0);
+      expect(await invoke({ all: true })).toBe(1);
       expect(deleted()).toEqual([]);
       expect(summaries()).toBe(0);
     });
@@ -331,7 +334,7 @@ describe('frodo esv secret version prune, a secret that cannot be checked', () =
       setTerminal(true);
       await invoke({ all: true });
       expect(confirm.mock.calls[0][0].message).toBe(
-        '\nPermanently delete 3 versions from 2 secrets?'
+        'Delete 3 versions of 2 secrets? This cannot be undone. Continue?'
       );
     });
   });

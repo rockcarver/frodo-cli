@@ -53,6 +53,7 @@ import {
   markSecret,
   SECRET_OPTION_HELP,
 } from '../utils/interactive/SecretOptions.js';
+import { refuseForgivenessOfNamedDelete } from '../utils/operation/NamedDelete.js';
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
   allowFailuresHelpWithEsv,
@@ -2979,6 +2980,8 @@ export class FrodoStubCommand extends Command {
       // what the pass picked or edited is a selector as well; what was typed was checked above, before
       // anything prompted
       refuseInvalidSelectors(actionCommand);
+      // after the pass: a picked object is a named one
+      refuseForgivenessOfNamedDelete(actionCommand);
     });
   }
 
@@ -3340,15 +3343,15 @@ export class FrodoStubCommand extends Command {
     // a descendant leaf also declares, silently defeating the leaf's
     // own --no-prompt), so commander would reject it as unknown --
     // handle it HERE as the legacy bare-stub behavior instead: print
-    // this command's help and exit 0 (no picker, no action).
+    // this command's help (no picker, no action). Nothing was done, so
+    // it ends as the same line without a terminal does: exit code 1
+    // (record 0074), as commander ends a group with no sub-command.
     if (
       self._actionHandler === null &&
       positional.length === 0 &&
       unknown.some((token) => token === '--no-prompt')
     ) {
-      this.outputHelp();
-      // eslint-disable-next-line no-restricted-syntax -- stops after the help path of the command framework (record 0033)
-      process.exit(0);
+      this.help({ error: true });
     }
     // Action path (bare invocation of an action-bearing stub): the
     // action may throw STEP_BACK (its interactive mode was DECLINED) --
