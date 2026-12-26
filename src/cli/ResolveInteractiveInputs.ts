@@ -47,6 +47,7 @@ import fs from 'fs';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import type { Command, Option } from 'commander';
 import { reportLoginFailure, tryLoginInPass } from '../ops/AuthenticateOps';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo';
 import {
   armAuthoringPrint,
   revokeAuthoringPrint,
@@ -1375,6 +1376,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
           preview: typedPositionalPreviewFor(command, 'host'),
         });
         if (!answer) return false;
+        refuseUserInfo(command, answer, 'the prompt');
         picked = answer;
       } else {
         picked = choice;
@@ -1387,6 +1389,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
         preview: typedPositionalPreviewFor(command, 'host'),
       });
       if (!answer) return false;
+      refuseUserInfo(command, answer, 'the prompt');
       picked = answer;
     }
     setPositionalValue(command, 'host', picked);
@@ -1595,6 +1598,11 @@ type ConnectionPageStart = {
   connected?: { who?: string; realm: RealmRow };
 };
 
+/** The host that the rows of a connection page show. */
+function hostOfRows(rows: ConnectionPageRow[]): string | undefined {
+  return rows.find((row) => row.key === 'host')?.value;
+}
+
 /** Writes the rows the user settled on into the positionals of the command. */
 function writeRowsToCommand(command: Command, rows: ConnectionPageRow[]): void {
   for (const row of rows) {
@@ -1677,6 +1685,10 @@ async function runConnectionPage(
       // the action body to app.ts's top-level catch).
       throw EXIT_ALL_SIGNAL;
     }
+    // a host that was typed on the page, not the one that it opened with
+    const typedHost =
+      result.host !== hostOfRows(rows) ? result.host : undefined;
+    refuseUserInfo(command, typedHost, 'the connection page');
     rows = result.rows;
     writeRowsToCommand(command, rows);
     if (result.openEditor) {

@@ -7,6 +7,7 @@ import {
   printError,
   printMessage,
 } from '../utils/terminal/Console';
+import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import { featureAdvice } from './FeatureAdvice';
 import {
   definitionDriftFindings,
@@ -50,7 +51,7 @@ async function confirmChange(
     );
     return false;
   }
-  return confirm({ message: question, default: false });
+  return confirm({ message: terminalSafe(question), default: false });
 }
 
 /**

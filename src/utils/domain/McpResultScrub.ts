@@ -88,7 +88,7 @@ const PRIVATE_KEY_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'];
 
 /**
  * The header names whose value is a secret, in lower case. This is a deliberate
- * copy of `SENSITIVE_HEADER_NAMES` of frodo-lib (`src/utils/SensitiveDataUtils.ts`),
+ * copy of `SENSITIVE_HEADER_NAMES` of frodo-lib (`src/utils/secrets/SecretNames.ts`),
  * like `EXCHANGE_NAMES` below and the rules for bearer values, JSON web tokens and
  * the user info of URLs: a change to one of them there is made here too.
  */
@@ -117,6 +117,11 @@ export const EXCHANGE_NAMES = [
   'assertion',
   'client_secret',
   'code_verifier',
+  // the other credentials of a sign-in that the library names
+  'client_assertion',
+  'device_code',
+  'id_token_hint',
+  'sso_token',
 ];
 
 /**

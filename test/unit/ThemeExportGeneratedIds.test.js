@@ -50,6 +50,7 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
+  exportedFilePath: (file) => file,
   extractDataToFile: jest.fn(),
   getExtractedData: jest.fn(),
 }));

@@ -1802,7 +1802,7 @@ describe('the baseline file of a run', () => {
     const typed = (password, host = 'openam-matrix.example.com') =>
       `https://admin:${password}@${host}/am`;
     // since frodo-lib 5.0.0-83 the library writes the host of a report and of a baseline without its user information, so the
-    // CLI has nothing left to mask there; the host of the current run is still masked by the CLI in its own text (`***@`)
+    // CLI has nothing left to mask there; the CLI's own text names a host without it as well
     const written = 'https://openam-matrix.example.com/am';
     const everythingPrinted = () => `${stdout()}\n${stderr()}`;
     const baselineFile = () =>
@@ -1877,6 +1877,22 @@ describe('the baseline file of a run', () => {
       expect(stderr()).not.toContain('Refusing');
     });
 
+    test('a baseline of an earlier version, whose host holds ***@, is the baseline of that host', async () => {
+      await expect(
+        createSecurityBaseline(withoutBaselineOption())
+      ).resolves.toBe(true);
+      const baseline = JSON.parse(readFileSync(baselineFile(), 'utf8'));
+      baseline.environment.host = 'https://***@openam-matrix.example.com/am';
+      writeFileSync(baselineFile(), JSON.stringify(baseline));
+      clear();
+      await expect(
+        scanSecurity(withoutBaselineOption({ json: true }))
+      ).resolves.toBe(0);
+      expect(stderr()).not.toContain('Refusing');
+      expect(stderr()).not.toContain('was made for');
+      expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+    });
+
     test('a baseline of another host is refused, and the refusal and the warning name the hosts without the user information', async () => {
       await expect(
         createSecurityBaseline(withoutBaselineOption())
@@ -1891,7 +1907,7 @@ describe('the baseline file of a run', () => {
       clear();
       await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
       expect(stderr()).toContain(
-        `it was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `it was made for ${written} (cloud), not for https://openam-zion.example.com/am (cloud)`
       );
       clear();
       await expect(
@@ -1903,7 +1919,7 @@ describe('the baseline file of a run', () => {
         )
       ).resolves.toBe(0);
       expect(stderr()).toContain(
-        `was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `was made for ${written} (cloud), not for https://openam-zion.example.com/am (cloud)`
       );
       expect(everythingPrinted()).not.toContain(canary);
       expect(everythingPrinted()).not.toContain('ZIONCANARY789');
@@ -4384,13 +4400,57 @@ describe('--json holds one JSON document, whatever happened', () => {
     expect(JSON.parse(stdout())).toEqual([]);
   });
 
-  test('a run for the one realm that is named prints that report, and nothing when the realm could not be scanned', async () => {
+  test('a run that stops at a local file prints [] too, with and without a named realm', async () => {
+    const notJson = options().baseline;
+    writeFileSync(notJson, 'not json');
+    for (const run of [scanSecurity, diffSecurityBaseline]) {
+      for (const extra of [{}, { realm: undefined }]) {
+        clear();
+        await expect(run({ ...options(), ...extra, ...json })).resolves.toBe(1);
+        expect(JSON.parse(stdout())).toEqual([]);
+        clear();
+        await expect(
+          run({ ...options(), ...extra, ...json, policy: notJson })
+        ).resolves.toBe(1);
+        expect(JSON.parse(stdout())).toEqual([]);
+      }
+    }
+    // a diff without a baseline
+    rmSync(notJson);
+    clear();
+    await expect(diffSecurityBaseline({ ...options(), ...json })).resolves.toBe(
+      1
+    );
+    expect(JSON.parse(stdout())).toEqual([]);
+  });
+
+  test('a run that refuses a baseline of another environment prints []', async () => {
+    // only a file that is found by its derived name is refused: a named one gets a warning
+    const derived = { ...options(), baseline: undefined };
+    state.setDirectory(work);
+    state.setAlias('');
+    state.setHost('https://openam-matrix.example.com/am');
+    await expect(createSecurityBaseline(derived)).resolves.toBe(true);
+    const folder = join(work, '.frodo', 'security-scan');
+    const [name] = readdirSync(folder);
+    const file = join(folder, name);
+    const baseline = JSON.parse(readFileSync(file, 'utf8'));
+    baseline.environment.host = 'https://openam-zion.example.com/am';
+    writeFileSync(file, JSON.stringify(baseline));
+    for (const run of [scanSecurity, diffSecurityBaseline]) {
+      clear();
+      await expect(run({ ...derived, ...json })).resolves.toBe(1);
+      expect(JSON.parse(stdout())).toEqual([]);
+    }
+  });
+
+  test('a run for the one realm that is named prints that report, and [] when the realm could not be scanned', async () => {
     await scanSecurity({ ...options(), ...json });
     expect(JSON.parse(stdout()).environment.realms).toEqual(['/alpha']);
     clear();
     scanThrowsOn([1]);
     await expect(scanSecurity({ ...options(), ...json })).resolves.toBe(1);
-    expect(stdout()).toBe('');
+    expect(JSON.parse(stdout())).toEqual([]);
   });
 });
 

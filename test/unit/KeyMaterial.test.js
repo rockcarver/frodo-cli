@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, it } from '@jest/globals';
-import { openContent } from '../utils/recordingSecrets.mjs';
+import { openContent } from '../utils/recordingContent.mjs';
 
 /**
  * No private key and no encryption password of an AM server in the recordings,

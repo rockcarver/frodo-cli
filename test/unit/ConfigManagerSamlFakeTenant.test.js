@@ -859,8 +859,8 @@ add(
     }),
   },
   {
-    // unchanged by the move in its requests: the entity id of the metadata is not compared (https://github.com/rockcarver/frodo-lib/issues/1418); the words are the library's
-    id: 'saml push: a remote provider whose metadata names another entity id creates that one and fails',
+    // the library refuses it before anything is written (https://github.com/rockcarver/frodo-lib/issues/1418)
+    id: 'saml push: a remote provider whose metadata names another entity id is refused and nothing is written',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: providerFile('alpha', 'remote', 'sp', 'urn:zion:sp', {

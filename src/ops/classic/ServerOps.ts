@@ -7,6 +7,7 @@ import {
   type ServerImportOptions,
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedJsonData } from '../../utils/Config';
+import { nameInStem } from '../../utils/ConfigTreePath';
 import {
   countItems,
   recordImportOfFile,
@@ -421,10 +422,11 @@ export function saveServersToFiles(
       const saveServer = () => {
         if (extract) {
           // Save server properties separately in their own directories
+          const folder = nameInStem(serverId, '');
           for (const [name, props] of Object.entries(server.properties)) {
             server.properties[name] = extractDataToFile(
               props,
-              `${serverId}/${getTypedFilename(name, 'properties.server')}`,
+              `${folder}/${getTypedFilename(name, 'properties.server')}`,
               relativeDirectory
             );
           }

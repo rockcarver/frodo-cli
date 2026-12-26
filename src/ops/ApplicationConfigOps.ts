@@ -417,30 +417,28 @@ function otherSpelling(
 }
 
 /**
- * The reader of a push, with one difference: a folder or a file that the tree spells otherwise than the push reads it is an
- * error that names it. The library takes such a folder for one that is not there, so a push of `Applications` or of a
- * folder `cot` of the circles of trust would write less without a word.
+ * The reader of a push, with one difference: a file that the tree spells otherwise than the push reads it
+ * (`Application.json`) is an error that names it. The library says so of a folder below `realms`; for a file it only
+ * says that the folder has none.
  * @param {FileSetReader} reader the reader of the file set
  * @returns {FileSetReader} the reader to hand to the library
  */
 function refusingOtherSpellings(reader: FileSetReader): FileSetReader {
-  const answer = <T>(setPath: string, found: T | undefined): T | undefined => {
-    const other =
-      found === undefined
-        ? otherSpelling(getWorkingDirectory(), setPath)
-        : undefined;
-    if (other) {
-      throw new FrodoError(
-        `The path '${printable(other.spelled)}' is spelled otherwise than '${printable(other.expected)}', which is what a push reads: rename it.`
-      );
-    }
-    return found;
-  };
   return {
-    listDirectory: async (setPath) =>
-      answer(setPath, await reader.listDirectory(setPath)),
-    readFile: async (setPath) =>
-      answer(setPath, await reader.readFile(setPath)),
+    listDirectory: (setPath) => reader.listDirectory(setPath),
+    readFile: async (setPath) => {
+      const found = await reader.readFile(setPath);
+      const other =
+        found === undefined
+          ? otherSpelling(getWorkingDirectory(), setPath)
+          : undefined;
+      if (other) {
+        throw new FrodoError(
+          `The path '${printable(other.spelled)}' is spelled otherwise than '${printable(other.expected)}', which is what a push reads: rename it.`
+        );
+      }
+      return found;
+    },
   };
 }
 

@@ -11,6 +11,7 @@ import {
   useState,
 } from '@inquirer/core';
 import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import { armEscapeGrace, EXIT_ALL } from './ExitAll';
 import {
   descriptionPanelLines,
@@ -335,10 +336,10 @@ const escapableSelectImpl = createPrompt(
     });
 
     if (status === 'escaped') {
-      return `${prefix} ${config.message} ${c.muted('(cancelled)')}`;
+      return `${prefix} ${terminalSafe(config.message)} ${c.muted('(cancelled)')}`;
     }
     if (status === 'done') {
-      return `${prefix} ${config.message} ${c.positive(selected!.name)}`;
+      return `${prefix} ${terminalSafe(config.message)} ${c.positive(terminalSafe(selected!.name))}`;
     }
 
     const page = usePagination({

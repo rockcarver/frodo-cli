@@ -1,4 +1,5 @@
 import util from 'node:util';
+import { terminalSafe } from '../utils/terminal/TerminalSafe';
 
 /**
  * Interactive, collapsible object explorer for the frodo JS console
@@ -258,7 +259,10 @@ function brief(
     return { text: show(value), hidden: false };
   }
   if (isErrorValue(value)) {
-    return { text: `[${value.name}: ${value.message}]`, hidden: true };
+    return {
+      text: terminalSafe(`[${value.name}: ${value.message}]`),
+      hidden: true,
+    };
   }
   if (ArrayBuffer.isView(value)) {
     return {
@@ -307,9 +311,10 @@ export function collapsedPreview(
   }
   const keys = Object.keys(value);
   const name = value.constructor?.name;
-  const prefix = name && name !== 'Object' ? `${name} ` : '';
+  const prefix = name && name !== 'Object' ? `${terminalSafe(name)} ` : '';
   if (keys.length === 0) return { text: `${prefix}{}`, hidden: false };
-  const paint = (key: string) => (colors ? `${CYAN}${key}${RESET}` : key);
+  const paint = (key: string) =>
+    colors ? `${CYAN}${terminalSafe(key)}${RESET}` : terminalSafe(key);
   const listed = keys.slice(0, maxKeys).map((key) => {
     try {
       const item = brief((value as Record<string, unknown>)[key], colors);
@@ -466,9 +471,9 @@ export function createObjectViewer(io: ViewerIO): {
     const keyPlain =
       node.key === ''
         ? ''
-        : truncatePlain(`${node.key}: `, Math.floor(room / 2));
+        : truncatePlain(terminalSafe(`${node.key}: `), Math.floor(room / 2));
     const preview = truncatePlain(
-      previewOf(node),
+      terminalSafe(previewOf(node)),
       Math.max(room - keyPlain.length, 1)
     );
     // The selected row is plain text under INVERSE: an embedded RESET from

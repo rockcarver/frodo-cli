@@ -7,6 +7,7 @@ import {
   importWorkflowsFromFile,
   importWorkflowsFromFiles,
 } from '../../../ops/cloud/iga/IgaWorkflowOps';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import {
   printMessage,
   verboseMessage,
@@ -51,9 +52,11 @@ export default function setup() {
       ).conflicts(['workflowId', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not import any dependencies (email templates, request forms, events, etc.).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not import any dependencies (email templates, request forms, events, etc.).'
+        )
       )
     )
     .requireOneOf({

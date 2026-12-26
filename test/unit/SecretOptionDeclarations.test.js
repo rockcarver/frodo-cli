@@ -37,7 +37,13 @@ const MASKED_ONLY = [
   'frodo conn save --configuration-header-overrides',
   'frodo conn set --authentication-header-overrides',
   'frodo conn set --configuration-header-overrides',
+  'frodo esv secret create --value',
+  'frodo esv secret version create --value',
+  'frodo mcp server start --mcp-auth-token',
 ];
+
+/** A secret option that every command that logs in declares, checked on its own. */
+const PASSPHRASE = '--passphrase';
 
 let rows;
 
@@ -56,10 +62,18 @@ describe('secret options in the command tree', () => {
   it('are exactly the ones this rule covers', () => {
     expect(
       rows
-        .filter((r) => isSecretOption(r.option))
+        .filter((r) => isSecretOption(r.option) && r.option.long !== PASSPHRASE)
         .map((r) => r.id)
         .sort()
     ).toEqual([...SECRETS, ...MASKED_ONLY].sort());
+  });
+
+  it('hold the passphrase of the Amster key on every command that has it', () => {
+    const declared = rows.filter((r) => r.option.long === PASSPHRASE);
+    expect(declared.length).toBeGreaterThanOrEqual(290);
+    expect(
+      declared.filter((r) => !isSecretOption(r.option)).map((r) => r.id)
+    ).toEqual([]);
   });
 
   it('need a value when they cannot be asked for, and show no preset', () => {
