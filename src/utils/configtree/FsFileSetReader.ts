@@ -6,7 +6,7 @@ import {
   type FileSetEntry,
   type FileSetReader,
 } from '@rockcarver/frodo-lib';
-import { assertInside } from '../ConfigTreePath';
+import { assertInside, sameOnAnyFileSystem } from '../ConfigTreePath';
 import {
   asSetError,
   codeOf,
@@ -25,6 +25,9 @@ import {
  * - A directory or a file that is not there gives `undefined`, and so does a path below a file. A
  *   path in another case or Unicode form than the entry on a case-insensitive disk is not that
  *   entry: `undefined`.
+ * - A first folder of a path that is there only under another spelling (`Realms` where `realms` is
+ *   asked for) rejects, on every disk. The library says that of the folders below the first one, by
+ *   listing the folder above, and it cannot list the root.
  * - A link is followed when its real path is strictly inside the folder; a link that leaves it, a
  *   link whose target is not there and a loop of links reject.
  * - A listing gives the names as the operating system gives them (nothing is decoded or cut), in
@@ -58,7 +61,10 @@ export function fsFileSetReader(root: string): FileSetReader {
       const base = await containerOfCall();
       if (base === undefined) return undefined;
       const walked = await walkOf(base, setPath);
-      if (walked.state !== 'found') return undefined;
+      if (walked.state !== 'found') {
+        await assertFirstFolderAsSpelled(base, setPath.split('/')[0], walked);
+        return undefined;
+      }
       let dirents: fs.Dirent[];
       try {
         dirents = await fs.promises.readdir(walked.real, {
@@ -101,7 +107,14 @@ export function fsFileSetReader(root: string): FileSetReader {
       const base = await containerOfCall();
       if (base === undefined) return undefined;
       const walked = await walkOf(base, setPath);
-      if (walked.state !== 'found') return undefined;
+      if (walked.state !== 'found') {
+        // a path of one name is a file at the root, which is no folder of the path
+        const parts = setPath.split('/');
+        if (parts.length > 1) {
+          await assertFirstFolderAsSpelled(base, parts[0], walked);
+        }
+        return undefined;
+      }
       let bytes: Buffer;
       try {
         const info = await fs.promises.lstat(walked.real);
@@ -152,6 +165,49 @@ export function fsFileSetReader(root: string): FileSetReader {
       }
     },
   };
+}
+
+/**
+ * Refuse the first folder of a path that was not found and is there only under another spelling: another case or another
+ * Unicode form, which a disk may take for the same folder. A push would take it for a missing folder and leave its files
+ * out without a word. The library finds that for every folder below the first one, by listing the folder above, and it
+ * cannot list the root (https://github.com/rockcarver/frodo-lib/pull/1485).
+ * @param {string} container the real path of the container
+ * @param {string} first the first folder of the path
+ * @param {Walked} walked what the walk of the path found, which was not the path
+ * @returns {Promise<void>} a promise that resolves when the first folder is missing, or is there as it is spelled
+ * @throws {Error} if it is there under another spelling; the message names the two
+ */
+async function assertFirstFolderAsSpelled(
+  container: string,
+  first: string,
+  walked: Walked
+): Promise<void> {
+  // the walk went past the first folder, so it is there as it is spelled
+  const pastFirst =
+    walked.state === 'notDirectory' ||
+    (walked.state === 'otherSpelling' && walked.at !== first) ||
+    (walked.state === 'missing' && walked.existing !== container);
+  if (pastFirst) return;
+  let dirents: fs.Dirent[];
+  try {
+    dirents = await fs.promises.readdir(container, { withFileTypes: true });
+  } catch {
+    // nothing can be told of a folder that cannot be listed
+    return;
+  }
+  if (dirents.some((dirent) => dirent.name === first)) return;
+  const other = dirents.find(
+    (dirent) =>
+      (dirent.isDirectory() || dirent.isSymbolicLink()) &&
+      sameOnAnyFileSystem(dirent.name) === sameOnAnyFileSystem(first)
+  );
+  if (other) {
+    // the two names differ in case or Unicode form only, so neither holds a character that the other cannot
+    throw new Error(
+      `The folder '${other.name}' is spelled otherwise than '${first}', which is what is read: rename it.`
+    );
+  }
 }
 
 /**

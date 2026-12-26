@@ -205,7 +205,7 @@ listed here, is decided by
 - **Breaking, push: a value is the content of its string.** A `${NAME}` placeholder inside a string takes the value as it is, so a quote or a backslash no longer breaks the file, and a value that was escaped by hand for the old behaviour now arrives with its backslashes (the entry on values inside a string below says what to change).
 - **Breaking, push: an object that names an ESV that the tenant does not hold is refused**, and `--allow-unresolved-esv`, new on `config push service-objects`, writes it anyway (the entry on ESV placeholders below counts this command among its commands). A push whose files name no ESV reads no ESV list.
 - **Breaking, push: a link that leads out of the configuration folder, nowhere or in a loop is a failure**: the `service-objects` folder (which fails the command also with `--allow-failures`), the folder of a type and a file. Before, a link that led out of it was followed and its files were pushed. A link to a folder inside the configuration folder is followed as before.
-- **Breaking, on a disk that ignores case (the default disks of macOS and Windows): the folders are spelled as a pull writes them.** A push from a folder `Service-Objects` fails as one that does not exist, where it pushed its files, and a pull into the folder of a type that is there in another case (`Alpha_User` for `alpha_user`) fails (exit code 1), where it wrote into it.
+- **Breaking, on a disk that ignores case (the default disks of macOS and Windows): the folders are spelled as a pull writes them.** A push from a folder `Service-Objects` fails with a line that names it as spelled otherwise, where it pushed its files, and a pull into the folder of a type that is there in another case (`Alpha_User` for `alpha_user`) fails (exit code 1), where it wrote into it.
 - **The order of a push** is the types by name, then the objects of a type by `_id` (before: the order of the file names).
 - **Pull: requests.** One request for each entry, as before; an entry without `fields` asks for `_fields=*`, where it sent an empty `_fields`.
 - **The words of the output are the library's.** A pull names a failed object `<type>/<search value>`, `<type>` alone for an entry without a text `searchValue` or for searches that are not a list, or by the path of its file when the file cannot be written. A push names it `<type>/<_id>`, or by the path of the file or folder that could not be used. A config file that is refused as a whole is said without a name and without a summary. Before, the names were `<type> - <search value>` and `<type>/<file name>`. A script that matches the text of a message needs a check.
@@ -3561,10 +3561,11 @@ any failure, except in the cases named below. These things differ:
   UTF-8, so a file that is not valid UTF-8 fails the push (it used to be read
   with replacement characters and sent). It does not read a link that leaves
   the folder, and on a disk that ignores case it does not read a folder or a
-  file under another spelling of its name (`KBA/selfservice.kba.json` or
-  `kba/Selfservice.KBA.json`): the push exits 1 with `The file
-  kba/selfservice.kba.json does not exist.` and sends nothing (it used to read
-  the file and send it, exit code 0).
+  file under another spelling of its name: with `kba/Selfservice.KBA.json` the
+  push exits 1 with `The file kba/selfservice.kba.json does not exist.`, with a
+  folder `KBA` it exits 1 with a line that names the folder as spelled
+  otherwise, and either way it sends nothing (it used to read the file and send
+  it, exit code 0).
 - **Two small things**: with `--debug` the line
   `ExportImportUtils.getFilePath: creating directory 'kba'` is no longer
   printed, and `-D` with a `..` in it (`-D a/../b`) no longer leaves an empty
@@ -3748,9 +3749,10 @@ cases named below. These things differ:
   valid UTF-8 fails with exit code 1 and nothing is sent for that file (it used
   to be read with replacement characters and sent); it does not read a link that
   leaves the folder (exit code 1, nothing sent for that file, where it used to
-  send it), and on a disk that ignores case it finds no folder `locales` under another spelling
-  (`LOCALES`): exit code 1 with `Locales folder not found: <folder>`, where it
-  used to read the files and send them. With `--debug` the line
+  send it), and it does not read a folder `locales` under another spelling (`LOCALES`): exit
+  code 1 with `The folder 'LOCALES' is spelled otherwise than 'locales', which is
+  what is read: rename it.`, where on a disk that ignores case it used to read
+  the files and send them. With `--debug` the line
   `ExportImportUtils.getFilePath: creating directory 'locales'` is no longer
   printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
 

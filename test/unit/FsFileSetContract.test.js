@@ -34,7 +34,10 @@ import {
  * - an existing empty folder that no set owns lists as `[]` on the disk (S2, S3) and is `undefined` in
  *   memory (S1): the disk knows no ownership;
  * - row 10 (a path in another case) is `undefined` everywhere, but it is the rule of the exact spelling
- *   only on a disk that ignores case; the test that shows it is skipped on a disk that does not.
+ *   only on a disk that ignores case; the test that shows it is skipped on a disk that does not;
+ * - a first folder that is there only under another spelling rejects on the disk (S2, S3), where the
+ *   library's reader of a set in memory (S1) has `undefined`: the library finds such a folder below the
+ *   first one itself, by listing the folder above, and it cannot list the root.
  */
 
 /**
@@ -187,7 +190,9 @@ describe('where the disk differs from memory', () => {
 
     await expect(reader.readFile('TOP.txt')).resolves.toBeUndefined();
     await expect(reader.readFile('top.txt')).resolves.toBe('top');
-    await expect(reader.listDirectory('REALMS')).resolves.toBeUndefined();
+    await expect(reader.listDirectory('REALMS')).rejects.toThrow(
+      "The folder 'realms' is spelled otherwise than 'REALMS'"
+    );
   });
 });
 

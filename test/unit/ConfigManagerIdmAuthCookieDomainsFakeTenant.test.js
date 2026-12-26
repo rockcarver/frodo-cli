@@ -1359,17 +1359,22 @@ suite(
 
         // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
         itOnCaseFoldingDisk.each([
+          // the folder of these types is the first folder of the path, which the reader of the command line refuses in
+          // another spelling; a file in another spelling is not the file
           [
             'a folder under another spelling',
             (one) => [one.folder.toUpperCase(), one.file.split('/')[1]],
+            (one) =>
+              `The folder '${one.folder.toUpperCase()}' is spelled otherwise than '${one.folder}', which is what is read: rename it.`,
           ],
           [
             'a file under another spelling',
             (one) => [one.folder, one.file.split('/')[1].toUpperCase()],
+            (one) => `The file ${one.file} does not exist.`,
           ],
         ])(
           'push: %s is not read, and nothing is sent',
-          async (_label, spelling) => {
+          async (_label, spelling, said) => {
             const started = await tenant(type, { entity: null });
             const [folder, name] = spelling(type);
             fs.mkdirSync(path.join(work, folder), { recursive: true });
@@ -1380,7 +1385,7 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(headers(stderr, header)).toBe(1);
-            expect(stderr).toContain(`The file ${type.file} does not exist.`);
+            expect(stderr).toContain(said(type));
             noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
           },
