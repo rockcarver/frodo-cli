@@ -1,0 +1,314 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'mcp server start' should be expected english 1`] = `
+"Usage: frodo mcp server start [options] [host] [username] [password]
+
+[Experimental] Start an MCP server session from the frodo-lib capabilities.
+
+Arguments:
+  host                                AM base URL, e.g.:
+                                      https://cdk.iam.example.com/am. To use a
+                                      connection profile, just specify a unique
+                                      substring or alias.
+  username                            Username to login with. Must be an admin
+                                      user with appropriate rights to manage
+                                      authentication journeys/trees. If given
+                                      without a password, and it matches the
+                                      username already stored in the connection
+                                      profile for the target host, frodo uses
+                                      that profile's stored password instead of
+                                      requiring it on the command line.
+  password                            Password.
+
+Options:
+  --allow-unauthenticated             Start the HTTP transport without a bearer
+                                      token, on a loopback host too. Anything
+                                      that can reach the port can then drive
+                                      tenant operations with the startup
+                                      credentials: on a loopback host every
+                                      program and user of the machine. (default:
+                                      false)
+  --allow-unresolved-esv              Let the tools of this server write script
+                                      text that names an ESV placeholder
+                                      (\`&{esv.<name>}\`) for an ESV that the
+                                      tenant does not hold, or that could not be
+                                      checked when the ESVs of the tenant could
+                                      not be read. Without it the tools refuse
+                                      such script text. A placeholder like that
+                                      can stop AM from starting, and then
+                                      nothing can log in to repair it, so use
+                                      this option only if you know the ESV will
+                                      exist. Only the person who starts the
+                                      server can set it: no tool call can. Never
+                                      saved as a default.
+  --allowed-hosts <host...>           Extra Host header values the HTTP
+                                      transport accepts, extending the default
+                                      localhost set (localhost, 127.0.0.1,
+                                      [::1]). host.docker.internal is added
+                                      automatically when binding a non-loopback
+                                      host. Variadic: it swallows everything
+                                      after it, so put positional arguments
+                                      before it or separate them with --.
+  --bind-host <host>                  Bind host for HTTP transport. (default:
+                                      "127.0.0.1")
+  --claims-config <file>              Path to the claim-to-service-account
+                                      mapping config for --external-idp-issuer:
+                                      { claimName: string, mappings: [{
+                                      claimValue, serviceAccount }, ...] }. Each
+                                      serviceAccount must already exist on the
+                                      target connection profile (see \`frodo conn
+                                      service-account add\`). A token whose
+                                      configured claim matches nothing in this
+                                      table is refused — there is no
+                                      default/fallback credential.
+  -d, --dry-run                       Build and validate MCP service
+                                      composition, then exit. (default: false)
+  --exclude-domains <domain...>       Exclude listed top-level domains from
+                                      capability discovery.
+  --external-idp-audience <audience>  Expected audience (client id) claim on
+                                      tokens from --external-idp-issuer.
+  --external-idp-issuer <url>         External-IDP "shared mode": validate
+                                      bearer tokens against this third-party
+                                      OIDC provider (its issuer URL, e.g.
+                                      https://login.microsoftonline.com/<tenant>/v2.0)
+                                      instead of the target AM/AIC tenant.
+                                      Requires --oauth-resource-server,
+                                      --external-idp-audience, and
+                                      --claims-config together. The external
+                                      identity only gates access to this server
+                                      and selects (via --claims-config) which
+                                      pre-provisioned service account a session
+                                      uses — it is never itself usable as an AM
+                                      credential, and can never resolve to an
+                                      admin account or the profile's own primary
+                                      account.
+  --include-domains <domain...>       Only include the listed top-level domains
+                                      in capability discovery.
+  --include-utils                     Include the utils domain in discovery.
+                                      (default: false)
+  --json                              Print startup summary as JSON. (default:
+                                      false)
+  --max-body-size <bytes>             Maximum accepted request body size in
+                                      bytes on POST /mcp (default 1048576 = 1
+                                      MiB; frodo transport policy, not part of
+                                      the MCP protocol). Oversized requests are
+                                      rejected with HTTP 413 before being
+                                      buffered. Falls back to the
+                                      FRODO_MCP_MAX_BODY_SIZE environment
+                                      variable.
+  --max-concurrent-requests <n>       Maximum concurrent MCP request handler
+                                      executions before new requests are
+                                      rejected with HTTP 429 and Retry-After: 1
+                                      (default 64; frodo transport policy).
+                                      Falls back to the
+                                      FRODO_MCP_MAX_CONCURRENT_REQUESTS
+                                      environment variable.
+  --mcp-auth-token <secret>           Bearer token required on /mcp requests.
+                                      Falls back to the FRODO_MCP_AUTH_TOKEN
+                                      environment variable, which keeps the
+                                      secret out of process listings. Required
+                                      when binding a non-loopback host. On a
+                                      loopback host a token is required all the
+                                      same: when none is given here or in the
+                                      variable, it is made once, kept in the
+                                      file McpServerToken of the frodo config
+                                      directory (readable by its owner only) and
+                                      used again by later starts.
+  --mcp-log-level <level>             MCP protocol log level. (choices: "off",
+                                      "error", "warn", "info", "debug", default:
+                                      "info")
+  --oauth-forward-resource [uri]      Controls what this server does with the
+                                      RFC 8707 'resource' parameter a connecting
+                                      MCP client sends (MCP spec-mandated) on
+                                      the proxied /oauth2/authorize and
+                                      /oauth2/token legs. Default (flag absent):
+                                      STRIP it -- most authorization servers
+                                      don't implement RFC 8707, and Entra ID's
+                                      v2.0 endpoint rejects the request outright
+                                      when 'resource' is present but doesn't
+                                      match the scope-implied audience
+                                      (AADSTS9010010), so stripping is safe
+                                      everywhere. Bare flag: relay the CLIENT's
+                                      own 'resource' value upstream, verbatim --
+                                      for authorization servers that DO
+                                      implement RFC 8707 (WorkOS AuthKit,
+                                      Authlete 3.0, Auth0 with the Resource
+                                      Parameter Compatibility Profile, Keycloak
+                                      26.8 experimental): MCP's profile requires
+                                      the AS to audience-restrict the token to
+                                      this value, which only works if it
+                                      arrives. With a value: relay THAT
+                                      identifier upstream instead of the
+                                      client's -- for servers that accept
+                                      'resource' but use it only as an internal
+                                      selector (e.g. PingFederate's
+                                      access-token-manager keys), where what
+                                      must arrive is the AS-known identifier,
+                                      not the client's MCP URL. RFC 8707 support
+                                      is not discoverable from the AS's metadata
+                                      and the stateless proxy never sees the
+                                      authorize response, so which servers honor
+                                      it is operator knowledge -- hence manual.
+                                      WARNING: with Entra ID as the upstream,
+                                      the bare flag reproduces AADSTS9010010 on
+                                      every flow -- only use it against servers
+                                      that genuinely audience-restrict tokens to
+                                      the relayed 'resource'. This server's own
+                                      RFC 9728 'resource' advertisement to
+                                      connecting clients is unaffected either
+                                      way. Requires --registered-client-id.
+  --oauth-resource-server             "Shared mode" — requires --transport http.
+                                      Instead of authenticating once at startup
+                                      and gating access with a shared secret
+                                      (--mcp-auth-token), each request presents
+                                      its own bearer token, verified
+                                      per-request, and is served as a
+                                      per-request identity. By default (AM as
+                                      IdP), the token is verified against the
+                                      target tenant's own /oauth2/tokeninfo
+                                      endpoint and used directly as the AM
+                                      credential. Pass --external-idp-issuer to
+                                      instead validate tokens from a third-party
+                                      OIDC provider (see below). Mutually
+                                      exclusive with
+                                      --mcp-auth-token/--allow-unauthenticated.
+                                      The target host must be a full URL with an
+                                      explicit --type (or --deployment-type):
+                                      this mode never authenticates at startup,
+                                      so alias/connection-profile resolution —
+                                      which only happens as a side effect of
+                                      logging in — does not run. (default:
+                                      false)
+  --oauth-scope <scope...>            OAuth scope(s) a connecting client should
+                                      request, advertised via the RFC 9728
+                                      protected-resource metadata's
+                                      scopes_supported and the WWW-Authenticate
+                                      401 challenge's scope parameter. Without
+                                      this, a client with no scope of its own
+                                      configured omits the scope parameter from
+                                      its authorize request entirely, which some
+                                      authorization servers reject outright --
+                                      confirmed live against a real Entra ID
+                                      tenant (AADSTS900144: "The request body
+                                      must contain the following parameter:
+                                      'scope'"). Set this to whatever scope(s)
+                                      the target AM/AIC tenant or external IDP's
+                                      OAuth2 client/app registration actually
+                                      needs, e.g. --oauth-scope openid profile
+                                      (AM) or --oauth-scope openid
+                                      api://<app-id>/.default (Entra, requesting
+                                      an access token audienced to that app).
+                                      Variadic: it swallows everything after it,
+                                      so put positional arguments before it or
+                                      separate them with --. Requires
+                                      --oauth-resource-server.
+  --policy <preset>                   Capability policy preset (agentic excludes
+                                      import/export by default). See \`frodo mcp
+                                      server policies\` for guidance. (choices:
+                                      "read-only", "agentic", "standard",
+                                      "admin", default: "agentic")
+  --port <port>                       Bind port for HTTP transport, or 'auto' to
+                                      let the OS assign an ephemeral port (the
+                                      resolved port is printed and used for the
+                                      lockfile). (default: "6277")
+  --profile <profile>                 Subject profile controlling the capability
+                                      surface. (choices: "all",
+                                      "authentication", "journey-dev",
+                                      "authorization", "federation", "iga",
+                                      "apps", "managed-objects", "security",
+                                      "self-service", default: "all")
+  --public-url <url>                  Override this MCP server's own
+                                      externally-reachable base URL (e.g.
+                                      https://mcp.example.com:6277), used as the
+                                      RFC 9728 resource value instead of one
+                                      derived from --bind-host/--port. Without
+                                      this, a request's own (allow-listed) Host
+                                      header is used instead whenever it differs
+                                      from --bind-host — --public-url is only
+                                      needed for the cases that can't
+                                      self-correct that way, chiefly a reverse
+                                      proxy or TLS-terminating gateway in front
+                                      of this process. Requires
+                                      --oauth-resource-server.
+  --registered-client-id <client-id>  A pre-provisioned, public (no-secret,
+                                      PKCE-only) OAuth client_id, already
+                                      registered directly with the target AM/AIC
+                                      tenant or external IDP, that this server
+                                      presents on behalf of ANY connecting MCP
+                                      client. Turns this server into a
+                                      lightweight OAuth proxy for three
+                                      endpoints: /oauth2/register (RFC 7591 DCR
+                                      emulation -- nothing is actually
+                                      registered, the same client_id is always
+                                      returned), /oauth2/authorize (a stateless
+                                      redirect to the real upstream authorize
+                                      endpoint), and /oauth2/token (a stateless
+                                      relay to the real upstream token
+                                      endpoint). This server also becomes the
+                                      advertised issuer while this is set
+                                      (required for a spec-compliant client to
+                                      actually fetch these overridden endpoints
+                                      at all: a client validates the issuer in
+                                      fetched metadata against the URL it used
+                                      to fetch it, so once issuer points
+                                      elsewhere the client goes straight to the
+                                      real upstream's own metadata instead,
+                                      silently bypassing everything above).
+                                      Necessary because most authorization
+                                      servers either don't support DCR at all
+                                      (e.g. Entra ID) or require an initial
+                                      access token to use it (AM's own real
+                                      /oauth2/register does) -- a generic
+                                      DCR-attempting MCP client otherwise has no
+                                      way to obtain a client_id or complete the
+                                      OAuth flow at all. The proxy is stateless:
+                                      it never stores anything, and the real
+                                      authorize/token decisions are still made
+                                      entirely by AM/the external IDP using the
+                                      real, pre-existing app registration's own
+                                      policy -- this server only relays bytes.
+                                      Nearly everything is passed through
+                                      unmodified, including the client's own
+                                      redirect_uri, with one deliberate
+                                      exception on both legs: the MCP-mandated
+                                      RFC 8707 resource parameter is stripped
+                                      before relaying upstream, since most
+                                      external IDPs don't implement RFC 8707 at
+                                      all and some (Entra ID's v2.0 endpoint)
+                                      reject the request outright if it's
+                                      present (AADSTS9010010) -- this server's
+                                      own RFC 9728 resource value, which the
+                                      connecting client validates independently,
+                                      is unaffected either way. For a
+                                      native/loopback MCP client, the client's
+                                      own (typically ephemeral-port)
+                                      redirect_uri is passed to the upstream
+                                      unmodified; this only works if the
+                                      upstream accepts an unregistered loopback
+                                      redirect_uri, which RFC 8252 §7.3 requires
+                                      for exactly this case (confirmed against
+                                      real AM and Entra ID tenants). A
+                                      connecting client's actual requested
+                                      redirect_uri is always logged (info level,
+                                      at /oauth2/register) if you need to
+                                      confirm or debug this. Requires
+                                      --oauth-resource-server.
+  --show-secrets                      Show secrets in the results of the tools:
+                                      the AI client, and whatever it logs or
+                                      writes, receives them in clear. Without it
+                                      a secret reads <frodo:masked>, and a write
+                                      that carries <frodo:masked> keeps the
+                                      stored value of the same object at the
+                                      same destination, or sends nothing. The
+                                      server replaces the credentials of its own
+                                      connection and the values of credential
+                                      headers such as Authorization with
+                                      <redacted> either way. (default: false)
+  --transport <transport>             Server transport mode. (choices: "stdio",
+                                      "http", default: "stdio")
+  -h, --help                          Help
+  -hh, --help-more                    Help with all options.
+  -hhh, --help-all                    Help with all options, environment
+                                      variables, and usage examples.
+"
+`;

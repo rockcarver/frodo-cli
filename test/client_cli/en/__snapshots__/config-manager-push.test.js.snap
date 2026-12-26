@@ -6,6 +6,13 @@ exports[`CLI help interface for 'config push' should be expected english 1`] = `
 [Experimental] Import configuration optimized for CI/CD pipelines (format
 compatible with fr-config-manager).
 
+A \${NAME} placeholder inside a string of a file is filled as the content of that
+string: a value that is escaped as JSON escapes it (\`ab\\"cd\`, \`line1\\nline2\`) is
+read as escaped, as the imports read it, and any other value is taken as it is.
+\`config-metadata\`, \`oauth-clients\`, \`raw\` and the OAuth2 client files of
+\`oauth2-agents\` put a value into the text of the file, where it has to be
+escaped.
+
 Options:
   -h, --help                 Help
   -hh, --help-more           Help with all options.
