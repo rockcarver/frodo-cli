@@ -107,6 +107,8 @@ const AGENTS = () => ({
     ],
     J2EEAgent: [agent('J2EEAgent', 'java-a'), agent('J2EEAgent', 'java-b')],
     WebAgent: [agent('WebAgent', 'web-a'), agent('WebAgent', 'web-b')],
+    // listed with the agents and left alone by a delete of all agents
+    SoftwarePublisher: [agent('SoftwarePublisher', 'publisher-a')],
   },
 });
 const AI_AGENTS = () => [
@@ -303,6 +305,17 @@ const CASES = [
   },
 ];
 
+/** The names of the `Dry run: Deleting <kind>: <name>` lines of an output, sorted. */
+const previewed = (output) =>
+  [...output.matchAll(/^Dry run: Deleting [^:\n]+: (.+)$/gm)]
+    .map((match) => match[1].trim())
+    .sort();
+
+/** Whether a request names the object: the name as it is, or in base64 (SAML). */
+const names = (request, name) =>
+  decodeURIComponent(request).includes(name) ||
+  request.includes(Buffer.from(name).toString('base64url'));
+
 describe.each(CASES)('frodo $command', (row) => {
   test('-a -d names what -a -y deletes, and writes nothing', async () => {
     await useFake(row.fake, async ({ run, writes }) => {
@@ -311,17 +324,22 @@ describe.each(CASES)('frodo $command', (row) => {
         status: 0,
         writes: [],
       });
-      for (const name of row.names) {
-        expect(preview.output).toMatch(
-          new RegExp(`Dry run: Deleting [^\\n]*${name}`)
-        );
-      }
+      // every object that the delete takes and no other one (a workflow is
+      // listed with its status)
+      expect(
+        previewed(preview.output).map((name) => name.replace(/ \(.*\)$/, ''))
+      ).toEqual([...row.names].sort());
 
       const deletion = run(`${row.command} -a -y`);
       expect(deletion.status).toBe(0);
-      expect(
-        writes().filter((line) => line.startsWith('DELETE '))
-      ).toHaveLength(row.names.length);
+      const deletes = writes().filter((line) => line.startsWith('DELETE '));
+      expect(deletes).toHaveLength(row.names.length);
+      for (const name of row.names) {
+        expect({
+          name,
+          deletes: deletes.filter((request) => names(request, name)).length,
+        }).toEqual({ name, deletes: 1 });
+      }
     });
   });
 
@@ -407,6 +425,46 @@ describe('frodo secretstore mapping alias delete', () => {
   });
 });
 
+describe('frodo iga workflow delete, with read only workflows and both versions', () => {
+  const fake = () => ({
+    igaWorkflows: [
+      { id: 'flow-a', status: 'draft', mutable: true },
+      { id: 'flow-a', status: 'published', mutable: true },
+      { id: 'flow-b', status: 'published', mutable: true },
+      { id: 'fixed', status: 'draft', mutable: false },
+      { id: 'fixed', status: 'published', mutable: false },
+    ],
+  });
+
+  test.each([
+    ['', ['flow-a/draft', 'flow-a/published', 'flow-b/published']],
+    [' --draft-only', ['flow-a/draft']],
+    [' -p', ['flow-a/published', 'flow-b/published']],
+  ])(
+    '-a%s: the dry run names the versions that the delete takes',
+    async (only, versions) => {
+      await useFake(fake(), async ({ run, writes }) => {
+        const preview = run(`iga workflow delete -a -d${only}`);
+        expect({ status: preview.status, writes: writes() }).toEqual({
+          status: 0,
+          writes: [],
+        });
+        expect(previewed(preview.output)).toEqual(
+          versions.map((version) => version.replace(/\/(\w+)$/, ' ($1)'))
+        );
+
+        expect(run(`iga workflow delete -a -y${only}`).status).toBe(0);
+        expect(
+          writes()
+            .filter((line) => line.startsWith('DELETE '))
+            .map((line) => line.replace(/^.*\/workflow\//, ''))
+            .sort()
+        ).toEqual(versions);
+      });
+    }
+  );
+});
+
 describe('frodo journey prune', () => {
   const fake = () => ({
     journeys: { Login: { kept: 'PasswordCollectorNode' } },
@@ -433,6 +491,32 @@ describe('frodo journey prune', () => {
         writes().filter((line) => line.startsWith('DELETE '))
       ).toHaveLength(2);
     });
+  });
+
+  test('-d refuses the orphaned node that the delete refuses, with the same exit code', async () => {
+    const refused = fake();
+    // a node whose id is not a plain name is never put into a request
+    refused.nodes['orphan/c'] = 'UsernameCollectorNode';
+    for (const [extra, status] of [
+      ['', 1],
+      [' --allow-failures', 0],
+    ]) {
+      await useFake(refused, async ({ run, writes }) => {
+        const preview = run(`journey prune -d${extra}`);
+        expect({ status: preview.status, writes: writes() }).toEqual({
+          status,
+          writes: [],
+        });
+        expect(previewed(preview.output).join('\n')).not.toContain('orphan/c');
+        expect(previewed(preview.output)).toHaveLength(2);
+        expect(preview.output).toContain('orphan/c');
+
+        expect(run(`journey prune -y${extra}`).status).toBe(status);
+        const deletes = writes().filter((line) => line.startsWith('DELETE '));
+        expect(deletes).toHaveLength(2);
+        expect(deletes.join('\n')).not.toMatch(/orphan(\/|%2F)c/);
+      });
+    }
   });
 
   test('without -y or -d and without a terminal it is refused before the login', async () => {
