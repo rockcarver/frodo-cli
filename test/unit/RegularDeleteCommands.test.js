@@ -20,7 +20,7 @@ const ROWS = [
     ops: '../../src/ops/ServiceOps',
     what: 'all services',
     named: {
-      options: { id: 'baseurl' },
+      options: { serviceId: 'baseurl' },
       real: ['deleteRealmServices', ['baseurl', undefined]],
       preview: ['previewServiceDelete', ['baseurl', false]],
     },
@@ -38,7 +38,7 @@ const ROWS = [
     ops: '../../src/ops/ServiceOps',
     what: 'all services',
     named: {
-      options: { id: 'audit', global: true },
+      options: { serviceId: 'audit', global: true },
       real: ['deleteService', ['audit', true]],
       preview: ['previewServiceDelete', ['audit', true]],
     },

@@ -17,7 +17,7 @@ export default function setup() {
   );
 
   program
-    .description('Import other.')
+    .description('Import something other.')
     .addOption(
       new Option(
         '-i, --other-id <other-id>',
@@ -42,20 +42,24 @@ export default function setup() {
         'Import all [others] from separate files (*.[other].json) in the current directory. Cannot be used with -i, -f or -a.'
       ).conflicts(['otherId', 'file', 'all'])
     )
+    // Declare which option combinations select what to import. Commands
+    // with an "Unrecognized combination of options..." else-branch MUST
+    // carry one of these (enforced by src/cli/app.commandWiring.test.ts).
+    .requireOneOf({
+      options: ['otherId', 'all', 'allSeparate', 'file'],
+      purpose: 'what to import',
+    })
+    .multiOp()
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  Import all [others] of a file using a connection profile:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
+          `  $ frodo something other import -a -f example.json ${s.connId}\n`
         ) +
-        `  Example command two with params and explanation what it does:\n` +
+        `  Import all [others] of the separate files of a folder and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something other import -A -D example-folder ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(
@@ -70,7 +74,8 @@ export default function setup() {
           command
         );
         if (await getTokens(false, true, deploymentTypes)) {
-          // code goes here
+          // code goes here: pass options.allowFailures to the ops function, which
+          // runs each item through an OperationRun (cli record 0040)
         } else {
           process.exitCode = 1;
         }

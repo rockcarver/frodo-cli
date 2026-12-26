@@ -17,7 +17,9 @@ import { Command } from 'commander';
  */
 
 const getTokens = jest.fn();
-const confirm = jest.fn();
+const checkBulkDelete = jest.fn();
+const confirmBulkDelete = jest.fn();
+const previewOrphanedNodes = jest.fn();
 const checkSetupAllowed = jest.fn();
 const checkTeardownAllowed = jest.fn();
 const setupRemoteProxy = jest.fn();
@@ -32,7 +34,10 @@ const validateJourneyExports = jest.fn();
 const printMessage = jest.fn();
 const verboseMessage = jest.fn();
 
-jest.unstable_mockModule('@inquirer/confirm', () => ({ default: confirm }));
+jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
+  checkBulkDelete,
+  confirmBulkDelete,
+}));
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
   frodo: {
@@ -91,6 +96,7 @@ jest.unstable_mockModule('../../src/ops/JourneyOps', () => ({
   describeJourney,
   describeJourneyMd,
   describeJourneys,
+  previewOrphanedNodes,
   pruneOrphanedNodes,
 }));
 jest.unstable_mockModule('../../src/ops/JourneyValidationOps', () => ({
@@ -158,6 +164,8 @@ describe('commands that run several operations', () => {
     jest.clearAllMocks();
     exitCodeBefore = process.exitCode;
     getTokens.mockResolvedValue(true);
+    checkBulkDelete.mockReturnValue(true);
+    confirmBulkDelete.mockResolvedValue(true);
     for (const op of allOps) op.mockReset().mockResolvedValue(true);
   });
 
@@ -347,15 +355,35 @@ describe('commands that run several operations', () => {
       }
     );
 
-    test('the question defaults to no, and the answer is the one of the person', async () => {
-      confirm.mockResolvedValue(false);
+    test('asks through the shared guard, and the answer is the one of the person', async () => {
+      confirmBulkDelete.mockResolvedValue(false);
       await invoke(setupJourneyPrune(), {});
 
       const ask = pruneOrphanedNodes.mock.calls[0][0];
-      expect(await ask()).toBe(false);
-      expect(confirm.mock.calls).toHaveLength(1);
-      expect(confirm.mock.calls[0][0].default).toBe(false);
-      expect(confirm.mock.calls[0][0].message).toContain('permanently delete');
+      expect(await ask([{ _id: 'a' }, { _id: 'b' }])).toBe(false);
+      expect(confirmBulkDelete.mock.calls).toHaveLength(1);
+      expect(confirmBulkDelete.mock.calls[0][0].what).toBe('2 orphaned nodes');
+    });
+
+    test('-y and -d reach the guard and the operation', async () => {
+      await invoke(setupJourneyPrune(), { yes: true, dryRun: true });
+
+      expect(checkBulkDelete.mock.calls[0][0]).toEqual({
+        what: 'all orphaned nodes',
+        yes: true,
+        dryRun: true,
+      });
+      expect(pruneOrphanedNodes.mock.calls[0][2]).toBe(true);
+    });
+
+    test('a refused run exits 1 before the login', async () => {
+      checkBulkDelete.mockReturnValue(false);
+
+      await invoke(setupJourneyPrune(), {});
+
+      expect(getTokens.mock.calls).toHaveLength(0);
+      expect(pruneOrphanedNodes.mock.calls).toHaveLength(0);
+      expect(process.exitCode).toBe(1);
     });
 
     test('exits 1 when the ops function reports a failure', async () => {

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'authz policy' should be expected english 1`] = `
 "Usage: frodo authz policy [options] [command]
 
-Manages authorization policies.
+Manage authorization policies.
 
 Options:
   -h, --help        Help

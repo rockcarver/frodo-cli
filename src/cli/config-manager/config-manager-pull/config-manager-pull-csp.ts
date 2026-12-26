@@ -21,7 +21,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'The CSP_OVERRIDES json file. ex: "/home/trivir/Documents/csp-overrides.json", or "csp-overrides.json"'
+        'The CSP_OVERRIDES json file. ex: "/home/trivir/Documents/csp-overrides.json", or "csp-overrides.json".'
       )
     )
     .addHelpText(

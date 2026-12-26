@@ -27,6 +27,8 @@ Options:
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
                              exits with code 1.
+  -d, --dry-run              Show which web agents would be deleted and delete
+                             nothing.
   -i, --agent-id <agent-id>  Agent id. Cannot be used with -a. (pick from web
                              agent)
   -y, --yes                  Do not ask for confirmation before deleting all web

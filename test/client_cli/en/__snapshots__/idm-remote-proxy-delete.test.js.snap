@@ -29,6 +29,8 @@ Options:
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
                              exits with code 1.
+  -d, --dry-run              Show which remote proxies would be deleted and
+                             delete nothing.
   -i, --proxy-id <proxy-id>  Remote proxy name. Cannot be used with -a. (pick
                              from remote proxy)
   -y, --yes                  Do not ask for confirmation before deleting all

@@ -28,7 +28,7 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --locale-id <id>',
-        'Locale id, it only imports the locale with the specified id',
+        'Locale id, it only imports the locale with the specified id.',
         ['-n', '--name']
       )
     )

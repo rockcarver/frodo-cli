@@ -17,6 +17,8 @@ const confirmBulkDelete = jest.fn();
 const logOps = {
   deleteLogApiKey: jest.fn(),
   deleteLogApiKeys: jest.fn(),
+  previewDeleteLogApiKey: jest.fn(),
+  previewDeleteLogApiKeys: jest.fn(),
 };
 const serviceOps = {
   exportServiceToFile: jest.fn(),

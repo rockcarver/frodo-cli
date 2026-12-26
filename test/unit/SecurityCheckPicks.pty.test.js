@@ -300,15 +300,18 @@ suite('security check describe and validate, on a real terminal', () => {
   );
 
   test('without a terminal the option is required, and the positional form is gone', () => {
-    for (const [args, flags] of [
-      [['describe'], "'-i, --check-id <id>'"],
-      [['describe', 'authn.lockout-disabled'], "'-i, --check-id <id>'"],
-      [['validate'], "'-f, --file <file...>'"],
-      [['validate', 'layer.json'], "'-f, --file <file...>'"],
+    for (const [args, error] of [
+      [['describe'], "required option '-i, --check-id <id>' not specified"],
+      [
+        ['describe', 'authn.lockout-disabled'],
+        "too many arguments for 'describe'",
+      ],
+      [['validate'], "required option '-f, --file <file...>' not specified"],
+      [['validate', 'layer.json'], "too many arguments for 'validate'"],
     ]) {
       const result = cli(['security', 'check', ...args]);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain(`required option ${flags} not specified`);
+      expect(result.stderr).toContain(error);
     }
     const described = cli([
       'security',

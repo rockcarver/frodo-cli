@@ -21,14 +21,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --entity-id <entity-id>',
-        'Entity id. If specified, only one provider is imported and the options -a or -A cannot be used.'
+        'Entity id. If specified, only one provider is imported. Cannot be used with -a or -A.'
       ).conflicts(['all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-f, --file <file>',
-        'Name of the file to import the entity provider(s) from.'
-      )
+        'Name of the file to import the entity provider(s) from. Cannot be used with -A.'
+      ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
@@ -39,8 +39,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all entity providers from separate files (*.saml.json) in the current directory. Cannot be used with -i or -a.'
-      ).conflicts(['entityId', 'all'])
+        'Import all entity providers from separate files (*.saml.json) in the current directory. Cannot be used with -i, -a or -f.'
+      ).conflicts(['entityId', 'all', 'file'])
     )
     .addOption(
       markNeverSaved(

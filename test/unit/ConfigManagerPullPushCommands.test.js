@@ -204,6 +204,7 @@ const COMMANDS = [
     fn: 'configManagerImportCsp',
     allowAt: 1,
     named: true,
+    nameOption: 'policyName',
   },
   {
     name: 'push email-templates',

@@ -57,7 +57,7 @@ Options:
                                       configuration file. Never saved as a
                                       default.
   --filename-filter <filenameFilter>  Combine multiple files using comma, use ~
-                                      prefix on entry for wildcard match
+                                      prefix on entry for wildcard match.
   -i, --node-id <id>                  Custom node id. If specified, only the
                                       custom node with that id is imported.
                                       Cannot be used with -n.

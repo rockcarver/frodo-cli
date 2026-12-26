@@ -25,6 +25,8 @@ import { Command } from 'commander';
 const getTokens = jest.fn();
 const deleteAgent = jest.fn();
 const deleteAgents = jest.fn();
+const previewDeleteAgent = jest.fn();
+const previewDeleteAgents = jest.fn();
 const checkBulkDelete = jest.fn();
 const confirmBulkDelete = jest.fn();
 const printMessage = jest.fn();
@@ -58,6 +60,8 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 jest.unstable_mockModule('../../src/ops/AgentOps', () => ({
   deleteAgent,
   deleteAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
 }));
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete,
@@ -94,6 +98,7 @@ describe('agent delete after the picker', () => {
     confirmBulkDelete.mockResolvedValue(true);
     deleteAgent.mockResolvedValue(true);
     deleteAgents.mockResolvedValue(true);
+    previewDeleteAgents.mockResolvedValue(true);
   });
 
   afterAll(() => {
@@ -131,6 +136,7 @@ describe('agent delete after the picker', () => {
     expect(printMessage).toHaveBeenCalledWith(
       'Software publishers are skipped: delete them with frodo oauth publisher delete.'
     );
+    expect(previewDeleteAgents).toHaveBeenCalledWith('agent');
   });
 
   test('deletes nothing with -a when the confirmation is declined', async () => {

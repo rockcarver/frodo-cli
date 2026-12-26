@@ -18,21 +18,22 @@ export default function setup() {
 
   program
     .description('Describe something else.')
-    .addOption(new Option('-i, --else-id <else-id>', '[Else] id.'))
+    // a describe that needs an id declares it required (or in a one-of group);
+    // one that describes all without it says so in the help
+    .addOption(
+      new Option('-i, --else-id <else-id>', '[Else] id.').makeOptionMandatory()
+    )
+    .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  Describe one of the [elses] using a connection profile:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
+          `  $ frodo something else describe -i example-id ${s.connId}\n`
         ) +
-        `  Example command two with params and explanation what it does:\n` +
+        `  Print it as JSON and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something else describe -i example-id --json ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(

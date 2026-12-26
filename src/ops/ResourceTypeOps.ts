@@ -6,6 +6,10 @@ import {
   type ResourceTypeExportInterface,
   type ResourceTypeSkeleton,
 } from '@rockcarver/frodo-lib';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import {
@@ -187,6 +191,43 @@ export async function deleteResourceTypeUsingName(
     printError(error);
   }
   return false;
+}
+
+/**
+ * Preview the delete of all resource types
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteResourceTypes(
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll<ResourceTypeSkeleton>({
+    kind: 'resource type',
+    plural: 'resource types',
+    read: () => readResourceTypes(),
+    nameOf: (resourceType) => resourceType.uuid,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one resource type, named by its id or by its name
+ * @param {string} resourceTypeUuid resource type uuid
+ * @param {string} resourceTypeName resource type name, without an id
+ * @returns {Promise<boolean>} true if the resource type is there, false otherwise
+ */
+export async function previewDeleteResourceType(
+  resourceTypeUuid?: string,
+  resourceTypeName?: string
+): Promise<boolean> {
+  return previewDeleteOne(
+    'resource type',
+    resourceTypeUuid ?? resourceTypeName,
+    () =>
+      resourceTypeUuid
+        ? readResourceType(resourceTypeUuid)
+        : readResourceTypeByName(resourceTypeName)
+  );
 }
 
 /**

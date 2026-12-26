@@ -52,7 +52,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--no-log-api',
-        'Do not create and add log API key and secret.'
+        'Do not create and add log API key and secret. Cannot be used with --log-api-key or --log-api-secret.'
       ).conflicts(['logApiKey', 'logApiSecret'])
     )
     .addOption(new Option('--no-validate', 'Do not validate connection.'))
@@ -345,6 +345,13 @@ export default function setup() {
       }
       // end command logic inside action handler
     );
+
+  // the shared login options say it too: a conflict is declared on both
+  for (const option of program.options) {
+    if (!['saId', 'saJwkFile'].includes(option.attributeName())) continue;
+    option.conflicts(['sa']);
+    option.description += ' Cannot be used with --no-sa.';
+  }
 
   return program;
 }

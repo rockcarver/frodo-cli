@@ -65,7 +65,7 @@ classic:  "openid"'
     )
     .addOption(
       new Option(
-        '--yes',
+        '-y, --yes',
         'Skip the confirmation prompt and apply changes immediately.'
       ).default(false)
     )

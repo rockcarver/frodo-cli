@@ -29,14 +29,14 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --endpoint-id <id>',
-        'Endpoint id, import only the specified endpoint',
+        'Endpoint id, import only the specified endpoint.',
         ['-n', '--name']
       )
     )
     .addOption(
       new Option(
         '--filename-filter <filenameFilter>',
-        'Combine multiple files using comma, use ~ prefix on entry for wildcard match'
+        'Combine multiple files using comma, use ~ prefix on entry for wildcard match.'
       )
     )
     .multiOp()

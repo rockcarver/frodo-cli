@@ -25,13 +25,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --role-id <role-id>',
-        'Internal role id. If specified, only one internal role is exported and the options -n, -a or -A cannot be used.'
+        'Internal role id. If specified, only one internal role is exported. Cannot be used with -n, -a or -A.'
       ).conflicts(['roleName', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-n, --role-name <role-name>',
-        'Internal role name. If specified, only one internal role is exported and the options -i, -a or -A cannot be used.'
+        'Internal role name. If specified, only one internal role is exported. Cannot be used with -i, -a or -A.'
       ).conflicts(['roleId', 'all', 'allSeparate'])
     )
     .addOption(
@@ -49,8 +49,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all internal roles to separate files (*.internalRole.json) in the current directory. Cannot be used with -i, -n or -a.'
-      ).conflicts(['roleId', 'roleName', 'all'])
+        'Export all internal roles to separate files (*.internalRole.json) in the current directory. Cannot be used with -i, -n, -a or -f.'
+      ).conflicts(['roleId', 'roleName', 'all', 'file'])
     )
     .addOption(
       new Option(

@@ -9,7 +9,7 @@ import TailCmd from './log-tail.js';
 
 export const sourcesOptionM = new Option(
   '-c, --sources <sources>',
-  'Comma separated list of log sources'
+  'Comma separated list of log sources.'
 )
   .makeOptionMandatory()
   .default('am-everything,idm-everything', 'Log everything');

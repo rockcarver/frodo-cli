@@ -1,5 +1,4 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportCsp } from '../../../ops/configManager/FrConfigCspOps';
@@ -7,7 +6,7 @@ import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
-import { refuseEmptySelector } from '../../SelectorOption';
+import { selectorOption } from '../../SelectorOption';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -23,12 +22,12 @@ export default function setup() {
   program
     .description('Import content security policy.')
     .addOption(
-      // the option that this command declared before the selectors, kept as it
-      // is, but an empty value never selects: it would write both policies
-      new Option(
-        '-n, --name <name>',
-        'Policy name; import only the policy with the specified name.'
-      ).argParser(refuseEmptySelector)
+      // an empty value never selects: it would write both policies
+      selectorOption(
+        '-n, --policy-name <policy-name>',
+        'Policy name; import only the policy with the specified name.',
+        ['--name']
+      )
     )
     .description('Import content security policy.')
     .multiOp()
@@ -64,7 +63,7 @@ export default function setup() {
       }
       verboseMessage('Importing content security policy...');
       const outcome = await configManagerImportCsp(
-        options.name,
+        options.policyName,
         options.allowFailures
       );
       if (!outcome) process.exitCode = 1;
