@@ -72,7 +72,7 @@ listed here, is decided by
 
 - **What to change**: write `describe` instead of `show`. A script that fails on any line on stderr sees the notice until it does.
 
-**Breaking change: `frodo security check describe` takes the check id as `-i, --check-id`, and `frodo security check validate` takes the layer files as `-f, --file`**: both commands are experimental, the positional forms are gone and have no alias. Without a terminal, a command line that uses them fails with `required option '-i, --check-id <id>' not specified` or `required option '-f, --file <file...>' not specified`, exit code 1. On a terminal the command asks for the missing value: `describe` with a list of the checks, `validate` with the file picker.
+**Breaking change: `frodo security check describe` takes the check id as `-i, --check-id`, and `frodo security check validate` takes the layer files as `-f, --file`**: both commands are experimental, the positional forms are gone and have no alias. A command line that still uses them fails with `too many arguments for 'describe'` or `too many arguments for 'validate'`, exit code 1. Without the option a terminal is asked for the value (`describe` with a list of the checks, `validate` with the file picker), and without a terminal the command fails with `required option '-i, --check-id <id>' not specified` or `required option '-f, --file <file...>' not specified`, exit code 1.
 
 - **What to change**: `frodo security check describe authn.lockout-disabled` becomes `frodo security check describe -i authn.lockout-disabled`, and `frodo security check validate layer.json` becomes `frodo security check validate -f layer.json` (several files: `-f first.json second.json`).
 
