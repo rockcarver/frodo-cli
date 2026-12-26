@@ -6,7 +6,7 @@ import path from 'path';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 
 // The air-gap switch of the built CLI (cli#1307): `frodo settings airgap
-// show|enable|disable`, the environment variable FRODO_AIRGAPPED, and what the
+// describe|enable|disable`, the environment variable FRODO_AIRGAPPED, and what the
 // switch does to the update check. Every run gets its own empty home: nothing
 // here touches the real one.
 
@@ -26,7 +26,6 @@ beforeEach(() => {
     FRODO_NO_PROMPT: '1',
   };
   delete env.FRODO_AIRGAPPED;
-  delete env.FRODO_NO_UPDATE_CHECK;
   delete env.HTTPS_PROXY;
   delete env.HTTP_PROXY;
   file = path.join(env.FRODO_CONFIG_PATH, 'AirGap.json');
@@ -44,14 +43,14 @@ function run(...args) {
   });
 }
 
-test('show, enable and disable report the persisted state and the effective sources', () => {
-  expect(run('settings', 'airgap', 'show')).toContain(
+test('describe, enable and disable report the persisted state and the effective sources', () => {
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is disabled. Source: setting (default: disabled).'
   );
   expect(fs.existsSync(file)).toBe(false);
 
   env.FRODO_AIRGAPPED = '1';
-  expect(run('settings', 'airgap', 'show')).toContain(
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is enabled. Source: environment variable (FRODO_AIRGAPPED).'
   );
   expect(fs.existsSync(file)).toBe(false);
@@ -62,7 +61,7 @@ test('show, enable and disable report the persisted state and the effective sour
   expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ enabled: true });
 
   delete env.FRODO_AIRGAPPED;
-  expect(run('settings', 'airgap', 'show')).toContain(
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is enabled. Source: setting.'
   );
 
@@ -75,16 +74,16 @@ test('show, enable and disable report the persisted state and the effective sour
   });
 
   delete env.FRODO_AIRGAPPED;
-  expect(run('settings', 'airgap', 'show')).toContain(
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is disabled.'
   );
 });
 
-test('an invalid or disabled setting means off and is not rewritten, and show still succeeds', () => {
+test('an invalid or disabled setting means off and is not rewritten, and describe still succeeds', () => {
   fs.mkdirSync(env.FRODO_CONFIG_PATH);
   for (const contents of ['not json', '{"enabled":"true"}', '[]']) {
     fs.writeFileSync(file, contents);
-    expect(run('settings', 'airgap', 'show')).toContain(
+    expect(run('settings', 'airgap', 'describe')).toContain(
       'Air-gapped mode is disabled.'
     );
     expect(fs.readFileSync(file, 'utf8')).toBe(contents);
@@ -118,26 +117,36 @@ test('the setting lives in the directory FRODO_CONFIG_PATH names, not in ~/.frod
 });
 
 test('the update check says that air-gapped mode is the reason it is off; its own switches keep their meaning', () => {
-  expect(run('settings', 'update-check', 'show')).toContain(
+  env.FRODO_NO_UPDATE_CHECK = '';
+  fs.mkdirSync(env.FRODO_CONFIG_PATH, { recursive: true });
+  fs.writeFileSync(
+    path.join(env.FRODO_CONFIG_PATH, 'Versions.json'),
+    JSON.stringify({
+      last_checked: Math.floor(Date.now() / 1000),
+      github: '0.0.0',
+      npm: '0.0.0',
+    })
+  );
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is enabled.'
   );
   env.FRODO_AIRGAPPED = '1';
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is disabled. Source: air-gapped mode (environment variable (FRODO_AIRGAPPED)).'
   );
   delete env.FRODO_AIRGAPPED;
   run('settings', 'airgap', 'enable');
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is disabled. Source: air-gapped mode (setting).'
   );
   // the update-check switches still work on their own and are named too
   env.FRODO_NO_UPDATE_CHECK = '1';
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'environment variable (FRODO_NO_UPDATE_CHECK) and air-gapped mode (setting)'
   );
   run('settings', 'airgap', 'disable');
   delete env.FRODO_NO_UPDATE_CHECK;
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is enabled.'
   );
 });
@@ -201,9 +210,31 @@ function runAsync(args, extraEnv) {
 }
 
 describe('no request leaves the machine while the switch is on', () => {
+  test('the inherited test default makes no update request', async () => {
+    await withRecordingProxy(async (proxyUrl, attempts) => {
+      const result = await runAsync(['-v'], {
+        HTTPS_PROXY: proxyUrl,
+        HTTP_PROXY: proxyUrl,
+        https_proxy: proxyUrl,
+        http_proxy: proxyUrl,
+        NO_PROXY: '',
+        no_proxy: '',
+      });
+      expect(result.status).toBe(0);
+      expect(result.out).toContain('cli: v');
+      expect(attempts).toEqual([]);
+    });
+  });
+
   test('control: with the switch off the update check does reach for GitHub and npm', async () => {
     await withRecordingProxy(async (proxyUrl, attempts) => {
-      const result = await runAsync(['-v'], { HTTPS_PROXY: proxyUrl });
+      const result = await runAsync(['-v'], {
+        FRODO_NO_UPDATE_CHECK: '',
+        HTTPS_PROXY: proxyUrl,
+        https_proxy: proxyUrl,
+        NO_PROXY: '',
+        no_proxy: '',
+      });
       expect(result.status).toBe(0);
       expect(attempts.join(' ')).toMatch(/api\.github\.com/);
       expect(attempts.join(' ')).toMatch(/registry\.npmjs\.org/);
@@ -219,8 +250,13 @@ describe('no request leaves the machine while the switch is on', () => {
       if (persist) run('settings', 'airgap', 'enable');
       await withRecordingProxy(async (proxyUrl, attempts) => {
         const result = await runAsync(['-v'], {
+          FRODO_NO_UPDATE_CHECK: '',
           HTTPS_PROXY: proxyUrl,
           HTTP_PROXY: proxyUrl,
+          https_proxy: proxyUrl,
+          http_proxy: proxyUrl,
+          NO_PROXY: '',
+          no_proxy: '',
           ...extraEnv,
         });
         expect(result.status).toBe(0);

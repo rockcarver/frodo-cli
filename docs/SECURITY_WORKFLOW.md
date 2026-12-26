@@ -104,6 +104,44 @@ Under `Evidence`, the verdict of the journey has its meaning beside it. A proof 
 
 When a journey has more than one way to Success, the verdict and the path are of the way that the checks rate highest. For the finding of a proof step outcome that should deny and leads to Success, the path is that way.
 
+### When there are other ways as serious
+
+Other ways of the journey can be as serious as that one: the same verdict, and rated no lower by the checks (for the finding of an outcome that should deny, other ways through such an outcome). `describe` then shows each way in a table of its own, `Path 1` (the way above), `Path 2` and so on, at most five, and leaves `otherPaths` and `morePaths` out of the rows under `Evidence`.
+
+```text
+Path 1
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │
+  │ 4 │ MessageNode              │ Not Found              │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
+
+Path 2
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ true                                   │
+  │ 4 │ MessageNode              │ Found                  │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
+```
+
+When not every such way is shown, a line after the last table says so:
+
+| Line | Means |
+| ---- | ----- |
+| `and 3 more` | Three more ways as serious were found and are not shown. |
+| `and at least 3 more` | The same, and the search did not follow every way, so that there may be still more. |
+| `there may be more` | The search did not follow every way, and counted none beyond those shown. |
+
+Not every way of the journey is listed: a less serious one is left out (a scan reports it once the worse ones are gone), a listed way passes no node twice, two ways that read the same are one, and a way through an inner journey is one step. With `--json`, `evidence.otherPaths` holds the other ways, each like `evidence.path`, `evidence.morePaths` the number of further ones and `evidence.morePathsIsMinimum` is `true` when there may be still more. A finding with no other way as serious has none of the three. They do not change the id or the fingerprint of a finding.
+
 ## What changed since the baseline
 
 A baseline records, for each finding, short digests of what the check read, and, for a journey, the ways to Success that no gate stops, identified by node ids and outcomes and not by names. A scan compares them with the tenant:
@@ -130,7 +168,7 @@ A first scan works: without a baseline it reports every finding as `new`, and th
     Describe: frodo security describe -i <finding-id> <connection> /alpha
   ```
 
-  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security check describe <check id>` describes the check. A check that has no name is shown by its id alone.
+  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security check describe -i <check id>` describes the check. A check that has no name is shown by its id alone.
 
 - Nothing in the output says that no baseline was used. The default baseline file is looked up silently. If you name a file with `-b, --baseline` that does not exist, the scan says so once on standard error (`No baseline at <file>: every finding is new`) and goes on.
 - With `--json`, each finding carries `status: "new"`, and the report has `summary.byStatus`, `failOn` and `exitCode`. Standard output stays pure JSON.
@@ -221,10 +259,10 @@ The baseline file belongs to the connection, or to the file that you name with `
 `frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
 - `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
-- `check describe <id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan.
+- `check describe -i <check id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan. On a terminal, without `-i`, you pick the check from the list of the checks that the command line loads.
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
-- `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
+- `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`).
 
 ## What each command reads and writes
 

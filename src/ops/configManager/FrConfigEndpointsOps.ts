@@ -92,7 +92,10 @@ export async function configManagerImportEndpoints(
   filenameFilter?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'endpoint', allowFailures });
+  const run = new OperationRun({
+    unit: 'endpoint',
+    allowFailures: allowFailures && !endpointName,
+  });
   try {
     // `.` and `..` name no endpoint: the words of a pull
     if (endpointName) nameInFolder(endpointName);

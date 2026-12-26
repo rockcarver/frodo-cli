@@ -1387,6 +1387,7 @@ add(
   },
   {
     id: 'services push: a service by its id that no file holds, a file cannot be read, with --allow-failures',
+    exit: 1,
     args: ['push', 'services', 'alpha', '-i', 'nothing', '--allow-failures'],
     files: {
       ...fewFiles,
@@ -1415,6 +1416,7 @@ add(
   },
   {
     id: 'services push: a service by its id, a next descendent of it leaves the tree, with --allow-failures',
+    exit: 1,
     args: [
       'push',
       'services',
@@ -1431,6 +1433,7 @@ add(
   },
   {
     id: 'services push: the write of the service that is named is refused by the tenant, with --allow-failures',
+    exit: 1,
     args: ['push', 'services', 'alpha', '-i', 'oauth-oidc', '--allow-failures'],
     files: fewFiles,
     fake: { failRequests: [{ method: 'PUT', path: '/services/oauth-oidc' }] },

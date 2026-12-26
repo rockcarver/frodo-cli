@@ -40910,7 +40910,7 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
       "edit": "Éditer",
       "expires": "Expirééé",
       "placeholders": {
-        "password": "Mot de passe",
+        "password": "<redacted>",
         "username": "Nom d'utilisateur",
       },
       "profile": {

@@ -147,7 +147,8 @@ const SCENARIOS = [
     'endpoints push: -i that no folder holds, a broken file beside it, --allow-failures',
     'endpoints',
     ['-i', 'none', '--allow-failures'],
-    folders('endpoints', ['zion'], { zion: 'not json\n' })
+    folders('endpoints', ['zion'], { zion: 'not json\n' }),
+    { exit: 1 }
   ),
   pull(
     'endpoints pull: -i, the folder of the type is a file',

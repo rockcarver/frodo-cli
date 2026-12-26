@@ -107,7 +107,10 @@ export async function configManagerImportCustomNodes(
   allowFailures: boolean = false,
   id?: string
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'custom node', allowFailures });
+  const run = new OperationRun({
+    unit: 'custom node',
+    allowFailures: allowFailures && id === undefined && !nodeName,
+  });
   try {
     // `.` and `..` name no custom node: the words of a pull
     if (nodeName) nameInFolder(nodeName);

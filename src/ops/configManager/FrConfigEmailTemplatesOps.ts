@@ -1,4 +1,4 @@
-import { frodo } from '@rockcarver/frodo-lib';
+import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { refuseListedId } from '../../utils/ListedId';
@@ -85,8 +85,8 @@ export async function configManagerExportEmailTemplates(
  * end the command whatever `--allow-failures` says. A template is found by the `_id` that its JSON holds and never by the name
  * of its folder.
  * @param {string} templateName Optional template name. If not specified, imports all email templates.
- * @param {boolean} allowFailures true to report templates that could not be imported but still succeed. Default: false
- * @returns {boolean} true if successful, false otherwise
+ * @param {boolean} allowFailures true to report templates that could not be imported but still succeed; not for a named template. Default: false
+ * @returns {boolean} true if successful, false otherwise; a named template that the tenant protects is not successful
  */
 export async function configManagerImportEmailTemplates(
   templateName?: string,
@@ -100,7 +100,10 @@ export async function configManagerImportEmailTemplates(
     return false;
   }
   const templatesDir = `${getWorkingDirectory()}/${EMAIL_TEMPLATES_FOLDER}`;
-  const run = new OperationRun({ unit: 'email template', allowFailures });
+  const run = new OperationRun({
+    unit: 'email template',
+    allowFailures: allowFailures && !templateName,
+  });
   const seen = nothingSeen();
   const leftOut: string[] = [];
   let missing = false;
@@ -132,7 +135,15 @@ export async function configManagerImportEmailTemplates(
       );
       missing = result.missing;
       leftOut.push(...result.leftOut);
-      return result.outcomes;
+      if (!templateName) return result.outcomes;
+      // the library skips a template that the tenant protects, without an error. The one that is named was asked for, so it
+      // has failed; a push of all of them goes on without it
+      return result.outcomes.map((outcome) =>
+        outcome.id === `emailTemplate/${templateName}` &&
+        outcome.skipped !== undefined
+          ? { id: outcome.id, error: new FrodoError(outcome.skipped) }
+          : outcome
+      );
     },
     'email templates',
     run

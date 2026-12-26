@@ -3437,23 +3437,22 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, --allow-failures keeps the exit code: what the command printed 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, and it is not forgiven because it is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
 Error pushing application 'alpha/applications'
 Error processing alpha/applications
   No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 1 of 1 application failed:
-  - alpha/applications: No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
-The exit code stays 0 because --allow-failures was given.",
+  - alpha/applications: No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"",
   "stdout": "",
 }
 `;
 
-exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, --allow-failures keeps the exit code: what the tenant and the tree saw 1`] = `
+exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, and it is not forgiven because it is named: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

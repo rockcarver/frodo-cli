@@ -316,7 +316,10 @@ export async function configManagerImportThemes(
         return false;
       }
     }
-    const run = new OperationRun({ unit: 'theme', allowFailures });
+    const run = new OperationRun({
+      unit: 'theme',
+      allowFailures: allowFailures && selected === undefined,
+    });
     const seen: ObjectFolderSeen[] = [];
     const selection = nothingSeenOfSelection();
     const leftOut: string[] = [];
@@ -367,7 +370,6 @@ export async function configManagerImportThemes(
         `Theme ${themeWords(id)} '${printable(selected)}' not found in the themes of realm '${printable(realms[0] === 'root' ? '/' : realms[0])}'.`,
         'error'
       );
-      run.doNotAllowFailures();
     }
     return run.finish() && !notFound;
   } catch (error) {

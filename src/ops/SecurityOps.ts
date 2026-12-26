@@ -1,4 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import {
   frodo,
@@ -6,7 +5,6 @@ import {
   state,
   type ScanSecurityOptions,
   type SecurityBaseline,
-  type SecurityCatalogueInput,
   type SecurityCheck,
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
@@ -20,16 +18,24 @@ import {
   type SecurityScanReport,
   type SecuritySourceReader,
   type SecuritySubjectListers,
-  type SecurityVersions,
 } from '@rockcarver/frodo-lib';
 import sanitizeFilename from 'sanitize-filename';
-import packageJson from '../../package.json' with { type: 'json' };
 import { causeOf } from '../utils/advice/ErrorCause';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
 import {
   sameHost,
   savedConnectionProfiles,
 } from '../utils/connection/SavedProfiles';
+import {
+  loadSecurityChecks,
+  localOptions,
+  pathExists,
+  readJson,
+  runtimeVersions,
+  SecurityDirectory,
+  type LocalOptions,
+  type SecurityCatalogueOptions,
+} from '../utils/domain/SecurityCatalogue';
 import { terminalProgress } from '../utils/operation/TerminalProgress';
 import { OperationRun } from '../utils/OperationRun';
 import { printable, shownName } from '../utils/PlainName';
@@ -52,17 +58,10 @@ import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
-const SecurityDirectory = '.frodo/security-scan';
-const DefaultConfigFile = `${SecurityDirectory}/config.json`;
-const DefaultLayerDirectory = `${SecurityDirectory}/layers`;
 
-export interface SecurityOptions {
+export interface SecurityOptions extends SecurityCatalogueOptions {
   json?: boolean;
   baseline?: string;
-  policy?: string;
-  catalogue?: string[];
-  allowCustomAutomatic?: boolean;
-  customLayerWarning?: boolean;
   checks?: string[];
   families?: string[];
   findingId?: string;
@@ -74,7 +73,6 @@ export interface SecurityOptions {
   reason?: string;
   owner?: string;
   expires?: string;
-  config?: string;
   readSource?: SecuritySourceReader;
   /** Test seam: the lists of the subjects that `describe` searches, as `readSource` stands for what is read of them. */
   listers?: SecuritySubjectListers;
@@ -85,39 +83,6 @@ export interface SecurityOptions {
   skipped?: boolean;
   allowFailures?: boolean;
   references?: boolean;
-  /** Test seam for unreleased catalogue version gates. */
-  versions?: SecurityVersions;
-}
-
-interface LocalConfiguration {
-  customLayerWarnings?: boolean;
-  allowCustomAutomatic?: boolean;
-}
-
-/**
- * Reads a JSON file of the working directory. A byte order mark at the start of the text (an editor
- * on Windows puts one there) is not part of the JSON.
- * @param file the file, relative to the working directory or absolute
- * @returns the parsed JSON
- * @throws {FrodoError} if the file cannot be read or is not JSON; the message names the file
- */
-function readJson<T>(file: string): T {
-  const path = getFilePath(file, false);
-  let text: string;
-  try {
-    text = readFileSync(path, 'utf8');
-  } catch (error) {
-    throw new FrodoError(`Error reading file ${path}`, error);
-  }
-  try {
-    return JSON.parse(text.replace(/^\uFEFF/, '')) as T;
-  } catch (error) {
-    throw new FrodoError(`Error parsing JSON from ${path}`, error);
-  }
-}
-
-function pathExists(file: string): boolean {
-  return existsSync(getFilePath(file, false));
 }
 
 /** The realm that the command was told to look at, or undefined when it was not told one: every realm then. */
@@ -126,16 +91,6 @@ function namedRealm(options: SecurityOptions): string | undefined {
     ? options.realm
     : undefined;
 }
-
-function runtimeVersions(options: SecurityOptions) {
-  if (options.versions)
-    return { ...options.versions, cli: packageJson.version };
-  const versions = frodo.security.checks.status().versions;
-  if (!versions) throw new Error('Unable to determine frodo-lib version');
-  return { ...versions, cli: packageJson.version };
-}
-
-type LocalOptions = ReturnType<typeof localOptions>;
 
 function scanArguments(
   local: LocalOptions,
@@ -151,40 +106,6 @@ function scanArguments(
     families: options.families,
     readSource: options.readSource,
     versions: runtimeVersions(options),
-  };
-}
-
-function localOptions(options: SecurityOptions): {
-  layers: SecurityCatalogueInput[];
-  policy?: Record<string, unknown>;
-  allowCustomAutomatic: boolean;
-  customLayerWarnings: boolean;
-} {
-  const configFile = options.config ?? DefaultConfigFile;
-  const config = pathExists(configFile)
-    ? readJson<LocalConfiguration>(configFile)
-    : {};
-  const defaultPolicy = `${SecurityDirectory}/policy.json`;
-  const policyFile =
-    options.policy ?? (pathExists(defaultPolicy) ? defaultPolicy : undefined);
-  const defaultLayers = pathExists(DefaultLayerDirectory)
-    ? readdirSync(getFilePath(DefaultLayerDirectory, false), {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
-        .map((entry) => `${DefaultLayerDirectory}/${entry.name}`)
-        .sort()
-    : [];
-  return {
-    layers: [...defaultLayers, ...(options.catalogue ?? [])].map((file) =>
-      readJson<SecurityCatalogueInput>(file)
-    ),
-    policy: policyFile ? readJson(policyFile) : undefined,
-    allowCustomAutomatic:
-      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
-    customLayerWarnings:
-      options.customLayerWarning !== false &&
-      config.customLayerWarnings !== false,
   };
 }
 
@@ -1694,7 +1615,9 @@ function evidenceEntries(
 // A finding of a journey has its way to Success in the evidence `path`, as the labels of the library,
 // `name[NodeType]outcome` (a long way is cut in the middle by the marker `[n steps not shown]`, and a journey that the
 // analysis could not follow has a marker in brackets instead of a way), and what the analysis concluded in `verdict`.
-// The description shows the way as a table, from Start to Success, and says what the verdict means. Only this text
+// Where other ways are as serious, the library gives up to four of them in `otherPaths`, each like `path`, the number
+// of further ones that it found in `morePaths`, and `morePathsIsMinimum` when there may be still more.
+// The description shows each way as a table, from Start to Success, and says what the verdict means. Only this text
 // changes: the finding, a baseline and `--json` hold what the library says.
 
 /**
@@ -1810,13 +1733,49 @@ function journeyPathSection(
   };
 }
 
+/** The members of the evidence that say what other ways there are than `path`. */
+const OTHER_PATHS_EVIDENCE = ['otherPaths', 'morePaths', 'morePathsIsMinimum'];
+
 /**
- * The evidence of a journey finding: the meaning of its verdict beside the verdict, and its path as a section of its
- * own. Evidence that is not of this shape, and a path that is empty, stay with the other entries.
+ * The other ways of a journey finding: the ways of `otherPaths`, and the line that says that there are more than are
+ * shown, when there are. Nothing when the evidence has no `otherPaths`, or one of the three members is of another shape
+ * than the library gives: they then stay with the other entries.
+ */
+function otherWays(
+  value: (name: string) => unknown
+): { paths: unknown[]; more?: string } | undefined {
+  const others = value('otherPaths');
+  const counted = value('morePaths') ?? 0;
+  const minimum = value('morePathsIsMinimum') ?? false;
+  if (
+    !Array.isArray(others) ||
+    typeof counted !== 'number' ||
+    !Number.isSafeInteger(counted) ||
+    counted < 0 ||
+    typeof minimum !== 'boolean'
+  )
+    return undefined;
+  // `Array.from`, so that a missing item of a list is no way either
+  const paths = Array.from(others, withoutTrailingEmpty);
+  if (!paths.every((path) => Array.isArray(path) && path.length > 0))
+    return undefined;
+  if (counted > 0)
+    return {
+      paths,
+      more: `and ${minimum ? 'at least ' : ''}${counted} more`,
+    };
+  return { paths, more: minimum ? 'there may be more' : undefined };
+}
+
+/**
+ * The evidence of a journey finding: the meaning of its verdict beside the verdict, and its ways as sections of their
+ * own, `Journey path` when `path` is the only one, else `Path 1` (that of `path`), `Path 2` and so on, with the line
+ * about further ways after the last. Evidence that is not of this shape, and a path that is empty, stay with the other
+ * entries.
  */
 function journeyEvidence(entries: Array<[string, unknown]>): {
   entries: Array<[string, unknown]>;
-  path: DocumentPart[];
+  paths: DocumentPart[];
 } {
   const value = (name: string): unknown =>
     entries.find(([key]) => key === name)?.[1];
@@ -1832,14 +1791,27 @@ function journeyEvidence(entries: Array<[string, unknown]>): {
       : [key, item]
   );
   if (!Array.isArray(labels) || labels.length === 0)
-    return { entries: described, path: [] };
+    return { entries: described, paths: [] };
   const ending =
     known?.ending && value('denyReachesSuccess') === true
       ? DENIED_ENDING
       : known?.ending;
+  const others = otherWays(value);
+  const ways = [labels, ...((others?.paths ?? []) as unknown[][])];
+  // the ways are numbered when there is something to say of another one
+  const numbered = ways.length > 1 || others?.more !== undefined;
+  const paths = ways.map((way, index) =>
+    journeyPathSection(
+      numbered ? `Path ${index + 1}` : 'Journey path',
+      way,
+      ending
+    )
+  );
+  if (others?.more) paths.push({ section: '', text: others.more });
+  const shown = others ? ['path', ...OTHER_PATHS_EVIDENCE] : ['path'];
   return {
-    entries: described.filter(([key]) => key !== 'path'),
-    path: [journeyPathSection('Journey path', labels, ending)],
+    entries: described.filter(([key]) => !shown.includes(key)),
+    paths,
   };
 }
 
@@ -1856,7 +1828,7 @@ function evidenceSection(entries: Array<[string, unknown]>): DocumentPart {
 }
 
 /**
- * The evidence of a finding, and for a journey finding its path after it. Evidence that cannot be read (a revoked proxy,
+ * The evidence of a finding, and for a journey finding its ways after it. Evidence that cannot be read (a revoked proxy,
  * keys that throw) is one line that says so; the rest of the finding is printed.
  */
 function evidenceSections(finding: SecurityFinding): DocumentPart[] {
@@ -1876,7 +1848,7 @@ function evidenceSections(finding: SecurityFinding): DocumentPart[] {
     // a path that cannot be read stays an evidence entry, as the layout shows it
     return [evidenceSection(entries)];
   }
-  return [evidenceSection(shown.entries), ...shown.path];
+  return [evidenceSection(shown.entries), ...shown.paths];
 }
 
 /**
@@ -2121,14 +2093,8 @@ export async function listSecurityChecks(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const local = localOptions(options);
-    const loaded = frodo.security.checks.load({
-      layers: local.layers,
-      policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(options),
-    });
-    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
+    printCatalogueWarnings(loaded, customLayerWarnings);
     if (options.json) {
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
@@ -2180,13 +2146,7 @@ export async function describeSecurityCheck(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const local = localOptions(options);
-    const loaded = frodo.security.checks.load({
-      layers: local.layers,
-      policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(options),
-    });
+    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
     const check = loaded.checks.find((entry) => entry.id === id);
     if (!check) {
       printMessage(`Check not found or not loaded: ${id}`, 'error');
@@ -2201,7 +2161,7 @@ export async function describeSecurityCheck(
         descriptionWarnings(check)
       );
     }
-    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    printCatalogueWarnings(loaded, customLayerWarnings);
     return true;
   } catch (error) {
     printError(error, `Error describing security check ${id}`);

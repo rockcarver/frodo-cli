@@ -1792,7 +1792,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
 Error importing IGA workflows
@@ -1805,13 +1805,12 @@ Error processing zion-grant
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 1 workflow failed:
-  - zion-grant: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - zion-grant: fake tenant operation failed",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -1823,7 +1822,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /iga/governance/workflow?_action=publish #25d6c4ecf0",
@@ -1965,23 +1964,22 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
 Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.
 1 of 1 workflow failed:
-  - iga/workflows/zion-grant/zion-grant.json: The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.
-The exit code stays 0 because --allow-failures was given.",
+  - iga/workflows/zion-grant/zion-grant.json: The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

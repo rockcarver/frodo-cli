@@ -1832,13 +1832,17 @@ function applyPersistedDefaults(command: Command): void {
     // A secret is never saved, so a stray saved one is never applied.
     if (isSecretOption(option)) continue;
     // Type guard: a persisted value must fit the option's collector
-    // shape -- arrays only for repeat-collecting options (ListOption
-    // family), everything else scalar. A mismatched entry (the option's
-    // definition changed since the save) is skipped, not applied.
+    // shape -- a list for an option that takes one (`<id...>`) or collects
+    // repeats (ListOption family), everything else scalar. An earlier version
+    // saved the one value of a `<id...>` option as a text, which fits too. A
+    // mismatched entry (the option's definition changed since the save) is
+    // skipped, not applied.
     const collectsArrays =
+      option.variadic ||
       Array.isArray(command.getOptionValue(option.attributeName())) ||
       Array.isArray(option.defaultValue);
-    if (Array.isArray(value) !== collectsArrays) continue;
+    const oneValueOfAList = option.variadic && typeof value === 'string';
+    if (Array.isArray(value) !== collectsArrays && !oneValueOfAList) continue;
     // A saved default fills a gap; it never overrides anything and never
     // joins an option that cannot be combined with one already set.
     const result = commitOption(command, option.attributeName(), value, {

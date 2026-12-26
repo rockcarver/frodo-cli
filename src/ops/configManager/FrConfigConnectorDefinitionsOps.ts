@@ -235,7 +235,10 @@ export async function configManagerImportConnectors(
     printError(error, `Error pushing ${what}`);
     return false;
   }
-  const run = new OperationRun({ unit: 'connector', allowFailures });
+  const run = new OperationRun({
+    unit: 'connector',
+    allowFailures: allowFailures && !name,
+  });
   const selection = nothingSeenOfSelection();
   const seen = { ...nothingSeenOfFiles(), ...selection };
   const connectorDir = `${getWorkingDirectory()}/${CONNECTORS_FOLDER}`;
