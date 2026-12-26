@@ -351,8 +351,12 @@ export async function tailLogs(
   stream?: LogTailStream,
   {
     keepTrying = false,
-    sleep = undefined as (milliseconds: number) => Promise<void>,
+    sleep,
     now = Date.now,
+  }: {
+    keepTrying?: boolean;
+    sleep?: (milliseconds: number) => Promise<void>;
+    now?: () => number;
   } = {}
 ): Promise<boolean> {
   let pauseTimer: NodeJS.Timeout | undefined;

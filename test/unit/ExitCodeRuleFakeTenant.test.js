@@ -397,9 +397,12 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
           recordPath: path.join(home, 'requests.jsonl'),
         });
 
-        const { status, output } = run(['esv', 'apply', '--no-wait', ...cloud], {
-          input,
-        });
+        const { status, output } = run(
+          ['esv', 'apply', '--no-wait', ...cloud],
+          {
+            input,
+          }
+        );
 
         expect(output).toContain('Apply updates?');
         const requests = fs.readFileSync(

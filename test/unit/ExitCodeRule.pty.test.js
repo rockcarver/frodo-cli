@@ -179,7 +179,13 @@ suite('the exit code rule at a terminal, against a fake tenant', () => {
     () => {
       fs.writeFileSync(profiles, '{}');
       const result = run(
-        ['journey', 'list', 'https://tenant.example.com/am', 'alpha', 'someone'],
+        [
+          'journey',
+          'list',
+          'https://tenant.example.com/am',
+          'alpha',
+          'someone',
+        ],
         [waitFor('Connection:'), settle, key('ctrl_c'), ...finish]
       );
       expectExit(result, 130);
@@ -300,7 +306,13 @@ suite('the exit code rule at a terminal, against a fake tenant', () => {
     ])(
       'frodo debug %s (%s): quitting with %s is its normal end, 0',
       async (view, title, _name, keys) => {
-        await startTenant({ logEvents: [event('am-everything', 'zzz-tx')] });
+        // `debug journey` logs in to AM with the operands as well
+        await startTenant({
+          journey: view === 'journey' ? 'password' : 'service-account',
+          // makes the fake answer the calls of a cloud login as a user
+          logApiKeys: [{ api_key_id: 'dummy-log-api-key', name: 'zion tail' }],
+          logEvents: [event('am-everything', 'zzz-tx')],
+        });
         const result = run(
           ['debug', view, ...logOperands(), ...cloud],
           [waitFor(title), settle, ...keys, ...finish]

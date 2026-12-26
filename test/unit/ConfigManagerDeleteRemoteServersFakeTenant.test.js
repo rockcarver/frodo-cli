@@ -396,7 +396,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     it(
-      'a write that the tenant refuses ends with exit 1 and a summary, and --allow-failures keeps it at 0',
+      'a write that the tenant refuses ends with exit 1 and a summary, also with --allow-failures: it names one object',
       async () => {
         const fake = {
           failRequests: [{ method: 'PUT', path: `/openidm/config/${CONFIG}` }],
@@ -411,10 +411,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           ['-i', 'free', '--allow-failures'],
           { fake }
         );
-        expect(allowed.code).toBe(0);
-        expect(allowed.output).toContain(
-          'The exit code stays 0 because --allow-failures was given.'
-        );
+        // a named delete that is not done is not done (record 0074)
+        expect(allowed.code).toBe(1);
+        expect(allowed.output).not.toContain('--allow-failures was given');
       },
       TIMEOUT
     );
@@ -544,13 +543,13 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     it(
-      'a check before the write that cannot be read is a failed delete, which --allow-failures forgives',
+      'a check before the write that cannot be read is a failed delete, also with --allow-failures',
       async () => {
         const { code, output } = await run(['-i', 'free', '--allow-failures'], {
           failRequests: [failingRead(3)],
         });
 
-        expect(code).toBe(0);
+        expect(code).toBe(1);
         expect(output).toContain('1 of 1 connector server failed:');
         expect(exchange()).toMatchSnapshot();
       },

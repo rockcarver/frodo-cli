@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { refuseForgivenessOfNamedDelete } from '../../src/utils/operation/NamedDelete.ts';
 import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 
@@ -76,8 +76,7 @@ describe('--allow-failures of a delete', () => {
   it('stays for a delete of many that names what to go through', () => {
     // `secretstore mapping delete -i <store> -a` deletes every mapping of one store
     const leaf = deletes.find(
-      (command) =>
-        fullName(command) === 'frodo secretstore mapping delete'
+      (command) => fullName(command) === 'frodo secretstore mapping delete'
     );
     expect(
       after(leaf, { secretstoreId: 'zzz', all: true, allowFailures: true })
