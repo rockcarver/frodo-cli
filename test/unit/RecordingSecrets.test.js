@@ -2,32 +2,27 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, it } from '@jest/globals';
-import { redactRecordedSecrets } from '../utils/recordingSecrets.mjs';
+import { frodo } from '@rockcarver/frodo-lib';
 
 /**
- * Fails when a committed recording holds a secret
- * (test/utils/recordingSecrets.mjs says what those are) that is not listed in
- * test/recording-secrets-known.json. The list holds the old entries that were
- * recorded before record mode hid these values: their file, their id, their
- * order, the time they were recorded at and the kinds, never a value. Do not
- * add to it: record again with a version of the library whose record mode hides
- * these values. A new recording of a listed entry has another time, so an old
- * line never covers it.
+ * Fails when a committed recording holds a secret. What a secret is, the library
+ * says: `frodo.utils.secrets.maskRecordingSecrets` is the rule that its record
+ * mode applies. There is no list of exceptions: a recording that fails here is
+ * recorded again, or cleared with that function.
  */
 
 const TEST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECORDINGS = path.join(TEST, 'e2e', 'mocks');
-const KNOWN = path.join(TEST, 'recording-secrets-known.json');
 
-/** One line for every value of the entries of a file that is not listed. */
-function unlisted(file, entries, known) {
-  return entries.flatMap((entry) => {
-    const key = `${entry._id}_${entry._order} ${entry.startedDateTime}`;
-    const listed = known[file]?.[key] ?? [];
-    return [...new Set(redactRecordedSecrets(entry))]
-      .filter((kind) => !listed.includes(kind))
-      .map((kind) => `${file} [${key}] ${kind}`);
-  });
+const secretsOf = (entry) => frodo.utils.secrets.maskRecordingSecrets(entry);
+
+/** One line for every secret of the entries of a file: where and what kind, never a value. */
+function foundIn(file, entries) {
+  return entries.flatMap((entry) =>
+    [...new Set(secretsOf(entry))].map(
+      (kind) => `${file} [${entry._id}_${entry._order}] ${kind}`
+    )
+  );
 }
 
 function recordings(folder) {
@@ -48,21 +43,6 @@ const entry = (headers, text = '') => ({
 });
 
 describe('committed recordings', () => {
-  const key = 'made-up_0 2000-01-01T00:00:00.000Z';
-
-  it('finds a new value and passes one that is listed for its entry', () => {
-    const made = () =>
-      entry([{ name: 'authorization', value: 'Bearer made-up-value' }]);
-    const listed = { 'a.har': { [key]: ['request header authorization'] } };
-    expect(unlisted('a.har', [made()], {})).toEqual([
-      `a.har [${key}] request header authorization`,
-    ]);
-    expect(unlisted('a.har', [made()], listed)).toEqual([]);
-    // a new recording of the same entry has another time
-    const again = { ...made(), startedDateTime: '2001-01-01T00:00:00.000Z' };
-    expect(unlisted('a.har', [again], listed)).toHaveLength(1);
-  });
-
   it('finds every kind of secret', () => {
     const body = JSON.stringify({
       access_token: 'made-up',
@@ -75,7 +55,7 @@ describe('committed recordings', () => {
       valueBase64: 'bWFkZS11cA==',
       jwk: { kty: 'EC', d: 'made-up' },
     });
-    const found = redactRecordedSecrets(
+    const found = secretsOf(
       entry(
         [
           { name: 'x-openam-password', value: 'made-up' },
@@ -101,15 +81,13 @@ describe('committed recordings', () => {
     ]);
   });
 
-  it('holds no secret that is not listed', () => {
-    const known = JSON.parse(fs.readFileSync(KNOWN, 'utf8'));
+  it('hold no secret', () => {
     const files = recordings(RECORDINGS);
     expect(files.length).toBeGreaterThan(2000);
     const found = files.flatMap((file) =>
-      unlisted(
+      foundIn(
         path.relative(RECORDINGS, file).split(path.sep).join('/'),
-        JSON.parse(fs.readFileSync(file, 'utf8')).log.entries,
-        known
+        JSON.parse(fs.readFileSync(file, 'utf8')).log.entries
       )
     );
     expect(found).toEqual([]);
