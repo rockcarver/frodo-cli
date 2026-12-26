@@ -8,7 +8,7 @@ applies-to:
   - src/ops/McpServerToken.ts
   - src/cli/mcp/**
 issues:
-  - rockcarver/frodo-cli#1847
+  - rockcarver/frodo-cli#1851
 supersedes:
   - 0021
 ---

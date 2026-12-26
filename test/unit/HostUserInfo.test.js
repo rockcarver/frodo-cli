@@ -242,4 +242,36 @@ describe('the command line and a host with user information', () => {
       expect(result.output).not.toContain(SECRET);
     }
   });
+
+  test('a session is found and a login is said without it, for such a profile', () => {
+    // a session that was cached under the host without it
+    const cached = run(
+      ['login', '--type', 'classic', plain, 'someone', 'made-up-password'],
+      { FRODO_NO_CACHE: '' }
+    );
+    fs.writeFileSync(
+      path.join(home, 'Connections.json'),
+      JSON.stringify({ [typed]: { alias: 'earlier' } })
+    );
+    const described = run(['session', 'describe', 'earlier'], {
+      FRODO_NO_CACHE: '',
+    });
+    const loggedIn = run([
+      'login',
+      '--type',
+      'classic',
+      'earlier',
+      'someone',
+      'made-up-password',
+    ]);
+
+    expect(cached.status).toBe(0);
+    expect(described.status).toBe(0);
+    expect(described.output).toContain(`Cached session(s) for ${plain}`);
+    expect(loggedIn.output).toContain(`Logged in to ${plain} [`);
+    for (const result of [described, loggedIn]) {
+      expect(result.output).not.toContain(SECRET);
+      expect(result.output).not.toContain(USER);
+    }
+  });
 });

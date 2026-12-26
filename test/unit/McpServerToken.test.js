@@ -6,6 +6,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { jest } from '@jest/globals';
 import {
   getMcpServerTokenPath,
   readOrCreateMcpServerToken,
@@ -94,6 +95,20 @@ describe('the token that the MCP server makes for itself', () => {
       `${file()} does not hold a token`
     );
     expect(fs.readFileSync(file(), 'utf8')).toBe(content);
+  });
+
+  onPosix('is refused when the file belongs to another user', () => {
+    const { token } = readOrCreateMcpServerToken();
+    const owner = process.getuid();
+    const asOther = jest.spyOn(process, 'getuid').mockReturnValue(owner + 1);
+    try {
+      expect(() => readOrCreateMcpServerToken()).toThrow(
+        `${file()} belongs to another user`
+      );
+    } finally {
+      asOther.mockRestore();
+    }
+    expect(fs.readFileSync(file(), 'utf8').trim()).toBe(token);
   });
 
   test('is refused when its place holds a directory', () => {
