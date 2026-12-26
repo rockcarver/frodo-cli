@@ -145,7 +145,7 @@ const TENANT_EFFECT = [
   {
     attribute: 'clean',
     spellings: ['--clean'],
-    why: 'removes what the command does not write; no question exists in these commands',
+    why: 'removes what the command does not write; the imports ask before it, `config pull journeys` asks nothing',
     commands: [
       'frodo config import',
       'frodo config pull journeys',
@@ -387,7 +387,6 @@ const NOT_A_BYPASS = {
     'names the object: a delete of a named object is not asked about by design',
   '-n, --app-name <name>':
     'names the object: a delete of a named object is not asked about by design',
-  '-i, --journey-id <journey>': 'names the object',
   '-i, --software-publisher-id <software-publisher-id>': 'names the object',
   '--backup-dir <dir>':
     'a directory, asked for as an input: the question of the repair stays',
@@ -811,32 +810,29 @@ describe('the options that answer a confirmation in advance, in the command tree
 });
 
 describe('the options that change what an import writes and only what an export reads', () => {
-  const marked = (flags) =>
-    rows.filter(
-      (r) => r.option.flags === flags && isNeverSavedOption(r.option)
-    );
-  const unmarked = (flags) =>
-    rows.filter(
-      (r) => r.option.flags === flags && !isNeverSavedOption(r.option)
-    );
+  // by the long name: only the exports have a letter for --default
+  const marked = (long) =>
+    rows.filter((r) => r.option.long === long && isNeverSavedOption(r.option));
+  const unmarked = (long) =>
+    rows.filter((r) => r.option.long === long && !isNeverSavedOption(r.option));
   const writes = (command) =>
     command.name() === 'import' || fullName(command).includes(' push ');
 
-  it.each(['--no-deps', '-d, --default'])(
+  it.each(['--no-deps', '--default'])(
     '%s is never saved on an import or a push, and kept on the others',
-    (flags) => {
-      expect(marked(flags).length).toBeGreaterThan(2);
+    (long) => {
+      expect(marked(long).length).toBeGreaterThan(2);
       expect(
-        unmarked(flags)
+        unmarked(long)
           .filter((r) => writes(r.command))
           .map((r) => r.id)
       ).toEqual([]);
       expect(
-        marked(flags)
+        marked(long)
           .filter((r) => !writes(r.command))
           .map((r) => r.id)
       ).toEqual([]);
-      for (const { command, option } of marked(flags)) {
+      for (const { command, option } of marked(long)) {
         const attribute = option.attributeName();
         expect(saveCommandDefaults(command, { [attribute]: true })).toEqual([]);
         writeDefaultsStore({

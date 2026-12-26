@@ -78,7 +78,6 @@ const SIGNATURES = [
   'id -i, --exporter-id -> exporterId',
   'id -i, --feature-id -> featureId',
   'id -i, --finding-id -> findingId',
-  'id -i, --id -> id',
   'id -i, --idp-id -> idpId',
   'id -i, --issuer-id -> issuerId',
   'id -i, --journey-id -> journeyId',
@@ -111,9 +110,9 @@ const SIGNATURES = [
   'id -t, --transaction-id -> transactionId',
   'id -u, --user-id -> userId',
   'name --basic-user-name -> basicUserName',
-  'name --name -> name',
   'name --reverse-property-name -> reversePropertyName',
   'name --script-name -> scriptName',
+  'name --service-account-name -> serviceAccountName',
   'name -n, --app-name -> appName',
   'name -n, --event-name -> eventName',
   'name -n, --name -> name',
@@ -343,7 +342,7 @@ const PINNED_SLASH_ROWS = {
   'frodo feature describe::featureId': 4,
   'frodo feature install::featureId': 4,
   'frodo feature validate::featureId': 4,
-  'frodo idm delete::id': 2,
+  'frodo idm delete::entityId': 2,
   'frodo idm export::entityId': 2,
   'frodo idm import::entityId': 2,
   'frodo mapping delete::mappingId': 2,
@@ -359,7 +358,7 @@ const PINNED_SLASH_ROWS = {
   'frodo saml export::entityId': 'url',
   'frodo saml import::entityId': 'url',
   'frodo saml metadata export::entityId': 'url',
-  'frodo service delete::id': 2,
+  'frodo service delete::serviceId': 2,
   'frodo service export::serviceId': 2,
   'frodo service import::serviceId': 2,
 };
@@ -371,9 +370,9 @@ const PINNED_NO_OBJECT_ROWS = {
   'frodo admin execute-rfc7523-authz-grant-flow::clientId': undefined,
   'frodo admin get-access-token::clientId': undefined,
   'frodo admin remove-static-user-mapping::subId': undefined,
-  'frodo conn service-account add::name': undefined,
-  'frodo conn service-account describe::name': undefined,
-  'frodo conn service-account remove::name': undefined,
+  'frodo conn service-account add::serviceAccountName': undefined,
+  'frodo conn service-account describe::serviceAccountName': undefined,
+  'frodo conn service-account remove::serviceAccountName': undefined,
   'frodo debug journey::journeyId': undefined,
   'frodo debug journey::userId': undefined,
   'frodo idm remote-proxy create::basicUserName': undefined,
@@ -384,7 +383,6 @@ const PINNED_NO_OBJECT_ROWS = {
   'frodo idm schema relationship create::reversePropertyName': undefined,
   'frodo idm schema relationship update::reversePropertyName': undefined,
   'frodo log fetch::transactionId': undefined,
-  'frodo log key delete::keyId': 'all',
   'frodo log tail::transactionId': undefined,
   'frodo mapping delete::connectorId': undefined,
   'frodo mapping export::connectorId': undefined,
@@ -471,9 +469,7 @@ function classOf({ key, option, form, config }) {
     (k) => k in PINNED_NO_OBJECT_ROWS
   );
   if (noObject !== undefined) {
-    return PINNED_NO_OBJECT_ROWS[noObject]
-      ? 'filter while another option is set'
-      : 'no object';
+    return 'no object';
   }
   if (key in PINNED_OBJECT_ROWS) return `object ${PINNED_OBJECT_ROWS[key]}`;
   if (key in PINNED_SLASH_ROWS) {
@@ -610,14 +606,9 @@ describe('the tables', () => {
   it('are the pinned ones: a row is added or taken away on purpose, in both places', () => {
     expect(SELECTORS_THAT_HOLD_A_SLASH).toEqual(PINNED_SLASH_ROWS);
     expect(OPTIONS_THAT_NAME_AN_OBJECT).toEqual(PINNED_OBJECT_ROWS);
-    expect(
-      Object.fromEntries(
-        Object.entries(OPTIONS_THAT_NAME_NO_OBJECT).map(([key, row]) => [
-          key,
-          row.whenSet,
-        ])
-      )
-    ).toEqual(PINNED_NO_OBJECT_ROWS);
+    expect(Object.keys(OPTIONS_THAT_NAME_NO_OBJECT).sort()).toEqual(
+      Object.keys(PINNED_NO_OBJECT_ROWS).sort()
+    );
   });
 
   it('have no stale row: every row is an option that a command of the tree has, outside config', () => {
@@ -650,19 +641,12 @@ describe('the tables', () => {
     }
   });
 
-  it('give a slash only to an id, and name an option that a command has for the one that makes a filter', () => {
+  it('give a slash only to an id', () => {
     for (const key of Object.keys(PINNED_SLASH_ROWS)) {
       expect([key, selectors.find((s) => s.key === key).form]).toEqual([
         key,
         'id',
       ]);
-    }
-    for (const [key, whenSet] of Object.entries(PINNED_NO_OBJECT_ROWS)) {
-      if (!whenSet) continue;
-      const leaf = selectors.find((s) => s.key === key).leaf;
-      expect(
-        leaf.options.some((option) => option.attributeName() === whenSet)
-      ).toBe(true);
     }
   });
 
@@ -735,15 +719,6 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
             at([outcome('a?b/c#d;e'), outcome(' '), outcome(true)])
           ).toEqual(at([false, false, false]));
           break;
-        case 'filter while another option is set': {
-          const [attribute] = [selector.key].map(
-            (k) => PINNED_NO_OBJECT_ROWS[k]
-          );
-          expect(
-            at([outcome('^a.*?$', { [attribute]: true }), outcome('^a.*?$')])
-          ).toEqual(at([false, true]));
-          break;
-        }
         case 'url':
           expect(
             at([
@@ -841,7 +816,6 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
       '2 names',
       '4 names',
       'config',
-      'filter while another option is set',
       'id',
       'name',
       'no object',
@@ -890,11 +864,8 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
     expect(classOfKey('frodo idm remote-proxy setup::targetRealm')).toBe(
       'object realm'
     );
-    expect(classOfKey('frodo log key delete::keyId')).toBe(
-      'filter while another option is set'
-    );
     expect(classOfKey('frodo config pull journeys::journeyId')).toBe('config');
-    expect(classOfKey('frodo config push csp::name')).toBe('config');
+    expect(classOfKey('frodo config push csp::policyName')).toBe('config');
     expect(classOfKey('frodo config promote unlock::id')).toBe('config');
   });
 

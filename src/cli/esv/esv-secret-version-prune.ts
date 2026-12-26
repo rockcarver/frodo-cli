@@ -111,7 +111,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
+        '-d, --dry-run',
         'Dry-run only, do not delete anything: show which versions would be pruned. Works with -i and -a, and wins over -y.'
       )
     )

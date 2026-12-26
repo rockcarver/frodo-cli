@@ -761,7 +761,7 @@ suite('service delete (fake tenant)', () => {
         expect(code).toBe(1);
         if (refusedFirst) {
           expect(output).toContain(
-            "error: option '-i, --id <id>' argument is invalid."
+            "error: option '-i, --service-id <service-id>' argument is invalid."
           );
           expect(requests()).toEqual([]);
         } else {
@@ -1017,7 +1017,7 @@ suite('service delete (fake tenant)', () => {
         expect(code).toBe(1);
         // the check of the selectors of every command refuses a blank value, and says so
         expect(output).toContain(
-          "error: option '-i, --id <id>' argument is invalid. The value must not be empty or blank"
+          "error: option '-i, --service-id <service-id>' argument is invalid. The value must not be empty or blank"
         );
         expect(serviceRequests()).toEqual([]);
         expect(changes()).toEqual([]);

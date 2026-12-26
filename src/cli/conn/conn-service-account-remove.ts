@@ -2,6 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { printError, printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand, hostArgument } from '../FrodoCommand';
+import { withOptionAlias } from '../OptionAlias';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -17,17 +18,20 @@ export default function setup() {
     )
     .addArgument(hostArgument)
     .addOption(
-      new Option(
-        '--name <name>',
-        'Name of the additional service account to remove.'
+      withOptionAlias(
+        new Option(
+          '--service-account-name <name>',
+          'Name of the additional service account to remove.'
+        ),
+        ['--name']
       ).makeOptionMandatory()
     )
     .action(async (host: string, options: any, command: FrodoCommand) => {
       command.handleDefaultArgsAndOpts(host, options, command);
-      // An unspecified --name is asked for by the framework, from the service
+      // An unspecified --service-account-name is asked for by the framework, from the service
       // accounts saved on the profile and without a login (record 0038). A
       // profile with none leaves it unset.
-      if (!options.name) {
+      if (!options.serviceAccountName) {
         printMessage(
           'There is no additional service account to choose from.',
           'error'
@@ -36,9 +40,12 @@ export default function setup() {
         return;
       }
       try {
-        frodo.conn.removeAdditionalServiceAccount(host, options.name);
+        frodo.conn.removeAdditionalServiceAccount(
+          host,
+          options.serviceAccountName
+        );
         printMessage(
-          `Removed additional service account '${options.name}' from connection profile ${host}.`
+          `Removed additional service account '${options.serviceAccountName}' from connection profile ${host}.`
         );
       } catch (error) {
         printError(error);

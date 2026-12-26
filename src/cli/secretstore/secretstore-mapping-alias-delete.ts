@@ -4,12 +4,14 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteSecretStoreMappingAlias,
   deleteSecretStoreMappingAliases,
+  previewDeleteSecretStoreMappingAliases,
 } from '../../ops/SecretStoreOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -65,6 +67,12 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which aliases would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all aliases except the active one. Required with --all when there is no terminal.'
       )
@@ -104,7 +112,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all aliases except the active one',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -146,6 +154,19 @@ export default function setup() {
           options.alias &&
           (await login())
         ) {
+          if (options.dryRun) {
+            if (
+              !(await previewDeleteSecretStoreMappingAliases(
+                options.secretstoreId,
+                options.secretstoreType,
+                options.secretId,
+                options.global,
+                options.alias
+              ))
+            )
+              process.exitCode = 1;
+            return;
+          }
           verboseMessage(
             `Deleting alias ${options.alias} from secret store mapping ${options.secretId} from secret store ${options.secretstoreId}...`
           );
@@ -163,14 +184,26 @@ export default function setup() {
           options.all &&
           (await login())
         ) {
+          const preview = () =>
+            previewDeleteSecretStoreMappingAliases(
+              options.secretstoreId,
+              options.secretstoreType,
+              options.secretId,
+              options.global
+            );
           if (
             !(await confirmBulkDelete({
               what: 'all aliases except the active one',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: planAfterHeading(preview),
             }))
           ) {
             process.exitCode = 1;
+            return;
+          }
+          if (options.dryRun) {
+            if (!(await preview())) process.exitCode = 1;
             return;
           }
           verboseMessage(

@@ -17,6 +17,8 @@ const confirmBulkDelete = jest.fn();
 const policyOps = {
   describePolicy: jest.fn(),
   deletePolicies: jest.fn(),
+  previewDeletePolicies: jest.fn(),
+  previewDeletePolicy: jest.fn(),
   deletePoliciesByPolicySet: jest.fn(),
   deletePolicyById: jest.fn(),
   exportPoliciesByPolicySetToFile: jest.fn(),
@@ -28,6 +30,8 @@ const policyOps = {
 const policySetOps = {
   deletePolicySetById: jest.fn(),
   deletePolicySets: jest.fn(),
+  previewDeletePolicySet: jest.fn(),
+  previewDeletePolicySets: jest.fn(),
   describePolicySet: jest.fn(),
   exportPolicySetsToFile: jest.fn(),
   exportPolicySetsToFiles: jest.fn(),
@@ -36,6 +40,8 @@ const policySetOps = {
 const resourceTypeOps = {
   deleteResourceTypeById: jest.fn(),
   deleteResourceTypes: jest.fn(),
+  previewDeleteResourceType: jest.fn(),
+  previewDeleteResourceTypes: jest.fn(),
   deleteResourceTypeUsingName: jest.fn(),
   describeResourceType: jest.fn(),
   describeResourceTypeByName: jest.fn(),

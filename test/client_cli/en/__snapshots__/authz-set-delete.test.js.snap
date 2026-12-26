@@ -28,6 +28,8 @@ Options:
                          0. Without this option the command runs every
                          operation, prints a summary of what failed and exits
                          with code 1.
+  -d, --dry-run          Show which policy sets and policies would be deleted
+                         and delete nothing.
   -i, --set-id <set-id>  Policy set id/name: delete this policy set and every
                          policy in it. Cannot be used with -a. (pick from policy
                          set)

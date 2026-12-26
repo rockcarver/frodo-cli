@@ -39,6 +39,7 @@ const COMMANDS = [
   ['iga scope delete', '-a', '-i x'],
   ['iga workflow delete', '-a --draft-only', '-i x --draft-only'],
   ['journey delete', '-a', '-i x'],
+  ['journey prune', '', undefined],
   ['log exporter delete', '-a', '-i x'],
   ['log key delete', '-a', '-i x'],
   ['mapping delete', '-a', '-i x'],
@@ -94,6 +95,23 @@ const WITH_DRY_RUN = [
   'oauth publisher delete',
   'role delete',
   'saml cot delete',
+  'agent ai delete',
+  'agent delete',
+  'agent gateway delete',
+  'agent java delete',
+  'agent web delete',
+  'aiagent delete',
+  'authz policy delete',
+  'authz set delete',
+  'authz type delete',
+  'idm remote-proxy delete',
+  'iga workflow delete',
+  'journey prune',
+  'log key delete',
+  'oauth client delete',
+  'saml delete',
+  'secretstore delete',
+  'secretstore mapping alias delete',
 ];
 
 // a named delete that goes ahead although other objects name the object
@@ -183,4 +201,41 @@ describe('what is not refused', () => {
       expect(stderr).not.toContain('Refusing to delete');
     }
   );
+});
+
+// --clean of an import deletes each service that the import holds and writes it
+// again, so it asks first like a delete of many: [command, the forms that delete
+// more than one service]. One named service never asks (cli record 0037).
+const CLEAN = [
+  ['config import', '-a -f x.json --clean'],
+  ['config import', '-A -D . --clean'],
+  ['config import', '-f x.json --clean'],
+  ['service import', '-a -f x.json --clean'],
+  ['service import', '-A -D . --clean'],
+];
+
+describe('an import with --clean without a terminal and without --yes', () => {
+  test.each(CLEAN)('"frodo %s %s" is refused before the login', async (command, args) => {
+    const { code, stderr } = await run(command, args);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('Refusing to delete the services of the import');
+    expect(stderr).toContain('-y/--yes');
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+
+  test.each(CLEAN)('"frodo %s %s -y" goes on to the login', async (command, args) => {
+    const { stderr } = await run(command, args, '-y');
+
+    expect(stderr).not.toContain('Refusing to delete');
+  });
+
+  test.each([
+    ['-i x -f x.json --clean'],
+    ['-f x.json --clean'],
+  ])('"frodo service import %s" names one service and never asks', async (args) => {
+    const { stderr } = await run('service import', args);
+
+    expect(stderr).not.toContain('Refusing to delete');
+  });
 });

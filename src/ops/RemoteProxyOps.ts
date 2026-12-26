@@ -8,6 +8,10 @@ import {
   type RemoteProxySkeleton,
 } from '@rockcarver/frodo-lib';
 import { nameInFolder } from '../utils/ConfigTreePath';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -956,6 +960,36 @@ export async function deleteRemoteProxy(proxyId: string): Promise<boolean> {
     printError(error);
   }
   return false;
+}
+
+/**
+ * Preview the delete of all remote proxies
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteRemoteProxies(
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll<RemoteProxySkeleton>({
+    kind: 'remote proxy',
+    plural: 'remote proxies',
+    read: () => remoteProxy.readRemoteProxies(),
+    nameOf: getName,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one remote proxy
+ * @param {string} proxyId name of the remote proxy
+ * @returns {Promise<boolean>} true if the proxy is there, false otherwise
+ */
+export async function previewDeleteRemoteProxy(
+  proxyId: string
+): Promise<boolean> {
+  return previewDeleteOne('remote proxy', proxyId, () =>
+    remoteProxy.readRemoteProxy(proxyId)
+  );
 }
 
 /**

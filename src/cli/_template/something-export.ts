@@ -48,20 +48,19 @@ export default function setup() {
         'Does not include metadata in the export file.'
       )
     )
+    .requireOneOf({
+      options: ['somethingId', 'all', 'allSeparate'],
+      purpose: 'what to export',
+    })
+    .multiOp()
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  Export one of the [somethings] using a connection profile:\n` +
+        c.command(`  $ frodo something export -i example-id ${s.connId}\n`) +
+        `  Export all [somethings] to a single file and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
-        ) +
-        `  Example command two with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something export -a ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(
@@ -76,7 +75,8 @@ export default function setup() {
           command
         );
         if (await getTokens(false, true, deploymentTypes)) {
-          // code goes here
+          // code goes here: pass options.allowFailures to the ops function, which
+          // runs each item through an OperationRun (cli record 0040)
         } else {
           process.exitCode = 1;
         }

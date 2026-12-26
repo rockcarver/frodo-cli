@@ -22,7 +22,8 @@ Arguments:
   password                   Password.
 
 Options:
-  -i, --agent-id <agent-id>  Agent id.
+  -i, --agent-id <agent-id>  Agent id. (pick from Java agent) (prompts if
+                             missing)
   --json                     Output in JSON format.
   -h, --help                 Help
   -hh, --help-more           Help with all options.
@@ -53,7 +54,8 @@ Arguments:
   password                   Password.
 
 Options:
-  -i, --agent-id <agent-id>  Agent id.
+  -i, --agent-id <agent-id>  Agent id. (pick from Java agent) (prompts if
+                             missing)
   --json                     Output in JSON format.
   -h, --help                 Help
   -hh, --help-more           Help with all options.

@@ -848,7 +848,11 @@ describe('the selectors of the configuration commands', () => {
         // the one option that the command declared before the selectors and keeps: with a reason, exactly as declared, and nothing else
         expect(entry.ownOption.why).toMatch(/\S/);
         expect(selectorLike.map((o) => [o.short, o.long, o.aliases])).toEqual([
-          [entry.ownOption.short, entry.ownOption.long, []],
+          [
+            entry.ownOption.short,
+            entry.ownOption.long,
+            entry.ownOption.aliases ?? [],
+          ],
         ]);
       } else {
         expect(selectorLike.map((o) => o.long)).toEqual([]);
@@ -876,7 +880,7 @@ describe('the selectors of the configuration commands', () => {
     ).toEqual(['frodo config push csp']);
   });
 
-  it('has no plain --name option on a command of a verb that has its rows, except the one that push csp keeps', () => {
+  it('has no plain --name option on a command of a verb that has its rows', () => {
     const done = new Set(
       EXPECTED_SELECTORS.map((row) => row.command.split(' ')[2])
     );
@@ -1073,7 +1077,9 @@ describe('the selectors of the configuration commands', () => {
           'commander.invalidArgument',
           1,
         ]);
-        expect(error.message).toContain("option '-n, --name <name>'");
+        expect(error.message).toContain(
+          "option '-n, --policy-name <policy-name>'"
+        );
         expect(error.message).toContain(
           'An empty value never selects all objects'
         );
@@ -1081,8 +1087,9 @@ describe('the selectors of the configuration commands', () => {
       // the meaning of the option did not change: a name is passed on as it was typed
       expect(failure(name, ['-n', 'enforced'])).toBeUndefined();
       expect(failure(name, ['--name', 'report-only'])).toBeUndefined();
-      expect(parse(name, ['-n', 'enforced']).name).toBe('enforced');
-      // no -i and no alias: the command has no selector
+      expect(parse(name, ['-n', 'enforced']).policyName).toBe('enforced');
+      expect(parse(name, ['--name', 'enforced']).policyName).toBe('enforced');
+      // no -i: the command has no selector
       expect(failure(name, ['-i', 'x'])?.code).toBe('commander.unknownOption');
     });
 

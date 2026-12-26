@@ -6,6 +6,7 @@ import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
+import { withOptionAlias } from '../../OptionAlias';
 import { selectorOption } from '../../SelectorOption';
 
 export default function setup() {
@@ -27,9 +28,12 @@ export default function setup() {
       ).conflicts(['scriptId'])
     )
     .addOption(
-      new Option(
-        '--filenameFilter <filenameFilter>',
-        'Filename Filter (combine multiples using comma, use ~ prefix on entry for wildcard match)'
+      withOptionAlias(
+        new Option(
+          '--filename-filter <filenameFilter>',
+          'Filename Filter (combine multiples using comma, use ~ prefix on entry for wildcard match).'
+        ),
+        ['--filenameFilter']
       )
     );
 

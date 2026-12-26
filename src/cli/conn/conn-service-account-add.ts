@@ -11,6 +11,7 @@ import {
   succeedSpinner,
 } from '../../utils/terminal/Console';
 import { FrodoCommand, hostArgument } from '../FrodoCommand';
+import { withOptionAlias } from '../OptionAlias';
 
 const { validateServiceAccount } = frodo.cloud.serviceAccount;
 const { loadConnectionProfileByHost } = frodo.conn;
@@ -29,9 +30,12 @@ export default function setup() {
     )
     .addArgument(hostArgument)
     .addOption(
-      new Option(
-        '--name <name>',
-        'Unique name for this additional service account, within this profile. Used later to address it (e.g. by an MCP claim-to-credential mapping).'
+      withOptionAlias(
+        new Option(
+          '--service-account-name <name>',
+          'Unique name for this additional service account, within this profile. Used later to address it (e.g. by an MCP claim-to-credential mapping).'
+        ),
+        ['--name']
       ).makeOptionMandatory()
     )
     .addOption(
@@ -60,7 +64,7 @@ export default function setup() {
       `Usage Examples:\n` +
         `  Add a named additional service account to an existing connection profile:\n` +
         c.command(
-          `  $ frodo conn service-account add --name readonly-sa --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
+          `  $ frodo conn service-account add --service-account-name readonly-sa --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
         )
     )
     .action(async (host: string, options: any, command: FrodoCommand) => {
@@ -94,13 +98,13 @@ export default function setup() {
         }
         await frodo.conn.addAdditionalServiceAccount(
           host,
-          options.name,
+          options.serviceAccountName,
           options.saId,
           jwk,
           options.scope
         );
         printMessage(
-          `Added additional service account '${options.name}' to connection profile ${host}.`
+          `Added additional service account '${options.serviceAccountName}' to connection profile ${host}.`
         );
       } catch (error) {
         printError(error);

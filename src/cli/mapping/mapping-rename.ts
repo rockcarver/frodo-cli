@@ -18,12 +18,12 @@ export default function setup() {
 
   program
     .description(
-      'Renames mappings from the combined/default/legacy naming scheme (sync/<name>) to the separate/new naming scheme (mapping/<name>). To rename mappings from new back to legacy, use the -l, --legacy flag.'
+      'Rename mappings from the combined/default/legacy naming scheme (sync/<name>) to the separate/new naming scheme (mapping/<name>). To rename mappings from new back to legacy, use the -l, --legacy flag.'
     )
     .addOption(
       new Option(
         '-i, --mapping-id <mapping-id>',
-        "Mapping id/name. Cannot be used with -a. The mapping's order is lost through renaming, and relies on the default ordering of wherever it ends up (usually that means it ends up last in sync order)"
+        "Mapping id/name. Cannot be used with -a. The mapping's order is lost through renaming, and relies on the default ordering of wherever it ends up (usually that means it ends up last in sync order)."
       ).conflicts(['all'])
     )
     .addOption(

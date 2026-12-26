@@ -25,7 +25,7 @@
  * - NO_SELECTOR_COMMANDS: commands that take no selector on purpose; the check
  *   fails when one gets an option that selects an object. An entry may carry
  *   `ownOption` `{ short, long, why }`: an option with the letter of a selector
- *   that the command declared before the selectors (`push csp -n, --name`),
+ *   that the command declared before the selectors (`push csp -n, --policy-name`),
  *   which stays as it is; the command must declare exactly that option, and
  *   the selector rows check reads it as a documented stray.
  * - KEPT_OLD_SPELLING: the lines of the e2e tests that type `-n` or `--name`
@@ -431,8 +431,9 @@ export const NO_SELECTOR_COMMANDS = [
     why: 'the file is the whole entity (both policies): a selector has no row here',
     ownOption: {
       short: '-n',
-      long: '--name',
-      why: 'declared before the selectors and kept as it is, with no -i and no row: it names one of the two policies of the file, enforced or report-only, and then only that policy is written to the tenant (each policy is replaced whole, the other one is not touched), so it never writes a part of the entity',
+      long: '--policy-name',
+      aliases: ['--name'],
+      why: 'declared before the selectors, with --name kept as its alias, and no -i and no row: it names one of the two policies of the file, enforced or report-only, and then only that policy is written to the tenant (each policy is replaced whole, the other one is not touched), so it never writes a part of the entity',
     },
   },
   {

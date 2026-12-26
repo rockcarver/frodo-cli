@@ -836,7 +836,7 @@ export async function createOAuth2ClientWithAdminPrivileges(
       table.push([c.heading('Scope'), tokenResponse.scope]);
       table.push([c.heading('Expires'), tokenResponse.expires_on]);
     }
-    printMessage(table.toString());
+    printMessage(table.toString(), 'data');
     if (tokenResponse && !longLivedToken.esv) {
       printMessage(`\nBearer token:`, 'info');
       printMessage(`${tokenResponse.access_token}`, 'data');

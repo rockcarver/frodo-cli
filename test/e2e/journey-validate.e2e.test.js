@@ -104,7 +104,7 @@ describe('frodo journey validate offline', () => {
     ],
     [
       `--file ${brokenJourneyFile} --all-separate --directory ${journeyDirectory}`,
-      '-f cannot be combined with -A',
+      "cannot be used with option '-A, --all-separate'",
     ],
   ])('reports invalid option combination %s', async (options, message) => {
     const result = await run(`frodo journey validate ${options}`);

@@ -25,10 +25,10 @@ export default function setup() {
       ).default(false, 'false')
     )
     .addOption(
-      new Option('--dry-run', 'Dry-run only, do not perform changes.').default(
-        false,
-        'false'
-      )
+      new Option(
+        '-d, --dry-run',
+        'Dry-run only, do not perform changes.'
+      ).default(false, 'false')
     )
     .action(
       // implement command logic inside action handler

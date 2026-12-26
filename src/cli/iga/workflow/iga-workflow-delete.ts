@@ -4,11 +4,17 @@ import { getTokens } from '../../../ops/AuthenticateOps';
 import {
   deleteWorkflow,
   deleteWorkflows,
+  previewDeleteWorkflow,
+  previewDeleteWorkflows,
 } from '../../../ops/cloud/iga/IgaWorkflowOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../../utils/BulkDeleteGuard';
+import {
+  DRY_RUN_HELP,
+  planAfterHeading,
+} from '../../../utils/operation/PlanHeading';
 import {
   printMessage,
   verboseMessage,
@@ -49,16 +55,23 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which workflows would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all workflows. Required with -a when there is no terminal.'
       )
     )
     .addOption(
       new Option(
-        '-f, --force',
+        '--force',
         'Force delete workflow(s), even if they are associated with request types.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({
       options: ['workflowId', 'all'],
       purpose: 'which workflows',
@@ -82,7 +95,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all workflows',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -106,7 +119,16 @@ export default function setup() {
           return;
         }
         // delete by id
-        if (options.workflowId) {
+        if (options.workflowId && options.dryRun) {
+          if (
+            !(await previewDeleteWorkflow(
+              options.workflowId,
+              options.draftOnly,
+              options.publishedOnly
+            ))
+          )
+            process.exitCode = 1;
+        } else if (options.workflowId) {
           verboseMessage('Deleting workflow...');
           const outcome = await deleteWorkflow(
             options.workflowId,
@@ -122,10 +144,24 @@ export default function setup() {
             !(await confirmBulkDelete({
               what: 'all workflows',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: planAfterHeading(() =>
+                previewDeleteWorkflows(options.draftOnly, options.publishedOnly)
+              ),
             }))
           ) {
             process.exitCode = 1;
+            return;
+          }
+          if (options.dryRun) {
+            if (
+              !(await previewDeleteWorkflows(
+                options.draftOnly,
+                options.publishedOnly,
+                options.allowFailures
+              ))
+            )
+              process.exitCode = 1;
             return;
           }
           verboseMessage('Deleting all workflows...');

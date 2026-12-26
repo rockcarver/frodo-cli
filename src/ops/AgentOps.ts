@@ -6,6 +6,10 @@ import {
   type AgentExportInterface,
 } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -1513,6 +1517,84 @@ const SOFTWARE_PUBLISHERS_ARE_NOT_DELETED =
   'delete them with frodo oauth publisher delete.';
 
 /**
+ * The agents that a delete of all agents deletes: every agent of the realm
+ * except the software publishers, which it names and leaves alone.
+ * @returns {Promise<AgentSkeleton[]>} the agents to delete
+ */
+async function readAgentsToDelete(): Promise<AgentSkeleton[]> {
+  const agents = await readAgents(false);
+  const isPublisher = (agent: { _type?: { _id?: string } }) =>
+    agent._type?._id === SOFTWARE_PUBLISHER_AGENT_TYPE;
+  const publishers = agents.filter(isPublisher);
+  if (publishers.length > 0) {
+    printMessage(
+      `Not deleting ${publishers.length === 1 ? 'the software publisher' : `the ${publishers.length} software publishers`} ${publishers.map((agent) => agent._id).join(', ')}: ${SOFTWARE_PUBLISHERS_ARE_NOT_DELETED}`
+    );
+  }
+  return agents.filter((agent) => !isPublisher(agent));
+}
+
+/** What the delete of one kind of agent reads: all of them, and one of them. */
+const AGENTS_TO_DELETE = {
+  agent: {
+    readAll: () => readAgentsToDelete(),
+    readOne: (agentId: string) => frodo.agent.readAgent(agentId),
+  },
+  'identity gateway agent': {
+    readAll: () => readIdentityGatewayAgents(),
+    readOne: (agentId: string) => frodo.agent.readIdentityGatewayAgent(agentId),
+  },
+  'java agent': {
+    readAll: () => readJavaAgents(),
+    readOne: (agentId: string) => frodo.agent.readJavaAgent(agentId),
+  },
+  'web agent': {
+    readAll: () => readWebAgents(),
+    readOne: (agentId: string) => frodo.agent.readWebAgent(agentId),
+  },
+  'AI agent': {
+    readAll: () => readAIAgents(false),
+    readOne: (agentId: string) => readAIAgent(agentId, false),
+  },
+};
+
+export type AgentKindToDelete = keyof typeof AGENTS_TO_DELETE;
+
+/**
+ * Preview the delete of all agents of a kind.
+ * @param {AgentKindToDelete} kind which agents
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteAgents(
+  kind: AgentKindToDelete,
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll<AgentSkeleton>({
+    kind,
+    plural: `${kind}s`,
+    read: AGENTS_TO_DELETE[kind].readAll,
+    nameOf: (agent) => agent._id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one agent of a kind.
+ * @param {AgentKindToDelete} kind which agents
+ * @param {string} agentId agent id
+ * @returns {Promise<boolean>} true if the agent is there, false otherwise
+ */
+export async function previewDeleteAgent(
+  kind: AgentKindToDelete,
+  agentId: string
+): Promise<boolean> {
+  return previewDeleteOne(kind, agentId, () =>
+    AGENTS_TO_DELETE[kind].readOne(agentId)
+  );
+}
+
+/**
  * Delete all agents of the realm except the software publishers. The library
  * still lists a publisher with the other agents, but a software publisher is a
  * trust anchor that has a command of its own, so a delete of all agents leaves it
@@ -1528,16 +1610,7 @@ export async function deleteAgents(allowFailures = false): Promise<boolean> {
   return deleteAllAgentsWith(
     'agents',
     async (resultCallback) => {
-      const agents = await readAgents(false);
-      const isPublisher = (agent: { _type?: { _id?: string } }) =>
-        agent._type?._id === SOFTWARE_PUBLISHER_AGENT_TYPE;
-      const publishers = agents.filter(isPublisher);
-      if (publishers.length > 0) {
-        printMessage(
-          `Not deleting ${publishers.length === 1 ? 'the software publisher' : `the ${publishers.length} software publishers`} ${publishers.map((agent) => agent._id).join(', ')}: ${SOFTWARE_PUBLISHERS_ARE_NOT_DELETED}`
-        );
-      }
-      for (const agent of agents.filter((agent) => !isPublisher(agent))) {
+      for (const agent of await readAgentsToDelete()) {
         try {
           await frodo.agent.deleteAgent(agent._id as string);
         } catch (error) {

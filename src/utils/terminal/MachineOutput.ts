@@ -1,6 +1,6 @@
 /**
  * Whether this invocation prints for a machine: the command was given `--json`
- * (or `--scriptFriendly`), so what it prints on stdout is read by a program.
+ * (or `--script-friendly`), so what it prints on stdout is read by a program.
  *
  * Notes that are meant for a person at a terminal (the access notice after an
  * interactive login) stay silent then. Set once per process from the options
@@ -12,7 +12,7 @@ let machineOutput = false;
 
 /**
  * Records that the command prints for a machine.
- * @param value true when the command was given `--json` or `--scriptFriendly`
+ * @param value true when the command was given `--json` or `--script-friendly`
  */
 export function setMachineOutput(value: boolean): void {
   machineOutput = value;
@@ -20,7 +20,7 @@ export function setMachineOutput(value: boolean): void {
 
 /**
  * Whether the command prints for a machine.
- * @returns true when the command was given `--json` or `--scriptFriendly`
+ * @returns true when the command was given `--json` or `--script-friendly`
  */
 export function isMachineOutput(): boolean {
   return machineOutput;

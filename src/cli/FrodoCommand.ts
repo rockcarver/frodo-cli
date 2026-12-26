@@ -5,7 +5,14 @@ import {
   state,
   type RetryStrategy,
 } from '@rockcarver/frodo-lib';
-import { AddHelpTextContext, Argument, Command, Help, Option } from 'commander';
+import {
+  AddHelpTextContext,
+  Argument,
+  Command,
+  Help,
+  Option,
+  type ErrorOptions,
+} from 'commander';
 import propertiesReader from 'properties-reader';
 import {
   setCredentialOverride,
@@ -1014,7 +1021,7 @@ cloud:    A ForgeRock Identity Cloud environment. \n\
 forgeops: A ForgeOps CDK or CDM deployment. \n\
 The detected or provided deployment type controls certain behavior like obtaining an Identity \
 Management admin token or not and whether to export/import referenced email templates or how \
-to walk through the tenant admin login flow of Identity Cloud and handle MFA'
+to walk through the tenant admin login flow of Identity Cloud and handle MFA.'
   ).choices(DEPLOYMENT_TYPES),
   CONNECTION_OPTIONS_HEADING,
   OptionCategory.Connection
@@ -2940,7 +2947,7 @@ export class FrodoStubCommand extends Command {
       refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
-      // `--json` and `--scriptFriendly` mean a program reads the output: the
+      // `--json` and `--script-friendly` mean a program reads the output: the
       // notes that are meant for a person (what a new login can do) stay silent.
       if (
         actionCommand.getOptionValue('json') === true ||
@@ -3186,6 +3193,24 @@ export class FrodoStubCommand extends Command {
   skipConnectionPromptsWhen(predicate: (command: Command) => boolean): this {
     deferSkipConnectionPrompts(this, predicate);
     return this;
+  }
+
+  /**
+   * An extra argument is refused without naming any value. The line that has
+   * one too many is usually one that holds a password (a realm typed on a
+   * command that takes none), and commander's own message lists every argument
+   * that was given.
+   */
+  override error(message: string, errorOptions?: ErrorOptions): never {
+    if (errorOptions?.code !== 'commander.excessArguments') {
+      return super.error(message, errorOptions);
+    }
+    const expected = this.registeredArguments.length;
+    const where = this.parent ? ` for '${this.name()}'` : '';
+    return super.error(
+      `error: too many arguments${where}. Expected ${expected} argument${expected === 1 ? '' : 's'} but got ${this.args.length}.`,
+      errorOptions
+    );
   }
 
   override addCommand(
@@ -4075,7 +4100,6 @@ export class FrodoCommand extends FrodoStubCommand {
     super(name);
 
     this.types = types;
-    this.allowExcessArguments();
     const commandOmits = new Set(omits);
     const supportsCloud = types.includes(constants.CLOUD_DEPLOYMENT_TYPE_KEY);
     const supportsForgeops = types.includes(
@@ -4501,13 +4525,8 @@ export class FrodoCommand extends FrodoStubCommand {
 
     // handle arguments first
     for (const [i, v] of writtenByPass ? [] : command.args.entries()) {
-      if (!command._args[i]) {
-        printMessage(
-          `${command.args.length} arguments supplied but command only supports ${command._args.length}.`,
-          'warn'
-        );
-        break;
-      }
+      // commander refuses an extra argument before anything runs
+      if (!command._args[i]) break;
       const arg = command._args[i].name();
       // handle only default arguments
       if (Object.keys(stateMap).includes(arg)) {

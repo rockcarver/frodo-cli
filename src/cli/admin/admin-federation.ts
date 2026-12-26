@@ -9,7 +9,7 @@ import ListCmd from './admin-federation-list.js';
 export default function setup() {
   const program = new FrodoStubCommand('frodo admin federation');
 
-  program.description('Manages admin federation configuration.');
+  program.description('Manage admin federation configuration.');
 
   // program.addCommand(DeleteCmd().name('delete'));
 

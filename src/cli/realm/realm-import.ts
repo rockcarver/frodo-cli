@@ -48,8 +48,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all realms from separate files (*.realm.json) in the current directory. Cannot be used with -i, -n or -a.'
-      ).conflicts(['realmId', 'realmName', 'all'])
+        'Import all realms from separate files (*.realm.json) in the current directory. Cannot be used with -i, -n, -a or -f.'
+      ).conflicts(['realmId', 'realmName', 'all', 'file'])
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'file', 'realmId', 'realmName'],

@@ -138,11 +138,13 @@ describe('the feature picker', () => {
 });
 
 describe('the configuration entity picker of idm', () => {
-  it('fills entityId of export and id of delete', () => {
+  it('fills entityId of export and of delete', () => {
     expect(picksOf(['idm', 'export'], '-i, --entity-id <id>')).toEqual([
       'entityId',
     ]);
-    expect(picksOf(['idm', 'delete'], '-i, --id <id>')).toEqual(['id']);
+    expect(picksOf(['idm', 'delete'], '-i, --entity-id <id>')).toEqual([
+      'entityId',
+    ]);
   });
 
   it('does not belong to import, which takes its entity from a file', () => {
@@ -163,7 +165,7 @@ describe('the configuration entity picker of idm', () => {
         { _id: 'managed' },
         { _id: 'authentication' },
       ] as never);
-    const pick = pickOf(['idm', 'delete'], '-i, --id <id>');
+    const pick = pickOf(['idm', 'delete'], '-i, --entity-id <id>');
     expect((await pick.load()).map((entity) => pick.label(entity))).toEqual([
       'sync',
       'managed',

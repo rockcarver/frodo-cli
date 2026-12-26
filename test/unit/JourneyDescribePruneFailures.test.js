@@ -76,6 +76,7 @@ const mocked = new Map();
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       target.endsWith('/utils/OperationRun') ||
+      target.endsWith('/utils/operation/DeletePreview') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ListedId') ||
       target.endsWith('/utils/PlainName')
@@ -164,10 +165,11 @@ describe('journey prune', () => {
     expect(printMessage).not.toHaveBeenCalled();
   });
 
-  test('deletes nothing when the answer is no, and succeeds', async () => {
+  // as every delete behind the shared guard: a no is exit code 1
+  test('deletes nothing when the answer is no, and fails', async () => {
     ask.mockResolvedValue(false);
 
-    expect(await pruneOrphanedNodes(ask)).toBe(true);
+    expect(await pruneOrphanedNodes(ask)).toBe(false);
 
     expect(removeOrphanedNodes.mock.calls).toHaveLength(0);
   });
@@ -179,6 +181,17 @@ describe('journey prune', () => {
 
     expect(ask.mock.calls).toHaveLength(0);
     expect(printMessage.mock.calls[0][0]).toBe('No orphaned nodes found.');
+  });
+
+  test('a dry run names the orphaned nodes, asks nothing and deletes nothing', async () => {
+    expect(await pruneOrphanedNodes(ask, false, true)).toBe(true);
+
+    expect(ask.mock.calls).toHaveLength(0);
+    expect(removeOrphanedNodes.mock.calls).toHaveLength(0);
+    expect(summary()).toContain(
+      'Dry run: Deleting orphaned node: n1 (ScriptedDecisionNode)'
+    );
+    expect(summary()).toContain('3 orphaned nodes would be deleted.');
   });
 
   test('a node that cannot be deleted is named in one summary and fails the command', async () => {

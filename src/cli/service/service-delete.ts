@@ -22,7 +22,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo service delete');
 
   interface ServiceDeleteOptions {
-    id?: string;
+    serviceId?: string;
     yes?: boolean;
     type?: string;
     insecure?: boolean;
@@ -40,15 +40,16 @@ export default function setup() {
     .multiOp()
     .addOption(
       selectorOption(
-        '-i, --id <id>',
-        'Id of Service to be deleted. Cannot be used with -a.'
+        '-i, --service-id <service-id>',
+        'Id of Service to be deleted. Cannot be used with -a.',
+        ['--id']
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
         'Delete all services. In a realm DataStoreService is kept; with -g every global service is deleted. Cannot be used with -i.'
-      ).conflicts(['id'])
+      ).conflicts(['serviceId'])
     )
     .addOption(
       new Option(
@@ -90,7 +91,10 @@ export default function setup() {
         c.command(`  $ frodo service delete -g -a -d ${s.connId}\n`)
     )
     // without it `-y` alone reached the delete of every service
-    .requireOneOf({ options: ['id', 'all'], purpose: 'what to delete' })
+    .requireOneOf({
+      options: ['serviceId', 'all'],
+      purpose: 'what to delete',
+    })
     .action(
       async (
         host: string,
@@ -129,12 +133,12 @@ export default function setup() {
         // declined pick makes getTokens fail.
         if (await getTokens()) {
           // delete by id
-          if (options.id) {
+          if (options.serviceId) {
             // a preview reads the services and deletes nothing; a service that
             // is not there fails it, as it fails the delete
             if (options.dryRun) {
               const outcome = await previewServiceDelete(
-                options.id,
+                options.serviceId,
                 globalConfig
               );
               if (!outcome) process.exitCode = 1;
@@ -144,8 +148,11 @@ export default function setup() {
             // `configManagerDeleteServices`, given the one realm; the global
             // services keep their own delete
             const outcome = globalConfig
-              ? await deleteService(options.id, true)
-              : await deleteRealmServices(options.id, options.allowFailures);
+              ? await deleteService(options.serviceId, true)
+              : await deleteRealmServices(
+                  options.serviceId,
+                  options.allowFailures
+                );
             if (!outcome) process.exitCode = 1;
           }
           // --all -a

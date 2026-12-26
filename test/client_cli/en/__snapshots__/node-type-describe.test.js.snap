@@ -12,13 +12,17 @@ Arguments:
   password                                     Password.
 
 Options:
-  -i, --node-id <node-id>                      Custom node id or service name.
+  -i, --node-id <node-id>                      Custom node id or service name. Cannot be used with -n or -t. (pick from custom node)
   --json                                       Output in JSON format.
-  -n, --node-name <node-name>                  Custom node display name.
-  -t, --node-type <node-type>                  Standard node type, e.g. PasswordCollectorNode.
+  -n, --node-name <node-name>                  Custom node display name. Cannot be used with -i or -t. (pick from custom node)
+  -t, --node-type <node-type>                  Standard node type, e.g. PasswordCollectorNode. Cannot be used with -i or -n.
   -v, --node-type-version <node-type-version>  Standard node type version. (default: 1.0)
   -h, --help                                   Help
   -hh, --help-more                             Help with all options.
   -hhh, --help-all                             Help with all options, environment variables, and usage examples.
+
+Rule:
+  one of -t, --node-type <node-type> | -i, --node-id <node-id> | -n, --node-name <node-name> is required -- choose which node type
+
 "
 `;

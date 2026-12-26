@@ -17,14 +17,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --script-id <uuid>',
-        'Uuid of the script. If specified, -n, -a or -A cannot be used.'
-      ).conflicts(['scriptName', 'script', 'all', 'allSeparate'])
+        'Uuid of the script. Cannot be used with -n, -a, -A or -d.'
+      ).conflicts(['scriptName', 'script', 'all', 'allSeparate', 'default'])
     )
     .addOption(
       new Option(
         '-n, --script-name <name>',
-        'Name of the script. If specified, -i, -a or -A cannot be used.'
-      ).conflicts(['scriptId', 'script', 'all', 'allSeparate'])
+        'Name of the script. Cannot be used with -i, -a, -A or -d.'
+      ).conflicts(['scriptId', 'script', 'all', 'allSeparate', 'default'])
     )
     .addOption(
       new Option(
@@ -35,14 +35,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all scripts to a single file. Cannot be used with -i, -n or -A.'
-      ).conflicts(['scriptId', 'scriptName', 'allSeparate'])
+        'Export all scripts to a single file. Cannot be used with -i, -n, -A, -s or --no-deps.'
+      ).conflicts(['scriptId', 'scriptName', 'allSeparate', 'script', 'deps'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all scripts to separate files (*.script.json) in the current directory. Cannot be used with -i, -n or -a.'
-      ).conflicts(['scriptId', 'scriptName', 'all'])
+        'Export all scripts to separate files (*.script.json) in the current directory. Cannot be used with -i, -n, -a, -f, -s or --no-deps.'
+      ).conflicts(['scriptId', 'scriptName', 'all', 'file', 'script', 'deps'])
     )
     .addOption(
       new Option(
@@ -60,7 +60,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-s, --script <script>',
-        'DEPRECATED! Use -n/--script-name instead. Name of the script.'
+        'DEPRECATED! Use -n/--script-name instead. Name of the script. Cannot be used with -i, -n, -a or -A.'
       ).conflicts(['scriptId', 'scriptName', 'all', 'allSeparate'])
     )
     .addOption(

@@ -24,7 +24,7 @@ Arguments:
 Deployment: Cloud-only
 
 Options:
-  --dry-run             Dry-run only, do not perform changes. (default: false)
+  -d, --dry-run         Dry-run only, do not perform changes. (default: false)
   --include-customized  Include customized attributes. (default: false)
   -h, --help            Help
   -hh, --help-more      Help with all options.

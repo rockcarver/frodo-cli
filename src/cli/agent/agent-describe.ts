@@ -18,7 +18,12 @@ export default function setup() {
   program
     .summary('Describe agents.')
     .description(`Describe agents. ${NOT_AGENTS_OF_THIS_COMMAND}`)
-    .addOption(new Option('-i, --agent-id <agent-id>', 'Agent id.'))
+    .addOption(
+      new Option(
+        '-i, --agent-id <agent-id>',
+        'Agent id. Without it all agents are described.'
+      )
+    )
     .addOption(new Option('-g, --global', 'Describe global agent.'))
     .addOption(new Option('--json', 'Output in JSON format.'))
     .action(

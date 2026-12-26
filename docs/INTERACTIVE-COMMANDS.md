@@ -154,7 +154,7 @@ class) is what makes every other surface treat it as a secret:
   options, `--repair`, `--no-validate` and `--not-validate`,
   `--include-active-values`, `-E, --env`, `--env-file`, `-F, --force-update`
   and `--show-secrets`, by attribute name, in the list of `DefaultsStore.ts`
-  that sits next to the one of the confirmation bypass. `-d, --default` and
+  that sits next to the one of the confirmation bypass. `--default` and
   `--no-deps` are marked as never saved on the imports and pushes that declare
   them; the exports keep them. They are decided on the command line of the run, so a person can still
   pick one in the editor for the run at hand, and `frodo settings defaults` lists
@@ -183,7 +183,7 @@ next save of it encrypts them.
 **Conflicts.** Commander enforces `.conflicts()` while it parses, before the
 steps above run, so everything this pass writes goes through `commitOption`
 (`OptionConflicts.ts`), which applies the same rules
-([record 0032](decisions/0032-mutually-exclusive-options-are-declared-and-never-contradict-a-requirement.md)):
+([one set of command line conventions](decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)):
 
 - A one-of picker does not offer a member that conflicts with an option the
   user already gave (`frodo agent export -f out.json` offers no `-A`), says so

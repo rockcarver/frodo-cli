@@ -25,7 +25,7 @@ Arguments:
 
 Options:
   -g, --global               Describe global agent.
-  -i, --agent-id <agent-id>  Agent id.
+  -i, --agent-id <agent-id>  Agent id. Without it all agents are described.
   --json                     Output in JSON format.
   -h, --help                 Help
   -hh, --help-more           Help with all options.
@@ -59,7 +59,7 @@ Arguments:
 
 Options:
   -g, --global               Describe global agent.
-  -i, --agent-id <agent-id>  Agent id.
+  -i, --agent-id <agent-id>  Agent id. Without it all agents are described.
   --json                     Output in JSON format.
   -h, --help                 Help
   -hh, --help-more           Help with all options.

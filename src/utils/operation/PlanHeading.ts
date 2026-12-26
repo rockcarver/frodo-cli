@@ -7,6 +7,10 @@ import { printMessage } from '../terminal/Console';
  */
 export const PLAN_HEADING = 'Plan (nothing is deleted yet):';
 
+/** What the help of a command says about its dry run and its plan, in one wording. */
+export const DRY_RUN_HELP =
+  'A dry run (-d) deletes nothing and follows --allow-failures like the run it previews.\nA plan with a failure asks nothing.\n';
+
 /**
  * A plan for the question of a delete that starts with {@link PLAN_HEADING}.
  * @param {() => Promise<boolean>} plan prints what would be deleted and resolves to false if that failed

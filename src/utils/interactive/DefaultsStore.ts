@@ -128,7 +128,7 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  * - `allowedHosts` and `externalIdpIssuer` (of `mcp server start`) widen what
  *   the server accepts.
  *
- * `-d, --default` and `--no-deps` change what an import writes, and only what
+ * `--default` and `--no-deps` change what an import writes, and only what
  * an export reads: the imports and pushes that declare them mark them as never
  * saved (`markNeverSaved`), and the exports keep them.
  */

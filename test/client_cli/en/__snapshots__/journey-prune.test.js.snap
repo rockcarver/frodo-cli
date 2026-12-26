@@ -4,7 +4,7 @@ exports[`CLI help interface for 'journey prune' should be expected english 1`] =
 "Usage: frodo journey prune [options] [host] [realm] [username] [password]
 
 Prune orphaned configuration artifacts left behind after deleting authentication
-trees. You will be prompted before any destructive operations are performed.
+trees. A terminal is asked before anything is deleted.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -25,6 +25,10 @@ Options:
   --allow-failures  Report operations that fail, but still exit with code 0.
                     Without this option the command runs every operation, prints
                     a summary of what failed and exits with code 1.
+  -d, --dry-run     Show which orphaned nodes would be deleted and delete
+                    nothing.
+  -y, --yes         Do not ask for confirmation before deleting the orphaned
+                    nodes. Required when there is no terminal.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage

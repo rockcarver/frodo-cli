@@ -28,7 +28,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--filename-filter <filenameFilter>',
-        'Combine multiple files using comma, use ~ prefix on entry for wildcard match'
+        'Combine multiple files using comma, use ~ prefix on entry for wildcard match.'
       )
     )
     .addHelpText(

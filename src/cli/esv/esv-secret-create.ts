@@ -36,7 +36,7 @@ export default function setup() {
     )
     .option('--description <description>', 'Secret description.')
     .addOption(
-      new Option('--encoding <encoding>', 'Secret encoding')
+      new Option('--encoding <encoding>', 'Secret encoding.')
         .choices(['generic', 'pem', 'base64hmac'])
         .default('generic', 'generic')
     )

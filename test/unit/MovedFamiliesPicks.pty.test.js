@@ -402,7 +402,7 @@ suite(
             picker.indexOf('baseurl')
           );
           expect(footer(lastFrame(result.captures.ready.plain))).toContain(
-            '--id authenticatorOath'
+            '--service-id authenticatorOath'
           );
           // the services of the realm were listed by the picker and again by the
           // delete, which reads the services of the realm before it deletes one

@@ -106,8 +106,6 @@ export const PATH_OPTION_OVERRIDES: Readonly<
 export const NOT_FILE_SYSTEM_PATHS: Readonly<Record<string, string>> = {
   '--filename-filter':
     'Names or ~patterns of the files to push, matched against the files of the working directory; it names no location.',
-  '--filenameFilter':
-    'Names or ~patterns of the scripts to push, matched against the files of the working directory; it names no location.',
   '--sub-property':
     'A dot-path to a property nested inside a schema object, not a location in the file system.',
   '--clear':

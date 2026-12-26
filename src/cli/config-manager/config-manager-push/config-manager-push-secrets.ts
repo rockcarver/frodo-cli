@@ -36,7 +36,7 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --secret-id <id>',
-        'Secret id; import only the specified secret (the id that a file holds)',
+        'Secret id; import only the specified secret (the id that a file holds).',
         ['-n', '--name']
       )
     )

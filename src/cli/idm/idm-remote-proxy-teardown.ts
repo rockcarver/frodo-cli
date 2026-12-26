@@ -41,14 +41,14 @@ export default function setup() {
     .addOption(
       new Option(
         '--target <host url>',
-        'Host URL of the receiving tenant, if it cannot be found from the proxy. The URL must resolve to an existing connection profile.'
+        'Host URL of the receiving tenant, if it cannot be found from the proxy. The URL must resolve to an existing connection profile. Cannot be used with --keep-client.'
       ).conflicts(['keepClient'])
     )
     .addOption(
       new Option(
         '--keep-client',
-        'Leave the receiving tenant alone: its OAuth2 client and static user mapping stay.'
-      )
+        'Leave the receiving tenant alone: its OAuth2 client and static user mapping stay. Cannot be used with --target.'
+      ).conflicts(['target'])
     )
     .addOption(
       new Option(
@@ -61,7 +61,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
+        '-d, --dry-run',
         'Show what would be deleted on which tenant and change nothing.'
       )
     )

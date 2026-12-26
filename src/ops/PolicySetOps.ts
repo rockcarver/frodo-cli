@@ -9,6 +9,7 @@ import {
   type PolicySetSkeleton,
   type PolicySkeleton,
 } from '@rockcarver/frodo-lib';
+import { printDryRunDelete } from '../utils/operation/DeletePreview';
 import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import {
@@ -139,6 +140,54 @@ export async function deletePolicySetById(
     }
   }
   return false;
+}
+
+/**
+ * Preview the delete of one policy set: the policies that go with it, then the set
+ * @param {string} policySetId policy set id/name
+ * @returns {Promise<boolean>} true if the policy set and its policies can be read, false otherwise
+ */
+export async function previewDeletePolicySet(
+  policySetId: string
+): Promise<boolean> {
+  try {
+    await readPolicySet(policySetId);
+    for (const policy of await readPoliciesByPolicySet(policySetId)) {
+      printDryRunDelete('policy', policy._id);
+    }
+  } catch (error) {
+    printError(error);
+    return false;
+  }
+  printDryRunDelete('policy set', policySetId);
+  return true;
+}
+
+/**
+ * Preview the delete of all policy sets: for each one its policies, then the set.
+ * A set whose policies cannot be read is a failed one, as in the delete.
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeletePolicySets(
+  allowFailures = false
+): Promise<boolean> {
+  let policySets: PolicySetSkeleton[];
+  try {
+    policySets = await readPolicySets();
+  } catch (error) {
+    printError(error);
+    return false;
+  }
+  if (policySets.length === 0) {
+    printMessage('No policy sets found to delete.');
+    return true;
+  }
+  const run = new OperationRun({ unit: 'policy set', allowFailures });
+  for (const { name } of policySets) {
+    await run.run(name, () => previewDeletePolicySet(name));
+  }
+  return run.finish();
 }
 
 /**

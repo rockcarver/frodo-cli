@@ -57,7 +57,7 @@ export default function setup() {
     .addOption(
       markNeverSaved(
         new Option(
-          '-d, --default',
+          '--default',
           'Import server(s) along with the default server properties.'
         )
       )

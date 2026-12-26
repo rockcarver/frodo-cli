@@ -22,7 +22,7 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --template-id <template-id>',
-        'Email template id/name. Cannot be used with -a'
+        'Email template id/name. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(

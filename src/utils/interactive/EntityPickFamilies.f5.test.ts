@@ -122,19 +122,18 @@ describe('the custom node picker', () => {
     ({ _id: id, displayName, description }) as CustomNodeSkeleton;
 
   it('offers the id and the name of a node on the commands that need one', () => {
-    for (const verb of ['delete', 'export']) {
-      expect(names(['node', verb], ...flags)).toEqual(['nodeId', 'nodeName']);
+    for (const path of [
+      ['node', 'delete'],
+      ['node', 'export'],
+      ['node', 'describe'],
+      ['node', 'type', 'describe'],
+    ]) {
+      expect(names(path, ...flags)).toEqual(['nodeId', 'nodeName']);
     }
   });
 
-  it('does not belong to describe or type describe, where -i and -n only narrow what is described, nor to import', () => {
-    for (const path of [
-      ['node', 'describe'],
-      ['node', 'type', 'describe'],
-      ['node', 'import'],
-    ]) {
-      expect(names(path, ...flags)).toEqual([]);
-    }
+  it('does not belong to import, which names a node in a file', () => {
+    expect(names(['node', 'import'], ...flags)).toEqual([]);
   });
 
   it('shows the display name and writes the id', async () => {

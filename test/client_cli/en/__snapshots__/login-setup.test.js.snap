@@ -77,7 +77,7 @@ Options:
   --script-name <script-name>          Display name for the session-capture
                                        script. (default: "Frodo Browser Login
                                        Session Capture")
-  --yes                                Skip the confirmation prompt and apply
+  -y, --yes                            Skip the confirmation prompt and apply
                                        changes immediately. (default: false)
   -h, --help                           Help
   -hh, --help-more                     Help with all options.

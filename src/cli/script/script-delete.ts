@@ -27,13 +27,13 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --script-id <uuid>',
-        'Uuid of the script. If specified, -n or -a cannot be used.'
+        'Uuid of the script. Cannot be used with -n or -a.'
       ).conflicts(['scriptName', 'all', 'prefix'])
     )
     .addOption(
       selectorOption(
         '-n, --script-name <name>',
-        'Name of the script. If specified, -i or -a cannot be used.'
+        'Name of the script. Cannot be used with -i or -a.'
       ).conflicts(['scriptId', 'all', 'prefix'])
     )
     .addOption(
