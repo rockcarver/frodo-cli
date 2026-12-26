@@ -1270,12 +1270,14 @@ For the services of a realm, on a terminal, `-a` without `-y` shows a plan
 before it asks. The plan is a dry run, so it ignores `--allow-failures`: it
 stops at any service that failed in it, one that cannot be read or one with such
 an id, and at a realm that cannot be listed, also with `--allow-failures`, with
-exit code 1, before the question and with nothing deleted. A plan that shows
-such an id says that nothing was asked and nothing was deleted. With `-y` and
-without `-d` there is no plan: the services that can be deleted are deleted, and
-each one that failed counts as a failed service. A delete that names one service
-with `-i` deletes only that one. With `-i` only the named service counts:
-another service of the realm that cannot be read is a warning.
+exit code 1, before the question and with nothing deleted. A plan that shows a
+next descendent whose type or id is not a plain name says that nothing was asked
+and nothing was deleted. A service that is not read because of its own id (a `/`
+or a `;` in it, for example) is reported as one that could not be read. With
+`-y` and without `-d` there is no plan: the services that can be deleted are
+deleted, and each one that failed counts as a failed service. A delete that
+names one service with `-i` deletes only that one. With `-i` only the named
+service counts: another service of the realm that cannot be read is a warning.
 
 **New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
 them. Before, a locale was
