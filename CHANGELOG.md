@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-44] - 2026-12-26
+
+### Added
+- Added support for running `config pull` and `config push` of secrets, SAML, service objects, IGA workflows, and telemetry on the library's file-set functions, enhancing the consistency and reliability of these operations. (#1799, #1790, #1793, #1794, #1788)
+- Included license notices of bundled packages in the npm package and release binaries, providing transparency about third-party components. (#1817)
+- Implemented stricter handling of credentials and sensitive information, ensuring they are not exposed in logs or output. (#1851)
+
+### Changed
+- Modified `config push` and `config pull` commands to utilize the library's selector for objects like scripts, themes, services, and more, ensuring more accurate and efficient operations. (#1809, #1820, #1826)
+- Adjusted `config push` and `config pull` commands to fail when a named object cannot be delivered, regardless of the `--allow-failures` flag, ensuring stricter error handling. (#1838, #1809)
+- Improved `frodo authz set delete` command to clarify that it deletes both policy sets and their associated policies. (#1828)
+
+### Removed
+- Removed the ability to save a host containing user information as a default, enhancing security by preventing accidental exposure of sensitive data. (#1851)
+
+### Fixed
+- Resolved an issue where credentials were inadvertently included in output and saved defaults. Now, credentials are kept out of output and saved defaults, and the server logs in with the requested credentials. (#1851)
+- Corrected behavior to ensure that a realm is taken without surrounding slashes, preventing incorrect realm handling. (#1836)
+- Addressed an issue where `config push apps -n` would exit with code 0 even when the application list could not be read. It now exits with code 1 in such cases. (#1808)
+
+### Security
+- Introduced the ability to take security check values as options in `frodo security check describe` and `frodo security check validate`. The commands now require options instead of positional arguments. Additionally, the commands to print local settings have been renamed to `describe`, while the old `show` command names remain as aliases. (#1852)
+- Implemented the display of the journey path in a table format in `frodo security describe`, improving readability and understanding of journey findings. (#1834)
+- Enhanced `frodo security scan` to print the path of a CRITICAL journey finding directly under its line, allowing for immediate assessment without a second command. (#1791)
+- Updated `frodo-lib` to version 5.0.0-96, which includes improvements such as showing other paths of a journey finding in `frodo security describe`. (#1850)
+- Enhanced the security of the MCP server by requiring a bearer token over HTTP, even on loopback. (#400ae9be7)
+
 ## [v5.0.0-43] - 2026-12-19
 
 ### Security
@@ -3550,6 +3577,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-44]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-43...v5.0.0-44
 [v5.0.0-43]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-42...v5.0.0-43
 [v5.0.0-42]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-41...v5.0.0-42
 [v5.0.0-41]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-40...v5.0.0-41
