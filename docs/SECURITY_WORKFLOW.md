@@ -104,6 +104,44 @@ Under `Evidence`, the verdict of the journey has its meaning beside it. A proof 
 
 When a journey has more than one way to Success, the verdict and the path are of the way that the checks rate highest. For the finding of a proof step outcome that should deny and leads to Success, the path is that way.
 
+### When there are other ways as serious
+
+Other ways of the journey can be as serious as that one: the same verdict, and rated no lower by the checks (for the finding of an outcome that should deny, other ways through such an outcome). `describe` then shows each way in a table of its own, `Path 1` (the way above), `Path 2` and so on, at most five, and leaves `otherPaths` and `morePaths` out of the rows under `Evidence`.
+
+```text
+Path 1
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │
+  │ 4 │ MessageNode              │ Not Found              │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
+
+Path 2
+  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐
+  │ # │ Node type                │ Node                   │ Outcome                                │
+  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤
+  │ 1 │ EntryNode                │ Start                  │                                        │
+  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │
+  │ 3 │ IdentifyExistingUserNode │ Identify Existing User │ true                                   │
+  │ 4 │ MessageNode              │ Found                  │ true                                   │
+  │ 5 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │
+  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘
+```
+
+When not every such way is shown, a line after the last table says so:
+
+| Line | Means |
+| ---- | ----- |
+| `and 3 more` | Three more ways as serious were found and are not shown. |
+| `and at least 3 more` | The same, and the search did not follow every way, so that there may be still more. |
+| `there may be more` | The search did not follow every way, and counted none beyond those shown. |
+
+Not every way of the journey is listed: a less serious one is left out (a scan reports it once the worse ones are gone), a listed way passes no node twice, two ways that read the same are one, and a way through an inner journey is one step. With `--json`, `evidence.otherPaths` holds the other ways, each like `evidence.path`, `evidence.morePaths` the number of further ones and `evidence.morePathsIsMinimum` is `true` when there may be still more. A finding with no other way as serious has none of the three. They do not change the id or the fingerprint of a finding.
+
 ## What changed since the baseline
 
 A baseline records, for each finding, short digests of what the check read, and, for a journey, the ways to Success that no gate stops, identified by node ids and outcomes and not by names. A scan compares them with the tenant:
