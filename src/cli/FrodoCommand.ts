@@ -5,7 +5,14 @@ import {
   state,
   type RetryStrategy,
 } from '@rockcarver/frodo-lib';
-import { AddHelpTextContext, Argument, Command, Help, Option } from 'commander';
+import {
+  AddHelpTextContext,
+  Argument,
+  Command,
+  Help,
+  Option,
+  type ErrorOptions,
+} from 'commander';
 import propertiesReader from 'properties-reader';
 import {
   setCredentialOverride,
@@ -3186,6 +3193,24 @@ export class FrodoStubCommand extends Command {
   skipConnectionPromptsWhen(predicate: (command: Command) => boolean): this {
     deferSkipConnectionPrompts(this, predicate);
     return this;
+  }
+
+  /**
+   * An extra argument is refused without naming any value. The line that has
+   * one too many is usually one that holds a password (a realm typed on a
+   * command that takes none), and commander's own message lists every argument
+   * that was given.
+   */
+  override error(message: string, errorOptions?: ErrorOptions): never {
+    if (errorOptions?.code !== 'commander.excessArguments') {
+      return super.error(message, errorOptions);
+    }
+    const expected = this.registeredArguments.length;
+    const where = this.parent ? ` for '${this.name()}'` : '';
+    return super.error(
+      `error: too many arguments${where}. Expected ${expected} argument${expected === 1 ? '' : 's'} but got ${this.args.length}.`,
+      errorOptions
+    );
   }
 
   override addCommand(
