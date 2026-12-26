@@ -1073,7 +1073,8 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
     expect(deleteConnector).not.toHaveBeenCalled();
   });
 
-  test('the plan before a question names the refused ids but does not fail and prints no summary: the question follows, and the delete says what failed', async () => {
+  // https://github.com/rockcarver/frodo-cli/issues/1509: the question used to follow such a plan
+  test('the plan before a question with a refused id fails, also with --allow-failures: nothing is asked, and it says why', async () => {
     readConnectors.mockResolvedValue([
       { _id: `${PREFIX}Azure` },
       { _id: `${PREFIX}a#b` },
@@ -1087,7 +1088,7 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
       await configManagerDeleteConnectorDefinitions(undefined, true, false, {
         plan: true,
       })
-    ).toBe(true);
+    ).toBe(false);
 
     expect(output()).toContain(
       'Plan: The one connector definition would be deleted: Azure.'
@@ -1095,8 +1096,29 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
     expect(output()).toContain(
       `each would count as a failed delete: "${PREFIX}a#b".`
     );
-    expect(output()).not.toContain('connectors failed');
+    expect(output()).toContain(
+      `1 of 2 connectors failed:\n  - "${PREFIX}a#b": its id is not a plain name`
+    );
+    expect(output()).toContain(
+      `Nothing was asked and nothing was deleted: a delete of all connectors stops at a plan with ids that are not plain names ("${PREFIX}a#b"). With -y the other connectors are deleted and the ones named here count as failed; with -i one connector is deleted.`
+    );
     expect(deleteConnector).not.toHaveBeenCalled();
+  });
+
+  test('the plan before a question without a refused id passes and says nothing about asking', async () => {
+    findConnectorReferences.mockResolvedValue({
+      references: { Azure: [], GoogleApps: [], salesforce: [] },
+      unreadable: [],
+    });
+
+    expect(
+      await configManagerDeleteConnectorDefinitions(undefined, true, false, {
+        plan: true,
+      })
+    ).toBe(true);
+
+    expect(output()).not.toContain('Nothing was asked');
+    expect(output()).not.toContain('failed');
   });
 
   test('a dry run in which nothing is a plain name looks nothing up, only names them, and fails', async () => {
