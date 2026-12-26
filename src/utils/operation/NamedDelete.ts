@@ -23,8 +23,6 @@ export const DELETES_OF_SEVERAL_OPERATIONS: Readonly<
   // what names the journey is cleared (--force), its nodes go too (--deep)
   'frodo journey delete': (options) =>
     options.force === true || options.deep === true,
-  // the CORS filter is reset as well
-  'frodo service cors delete': (options) => options.deep === true,
 };
 
 /** `frodo journey delete` for the command of that name, with or without the root command. */

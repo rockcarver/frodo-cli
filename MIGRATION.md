@@ -38,7 +38,7 @@ listed here, is decided by
 - Leaving the pickers of `conn`, `settings` and `settings theme` with Escape is exit code 1 (it was 0). So is every other cancel: a double Escape, and Cancel or Escape at the "Ready to run?" step or on the connection page.
 - Ctrl+C at a prompt is exit code 130 (it was 1), as Ctrl+C of a run with no prompt is.
 - `log tail` that is stopped with Ctrl+C, SIGTERM or SIGHUP exits 0 (a shell saw 130, 143 or 129).
-- A delete of one object that `-i` or `-n` names exits 1 when it does not delete it, also with `--allow-failures`, as a pull, an import and a push of one named object do. A delete that takes several operations for the object it names keeps the option: `app delete` (unless `--no-deep`), `connector delete --deep`, `esv secret version prune`, `idm remote-proxy teardown`, `journey delete --force` or `--deep`, and `service cors delete --deep`.
+- A delete of one object that `-i` or `-n` names exits 1 when it does not delete it, also with `--allow-failures`, as a pull, an import and a push of one named object do. A delete that takes several operations for the object it names keeps the option: `app delete` (unless `--no-deep`), `connector delete --deep`, `esv secret version prune`, `idm remote-proxy teardown` and `journey delete --force` or `--deep`.
 - `mcp server stop` with no server on the port exits 0: there is nothing to stop (it was 1).
 - **What to change**: a script that reads 0 after a no, after `conn delete` of a profile that may be gone, or after `--allow-failures` with a delete of one named object has to handle exit code 1; one that took 1 from `mcp server stop` for "no server" has to look at the message; one that took 130 or 143 for the normal stop of `log tail` accepts 0.
 

@@ -88,7 +88,6 @@ describe('--allow-failures of a delete', () => {
     ['frodo journey delete', 'journeyId', { force: true }, true],
     ['frodo journey delete', 'journeyId', { deep: true }, true],
     ['frodo service cors delete', 'corsId', {}, false],
-    ['frodo service cors delete', 'corsId', { deep: true }, true],
   ])('%s -%s with %j keeps it: %s', (name, selector, options, kept) => {
     expect(
       after(named(name), {
