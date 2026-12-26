@@ -13,6 +13,61 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: an argument that a command does not take is refused** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `frodo conn list extra` printed a warning, ran and exited 0. It now exits 1 with `error: too many arguments for 'list'.` before the command logs in, so a realm that is typed on a command that takes none can no longer be read as the user name.
+
+- **What to change**: remove the extra argument.
+
+**Breaking change: options that cannot be combined are refused** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): these command lines ran and silently ignored one of the two options. They now exit 1 with commander's `cannot be used with` error.
+
+- `-i` with `-n`: `node describe`, `node type describe` (also `-t` with `-i` or `-n`, which it refused already with a message of its own) and `script describe`.
+- `-f` with `-A`: `oauth client import`, `role import`, `saml import`, `saml cot export`, `saml cot import` and `script import` (also `-w` with `-f`, which never watched).
+- `-i` with `-a`, `-a` with `-A`, and `-f` with `-A` on `journey validate` (the last one had a message of its own, `-f cannot be combined with -A`).
+- `-i` with `-a` on `log key delete`: it deleted the one key and ignored `-a`. The help called `-i` a regular expression filter with `-a`, which was never read.
+- `-x, --no-extract` with `-a` on `idm export` and `mapping export`, and with `-a` or `-A` on `idm schema object export`.
+- `--no-deps` with `-a` or `-A` on `connector export` and `connector import`, which never include mappings for them.
+- **What to change**: drop the option that had no effect.
+
+**Breaking change: `frodo journey prune` asks as every delete of many does** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): it takes `-y, --yes` and `-d, --dry-run`. Without a terminal it is refused before the login unless one of them is given, and a no at the question is exit code 1.
+
+- **What to change**: a script adds `-y`; `-d` shows what would be deleted.
+
+**Breaking change: `--clean` of `config import` and of `service import -a` or `-A` asks first** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): it deletes every service that the import holds and writes it again, and asked nothing. Both commands take `-y, --yes`. Without a terminal and without it the import is refused before the login. `service import` of one service (`-i`, or a file without `-a`) does not ask.
+
+- **What to change**: a script that passes `--clean` adds `-y`.
+
+**Breaking change: `-d` is not `--default` on `config import`, `script import` and `server import` any more** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `-d` is the dry run on every command that has one, so a person who expects one got an import. The exports keep `-d, --default`.
+
+- **What to change**: write `--default`.
+
+**Breaking change: `-f` is not `--force` on `iga workflow delete` and `idm schema object delete` any more** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `-f` is the data file, and an option that makes a command destructive has no letter.
+
+- **What to change**: write `--force`.
+
+**Changed: every delete of many has a dry run, and every dry run has `-d`** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `agent delete`, `agent gateway|java|web delete`, `agent ai delete`, `aiagent delete`, `authz policy|set|type delete`, `idm remote-proxy delete`, `iga workflow delete`, `log key delete`, `oauth client delete`, `saml delete`, `secretstore delete` and `secretstore mapping alias delete` take `-d, --dry-run`, also with `-i`. `-d` is a spelling of the `--dry-run` of `admin hide-generic-extension-attributes`, `admin show-generic-extension-attributes`, `admin repair-org-model`, `esv secret version prune`, `idm remote-proxy setup`, `idm remote-proxy teardown` and `mcp server start`, and `login setup` takes `-y` for `--yes`.
+
+- **What to change**: nothing.
+
+**Changed: some options have new names, and the old names still work** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): the help, the errors and the command that an interactive run prints use the new name.
+
+| Command                                              | Old name                        | New name                              |
+| ---------------------------------------------------- | ------------------------------- | ------------------------------------- |
+| `idm delete`                                         | `-i, --id`                      | `-i, --entity-id`                     |
+| `service delete`                                     | `-i, --id`                      | `-i, --service-id`                    |
+| `config push csp`                                    | `-n, --name`                    | `-n, --policy-name`                   |
+| `config push scripts`                                | `--filenameFilter`              | `--filename-filter`                   |
+| `conn service-account add`, `describe` and `remove` | `--name`                        | `--service-account-name`              |
+| `info`                                               | `-s, --scriptFriendly`          | `-s, --script-friendly`               |
+
+- **What to change**: nothing.
+
+**Changed: a `describe` or `delete` that needs an id says so before the login** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): `idm delete`, `saml describe`, `node describe`, `node type describe`, `agent ai describe`, `agent gateway|java|web describe` and `aiagent describe` logged in first and then failed, or sent a request without an id. Without the option they now exit 1 before the login, and on a terminal they offer a pick where they have one.
+
+- **What to change**: nothing, unless a script reads the text of the error.
+
+**Changed: three results are on stdout** ([one set of command line conventions](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)): the table of `realm add-custom-domain`, of `realm remove-custom-domain` and of `admin create-oauth2-client-with-admin-privileges`, with its client id and secret, were written to stderr.
+
+- **What to change**: a script that captured stderr for them reads stdout, and one that redirects stdout to a log now has the client secret in it.
+
 **Changed: `frodo security describe` shows the other ways of a journey finding that are as serious as its path (frodo-lib 5.0.0-95)** ([the other ways of a finding](https://github.com/rockcarver/frodo-lib/pull/1471)): the section `Journey path` showed one way. Where the library finds others, the sections are `Path 1`, `Path 2` and so on, at most five, followed by `and N more`, `and at least N more` or `there may be more` when not every way is shown. The evidence of such a finding, in `--json` of `describe` and `scan`, has `otherPaths` and `morePaths` beside `path`, and `morePathsIsMinimum` when there may be still more. A finding with one way is as before, and so are the ids, severities and fingerprints of findings and the baselines. `frodo security` is an experimental feature.
 
 - **What to change**: nothing, unless a script reads the section `Journey path` from the text output, which is `Path 1` for a finding with other ways: read `evidence.path` and `evidence.otherPaths` of `--json` instead.
@@ -528,7 +583,7 @@ listed here, is decided by
 | `frodo config delete secretstore-mappings`      | `frodo secretstore mapping delete`                              | `-i` is the id of the secret store and the mapping is `-s, --secret-id`; `-a -i ESV` deletes all mappings of the store                        |
 | `frodo config delete secrets`                   | `frodo esv secret delete`                                       | `-i, --secret-id`                                                                                                                             |
 | `frodo config delete variables`                 | `frodo esv variable delete`                                     | `-i, --variable-id`                                                                                                                           |
-| `frodo config delete services`                  | `frodo service delete`                                          | `-i, --id`; `-a` keeps `DataStoreService`; one realm per run                                                                                  |
+| `frodo config delete services`                  | `frodo service delete`                                          | `-i, --service-id`; `-a` keeps `DataStoreService`; one realm per run |
 | `frodo config delete telemetry`                 | `frodo log exporter delete`                                     | `-c otlp` or `-c splunk` limits `-a` to a category; `-i` alone finds the category of the exporter, and is refused when the id exists in both |
 | `frodo config delete themes`                    | `frodo theme delete`                                            | `-i, --theme-id` or `-n, --theme-name`                                                                                                        |
 | `frodo config delete tenant-config`             | `frodo esv secret delete -a` and `frodo esv variable delete -a` | two questions instead of one that covered both                                                                                                |
@@ -1003,7 +1058,7 @@ four:
 
 | Command line                                                                                                  | Rejected with                                                                                                                                                | Use instead                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `service delete` without `-i, --id` or `-a, --all` (`-y` or `-g` alone)                                       | `error: one of '-i, --id <id> \| -a, --all' is required to choose what to delete`                                                                            | Name the service with `-i`, or delete all of them with `-a` (and `-y` without a terminal). The 5.0.0 prereleases up to 5.0.0-25 logged in first, and `service delete -y` deleted every service.                |
+| `service delete` without `-i, --service-id` or `-a, --all` (`-y` or `-g` alone)                              | `error: one of '-i, --service-id <service-id> \| -a, --all' is required to choose what to delete` | Name the service with `-i`, or delete all of them with `-a` (and `-y` without a terminal). The 5.0.0 prereleases up to 5.0.0-25 logged in first, and `service delete -y` deleted every service.                |
 | `authz policy export --set-id <set>` without `-a`, `-A` or `-i`                                               | `error: one of '-a, --all \| -A, --all-separate \| -i, --policy-id <policy-id>' is required to choose what to export`                                        | `--set-id` only narrows `-a` or `-A` to one policy set, as it does for `authz policy delete`: add `-a` or `-A`, or name one policy with `-i`. It logged in and printed the usage.                              |
 | `secretstore mapping create` without all of `-i, --secretstore-id`, `-s, --secret-id` and `-a, --aliases`     | `error: all of '-i, --secretstore-id <secretstore-id> + -s, --secret-id <secret-id> + -a, --aliases <aliases>' are required to choose the mapping to create` | Give the three options; `-t` and `-g` stay optional. It printed `Unrecognized combination of options or no options...` and the usage, or, with none of its five options, a `one of` error that named all five. |
 | `secretstore mapping alias create` without all of `-i, --secretstore-id`, `-s, --secret-id` and `-a, --alias` | `error: all of '-i, --secretstore-id <secretstore-id> + -s, --secret-id <secret-id> + -a, --alias <alias>' are required to choose the alias to create`       | Give the three options; `-t` and `-g` stay optional. The old messages were the same as for `mapping create`.                                                                                                   |

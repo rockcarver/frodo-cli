@@ -39,24 +39,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all [something] from separate files (*.[something].json) in the current directory. Cannot be used with -i, -f or -a.'
+        'Import all [somethings] from separate files (*.[something].json) in the current directory. Cannot be used with -i, -f or -a.'
       ).conflicts(['somethingId', 'file', 'all'])
-    )
-    .addHelpText(
-      'after',
-      `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
-        ) +
-        `  Example command two with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
-        )
     )
     // Declare which option combinations select what to import. Commands
     // with an "Unrecognized combination of options..." else-branch MUST
@@ -65,6 +49,19 @@ export default function setup() {
       options: ['somethingId', 'all', 'allSeparate', 'file'],
       purpose: 'what to import',
     })
+    .multiOp()
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Import all [somethings] of a file using a connection profile:\n` +
+        c.command(
+          `  $ frodo something import -a -f example.json ${s.connId}\n`
+        ) +
+        `  Import all [somethings] of the separate files of a folder and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo something import -A -D example-folder ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        )
+    )
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {
@@ -78,10 +75,7 @@ export default function setup() {
         );
         if (await getTokens(false, true, deploymentTypes)) {
           // code goes here
-        }
-        // No branch ran: with requireOneOf satisfied, the only way here is
-        // getTokens() failing -- keep the old exit-1 semantics.
-        else {
+        } else {
           process.exitCode = 1;
         }
       }

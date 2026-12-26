@@ -1,11 +1,18 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { deleteLogApiKey, deleteLogApiKeys } from '../../ops/LogOps';
+import {
+  deleteLogApiKey,
+  deleteLogApiKeys,
+  previewDeleteLogApiKey,
+  previewDeleteLogApiKeys,
+} from '../../ops/LogOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -23,12 +30,21 @@ export default function setup() {
   program
     .description('Delete log API keys.')
     .addOption(
-      new Option('-i, --key-id <key-id>', 'Key id. Regex if specified with -a.')
+      new Option(
+        '-i, --key-id <key-id>',
+        'Key id. Cannot be used with -a.'
+      ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all keys. Optionally specify regex filter -i.'
+        'Delete all keys. Cannot be used with -i.'
+      ).conflicts(['keyId'])
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Show which log API keys would be deleted and delete nothing.'
       )
     )
     .addOption(
@@ -37,6 +53,7 @@ export default function setup() {
         'Do not ask for confirmation before deleting all log API keys. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['all', 'keyId'], purpose: 'what to delete' })
     .multiOp()
     .action(
@@ -56,7 +73,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all log API keys',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -68,6 +85,11 @@ export default function setup() {
         if (await getTokens(true, true, deploymentTypes)) {
           // delete by id
           if (options.keyId) {
+            if (options.dryRun) {
+              if (!(await previewDeleteLogApiKey(options.keyId)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage(`Deleting key ${options.keyId}`);
             // the outcome decides the exit code (it was not awaited, so a failed
             // delete exited 0)
@@ -80,10 +102,16 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all log API keys',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: planAfterHeading(() => previewDeleteLogApiKeys()),
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (!(await previewDeleteLogApiKeys(options.allowFailures)))
+                process.exitCode = 1;
               return;
             }
             verboseMessage('Deleting keys...');

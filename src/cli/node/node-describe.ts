@@ -10,12 +10,22 @@ export default function setup() {
   program
     .description('Describe custom nodes.')
     .addOption(
-      new Option('-i, --node-id <node-id>', 'Custom node id or service name.')
+      new Option(
+        '-i, --node-id <node-id>',
+        'Custom node id or service name. Cannot be used with -n.'
+      ).conflicts(['nodeName'])
     )
     .addOption(
-      new Option('-n, --node-name <node-name>', 'Custom node display name.')
+      new Option(
+        '-n, --node-name <node-name>',
+        'Custom node display name. Cannot be used with -i.'
+      ).conflicts(['nodeId'])
     )
     .addOption(new Option('--json', 'Output in JSON format.'))
+    .requireOneOf({
+      options: ['nodeId', 'nodeName'],
+      purpose: 'which custom node',
+    })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
@@ -25,8 +35,7 @@ export default function setup() {
         options,
         command
       );
-      // Any option combination is valid (id or name, --json optional);
-      // the else is getTokens() failing.
+      // -i or -n is required; the else is getTokens() failing.
       if (await getTokens()) {
         verboseMessage(
           `Describing custom node ${options.nodeName ? options.nodeName : options.nodeId}...`

@@ -29,14 +29,14 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --schedule-id <id>',
-        'Schedule id; import only the specified schedule',
+        'Schedule id; import only the specified schedule.',
         ['-n', '--name']
       )
     )
     .addOption(
       new Option(
         '--filename-filter <filenameFilter>',
-        'Combine multiple files using comma, use ~ prefix on entry for wildcard match'
+        'Combine multiple files using comma, use ~ prefix on entry for wildcard match.'
       )
     )
     .multiOp()

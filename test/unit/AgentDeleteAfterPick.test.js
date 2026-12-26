@@ -25,6 +25,8 @@ import { Command } from 'commander';
 const getTokens = jest.fn();
 const deleteAgent = jest.fn();
 const deleteAgents = jest.fn();
+const previewDeleteAgent = jest.fn();
+const previewDeleteAgents = jest.fn();
 const checkBulkDelete = jest.fn();
 const confirmBulkDelete = jest.fn();
 const printMessage = jest.fn();
@@ -58,6 +60,8 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 jest.unstable_mockModule('../../src/ops/AgentOps', () => ({
   deleteAgent,
   deleteAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
 }));
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete,

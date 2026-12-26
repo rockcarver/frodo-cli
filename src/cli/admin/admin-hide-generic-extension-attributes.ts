@@ -21,7 +21,9 @@ export default function setup() {
     .addOption(
       new Option('--include-customized', 'Include customized attributes.')
     )
-    .addOption(new Option('--dry-run', 'Dry-run only, do not perform changes.'))
+    .addOption(
+      new Option('-d, --dry-run', 'Dry-run only, do not perform changes.')
+    )
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

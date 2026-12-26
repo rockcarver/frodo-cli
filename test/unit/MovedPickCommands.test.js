@@ -337,7 +337,7 @@ describe('conn service-account describe and remove', () => {
         svcacctId: 'id-1',
         svcacctScope: 'fr:am:*',
       });
-      await invoke(program, { name: 'zion-sa' });
+      await invoke(program, { serviceAccountName: 'zion-sa' });
       expect(getTokens).not.toHaveBeenCalled();
     }
   );
@@ -351,7 +351,7 @@ describe('conn service-account describe and remove', () => {
         svcacctId: 'id-1',
         svcacctScope: 'fr:am:*',
       });
-      await invoke(program, { name: 'zion-sa' });
+      await invoke(program, { serviceAccountName: 'zion-sa' });
       expect(operation).toHaveBeenCalledTimes(1);
       expect(operation.mock.calls[0][1]).toBe('zion-sa');
       expect(process.exitCode).toBe(0);

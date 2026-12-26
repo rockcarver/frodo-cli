@@ -43,8 +43,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all mappings. Cannot be used with -i or -A.'
-      ).conflicts(['mappingId', 'allSeparate'])
+        'Export all mappings. Cannot be used with -i, -A or -x.'
+      ).conflicts(['mappingId', 'allSeparate', 'extract'])
     )
     .addOption(
       new Option(
@@ -77,7 +77,9 @@ export default function setup() {
       new Option(
         '-x, --no-extract',
         'Do not extract and save idm scripts to separate files. Cannot be used with -a.'
-      ).default(true, 'true')
+      )
+        .conflicts(['all'])
+        .default(true, 'true')
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'mappingId'],

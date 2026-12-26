@@ -28,8 +28,12 @@ type OptionWithIs = Option & { is(arg: string): boolean };
 
 type AliasedOption = Option & { [OPTION_ALIASES_KEY]?: string[] };
 
-/** A spelling is a short flag (`-n`) or a long flag (`--name`). */
-const SPELLING = /^(?:-[A-Za-z]|--[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
+/**
+ * A spelling is a short flag (`-n`) or a long flag (`--name`). A capital after
+ * the first letter is taken for the old spellings that had one
+ * (`--filenameFilter`, `--scriptFriendly`).
+ */
+const SPELLING = /^(?:-[A-Za-z]|--[a-z][a-zA-Z0-9]*(?:-[a-z0-9]+)*)$/;
 
 /**
  * The extra spellings of an option, in the order they were declared.

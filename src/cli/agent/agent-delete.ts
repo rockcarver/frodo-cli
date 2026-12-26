@@ -1,6 +1,11 @@
 import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { deleteAgent, deleteAgents } from '../../ops/AgentOps';
+import {
+  deleteAgent,
+  deleteAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
+} from '../../ops/AgentOps';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   checkBulkDelete,
@@ -10,6 +15,8 @@ import {
   NOT_AGENTS_OF_THIS_COMMAND,
   notAgentsOfBulkOption,
 } from '../../utils/domain/AgentHelpText';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { PLAN_HEADING } from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -38,10 +45,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which agents would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all agents. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['agentId', 'all'], purpose: 'which agents' })
     .multiOp()
     .action(
@@ -62,7 +76,7 @@ export default function setup() {
           !checkBulkDelete({
             what: WHAT,
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -74,6 +88,11 @@ export default function setup() {
         if (await getTokens()) {
           // delete by id
           if (options.agentId) {
+            if (options.dryRun) {
+              if (!(await previewDeleteAgent('agent', options.agentId)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage(
               `Deleting agent '${
                 options.agentId
@@ -88,15 +107,21 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: WHAT,
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
                 // the question says what it leaves alone, and where to go for it
                 showPlan: async () => {
                   printMessage(PUBLISHERS_ARE_SKIPPED);
-                  return true;
+                  printMessage(PLAN_HEADING);
+                  return previewDeleteAgents('agent');
                 },
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (!(await previewDeleteAgents('agent', options.allowFailures)))
+                process.exitCode = 1;
               return;
             }
             verboseMessage(

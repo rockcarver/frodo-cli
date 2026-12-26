@@ -33,13 +33,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all [else] to a single file. Cannot be used with -i or -A.'
+        'Export all [elses] to a single file. Cannot be used with -i or -A.'
       ).conflicts(['elseId', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all [else] to separate files (*.[else].json) in the current directory. Cannot be used with -i, -f or -a.'
+        'Export all [elses] to separate files (*.[else].json) in the current directory. Cannot be used with -i, -f or -a.'
       ).conflicts(['elseId', 'file', 'all'])
     )
     .addOption(
@@ -48,20 +48,21 @@ export default function setup() {
         'Does not include metadata in the export file.'
       )
     )
+    .requireOneOf({
+      options: ['elseId', 'all', 'allSeparate'],
+      purpose: 'what to export',
+    })
+    .multiOp()
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  Export one of the [elses] using a connection profile:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
+          `  $ frodo something else export -i example-id ${s.connId}\n`
         ) +
-        `  Example command two with params and explanation what it does:\n` +
+        `  Export all [elses] to a single file and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something else export -a ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(

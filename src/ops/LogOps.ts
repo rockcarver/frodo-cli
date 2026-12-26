@@ -6,6 +6,10 @@ import {
   type LogTailStream,
 } from '@rockcarver/frodo-lib';
 import { isNotFoundError } from '../utils/advice/ErrorCause';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -247,6 +251,31 @@ export async function deleteLogApiKey(keyId) {
   }
   debugMessage(`cli.LogOps.deleteKey: end [${outcome}]`);
   return outcome;
+}
+
+/**
+ * Preview the delete of all log API keys
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteLogApiKeys(allowFailures = false) {
+  return previewDeleteAll({
+    kind: 'log API key',
+    plural: 'log API keys',
+    read: () => getLogApiKeys(),
+    nameOf: (key) =>
+      key.name ? `${key.api_key_id} (${key.name})` : key.api_key_id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one log API key
+ * @param {string} keyId key id
+ * @returns {Promise<boolean>} true if the key is there, false otherwise
+ */
+export async function previewDeleteLogApiKey(keyId: string) {
+  return previewDeleteOne('log API key', keyId, () => getLogApiKey(keyId));
 }
 
 /**

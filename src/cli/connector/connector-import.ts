@@ -44,20 +44,20 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Import all connectors from the file given with -f. Cannot be used with -i or -A.'
-      ).conflicts(['connectorId', 'allSeparate'])
+        'Import all connectors from the file given with -f. Cannot be used with -i, -A or --no-deps.'
+      ).conflicts(['connectorId', 'allSeparate', 'deps'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all connectors from separate files (*.connector.idm.json) in the current directory. Cannot be used with -i, -f or -a.'
-      ).conflicts(['connectorId', 'file', 'all'])
+        'Import all connectors from separate files (*.connector.idm.json) in the current directory. Cannot be used with -i, -f, -a or --no-deps.'
+      ).conflicts(['connectorId', 'file', 'all', 'deps'])
     )
     .addOption(
       new Option(
         '--no-deps',
-        'Do not import the mappings of the file with the connector. Only with -i or when the first connector is imported: importing all connectors never imports mappings.'
-      )
+        'Do not import the mappings of the file with the connector. Only with -i or when the first connector is imported: importing all connectors never imports mappings. Cannot be used with -a or -A.'
+      ).conflicts(['all', 'allSeparate'])
     )
     .requireOneOf({
       options: ['file', 'allSeparate'],

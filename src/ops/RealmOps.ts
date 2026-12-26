@@ -452,7 +452,7 @@ export async function addCustomDomain(realm: string, domain: string) {
         ]);
         table.push([c.heading('Parent'), realmConfig.parentPath]);
         table.push([c.heading('Id'), realmConfig._id]);
-        printMessage(table.toString());
+        printMessage(table.toString(), 'data');
       } catch (error) {
         printMessage(`Error adding custom domain: ${error.message}`, 'error');
       }
@@ -489,7 +489,7 @@ export async function removeCustomDomain(realm: string, domain: string) {
         ]);
         table.push([c.heading('Parent'), realmConfig.parentPath]);
         table.push([c.heading('Id'), realmConfig._id]);
-        printMessage(table.toString());
+        printMessage(table.toString(), 'data');
       } catch (error) {
         printMessage(`Error removing custom domain: ${error.message}`, 'error');
       }

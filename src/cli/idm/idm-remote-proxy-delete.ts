@@ -5,11 +5,15 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteRemoteProxies,
   deleteRemoteProxy,
+  previewDeleteRemoteProxies,
+  previewDeleteRemoteProxy,
 } from '../../ops/RemoteProxyOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
@@ -41,10 +45,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which remote proxies would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all remote proxies. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({
       options: ['all', 'proxyId'],
       purpose: 'what to delete',
@@ -56,8 +67,10 @@ export default function setup() {
         c.command(
           `  $ frodo idm remote-proxy delete -i ${s.remoteProxyId} ${s.amBaseUrl}\n`
         ) +
-        `  Delete all remote proxies:\n` +
-        c.command(`  $ frodo idm remote-proxy delete -a ${s.connId}\n`)
+        `  Show which remote proxies a delete of all of them would remove, and delete nothing:\n` +
+        c.command(`  $ frodo idm remote-proxy delete -a -d ${s.connId}\n`) +
+        `  Delete all remote proxies without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(`  $ frodo idm remote-proxy delete -a -y ${s.connId}\n`)
     )
     .multiOp()
     .action(
@@ -78,7 +91,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all remote proxies',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -87,6 +100,11 @@ export default function setup() {
         if (await getTokens(false, true, deploymentTypes)) {
           let outcome: boolean;
           if (options.proxyId) {
+            if (options.dryRun) {
+              if (!(await previewDeleteRemoteProxy(options.proxyId)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage(`Deleting remote proxy "${options.proxyId}"...`);
             outcome = await deleteRemoteProxy(options.proxyId);
           } else {
@@ -94,10 +112,16 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all remote proxies',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: planAfterHeading(() => previewDeleteRemoteProxies()),
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (!(await previewDeleteRemoteProxies(options.allowFailures)))
+                process.exitCode = 1;
               return;
             }
             verboseMessage('Deleting all remote proxies...');

@@ -40,8 +40,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all workflows to a single file. Cannot be used with -i or -A.'
-      ).conflicts(['workflowId', 'allSeparate'])
+        'Export all workflows to a single file. Cannot be used with -i, -A or --no-extract.'
+      ).conflicts(['workflowId', 'allSeparate', 'extract'])
     )
     .addOption(
       new Option(

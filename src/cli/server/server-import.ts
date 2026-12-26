@@ -55,7 +55,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '-d, --default',
+        '--default',
         'Import server(s) along with the default server properties.'
       )
     )

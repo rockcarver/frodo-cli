@@ -29,12 +29,6 @@
 export const LABELS = [
   {
     file: 'config-import.e2e.test.js',
-    cmd: 'frodo config import -adf test/e2e/exports/all/all.cloud-full-import.json --no-validate',
-    pin: '0_adf',
-    why: 'recorded before --no-validate was added to the command, which does not change the requests; the recording keeps its name',
-  },
-  {
-    file: 'config-import.e2e.test.js',
     cmd: 'frodo config import -AD test/e2e/exports/all-separate/cloud-full-import --no-validate',
     pin: '0_AD',
     why: 'recorded before --no-validate was added to the command, which does not change the requests; the recording keeps its name',
@@ -182,8 +176,8 @@ export const NO_RECORDING = [
   },
   {
     file: 'config-import.e2e.test.js',
-    cmd: 'frodo config import -adf test/e2e/exports/all/all.classic.json -m classic --no-validate',
-    pin: '0_adf_m_no-validate',
+    cmd: 'frodo config import -af test/e2e/exports/all/all.classic.json --default -m classic --no-validate',
+    pin: '0_af_default_m_no-validate',
     why: 'skipped test with no recording on disk (the TODO above the test says why)',
   },
   {
@@ -194,8 +188,8 @@ export const NO_RECORDING = [
   },
   {
     file: 'config-import.e2e.test.js',
-    cmd: 'frodo config import -AdD test/e2e/exports/all-separate/classic -m classic --no-validate',
-    pin: '0_AdD_m_no-validate',
+    cmd: 'frodo config import -AD test/e2e/exports/all-separate/classic --default -m classic --no-validate',
+    pin: '0_AD_default_m_no-validate',
     why: 'skipped test with no recording on disk (the TODO above the test says why)',
   },
   {
@@ -206,7 +200,7 @@ export const NO_RECORDING = [
   },
   {
     file: 'iga-workflow-delete.e2e.test.js',
-    cmd: 'frodo iga workflow delete -fpi testWorkflow9',
+    cmd: 'frodo iga workflow delete --force -pi testWorkflow9',
     pin: '0_fpi',
     why: 'skipped test with no recording on disk (the TODO at the top of the test file)',
   },
@@ -218,13 +212,13 @@ export const NO_RECORDING = [
   },
   {
     file: 'iga-workflow-delete.e2e.test.js',
-    cmd: 'frodo iga workflow delete --published-only -fa -y',
+    cmd: 'frodo iga workflow delete --published-only --force -a -y',
     pin: '0_published-only_fa_y',
     why: 'skipped test with no recording on disk (the TODO at the top of the test file)',
   },
   {
     file: 'iga-workflow-delete.e2e.test.js',
-    cmd: 'frodo iga workflow delete -fp --draft-only --all -y',
+    cmd: 'frodo iga workflow delete -p --force --draft-only --all -y',
     pin: '0_fdp_all_y',
     why: 'skipped test with no recording on disk (the TODO at the top of the test file)',
   },
@@ -232,6 +226,9 @@ export const NO_RECORDING = [
 
 const OPTIONS_RECORD_WHY =
   'a short form of the command was removed or moved to another letter by https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md (options of the configuration commands); the recording keeps its name';
+
+const FORCE_RECORD_WHY =
+  '-f is gone from --force (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions); the recording keeps its name';
 
 const SELECTORS_RECORD_WHY =
   'the selector of the command was renamed to -i, --<type>-id by https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md (options of the configuration commands); -n and --name stay as its alias, and the recording keeps its name';
@@ -251,6 +248,27 @@ const COPIED_RECORD_WHY =
   'the command was recorded as the command that it replaced (was) and the recording was copied unchanged to the folder of this command; it keeps the name it was recorded under';
 
 export const RENAMED = [
+  {
+    file: 'iga-workflow-delete.e2e.test.js',
+    cmd: 'frodo iga workflow delete --force -pi testWorkflow9',
+    was: 'frodo iga workflow delete -fpi testWorkflow9',
+    pin: '0_fpi',
+    why: FORCE_RECORD_WHY,
+  },
+  {
+    file: 'iga-workflow-delete.e2e.test.js',
+    cmd: 'frodo iga workflow delete --published-only --force -a -y',
+    was: 'frodo iga workflow delete --published-only -fa -y',
+    pin: '0_published-only_fa_y',
+    why: FORCE_RECORD_WHY,
+  },
+  {
+    file: 'config-import.e2e.test.js',
+    cmd: 'frodo config import -af test/e2e/exports/all/all.cloud-full-import.json --default --no-validate',
+    was: 'frodo config import -adf test/e2e/exports/all/all.cloud-full-import.json',
+    pin: '0_adf',
+    why: '-d is gone from --default of the import (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions), and the command was recorded before --no-validate was added, which does not change the requests; the recording keeps its name',
+  },
   {
     file: 'service-import.e2e.test.js',
     cmd: 'frodo service import -r --clean -i baseurl -f test/e2e/exports/all/allAlphaServices.service.json',
@@ -463,7 +481,7 @@ export const RENAMED = [
   },
   {
     file: 'iga-workflow-delete.e2e.test.js',
-    cmd: 'frodo iga workflow delete -fp --draft-only --all -y',
+    cmd: 'frodo iga workflow delete -p --force --draft-only --all -y',
     was: 'frodo iga workflow delete -fdp --all -y',
     pin: '0_fdp_all_y',
     why: OPTIONS_RECORD_WHY,

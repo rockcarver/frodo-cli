@@ -307,7 +307,7 @@ export function registerEntityPickFamilies(): void {
     except: ['add'],
     picks: [
       entityPick<ServiceAccountRow>({
-        name: 'name',
+        name: 'serviceAccountName',
         kind: 'service account',
         needsLogin: false,
         load: async () =>
@@ -607,12 +607,6 @@ export function registerEntityPickFamilies(): void {
     picks: [
       entityPick<ConfigEntity>({
         name: 'entityId',
-        kind: 'config entity',
-        load: () => frodo.idm.config.readConfigEntities(),
-        label: (entity) => entity._id ?? '',
-      }),
-      entityPick<ConfigEntity>({
-        name: 'id',
         kind: 'config entity',
         load: () => frodo.idm.config.readConfigEntities(),
         label: (entity) => entity._id ?? '',
@@ -1432,8 +1426,8 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // The AM services: `service export -i` (`--service-id`) and `service delete -i`
-  // (`--id`). `-g` switches between the services of the realm and the global
+  // The AM services: `service export -i` and `service delete -i`
+  // (`--service-id`). `-g` switches between the services of the realm and the global
   // ones, so the loader reads it from the command.
   type AmService = Awaited<
     ReturnType<typeof frodo.service.getListOfServices>
@@ -1446,9 +1440,9 @@ export function registerEntityPickFamilies(): void {
 
   registerEntityPickFamily({
     family: 'service',
-    picks: ['serviceId', 'id'].map((name) =>
+    picks: [
       entityPick<AmService>({
-        name,
+        name: 'serviceId',
         kind: 'service',
         load: () => services(false),
         loadFor: (command) =>
@@ -1456,8 +1450,8 @@ export function registerEntityPickFamilies(): void {
         label: (service) => service._id ?? '',
         description: (service) =>
           typeof service.name === 'string' ? service.name : undefined,
-      })
-    ),
+      }),
+    ],
   });
 
   // `connector`: the IDM connectors, by id. The configuration of the connector

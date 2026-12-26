@@ -2,6 +2,12 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
+import {
+  checkBulkDelete,
+  confirmBulkDelete,
+} from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -17,7 +23,7 @@ export default function setup() {
   );
 
   program
-    .description('Delete other.')
+    .description('Delete something other.')
     .addOption(
       new Option(
         '-i, --other-id <other-id>',
@@ -32,24 +38,39 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--no-deep',
-        'No deep delete. This leaves orphaned configuration artifacts behind.'
+        '-d, --dry-run',
+        'Show which [others] would be deleted and delete nothing.'
       )
     )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before deleting all [others]. Required with -a when there is no terminal.'
+      )
+    )
+    // Declare which option combinations select a target. Commands with an
+    // "Unrecognized combination of options..." else-branch MUST carry one of
+    // these (enforced by src/cli/app.commandWiring.test.ts). The resolver
+    // prompts interactively when the rule is unsatisfied and errors + help
+    // + exit 1 otherwise.
+    .requireOneOf({
+      options: ['otherId', 'all'],
+      purpose: 'what to delete',
+    })
+    .multiOp()
+    .addHelpText('after', DRY_RUN_HELP)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  Delete one of the [others] using a connection profile:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
+          `  $ frodo something other delete -i example-id ${s.connId}\n`
         ) +
-        `  Example command two with params and explanation what it does:\n` +
+        `  Show which [others] a delete of all of them would remove, and delete nothing:\n` +
+        c.command(`  $ frodo something other delete -a -d ${s.connId}\n`) +
+        `  Delete all [others] without asking, which is required without a terminal, and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something other delete -a -y ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(
@@ -63,10 +84,52 @@ export default function setup() {
           options,
           command
         );
-        if (await getTokens(false, true, deploymentTypes)) {
-          // code goes here
-        } else {
+        // a run that nobody can be asked about is refused before the login
+        // (cli record 0037)
+        if (
+          options.all &&
+          !checkBulkDelete({
+            what: 'all [others]',
+            yes: options.yes,
+            dryRun: options.dryRun,
+          })
+        ) {
           process.exitCode = 1;
+          return;
+        }
+        if (!(await getTokens(false, true, deploymentTypes))) {
+          process.exitCode = 1;
+          return;
+        }
+        if (options.otherId) {
+          // one named object never asks. With -d it is read and named
+          // (previewDeleteOne of src/utils/operation/DeletePreview.ts) and
+          // nothing is deleted
+          // code goes here
+        } else if (options.all) {
+          // the list of what would be deleted (previewDeleteAll), which is the
+          // plan of the question and the whole of a dry run
+          const preview = async (): Promise<boolean> => {
+            // code goes here
+            return true;
+          };
+          if (
+            !(await confirmBulkDelete({
+              what: 'all [others]',
+              yes: options.yes,
+              dryRun: options.dryRun,
+              showPlan: planAfterHeading(preview),
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
+          }
+          if (options.dryRun) {
+            if (!(await preview())) process.exitCode = 1;
+            return;
+          }
+          // delete each one as an operation of an OperationRun, which reports
+          // what failed and follows --allow-failures (cli record 0040)
         }
       }
       // end command logic inside action handler

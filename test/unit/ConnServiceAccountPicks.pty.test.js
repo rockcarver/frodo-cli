@@ -205,7 +205,7 @@ suite('conn service-account describe and remove, on a real terminal', () => {
       );
       expect(result.exitCode).toBe(0);
       expect(footer(lastFrame(result.captures.ready.plain))).toContain(
-        '--name zion-sa'
+        '--service-account-name zion-sa'
       );
       expect(result.plainOutput).toContain('id-zion-sa');
       expect(result.plainOutput).not.toContain('matrix-sa');
@@ -322,7 +322,7 @@ suite('conn service-account describe and remove, on a real terminal', () => {
     const result = cli(['conn', 'service-account', 'remove', 'matrix']);
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toContain(
-      "required option '--name <name>' not specified"
+      "required option '--service-account-name <name>' not specified"
     );
     expect(savedAccounts()).toEqual(['zion-sa', 'matrix-sa']);
   });

@@ -1,10 +1,17 @@
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { deletePolicySetById, deletePolicySets } from '../../ops/PolicySetOps';
+import {
+  deletePolicySetById,
+  deletePolicySets,
+  previewDeletePolicySet,
+  previewDeletePolicySets,
+} from '../../ops/PolicySetOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -27,10 +34,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which policy sets and policies would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all policy sets and their policies. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['all', 'setId'], purpose: 'what to delete' })
     .multiOp()
     .action(
@@ -51,7 +65,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all policy sets and their policies',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -62,6 +76,11 @@ export default function setup() {
         const loggedIn = await getTokens();
         // delete by id
         if (loggedIn && options.setId) {
+          if (options.dryRun) {
+            if (!(await previewDeletePolicySet(options.setId)))
+              process.exitCode = 1;
+            return;
+          }
           verboseMessage('Deleting authorization policy set...');
           const outcome = await deletePolicySetById(options.setId);
           if (!outcome) process.exitCode = 1;
@@ -72,10 +91,16 @@ export default function setup() {
             !(await confirmBulkDelete({
               what: 'all policy sets and their policies',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: planAfterHeading(() => previewDeletePolicySets()),
             }))
           ) {
             process.exitCode = 1;
+            return;
+          }
+          if (options.dryRun) {
+            if (!(await previewDeletePolicySets(options.allowFailures)))
+              process.exitCode = 1;
             return;
           }
           verboseMessage('Deleting all authorization policy sets...');

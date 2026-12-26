@@ -58,20 +58,20 @@ export default function setup() {
     .addOption(
       new Option(
         '-e, --entities-file <entities-file>',
-        'Name of the entity file. Cannot be used with -i.'
-      ).conflicts(['entityId'])
+        'Name of the entity file. Cannot be used with -i or --raw.'
+      ).conflicts(['entityId', 'raw'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Import all IDM configuration objects from a single file in directory -D. Cannot be used with -i or -A.'
-      ).conflicts(['entityId', 'allSeparate'])
+        'Import all IDM configuration objects from a single file in directory -D. Cannot be used with -i, -A or --raw.'
+      ).conflicts(['entityId', 'allSeparate', 'raw'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all IDM configuration objects from separate files in directory -D. Cannot be used with -i, -f or -a.'
-      ).conflicts(['entityId', 'file', 'all'])
+        'Import all IDM configuration objects from separate files in directory -D. Cannot be used with -i, -f, -a or --raw.'
+      ).conflicts(['entityId', 'file', 'all', 'raw'])
     )
     .addOption(
       new Option(

@@ -69,14 +69,16 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option('--enabled', 'Enable the remote proxy.').conflicts([
-        'disabled',
-      ])
+      new Option(
+        '--enabled',
+        'Enable the remote proxy. Cannot be used with --disabled.'
+      ).conflicts(['disabled'])
     )
     .addOption(
-      new Option('--disabled', 'Disable the remote proxy.').conflicts([
-        'enabled',
-      ])
+      new Option(
+        '--disabled',
+        'Disable the remote proxy. Cannot be used with --enabled.'
+      ).conflicts(['enabled'])
     )
     .requireOneOf({
       options: [

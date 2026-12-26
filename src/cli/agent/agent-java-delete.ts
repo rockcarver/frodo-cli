@@ -1,11 +1,18 @@
 import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { deleteJavaAgent, deleteJavaAgents } from '../../ops/AgentOps';
+import {
+  deleteJavaAgent,
+  deleteJavaAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
+} from '../../ops/AgentOps';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -28,10 +35,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which java agents would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all java agents. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['agentId', 'all'], purpose: 'what to delete' })
     .multiOp()
     .action(
@@ -52,7 +66,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all java agents',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -61,6 +75,11 @@ export default function setup() {
         if (await getTokens()) {
           // delete by id
           if (options.agentId) {
+            if (options.dryRun) {
+              if (!(await previewDeleteAgent('java agent', options.agentId)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage(
               `Deleting agent '${
                 options.agentId
@@ -75,10 +94,23 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all java agents',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: planAfterHeading(() =>
+                  previewDeleteAgents('java agent')
+                ),
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (
+                !(await previewDeleteAgents(
+                  'java agent',
+                  options.allowFailures
+                ))
+              )
+                process.exitCode = 1;
               return;
             }
             verboseMessage('Deleting all agents...');

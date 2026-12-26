@@ -6,6 +6,10 @@ import {
   type SecretStoreMappingSkeleton,
 } from '@rockcarver/frodo-lib';
 import { refuseListedId } from '../utils/ListedId';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -824,6 +828,42 @@ export async function deleteSecretStores(
 }
 
 /**
+ * Preview the delete of all secret stores
+ * @param {boolean} global true for the global secret stores
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteSecretStores(
+  global: boolean = false,
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll({
+    kind: 'secret store',
+    plural: 'secret stores',
+    read: () => readSecretStores(global),
+    nameOf: (store) => store._id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one secret store
+ * @param {string} secretStoreId the secret store id
+ * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
+ * @param {boolean} global true for a global secret store
+ * @returns {Promise<boolean>} true if the store is there, false otherwise
+ */
+export async function previewDeleteSecretStore(
+  secretStoreId: string,
+  secretStoreTypeId?: string,
+  global: boolean = false
+): Promise<boolean> {
+  return previewDeleteOne('secret store', secretStoreId, () =>
+    readSecretStore(secretStoreId, secretStoreTypeId, global)
+  );
+}
+
+/**
  * Delete secret store mapping
  * @param {string} secretStoreId the secret store id
  * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
@@ -1013,6 +1053,59 @@ export async function printSecretStoreMappingDeletePlan(
       );
     }
     return run.finish();
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Preview the delete of the aliases of a secret store mapping: the one that is
+ * named, or every alias but the active one.
+ * @param {string} secretStoreId the secret store id
+ * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
+ * @param {string} secretId the secret store mapping label
+ * @param {boolean} global true if the secret store is global
+ * @param {string} alias the alias that is named; every alias but the active one without it
+ * @returns {Promise<boolean>} true if the delete would succeed, false otherwise
+ */
+export async function previewDeleteSecretStoreMappingAliases(
+  secretStoreId: string,
+  secretStoreTypeId: string | undefined,
+  secretId: string,
+  global: boolean = false,
+  alias?: string
+): Promise<boolean> {
+  const where = `from secret store mapping '${printable(secretId)}' in secret store '${printable(secretStoreId)}'`;
+  try {
+    const { aliases } = await readSecretStoreMapping(
+      secretStoreId,
+      secretStoreTypeId,
+      secretId,
+      global
+    );
+    if (alias !== undefined && !aliases.includes(alias)) {
+      printMessage(
+        `The alias '${printable(alias)}' was not found: nothing to delete ${where}.`,
+        'error'
+      );
+      return false;
+    }
+    if (alias !== undefined && aliases.length === 1) {
+      printMessage(
+        `The alias '${printable(alias)}' is the last one: it cannot be deleted ${where}.`,
+        'error'
+      );
+      return false;
+    }
+    const selected = alias === undefined ? aliases.slice(1) : [alias];
+    if (selected.length === 0) {
+      printMessage(`No aliases to delete ${where}.`);
+    }
+    for (const one of selected) {
+      printMessage(`Dry run: Deleting alias '${printable(one)}' ${where}`);
+    }
+    return true;
   } catch (error) {
     printError(error);
   }

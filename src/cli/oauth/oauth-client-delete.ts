@@ -3,11 +3,15 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteOauth2ClientById,
   deleteOauth2Clients,
+  previewDeleteOauth2Client,
+  previewDeleteOauth2Clients,
 } from '../../ops/OAuth2ClientOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -19,7 +23,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --app-id <id>',
-        'OAuth2 client id/name. If specified, -a cannot be used.'
+        'OAuth2 client id/name. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
@@ -30,10 +34,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which OAuth2 clients would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all OAuth2 clients. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['all', 'appId'], purpose: 'what to delete' })
     .multiOp()
     .action(
@@ -54,7 +65,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all OAuth2 clients',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -68,15 +79,24 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all OAuth2 clients',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: planAfterHeading(() => previewDeleteOauth2Clients()),
               }))
             ) {
               process.exitCode = 1;
               return;
             }
+            if (options.dryRun) {
+              if (!(await previewDeleteOauth2Clients(options.allowFailures)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage('Deleting all OAuth2 clients...');
             const outcome = await deleteOauth2Clients(options.allowFailures);
             if (!outcome) process.exitCode = 1;
+          } else if (options.appId && options.dryRun) {
+            if (!(await previewDeleteOauth2Client(options.appId)))
+              process.exitCode = 1;
           } else if (options.appId) {
             const outcome = await deleteOauth2ClientById(options.appId);
             if (!outcome) process.exitCode = 1;

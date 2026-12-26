@@ -324,7 +324,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
+        '-d, --dry-run',
         'Build and validate MCP service composition, then exit.'
       ).default(false)
     )

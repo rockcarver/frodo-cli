@@ -1,12 +1,19 @@
 import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
-import { deleteAIAgent, deleteAIAgents } from '../../ops/AgentOps';
+import {
+  deleteAIAgent,
+  deleteAIAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
+} from '../../ops/AgentOps';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
@@ -34,10 +41,17 @@ export default function setup(legacy = false) {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which AI agents would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all AI agents. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['agentId', 'all'], purpose: 'what to delete' })
     .multiOp()
     .action(
@@ -58,7 +72,7 @@ export default function setup(legacy = false) {
           !checkBulkDelete({
             what: 'all AI agents',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -67,6 +81,11 @@ export default function setup(legacy = false) {
         if (await getTokens()) {
           // delete by id
           if (options.agentId) {
+            if (options.dryRun) {
+              if (!(await previewDeleteAgent('AI agent', options.agentId)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage(
               `Deleting agent '${
                 options.agentId
@@ -81,10 +100,20 @@ export default function setup(legacy = false) {
               !(await confirmBulkDelete({
                 what: 'all AI agents',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: planAfterHeading(() =>
+                  previewDeleteAgents('AI agent')
+                ),
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (
+                !(await previewDeleteAgents('AI agent', options.allowFailures))
+              )
+                process.exitCode = 1;
               return;
             }
             verboseMessage('Deleting all AI agents...');
@@ -107,6 +136,8 @@ export default function setup(legacy = false) {
         c.command(
           `  $ frodo aiagent delete -i ${s.aiAgentId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
+        `  Show which AI agents a delete of all of them would remove, and delete nothing:\n` +
+        c.command(`  $ frodo aiagent delete -a -d ${s.connId}\n`) +
         `  Delete all AI agents of the realm without asking, using a connection profile:\n` +
         c.command(`  $ frodo aiagent delete -a -y ${s.connId}\n`)
     );

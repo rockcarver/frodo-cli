@@ -178,7 +178,7 @@ next save of it encrypts them.
 **Conflicts.** Commander enforces `.conflicts()` while it parses, before the
 steps above run, so everything this pass writes goes through `commitOption`
 (`OptionConflicts.ts`), which applies the same rules
-([record 0032](decisions/0032-mutually-exclusive-options-are-declared-and-never-contradict-a-requirement.md)):
+([one set of command line conventions](decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)):
 
 - A one-of picker does not offer a member that conflicts with an option the
   user already gave (`frodo agent export -f out.json` offers no `-A`), says so

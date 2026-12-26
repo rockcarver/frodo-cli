@@ -31,9 +31,9 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * ESC. The tests say so, because it is what the package does.
  *
  * `role delete -a` stands for the callers of `BulkDeleteGuard`, with the
- * answers of the whole keyboard; `journey prune` asks the bare package and
- * `feature install` asks it with a message of its own, each with the answers
- * that matter for them. The tenant is a fake one in a process of its own, and
+ * answers of the whole keyboard; `journey prune` is one more of them and
+ * `feature install` asks the package with a message of its own, each with the
+ * answers that matter for them. The tenant is a fake one in a process of its own, and
  * its request log is the proof of what was deleted. The commands run `dist/`:
  * build with `npx tsdown` first.
  */
@@ -468,29 +468,29 @@ suite('the confirm of a delete, on a real terminal', () => {
 
   describe('the other callers of the package', () => {
     const PRUNE = ['journey', 'prune', '<host>', 'alpha', '--type', 'cloud'];
-    const PRUNE_QUESTION = '? Prune (permanently delete) orphaned nodes? (y/N)';
+    const PRUNE_QUESTION =
+      '? Delete 2 orphaned nodes? This cannot be undone. Continue? (y/N)';
     const prune = (keys) =>
-      run(PRUNE, [waitFor('Prune \\(permanently'), settle, ...keys, ...finish]);
+      run(PRUNE, [waitFor('Continue\\?'), settle, ...keys, ...finish]);
     const pruned = () => writes().filter((write) => write.startsWith('DELETE'));
 
     test(
-      'journey prune asks the bare question: Enter and n delete nothing, y deletes the orphaned nodes',
+      'journey prune asks through the guard, after its plan: Enter and n delete nothing, y deletes the orphaned nodes',
       () => {
         const enter = prune([key('enter')]);
+        expect(enter.plainOutput).toContain('Plan (nothing is deleted yet):');
+        expect(enter.plainOutput).toContain('orphan1');
         expect(enter.plainOutput).toContain(PRUNE_QUESTION);
-        expect(enter.plainOutput).toContain(
-          '✔ Prune (permanently delete) orphaned nodes? No'
-        );
-        expect(enter.exitCode).toBe(0);
+        expect(enter.plainOutput).toContain('Delete aborted.');
+        // a no is exit code 1, as at every delete behind the guard
+        expect(enter.exitCode).toBe(1);
         expect(pruned()).toEqual([]);
         // it has no frame either
         expect(enter.plainOutput).not.toContain('Navigate');
 
         const yes = prune([type('y'), key('enter')]);
-        expect(yes.plainOutput).toContain(
-          '✔ Prune (permanently delete) orphaned nodes? Yes'
-        );
         expect(yes.plainOutput).toContain('Removed 2 orphaned nodes.');
+        expect(yes.exitCode).toBe(0);
         expect(pruned()).toHaveLength(2);
       },
       TIMEOUT
@@ -546,71 +546,27 @@ suite('the confirm of a delete, on a real terminal', () => {
     );
   });
 
-  // Characterization, not a statement of what is right. `journey prune` has no
-  // guard of its own: when standard input is not a terminal, the package alone
-  // decides what happens, and these tests record what it does today, so that a
-  // change below it (a new version of the package or of `@inquirer/core`) shows
-  // up as a difference here. That a piped `y` deletes may or may not be wanted;
-  // it is pinned because it was never written down.
-  describe('where no guard stands in front of the package and standard input is not a terminal (what it does today)', () => {
+  describe('standard input that is not a terminal', () => {
     const PRUNE = ['journey', 'prune', '<host>', 'alpha', '--type', 'cloud'];
-    const PRUNE_QUESTION = '? Prune (permanently delete) orphaned nodes? (y/N)';
-    const FORCE_CLOSED = 'User force closed the prompt with 0 null';
-    // the shell starts the command with standard input taken away from the terminal
-    const piped = (stdin) =>
-      run(PRUNE, finish, {
-        program: '/bin/sh',
-        wrap: ['-c', `${stdin} exec "$0" "$@"`, binaryPath],
-      });
-    const closed = () =>
-      run(PRUNE, finish, {
-        program: '/bin/sh',
-        wrap: ['-c', 'exec "$0" "$@" < /dev/null', binaryPath],
-      });
     const pruned = () => writes().filter((write) => write.startsWith('DELETE'));
 
-    test(
-      'a pipe with a y in it answers the question yes: the orphaned nodes are deleted and the command succeeds',
-      () => {
-        const result = piped('echo y |');
-        expect(result.plainOutput).toContain(PRUNE_QUESTION);
-        expect(result.plainOutput).toContain(
-          '✔ Prune (permanently delete) orphaned nodes? Yes'
-        );
-        expect(result.plainOutput).toContain('Removed 2 orphaned nodes.');
-        expect(pruned()).toHaveLength(2);
-        expect(result.exitCode).toBe(0);
-      },
-      TIMEOUT
-    );
-
-    test(
-      'a pipe with an n in it answers the question no: nothing is deleted and the command succeeds',
-      () => {
-        const result = piped('echo n |');
-        expect(result.plainOutput).toContain(
-          '✔ Prune (permanently delete) orphaned nodes? No'
-        );
-        expect(result.plainOutput).not.toContain('Removed');
-        expect(pruned()).toEqual([]);
-        expect(result.exitCode).toBe(0);
-      },
-      TIMEOUT
-    );
-
     test.each([
-      ['a pipe that is closed at once', () => piped(': |')],
-      ['standard input that is /dev/null', closed],
+      ['a pipe with a y in it', 'echo y | exec "$0" "$@"'],
+      ['standard input that is /dev/null', 'exec "$0" "$@" < /dev/null'],
     ])(
-      '%s: the prompt is force closed with "0 null" (no signal, no end of input), nothing is deleted and the command fails',
-      (_name, start) => {
-        const result = start();
+      '%s: journey prune is refused by the guard, nothing is read and nothing is deleted',
+      (_name, script) => {
+        const result = run(PRUNE, finish, {
+          program: '/bin/sh',
+          wrap: ['-c', script, binaryPath],
+        });
         expect(result.plainOutput).toContain(
-          `${PRUNE_QUESTION}\n${FORCE_CLOSED}`
+          'Refusing to delete all orphaned nodes without confirmation'
         );
-        expect(result.plainOutput).not.toContain('✔ Prune');
-        expect(pruned()).toEqual([]);
+        expect(result.plainOutput).not.toContain('(y/N)');
         expect(result.exitCode).toBe(1);
+        expect(pruned()).toEqual([]);
+        expect(readRequests(recordPath)).toEqual([]);
       },
       TIMEOUT
     );

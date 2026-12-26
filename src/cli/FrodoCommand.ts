@@ -1010,7 +1010,7 @@ cloud:    A ForgeRock Identity Cloud environment. \n\
 forgeops: A ForgeOps CDK or CDM deployment. \n\
 The detected or provided deployment type controls certain behavior like obtaining an Identity \
 Management admin token or not and whether to export/import referenced email templates or how \
-to walk through the tenant admin login flow of Identity Cloud and handle MFA'
+to walk through the tenant admin login flow of Identity Cloud and handle MFA.'
   ).choices(DEPLOYMENT_TYPES),
   CONNECTION_OPTIONS_HEADING,
   OptionCategory.Connection
@@ -2904,7 +2904,7 @@ export class FrodoStubCommand extends Command {
       refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
-      // `--json` and `--scriptFriendly` mean a program reads the output: the
+      // `--json` and `--script-friendly` mean a program reads the output: the
       // notes that are meant for a person (what a new login can do) stay silent.
       if (
         actionCommand.getOptionValue('json') === true ||
@@ -4039,7 +4039,6 @@ export class FrodoCommand extends FrodoStubCommand {
     super(name);
 
     this.types = types;
-    this.allowExcessArguments();
     const commandOmits = new Set(omits);
     const supportsCloud = types.includes(constants.CLOUD_DEPLOYMENT_TYPE_KEY);
     const supportsForgeops = types.includes(
@@ -4465,13 +4464,8 @@ export class FrodoCommand extends FrodoStubCommand {
 
     // handle arguments first
     for (const [i, v] of writtenByPass ? [] : command.args.entries()) {
-      if (!command._args[i]) {
-        printMessage(
-          `${command.args.length} arguments supplied but command only supports ${command._args.length}.`,
-          'warn'
-        );
-        break;
-      }
+      // commander refuses an extra argument before anything runs
+      if (!command._args[i]) break;
       const arg = command._args[i].name();
       // handle only default arguments
       if (Object.keys(stateMap).includes(arg)) {

@@ -18,14 +18,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --cot-id <cot-id>',
-        'Circle of trust id. If specified, only one circle of trust is imported and the options -a or -A cannot be used.'
+        'Circle of trust id. If specified, only one circle of trust is imported. Cannot be used with -a or -A.'
       ).conflicts(['all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-f, --file <file>',
-        'Name of the file to import the circle(s) of trust from.'
-      )
+        'Name of the file to import the circle(s) of trust from. Cannot be used with -A.'
+      ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
@@ -36,8 +36,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all circles of trust from separate files (*.cot.saml.json) in the current directory. Cannot be used with -i or -a.'
-      ).conflicts(['cotId', 'all'])
+        'Import all circles of trust from separate files (*.cot.saml.json) in the current directory. Cannot be used with -i, -a or -f.'
+      ).conflicts(['cotId', 'all', 'file'])
     )
     .requireOneOf({
       options: ['all', 'allSeparate', 'cotId', 'file'],

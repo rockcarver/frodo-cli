@@ -172,5 +172,12 @@ export default function setup() {
       }
     });
 
+  // the shared -D says it too: a conflict is declared on both
+  for (const option of program.options) {
+    if (option.attributeName() !== 'directory') continue;
+    option.conflicts(['stdout']);
+    option.description += ' Cannot be used with --stdout.';
+  }
+
   return program;
 }
