@@ -168,7 +168,7 @@ A first scan works: without a baseline it reports every finding as `new`, and th
     Describe: frodo security describe -i <finding-id> <connection> /alpha
   ```
 
-  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security check describe <check id>` describes the check. A check that has no name is shown by its id alone.
+  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security check describe -i <check id>` describes the check. A check that has no name is shown by its id alone.
 
 - Nothing in the output says that no baseline was used. The default baseline file is looked up silently. If you name a file with `-b, --baseline` that does not exist, the scan says so once on standard error (`No baseline at <file>: every finding is new`) and goes on.
 - With `--json`, each finding carries `status: "new"`, and the report has `summary.byStatus`, `failOn` and `exitCode`. Standard output stays pure JSON.
@@ -259,10 +259,10 @@ The baseline file belongs to the connection, or to the file that you name with `
 `frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
 - `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
-- `check describe <id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan.
+- `check describe -i <check id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan. On a terminal, without `-i`, you pick the check from the list of the checks that the command line loads.
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
-- `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
+- `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`).
 
 ## What each command reads and writes
 

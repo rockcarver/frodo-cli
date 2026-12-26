@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`CLI help interface for 'security check validate' should be expected english 1`] = `
-"Usage: frodo security check validate [options] <files...>
+"Usage: frodo security check validate [options]
 
 [Experimental] Validate customer layers and run inline mitigation simulations.
 
@@ -10,15 +10,13 @@ Local: no tenant, writes no file in your project.
 Where this fits: run it on your own layer files before frodo security scan loads
 them with --catalogue; frodo security check list shows what is loaded.
 
-Arguments:
-  files             Customer check or layer JSON files.
-
 Options:
-  --json            Output in JSON format.
-  --policy <file>   Policy override JSON file.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  -f, --file <file...>  Customer check or layer JSON files. (prompts if missing)
+  --json                Output in JSON format.
+  --policy <file>       Policy override JSON file.
+  -h, --help            Help
+  -hh, --help-more      Help with all options.
+  -hhh, --help-all      Help with all options, environment variables, and usage
+                        examples.
 "
 `;

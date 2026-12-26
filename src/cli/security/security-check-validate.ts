@@ -18,7 +18,12 @@ export default function setup() {
   program
     .summary(DESCRIPTION)
     .description(securityDescription(DESCRIPTION, 'check validate'))
-    .argument('<files...>', 'Customer check or layer JSON files.')
+    .addOption(
+      new Option(
+        '-f, --file <file...>',
+        'Customer check or layer JSON files.'
+      ).makeOptionMandatory()
+    )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(
@@ -26,16 +31,16 @@ export default function setup() {
       `Usage Examples:\n` +
         `  Validate a customer layer:\n` +
         c.command(
-          `  $ frodo security check validate ${s.securityCatalogueFile}\n`
+          `  $ frodo security check validate -f ${s.securityCatalogueFile}\n`
         ) +
         `  Validate it with a policy override and JSON output:\n` +
         c.command(
-          `  $ frodo security check validate ${s.securityCatalogueFile} --policy ${s.securityPolicyFile} --json\n`
+          `  $ frodo security check validate -f ${s.securityCatalogueFile} --policy ${s.securityPolicyFile} --json\n`
         )
     )
-    .action(async (files, options, command) => {
+    .action(async (options, command) => {
       command.handleDefaultArgsAndOpts(options, command);
-      const code = await validateSecurityChecks(files, options);
+      const code = await validateSecurityChecks(options.file, options);
       if (code !== 0) {
         process.exitCode = code;
         return;
