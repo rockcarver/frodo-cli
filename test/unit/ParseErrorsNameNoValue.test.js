@@ -156,6 +156,36 @@ suite('the refusals of the command line name no typed value', () => {
     TIMEOUT
   );
 
+  // the parser of an option or an argument says what is wanted, not what was given
+  test.each([
+    [
+      'a number of seconds',
+      ['app', 'enable', `--timeout=${PASSWORD}`, HOST],
+      "error: option '--timeout <seconds>' argument is invalid. It must be a number of seconds, 0 or more.",
+    ],
+    [
+      'a choice of an option',
+      ['journey', 'list', '-m', PASSWORD, HOST],
+      "error: option '-m, --type <type>' argument is invalid. Allowed choices are classic, cloud, forgeops.",
+    ],
+  ])(
+    'a value that is refused is not printed: %s',
+    (_what, args, said) => {
+      expect(refusal(args)).toContain(said);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'an empty value is shown as empty, it holds nothing',
+    () => {
+      expect(refusal(['journey', 'list', '-m', '', HOST])).toContain(
+        "error: option '-m, --type <type>' argument '' is invalid."
+      );
+    },
+    TIMEOUT
+  );
+
   test(
     'a realm from FRODO_REALM that is none is named by the variable',
     () => {

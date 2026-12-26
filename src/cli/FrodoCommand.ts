@@ -3221,6 +3221,45 @@ export class FrodoStubCommand extends Command {
   }
 
   /**
+   * A value that the parser of an option or an argument refuses (a number of
+   * seconds that is none, a value that is not one of the choices) is not printed:
+   * commander's message holds it, and it may be a password typed in the place of
+   * another value. The words of the parser stay, which say what is wanted. An
+   * empty value is shown as empty, it holds nothing.
+   * @param target The option or argument whose parser runs.
+   * @param value The value that was given.
+   * @param previous The value that the parser has made so far.
+   * @param invalidArgumentMessage commander's words for a refused value.
+   * @returns What the parser makes of the value.
+   */
+  _callParseArg(
+    target: Option | Argument,
+    value: string,
+    previous: unknown,
+    invalidArgumentMessage: string
+  ): unknown {
+    return (
+      Command.prototype as unknown as {
+        _callParseArg(
+          this: Command,
+          target: Option | Argument,
+          value: string,
+          previous: unknown,
+          invalidArgumentMessage: string
+        ): unknown;
+      }
+    )._callParseArg.call(
+      this,
+      target,
+      value,
+      previous,
+      value === ''
+        ? invalidArgumentMessage
+        : invalidArgumentMessage.replace(` '${value}'`, '')
+    );
+  }
+
+  /**
    * The refusals that would repeat what was typed. An unknown command is named
    * by the group that does not know it, never by the word: a line without its
    * command word puts the host or a password where the word is expected. The

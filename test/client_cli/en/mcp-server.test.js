@@ -260,12 +260,13 @@ test("'mcp server start --profile' accepts every profile 'mcp server profiles' l
     );
     expect(info.profile).toBe('self-service');
 
+    // the refusal names the option and the choices, not the value that was given
     await expect(
         runMcpCommand('start', '--profile', 'platform-admin', '--dry-run', '--json')
-    ).rejects.toThrow(/argument 'platform-admin' is invalid/);
+    ).rejects.toThrow(/--profile <profile>' argument is invalid/);
     await expect(
         runMcpCommand('start', '--profile', 'disabled', '--dry-run', '--json')
-    ).rejects.toThrow(/argument 'disabled' is invalid/);
+    ).rejects.toThrow(/--profile <profile>' argument is invalid/);
 });
 
 test("'mcp server start' negotiates the 2026-07-28 protocol", async () => {
