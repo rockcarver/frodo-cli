@@ -81,7 +81,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-r, --raw',
-        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". Requires -i. Cannot be used with -a, -A, -e or -M.'
+        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". A secret in it is encrypted (FRODO_EXPORT_KEY), so such a file is not one for the conf directory of IDM. Requires -i. Cannot be used with -a, -A, -e or -M.'
       ).conflicts(['all', 'allSeparate', 'entitiesFile', 'modifiedProperties'])
     )
     .addHelpText(

@@ -20,6 +20,7 @@ import {
   printMessage,
   stopProgressIndicator,
 } from '../utils/terminal/Console';
+import { createFileEncrypter } from './ExportSecretsOps';
 
 const {
   getRealmName,
@@ -644,6 +645,8 @@ async function exportEachAgentToFile({
   try {
     const agents = await read();
     debugMessage(`exportEachAgentToFile: ${agents.length} ${what}`);
+    // a read, not an export of the library: the secrets of an agent are encrypted here
+    const encrypter = createFileEncrypter();
     for (const agent of agents) {
       try {
         const type = agentTypeToFileIdMap[agent._type._id];
@@ -654,13 +657,14 @@ async function exportEachAgentToFile({
         debugMessage(
           `exportEachAgentToFile: exporting ${agent._id} to ${filePath}`
         );
-        saveJsonToFile(exportData, filePath, includeMeta);
+        saveJsonToFile(encrypter.encrypt(exportData), filePath, includeMeta);
         run.recordSuccess();
       } catch (error) {
         printError(error, `Error exporting agent ${agent._id} to file`);
         run.recordFailure(agent._id, causeOf(error));
       }
     }
+    encrypter.report();
     debugMessage(`exportEachAgentToFile: done.`);
     return run.finish();
   } catch (error) {

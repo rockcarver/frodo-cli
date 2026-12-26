@@ -28,7 +28,7 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 import {
-  findIdmScripts,
+  extractableScripts,
   getLastString,
   getObjectByPath,
   getObjectByPathExcludeLast,
@@ -615,7 +615,7 @@ export function extractMappingScriptsToDirectory(
   mapping: MappingSkeleton,
   directory: string = nameInStem(mapping.name, '')
 ): boolean {
-  const scripts = findIdmScripts(mapping);
+  const scripts = extractableScripts(mapping, mapping.name);
   if (!scripts.length) return false;
   for (const script of scripts) {
     const objectSource = getObjectByPath(mapping, script.path);
