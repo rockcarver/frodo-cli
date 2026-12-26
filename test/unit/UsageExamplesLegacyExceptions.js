@@ -215,7 +215,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo settings theme detect',
   'frodo settings theme list',
   'frodo settings theme set',
-  'frodo settings theme show',
   'frodo theme export',
   'frodo theme import',
   'frodo theme list',

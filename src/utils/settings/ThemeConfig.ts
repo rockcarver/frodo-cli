@@ -435,7 +435,7 @@ function getActiveThemeFilePath(): string {
 
 /**
  * Writes the built-in themes' reference files to ~/.frodo/themes/ if they
- * aren't already there, so `frodo settings theme list`/`show` (and anyone
+ * aren't already there, so `frodo settings theme list`/`describe` (and anyone
  * browsing the directory directly) have something real to discover, copy,
  * and edit into a custom theme -- per "keep settings in separate,
  * discoverable files" rather than a single opaque settings blob.

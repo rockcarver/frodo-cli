@@ -190,6 +190,21 @@ export function selectableMembers(
 }
 
 /**
+ * The value as commander would have it: an option that takes a list of values
+ * (`<file...>`) holds a list, and a prompt answers with one text.
+ */
+function asParsed(
+  command: Command,
+  attribute: string,
+  value: unknown
+): unknown {
+  const takesList = command.options.some(
+    (option) => option.attributeName() === attribute && option.variadic
+  );
+  return takesList && typeof value === 'string' ? [value] : value;
+}
+
+/**
  * The only way the resolver sets an option. Returns what happened instead
  * of throwing, so the caller can word the refusal for its own prompt.
  */
@@ -217,7 +232,11 @@ export function commitOption(
     );
     set.delete(name);
   }
-  command.setOptionValueWithSource(attribute, value, 'cli');
+  command.setOptionValueWithSource(
+    attribute,
+    asParsed(command, attribute, value),
+    'cli'
+  );
   set.add(attribute);
   resolverSet.set(command, set);
   return { status: 'committed', cleared: active };
