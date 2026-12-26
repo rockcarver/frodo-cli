@@ -10,6 +10,13 @@ A scan in which no realm could be scanned exits with code 2, also with
 --allow-failures: a run that looked at nothing says nothing about security. A
 realm that failed while another was scanned is forgiven by --allow-failures.
 
+What belongs to no realm, the checks of Identity Management and of the Cloud
+Environment, is scanned once: after the realms, or with the realm that is named.
+--realm-only leaves it out.
+
+A profile says which checks run, their risk and the dates on which it rises.
+--as-of previews a later day, from which no baseline is written.
+
 Reads the tenant, and the baseline file if there is one; writes no result and no
 file in your project.
 
@@ -43,6 +50,9 @@ Options:
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
                              exits with code 1.
+  --as-of <date>             Preview a later day, YYYY-MM-DD (UTC), today or
+                             later: risks, the end of acceptances and the exit
+                             code are those of that day.
   -b, --baseline <file>      Baseline file to compare. Default:
                              .frodo/security-scan/<connection alias or
                              host>.baseline.json, which is refused when it was
@@ -53,13 +63,24 @@ Options:
   --fail-on <risk>           Fail on new or reopened findings at this risk.
                              (choices: "critical", "high", "medium", "low",
                              "review", "info", default: "high")
-  --families <name...>       Run only the named check families.
+  --families <name...>       Run only the named check families, by the codes
+                             that security check list shows, such as JRN for
+                             journeys, OA2 for OAuth 2.0 or FED for federation
+                             (SAML).
   --json                     Output in JSON format: an array with the report of
                              each realm that was scanned, or the report itself
                              when a realm is named. A run that scanned no realm
                              holds [], whatever stopped it.
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
   --policy <file>            Policy override JSON file.
+  --profile <name|file>      Security profile: the id of a bundled profile
+                             (nist, pqc-strict), the id of a profile in
+                             .frodo/security-scan/profiles, or a profile file.
+                             Default: the profile of
+                             .frodo/security-scan/config.json, else nist.
+  --realm-only               Leave out the checks that belong to no realm
+                             (Identity Management and Cloud Environment).
+                             (default: false)
   --references               Show finding guide references. (default: false)
   --risk <risk>              Display findings at or above this risk without
                              changing counts. (choices: "critical", "high",

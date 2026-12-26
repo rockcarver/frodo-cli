@@ -1,6 +1,6 @@
 # The security workflow: scan, decide, record, repeat
 
-`frodo security` scans a tenant against a catalogue of security checks, reports what it finds, and keeps a baseline of what you already know and decided, so that, of the findings, only a new or reopened one at or above `--fail-on` makes a repeated scan exit 1. This page teaches the order to use the commands in. `frodo security` is experimental: its output and exit codes can still change.
+`frodo security` scans a tenant against a catalogue of security checks, reports what it finds, under a profile that gives each check its risk and the dates on which it rises, and keeps a baseline of what you already know and decided, so that, of the findings, only a new or reopened one at or above `--fail-on` makes a repeated scan exit 1. This page teaches the order to use the commands in. `frodo security` is experimental: its output and exit codes can still change.
 
 The help of every `frodo security` command says what the command reads, what it writes, and where it fits in this workflow. `frodo security -h` shows the five steps below in short form, and so does `frodo security scan -hh`.
 
@@ -8,7 +8,7 @@ The help of every `frodo security` command says what the command reads, what it 
 
 The examples use the connection profile `matrix` and the realm `/alpha`.
 
-1. **Scan.** Without a realm every realm of the tenant is scanned, with a realm only that one. A scan is a look at the tenant: it writes no result and no file in your project, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).
+1. **Scan.** Without a realm every realm of the tenant is scanned, with a realm only that one; [what belongs to no realm](#what-belongs-to-no-realm) is scanned once. A scan is a look at the tenant: it writes no result and no file in your project, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).
 
    ```console
    $ frodo security scan matrix /alpha
@@ -58,13 +58,15 @@ Each command that needs the tenant looks at the tenant itself, when you run it. 
 | ---- | ----- |
 | check | One test of the catalogue, with an id such as `authn.lockout-disabled`. Checks belong to families. |
 | catalogue | All checks: those that come with frodo and those in your own layer files (`--catalogue`). |
-| finding | What a check found in a realm, with an id such as `SEC-ATH-012ABCDE`, a risk, and evidence. |
+| finding | What a check found, in a realm or in [no realm](#what-belongs-to-no-realm), with an id such as `SEC-ATH-012ABCDE`, a risk, and evidence. |
+| component | The part of the platform that a check is about: Access Management (`am`, which has the realms), Identity Management (`idm`) or Cloud Environment (`cloud`). |
+| profile | Which checks run, their risk, the policy values and the dates; one is always in force (see [Profiles and dates](#profiles-and-dates)). |
 | risk | `critical`, `high`, `medium`, `low`, `review` or `info`, from most to least severe. `--fail-on` takes one of them. |
 | baseline | A file that lists the findings you already know and decided about. |
 | `new` | The finding is not in the baseline. |
 | `known` | The finding is in the baseline, unchanged. |
 | `acknowledged` | The finding is in the baseline and was accepted with `baseline accept`, and the acceptance has not ended. |
-| `reopened` | The finding is in the baseline, but its risk rose, its journey has a new way to Success that no gate stops (where the baseline records no ways: its evidence has changed), its acceptance ended, or it is back after it was `resolved` or `superseded`. |
+| `reopened` | The finding is in the baseline, but its risk rose (also because a day of its schedule arrived), its journey has a new way to Success that no gate stops (where the baseline records no ways: its evidence has changed), its acceptance ended, or it is back after it was `resolved` or `superseded`. |
 | `resolved` | The baseline holds the finding, the scan no longer finds it, and something that the check read changed, or that cannot be told. |
 | `withdrawn` | The baseline holds the finding and the scan no longer finds it, although nothing that the check read changed: a newer catalogue or a changed policy reports it no more. |
 | `superseded` | The baseline holds the finding, and another journey check reports the journey now. The new finding needs an acceptance of its own. |
@@ -183,7 +185,7 @@ So the first scan is the way to see what there is. Read it, and fix what you wan
 | Code | When |
 | ---- | ---- |
 | 0 | The coverage was complete in every realm that was scanned, no realm failed (or `--allow-failures` forgave it, and another realm was scanned), and no new or reopened finding is at or above `--fail-on`. |
-| 1 | A new or reopened finding is at or above `--fail-on`; or a realm could not be scanned (`--allow-failures` ignores that, if another realm was scanned); or the realms could not be listed; or the login or an option was wrong; or the baseline file is not a baseline at all (not JSON, another schema, or `findings` that is not an object); or the default baseline file was made for another host or deployment type, which is refused (a file named with `-b` only gets a warning). |
+| 1 | A new or reopened finding is at or above `--fail-on`; or a realm could not be scanned (`--allow-failures` ignores that, if another realm was scanned); or the realms could not be listed; or the login or an option was wrong, a [profile](#profiles-and-dates) or a day of `--as-of` among them; or the baseline file is not a baseline at all (not JSON, another schema, or `findings` that is not an object); or the default baseline file was made for another host or deployment type, which is refused (a file named with `-b` only gets a warning). |
 | 2 | The coverage was incomplete: a source could not be read; `--strict-catalogue` was given and a definition was not loaded; no realm was scanned at all, because the tenant has no realm or, with `--allow-failures`, because every realm that was to be scanned failed (without `--allow-failures` a failed realm is code 1; and a run that looked at nothing says nothing about security); or, for `scan` and `baseline diff`, the baseline file holds a record that the library refuses (an unknown status, a record without a check, an acknowledgement that lacks a field it needs, or an expiry that is not a day). |
 
 If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a realm that failed is given in place of 2. `baseline diff` follows the same rule with the risk fixed at `high`: it has no `--fail-on`. The other commands end with 0, or 1 when they failed.
@@ -199,13 +201,15 @@ If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a
 
   `--check` accepts every finding of one check; when the baseline holds several realms, `--realm` says which one. `--expires` takes a day as `YYYY-MM-DD`, today or later, and ends the acceptance on that day instead of after 90 days.
 
-An acceptance does not last for ever: the finding is `reopened` the day after `--expires` (90 days after you accepted it, if you gave no date), and also as soon as its risk rises or its journey has a new way (see [What changed since the baseline](#what-changed-since-the-baseline); where the baseline records no ways, as soon as its evidence changes), because then you decided about something else. To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the finding was reopened for something that changed, and the update drops it.
+An acceptance does not last for ever: the finding is `reopened` the day after `--expires` (90 days after you accepted it, if you gave no date), and also as soon as its risk rises (a day of [a schedule](#profiles-and-dates) included) or its journey has a new way (see [What changed since the baseline](#what-changed-since-the-baseline); where the baseline records no ways, as soon as its evidence changes), because then you decided about something else. To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the finding was reopened for something that changed, and the update drops it.
+
+`baseline accept` says how long the acceptance holds: until its expiry, or, when the risk of the finding rises on an earlier day, until that day, for example `The acceptance holds until 2031-01-01, when the risk rises to medium`. It refuses a record whose day has already passed: run `baseline update` first.
 
 ## The baseline file
 
 The default file is `.frodo/security-scan/<connection alias>.baseline.json`, relative to the working directory; `-D, --directory` moves it. A connection without an alias uses its host and path, without the scheme, with `/` and `:` replaced by `-`: `https://openam-matrix.example.com/am` gives `openam-matrix.example.com-am.baseline.json`. For the connection `matrix` it is `./.frodo/security-scan/matrix.baseline.json`. The file name has no realm in it. `-b, --baseline <file>` names another file; `baseline accept` has no connection and so needs `-b`.
 
-The file lists, for each finding: its id, realm, check, subject, risk, evidence fingerprint, status, the days it was first and last seen, and the acknowledgement (reason, owner, expiry); digests of what the check read and, for a journey, of its ways; and, for a record that is gone, what became of it. It also records the host and the versions of the tool that made it. It holds no evidence and no configuration, only the fingerprint and the digests. It is meant to be committed: it is the written record of what your team decided, and a change to it is a decision that can be reviewed.
+The file lists, for each finding: its id, realm, check, subject, risk, evidence fingerprint, status, the days it was first and last seen, and the acknowledgement (reason, owner, expiry); digests of what the check read and, for a journey, of its ways; and, for a record that is gone, what became of it; and, for a finding that follows dates, the next day on which its risk rises. It also records the host, the profile (its id and a digest of what it changes), and the versions of the tool that made it. It holds no evidence and no configuration, only the fingerprint and the digests. It is meant to be committed: it is the written record of what your team decided, and a change to it is a decision that can be reviewed.
 
 `baseline create` never replaces a file that exists. It, and `baseline update`, refuse to write when their own scan had a realm that failed, a source that could not be read, or a realm in which no check ran: a baseline made from a scan that looked at nothing would say that nothing is wrong.
 
@@ -254,15 +258,92 @@ The baseline file belongs to the connection, or to the file that you name with `
 - A scan of every realm compares each realm with the records that the file holds for it. A finding for which the file holds no record is `new`, also when its realm is not one that the file covers.
 - To keep a separate file for each realm, give `-b` a different file for each realm, in every command that reads or writes it.
 
+## What belongs to no realm
+
+The checks of Identity Management and of the Cloud Environment are about the whole environment: their findings belong to no realm.
+
+- **Without a realm**, each realm is scanned for Access Management, and what belongs to no realm is scanned once, after the realms. It is one report of its own, headed `Security scan: no realm (IDM, Cloud Environment)`; with `--json` it is one more report in the array, with `environment.realms` empty.
+- **With a realm**, `scan` and `baseline diff` also scan what belongs to no realm, in the same report, and mark those findings with their component and `no realm`.
+- **Writes with a realm.** `baseline create` and `baseline update` for a named realm write only the findings of that realm, and say how many new or reopened findings with no realm they did not write. `--include-none-realm` writes them too. Without a realm they are always written.
+- **`--realm-only`** leaves what belongs to no realm out of `scan` and the baseline commands, with a realm and without one. The records of those findings in a baseline are left as they are.
+- **Accepting.** `baseline accept` needs no `--realm` for such a finding, and refuses one with `--check`.
+- **A browser or device login** does not get the scope that the certificates of a Cloud Environment are read with (`fr:idc:certificate:read`): the source is unreadable, so the scan is incomplete (exit code 2) and no baseline is written. Use a service account that has the scope, or `--realm-only`.
+
+## Profiles and dates
+
+A **profile** says which checks run, their risk, the policy values and the dates on which risks rise. One is always in force: `nist` when nothing names another.
+
+| Profile | What it gives the checks that follow dates |
+| ------- | ------------------------------------------ |
+| `nist` | `info` today, `medium` from 2031-01-01 and `high` from 2036-01-01, the days of NIST IR 8547. |
+| `pqc-strict` | Nowhere less strict than `nist`: transport and encryption are `high` now; signatures `medium` now and `high` from 2031-01-01. |
+
+A check that follows dates names a schedule (`transport`, `signatures` or `encryption`), and the profile holds the steps of it. `frodo security check list` shows the risk of today and the next step, `describe` shows it in the `Risk` row (`INFO (medium from 2031-01-01)`), and a scan says how many findings rise on each later day (`Next: 12 findings rise to medium on 2031-01-01`).
+
+```console
+$ frodo security profile list
+$ frodo security profile describe -i pqc-strict
+$ frodo security scan --profile pqc-strict matrix
+```
+
+**Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A scan and `check list` name the profile, and every other output names one that is not `nist`; a run warns about every check that the profile lowers below `nist` or does not run.
+
+**A profile of your own** changes one bundled profile. Its id has a dot, and it can replace a schedule, give a check a fixed risk (which ends its dates), select checks and change policy values:
+
+```json
+{
+  "kind": "profile",
+  "schema": 1,
+  "profile": "matrix.payments",
+  "extends": "nist",
+  "title": "Matrix payments",
+  "requires": { "lib": "5.0.0-98" },
+  "schedules": {
+    "encryption": [
+      { "risk": "medium" },
+      { "from": "2029-01-01", "risk": "high" }
+    ]
+  },
+  "risk": { "oauth2.client.jwks-uri-not-https": "high" },
+  "select": { "exclude": ["SES"] },
+  "policy": { "crypto": { "minRsaBits": 3072 } }
+}
+```
+
+`frodo security check validate -f <file>` also takes such a file and says what is wrong with it.
+
+**Previewing a later day.** `--as-of <date>` of `scan`, `describe` and `baseline diff` shows the risks and the end of acceptances as they are on that day (`YYYY-MM-DD`, UTC, today or later), and ends with the exit code of that day, so a job can warn ahead of a step. Nothing of a preview is written to a baseline.
+
+**Dates and the baseline.** A finding is `reopened` once at a step, because its risk rose, and an acceptance ends there. `baseline update` then records the new risk. A baseline that another profile made gets the line `Baseline metadata changed: profile` from `scan`, `baseline diff` and `baseline update`.
+
+A custom layer can change the risk of a check (`override`), which ends its dates; a scan says so.
+
 ## The checks
 
 `frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
-- `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
+- `check list` shows the checks that a scan runs, bundled and your own, with the risk of today and, in `Next risk`, the next step of the profile in force (`--profile`). Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
 - `check describe -i <check id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan. On a terminal, without `-i`, you pick the check from the list of the checks that the command line loads.
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
-- `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`).
+- `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`), and your own profile files.
+- `frodo security profile list` and `frodo security profile describe -i <id>` show the profiles.
+
+The families are `ATH` Authentication, `FED` Federation (SAML), `IDM` Identity management, `JRN` Journeys, `KEY` Keys and certificates, `OA2` OAuth 2.0 and OpenID Connect, `PWD` Password policy and `SES` Session; `--families` takes their codes.
+
+A check reads one source. When a source cannot be read, the scan is incomplete (exit code 2); one that a deployment does not offer is listed as not applicable.
+
+| Source | What is read |
+| ------ | ------------ |
+| `authn-settings`, `session-service`, `password-policy` | The authentication, session and password settings of a realm. |
+| `oauth2-provider`, `oauth2-clients` | The OAuth 2.0 provider of a realm and its clients. |
+| `journeys` | The journeys of a realm, with their nodes and scripts. |
+| `oauth2-jwks` | The keys that the OAuth 2.0 provider of a realm publishes, read without a credential. A key is judged by its type and size; one finding stands for every key of one use, type and size. |
+| `saml-entities` | The hosted SAML 2.0 entities of a realm: their configuration and the metadata that the platform exports. |
+| `secret-mappings` | The mappings of the secret stores of a realm (the `ESV` store on Cloud; the global secret stores are not read), judged by their label. A scan counts the labels that do not say what kind of key they take. |
+| `secret-mapping-targets` | The mappings of the `ESV` store of a realm and the list of the ESV secrets (their names, no value), to find a mapping that names a secret that does not exist. Cloud only, with the scope `fr:idc:esv:read`. |
+| `idm-access` | The access rules of Identity Management (Cloud and ForgeOps). |
+| `env-certificates` | The certificates of a Cloud Environment that are active or live: expired, or about to expire. The key of a certificate cannot be read. |
 
 ## What each command reads and writes
 
@@ -278,7 +359,9 @@ The baseline file belongs to the connection, or to the file that you name with `
 | `frodo security check describe` | local files | no file in your project |
 | `frodo security check validate` | the layer files you name | no file in your project |
 | `frodo security check status` | local files | no file in your project |
+| `frodo security profile list` | local files | no file in your project |
+| `frodo security profile describe` | local files | no file in your project |
 
 "In your project" leaves out the files that frodo keeps for itself under the `.frodo` folder of your home folder, such as the token cache and the master key: any frodo command may write them.
 
-The groups `frodo security`, `frodo security baseline` and `frodo security check` list their commands. For every option of a command, run the command with `-hh`.
+The groups `frodo security`, `frodo security baseline`, `frodo security check` and `frodo security profile` list their commands. For every option of a command, run the command with `-hh`.

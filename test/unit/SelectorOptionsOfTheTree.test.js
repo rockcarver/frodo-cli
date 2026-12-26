@@ -135,6 +135,7 @@ const NOT_AN_OBJECT = {
   '--alias <name>': 'the alias of a connection profile in the local file',
   '--allowed-hosts <host...>':
     'host header values of the server that is started, a setting of that server',
+  '--as-of <date>': 'the day of a preview of the security findings',
   '--authentication-header-overrides <headers>':
     'a JSON map of headers of a connection profile',
   '--authentication-service <service>':
@@ -206,6 +207,8 @@ const NOT_AN_OBJECT = {
   '--policy <file>': 'a local security policy override file',
   '--port <port>': 'a number',
   '--private-key <file>': 'a file',
+  '--profile <name|file>':
+    'the id of a bundled or local security profile, or a local profile file: nothing of it is put into a request',
   '--public-url <url>': 'a URL',
   '--query-fields <csv>': 'a list of fields, written into a body',
   '--query-filter <filter>':

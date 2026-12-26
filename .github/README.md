@@ -302,7 +302,10 @@ gets its own row.
 | &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security checks.                                                                                                                       |
 | &emsp;&emsp;`describe` | 5.0.0  | Describe a security check and its inline tests.                                                                                                                 |
 | &emsp;&emsp;`status` | 5.0.0  | Show catalogue versions, hashes, and coverage.                                                                                                                    |
-| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and run inline mitigation simulations.                                                                                                 |
+| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and profiles, and run inline mitigation simulations.                                                                                   |
+| &emsp;`profile`     | 5.0.0  | List and describe security profiles.                                                                                                                               |
+| &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security profiles.                                                                                                                     |
+| &emsp;&emsp;`describe` | 5.0.0  | Describe a security profile: its dates and what it changes.                                                                                                     |
 | &emsp;`baseline`    | 5.0.0  | Create, compare, update, and accept security baselines.                                                                                                            |
 | &emsp;&emsp;`create` | 5.0.0  | Create a baseline from a current security scan.                                                                                                                   |
 | &emsp;&emsp;`update` | 5.0.0  | Update an existing baseline from a current security scan.                                                                                                         |

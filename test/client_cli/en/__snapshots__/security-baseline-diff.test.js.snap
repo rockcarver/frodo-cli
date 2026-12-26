@@ -37,6 +37,9 @@ Arguments:
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
+  --as-of <date>            Preview a later day, YYYY-MM-DD (UTC), today or
+                            later: risks, the end of acceptances and the exit
+                            code are those of that day.
   -b, --baseline <file>     Baseline file to compare. Default:
                             .frodo/security-scan/<connection alias or
                             host>.baseline.json, which is refused when it was
@@ -48,6 +51,14 @@ Options:
                             when a realm is named. A run that scanned no realm
                             holds [], whatever stopped it.
   --policy <file>           Policy override JSON file.
+  --profile <name|file>     Security profile: the id of a bundled profile (nist,
+                            pqc-strict), the id of a profile in
+                            .frodo/security-scan/profiles, or a profile file.
+                            Default: the profile of
+                            .frodo/security-scan/config.json, else nist.
+  --realm-only              Leave out the checks that belong to no realm
+                            (Identity Management and Cloud Environment).
+                            (default: false)
   -h, --help                Help
   -hh, --help-more          Help with all options.
   -hhh, --help-all          Help with all options, environment variables, and

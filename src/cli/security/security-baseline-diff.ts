@@ -5,6 +5,11 @@ import { diffSecurityBaseline, printNoJsonReport } from '../../ops/SecurityOps';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import {
+  asOfOption,
+  profileOption,
+  realmOnlyOption,
+} from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
@@ -22,6 +27,9 @@ export default function setup() {
         'Baseline file to compare. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.'
       )
     )
+    .addOption(profileOption())
+    .addOption(asOfOption())
+    .addOption(realmOnlyOption())
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
@@ -46,6 +54,10 @@ export default function setup() {
         `  Diff against an explicit baseline and emit JSON:\n` +
         c.command(
           `  $ frodo security baseline diff --json -b ${s.securityBaselineFile} ${s.connId}\n`
+        ) +
+        `  See what a later day will bring:\n` +
+        c.command(
+          `  $ frodo security baseline diff --as-of ${s.securityAsOf} ${s.connId}\n`
         )
     )
     .action(async (host, realm, user, password, options, command) => {

@@ -133,6 +133,7 @@ export const COMMAND_AREAS: Record<string, CommandNeeds> = {
   session: 'general',
   security: 'general',
   'security check': 'local',
+  'security profile': 'local',
   settings: 'local',
   shell: 'local',
   theme: 'general',
