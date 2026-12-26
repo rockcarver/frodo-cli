@@ -2489,7 +2489,8 @@ function enforceOptionStabilityAndWarn(actionCommand: Command): void {
  * far. It is the first thing a command does, before anything prompts or logs in, and it reads the
  * value that the action will get, which is the default (FRODO_REALM) when none was typed: commander
  * does not parse a default, so a parser on the argument would miss it. The exit code is 1, as for an
- * empty selector (see SelectorOption.ts).
+ * empty selector (see SelectorOption.ts). The message names no value: a word in the place of the realm
+ * is often a password.
  * @param actionCommand Concrete command being executed.
  */
 function refuseInvalidRealm(actionCommand: Command): void {
@@ -2499,8 +2500,10 @@ function refuseInvalidRealm(actionCommand: Command): void {
   try {
     realmFolderOf(trimRealmSlashes(realm));
   } catch {
+    const typed = actionCommand.args[positionalIndex(actionCommand, 'realm')];
+    const value = typed ? 'command-argument value' : 'the value of FRODO_REALM';
     actionCommand.error(
-      `error: command-argument value '${realm}' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
+      `error: ${value} is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
       { exitCode: 1, code: 'commander.invalidArgument' }
     );
   }
@@ -3196,12 +3199,86 @@ export class FrodoStubCommand extends Command {
   }
 
   /**
-   * An extra argument is refused without naming any value. The line that has
-   * one too many is usually one that holds a password (a realm typed on a
-   * command that takes none), and commander's own message lists every argument
-   * that was given.
+   * An unknown option is named without what came with it: `--pasword=...` and
+   * `-p...` hold the value that was typed, and commander's own message prints
+   * the whole word. A word that does not look like the name of an option (it may
+   * be a password that starts with a dash) is not printed at all.
+   * @param flag The word that no option matches.
+   */
+  unknownOption(flag: string): void {
+    const name =
+      /^(--[a-z]+(-[a-z]+)*)(=|$)/.exec(flag)?.[1] ??
+      /^-[a-zA-Z]/.exec(flag)?.[0];
+    if (name === undefined) {
+      this.error('error: unknown option', { code: 'commander.unknownOption' });
+    }
+    // commander's own message, with its suggestion, for the name alone
+    (
+      Command.prototype as unknown as {
+        unknownOption(this: Command, flag: string): void;
+      }
+    ).unknownOption.call(this, name);
+  }
+
+  /**
+   * A value that the parser of an option or an argument refuses (a number of
+   * seconds that is none, a value that is not one of the choices) is not printed:
+   * commander's message holds it, and it may be a password typed in the place of
+   * another value. The words of the parser stay, which say what is wanted. An
+   * empty value is shown as empty, it holds nothing.
+   * @param target The option or argument whose parser runs.
+   * @param value The value that was given.
+   * @param previous The value that the parser has made so far.
+   * @param invalidArgumentMessage commander's words for a refused value.
+   * @returns What the parser makes of the value.
+   */
+  _callParseArg(
+    target: Option | Argument,
+    value: string,
+    previous: unknown,
+    invalidArgumentMessage: string
+  ): unknown {
+    return (
+      Command.prototype as unknown as {
+        _callParseArg(
+          this: Command,
+          target: Option | Argument,
+          value: string,
+          previous: unknown,
+          invalidArgumentMessage: string
+        ): unknown;
+      }
+    )._callParseArg.call(
+      this,
+      target,
+      value,
+      previous,
+      value === ''
+        ? invalidArgumentMessage
+        : invalidArgumentMessage.replace(` '${value}'`, '')
+    );
+  }
+
+  /**
+   * The refusals that would repeat what was typed. An unknown command is named
+   * by the group that does not know it, never by the word: a line without its
+   * command word puts the host or a password where the word is expected. The
+   * suggestion that commander adds stays, it holds only names of commands. An
+   * extra argument is refused without naming any value: the line that has one
+   * too many is usually one that holds a password (a realm typed on a command
+   * that takes none), and commander's own message lists every argument that was
+   * given.
    */
   override error(message: string, errorOptions?: ErrorOptions): never {
+    if (errorOptions?.code === 'commander.unknownCommand') {
+      const suggestion =
+        /'(\n\(Did you mean [^\n']*\?\))$/.exec(message)?.[1] ?? '';
+      const group = ['frodo', commandPathOf(this)].filter(Boolean).join(' ');
+      return super.error(
+        `error: unknown command for '${group}'.${suggestion}`,
+        errorOptions
+      );
+    }
     if (errorOptions?.code !== 'commander.excessArguments') {
       return super.error(message, errorOptions);
     }

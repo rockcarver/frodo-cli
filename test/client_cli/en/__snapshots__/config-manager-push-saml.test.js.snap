@@ -46,8 +46,9 @@ Options:
                           changes the exit code and never writes a refused
                           script text or configuration file. Never saved as a
                           default.
-  -i, --entity-id <id>    The entityId of a single SAML entity to import.
-                          (alias: -n, --name)
+  -i, --entity-id <id>    The entityId of a single SAML entity to import. Of the
+                          circles of trust only the ones that list it are
+                          imported. (alias: -n, --name)
   -h, --help              Help
   -hh, --help-more        Help with all options.
   -hhh, --help-all        Help with all options, environment variables, and

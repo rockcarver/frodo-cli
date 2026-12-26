@@ -5,6 +5,11 @@ import { createRequire } from 'module';
 import os from 'os';
 import path from 'path';
 import { readRequests } from '../utils/FakeAmLog.js';
+import {
+  createShellTestHome,
+  removeShellTestHome,
+  runShellScenario,
+} from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 const require = createRequire(import.meta.url);
@@ -35,6 +40,8 @@ const {
  *   it sends no request at all; a dry run, and nothing else, looks up what names
  *   them, in the same seven reads however many there are; `-y` sends no lookup;
  *   one that fails does not stop the others;
+ * - on a terminal a delete of all stops at a plan with a listed id that is not a
+ *   plain name: nothing is asked and nothing is deleted;
  * - an empty id, a `--force` that has no `-i`, and classic deployments are
  *   refused before anything is sent.
  *
@@ -45,6 +52,10 @@ const {
  * in ConnectorDeleteCommand.test.js.
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
+const hasPty =
+  process.platform !== 'win32' &&
+  cp.spawnSync('python3', ['-c', 'import pty']).status === 0;
+const ptySuite = hasPty ? describe : describe.skip;
 
 /**
  * The spelling of the delete: the regular command. A line that names no
@@ -1357,4 +1368,100 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       TIMEOUT
     );
   });
+});
+
+// https://github.com/rockcarver/frodo-cli/issues/1509: the question used to follow such a plan, and the
+// plain ids were deleted after a yes. `service delete` and `service cors delete` stop at theirs.
+ptySuite('connector delete, on a real terminal', () => {
+  let home;
+  let fakeAm;
+  let recordPath;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+  });
+
+  beforeEach(async () => {
+    home = createShellTestHome();
+    recordPath = path.join(home, 'requests.jsonl');
+  });
+
+  afterEach(() => {
+    fakeAm?.stop();
+    removeShellTestHome(home);
+  });
+
+  async function startTenant(ids) {
+    fakeAm = await startFakeAm({
+      journey: 'service-account',
+      recordPath,
+      realms: ['alpha'],
+      idmEntities: Object.fromEntries(
+        ids.map((id) => [`provisioner.openicf/${id}`, connector(id)])
+      ),
+    });
+  }
+
+  /** Runs `frodo connector delete -a <more>` on a terminal with the given answers. */
+  function onTerminal(actions, more = []) {
+    return runShellScenario({
+      homeDir: home,
+      allowPrompting: true,
+      env: { FRODO_SA_ID: 'test-account', FRODO_SA_JWK: serviceAccountJwk },
+      args: [
+        'connector',
+        'delete',
+        '-a',
+        ...more,
+        `http://127.0.0.1:${fakeAm.port}/am`,
+        '--type',
+        'cloud',
+      ],
+      actions,
+    });
+  }
+
+  const ENDED = { type: 'wait_exit', timeoutMs: 60000 };
+  const deletesSent = () =>
+    readRequests(recordPath).filter(({ method }) => method === 'DELETE');
+
+  test.each([[[]], [['--allow-failures']]])(
+    'a plan with an id that is not a plain name is not followed by the question, also with %j: nothing is deleted, exit 1',
+    async (more) => {
+      await startTenant(['Azure', 'a#b']);
+
+      const result = onTerminal([ENDED], more);
+
+      const plain = result.plainOutput.replace(/\s+/g, ' ');
+      expect(plain).toContain(
+        'Plan: The one connector definition would be deleted: Azure.'
+      );
+      expect(plain).toContain('1 of 2 connectors failed:');
+      expect(plain).toContain(
+        'Nothing was asked and nothing was deleted: a delete of all connectors stops at a plan with ids that are not plain names'
+      );
+      expect(plain).not.toContain('Continue?');
+      expect(deletesSent()).toEqual([]);
+      expect(result.exitCode).toBe(1);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a plan of plain ids is followed by the question, and a no deletes nothing',
+    async () => {
+      await startTenant(['Azure', 'salesforce']);
+
+      const result = onTerminal([
+        { type: 'wait_plain', regex: 'Continue\\? \\(y/N\\)', timeoutMs: 60000 },
+        { type: 'send_line', text: 'n' },
+        ENDED,
+      ]);
+
+      expect(result.plainOutput).not.toContain('Nothing was asked');
+      expect(deletesSent()).toEqual([]);
+      expect(result.exitCode).toBe(1);
+    },
+    TIMEOUT
+  );
 });

@@ -125,6 +125,15 @@ listed here, is decided by
 
 - **What to change**: where a job has to use the service account of its environment, run it with `--credential svcacct` or save the profile with `--preferred-credential svcacct`. Where a command needs more rights than the chosen sign-in has, choose one that has them.
 
+**Changed: data fixes of `config push`, `service export` and `connector delete`, and refusals that name no typed value**:
+
+- **`config push saml -i`** pushes, of the circles of trust, only the ones that list the named provider as a member (`<entity id>|saml2`), and none when no provider file holds the name. Before, it pushed every circle of trust of the realm ([push saml -i pushes every circle of trust](https://github.com/rockcarver/frodo-cli/issues/1776)).
+- **`service export -a` and `-A`** write the services that can be read when one cannot (an id that is not a plain id, such as `a;b`), name that one in the summary and exit with code 1, or 0 with `--allow-failures`. Before, no file was written ([one service id stops the export](https://github.com/rockcarver/frodo-cli/issues/1780)).
+- **`connector delete -a` asks nothing over a plan that lists an id that is not a plain name**: it says so, deletes nothing and exits with code 1, also with `--allow-failures`, as `service delete -a` and `service cors delete -a` do. Before, it asked, and a yes deleted the other connectors. `-a -y` still deletes the others.
+- **A folder at the start of a path that is spelled otherwise** (`Realms` for `realms`, `Access-Config` for `access-config`) fails a push with a line that names both, on every disk. Before, a push took it for a folder that is not there.
+- **A refused command line names no typed value**, because the typed word can be a password: an unknown option is named without what follows its name (`error: unknown option '--pasword'`; `-p` for `-pSecret`), an unknown command by the group that does not know it (`error: unknown command for 'frodo journey'.`), and a realm that is none as `error: command-argument value is invalid for argument 'realm'.` (`the value of FRODO_REALM` when it comes from the environment). A value that an option or argument refuses is not printed either; the words that say what is wanted stay (`error: option '--timeout <seconds>' argument is invalid. It must be a number of seconds, 0 or more.`). An empty value is shown as `''`. Before, each printed the typed word.
+- **What to change**: nothing, unless a script relies on `push saml -i` for every circle of trust (leave out `-i`) or matches the text of one of these refusals. Rename a folder that is spelled otherwise.
+
 **Changed: pushes, imports and exports follow frodo-lib 5.0.0-96** ([data bugs of the push, import and export paths](https://github.com/rockcarver/frodo-lib/pull/1485)):
 
 - **Legacy mappings** are written without their derived `_id` and `syncAfter`, and every other entry of the `sync` configuration stays as the tenant holds it (`mapping import`, `rename` and `delete`, `config import`, `config push connector-mappings`).
@@ -260,7 +269,7 @@ listed here, is decided by
 - **Breaking, push: a value is the content of its string.** A `${NAME}` placeholder inside a string takes the value as it is, so a quote or a backslash no longer breaks the file, and a value that was escaped by hand for the old behaviour now arrives with its backslashes (the entry on values inside a string below says what to change).
 - **Breaking, push: an object that names an ESV that the tenant does not hold is refused**, and `--allow-unresolved-esv`, new on `config push service-objects`, writes it anyway (the entry on ESV placeholders below counts this command among its commands). A push whose files name no ESV reads no ESV list.
 - **Breaking, push: a link that leads out of the configuration folder, nowhere or in a loop is a failure**: the `service-objects` folder (which fails the command also with `--allow-failures`), the folder of a type and a file. Before, a link that led out of it was followed and its files were pushed. A link to a folder inside the configuration folder is followed as before.
-- **Breaking, on a disk that ignores case (the default disks of macOS and Windows): the folders are spelled as a pull writes them.** A push from a folder `Service-Objects` fails as one that does not exist, where it pushed its files, and a pull into the folder of a type that is there in another case (`Alpha_User` for `alpha_user`) fails (exit code 1), where it wrote into it.
+- **Breaking, on a disk that ignores case (the default disks of macOS and Windows): the folders are spelled as a pull writes them.** A push from a folder `Service-Objects` fails with a line that names it as spelled otherwise, where it pushed its files, and a pull into the folder of a type that is there in another case (`Alpha_User` for `alpha_user`) fails (exit code 1), where it wrote into it.
 - **The order of a push** is the types by name, then the objects of a type by `_id` (before: the order of the file names).
 - **Pull: requests.** One request for each entry, as before; an entry without `fields` asks for `_fields=*`, where it sent an empty `_fields`.
 - **The words of the output are the library's.** A pull names a failed object `<type>/<search value>`, `<type>` alone for an entry without a text `searchValue` or for searches that are not a list, or by the path of its file when the file cannot be written. A push names it `<type>/<_id>`, or by the path of the file or folder that could not be used. A config file that is refused as a whole is said without a name and without a summary. Before, the names were `<type> - <search value>` and `<type>/<file name>`. A script that matches the text of a message needs a check.
@@ -495,11 +504,11 @@ listed here, is decided by
 | `frodo mcp server start`, startup summary (`--dry-run --json` and text) | `skillCount`, `Backing skills: N` | `capabilityCount`, `Backing capabilities: N` |
 | the log lines of a tool call, at `--mcp-log-level info` and `debug` | `skill=<id>`, `skillIdPrefix=<value>` | `capability=<id>`, `capabilityIdPrefix=<value>` |
 
-- **What a client that still uses the old names sees**: an old tool name is refused by the protocol layer (`Tool frodo_find_skills not found`); the describe tool refuses a call that has only a `skillId` (`capabilityId: Invalid input: expected string, received undefined`); both dispatch tools refuse it (`dispatch tools require capabilityId or the selector tuple { operationType, domain, objectType }`); a call of the find tool with `skillIdPrefix` is not refused, but the key is not read, so the answer is not filtered by the prefix; `frodo mcp server skills` answers `error: unknown command 'skills'` with exit code 1. No message names the old names.
+- **What a client that still uses the old names sees**: an old tool name is refused by the protocol layer (`Tool frodo_find_skills not found`); the describe tool refuses a call that has only a `skillId` (`capabilityId: Invalid input: expected string, received undefined`); both dispatch tools refuse it (`dispatch tools require capabilityId or the selector tuple { operationType, domain, objectType }`); a call of the find tool with `skillIdPrefix` is not refused, but the key is not read, so the answer is not filtered by the prefix; `frodo mcp server skills` answers `error: unknown command for 'frodo mcp server'.` with exit code 1. No message names the old names.
 - **What did not change**: the number and the other names of the tools (`frodo_discover`, `frodo_dispatch_read_only` and `frodo_dispatch` keep theirs), the other arguments, the policies, profiles and counts (`capabilityCounts` holds the numbers that `skillCounts` held), the options of the commands and their exit codes.
 - **What to change**: the configuration of every MCP client and every saved permission rule that names `mcp__<server>__frodo_find_skills` or `mcp__<server>__frodo_describe_skill` (use the new tool names); saved prompts and instructions that tell an agent to call the old tools; your own calls with `skillId`, `skillIdPrefix` or the result keys `skills` and `skillCount`; a script that runs `frodo mcp server skills`, reads `info --json` at `service.skillCounts`, or matches the lines `Active skills:` or `Backing skills:`.
 
-**Changed: the group `frodo security checks` is now `frodo security check`**: its four commands moved with it, so `frodo security checks list` is now `frodo security check list`, and the same for `describe`, `status` and `validate`. A group is named in the singular, as `frodo security baseline` is; the group had the one plural name among the groups of `frodo security`. The commands shipped in the prereleases since 5.0.0-39, and `frodo security` is an experimental feature, which may rename a command without keeping the old name ([the record on a renamed command and its transition alias](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md)), so the old name does not work any more: `frodo security checks list` answers `error: unknown command 'checks'`.
+**Changed: the group `frodo security checks` is now `frodo security check`**: its four commands moved with it, so `frodo security checks list` is now `frodo security check list`, and the same for `describe`, `status` and `validate`. A group is named in the singular, as `frodo security baseline` is; the group had the one plural name among the groups of `frodo security`. The commands shipped in the prereleases since 5.0.0-39, and `frodo security` is an experimental feature, which may rename a command without keeping the old name ([the record on a renamed command and its transition alias](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md)), so the old name does not work any more: `frodo security checks list` answers `error: unknown command for 'frodo security'.` and `(Did you mean check?)`, with exit code 1.
 
 - **What changed**: the name of the group, in the command line, in the help of the four commands and of `frodo security`, and in the notice `Experimental feature in use: 'frodo security check list'`.
 - **What did not change**: the options, the output and the exit codes of the four commands, the other commands of `frodo security`, and the `--checks` option of `frodo security scan`.
@@ -1325,12 +1334,14 @@ For the services of a realm, on a terminal, `-a` without `-y` shows a plan
 before it asks. The plan is a dry run, so it ignores `--allow-failures`: it
 stops at any service that failed in it, one that cannot be read or one with such
 an id, and at a realm that cannot be listed, also with `--allow-failures`, with
-exit code 1, before the question and with nothing deleted. A plan that shows
-such an id says that nothing was asked and nothing was deleted. With `-y` and
-without `-d` there is no plan: the services that can be deleted are deleted, and
-each one that failed counts as a failed service. A delete that names one service
-with `-i` deletes only that one. With `-i` only the named service counts:
-another service of the realm that cannot be read is a warning.
+exit code 1, before the question and with nothing deleted. A plan that shows a
+next descendent whose type or id is not a plain name says that nothing was asked
+and nothing was deleted. A service that is not read because of its own id (a `/`
+or a `;` in it, for example) is reported as one that could not be read. With
+`-y` and without `-d` there is no plan: the services that can be deleted are
+deleted, and each one that failed counts as a failed service. A delete that
+names one service with `-i` deletes only that one. With `-i` only the named
+service counts: another service of the realm that cannot be read is a warning.
 
 **New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
 them. Before, a locale was
@@ -3353,7 +3364,7 @@ it with its options (`-M, --master-dir`, `-e, --frodo-export-dir`, `--what-if`,
 `--prompt-prune`, `--no-prune`, `-y, --yes` and `--no-validate`), as [a major
 release may
 do](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md).
-A script that still runs it fails with `error: unknown command 'promote'` and
+A script that still runs it fails with `error: unknown command for 'frodo'.` and
 exit code 1. To replace it:
 
 | What you used it for                                | Use instead                                                                                                                                                                                                            |
@@ -3474,9 +3485,10 @@ only the old commands had, `-w, --wait`
 ([the configuration command group](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0056-the-configuration-command-group.md):
 `frodo dcc session` is the one implementation of direct control). The group
 `config-manager` is experimental, so the old spellings have no alias and print no
-notice: a command line that still runs one of them is rejected with `error:
-unknown command 'direct-control-init'` (or `-apply`, `-abort`, `-state`) and
-exit code 1, before any connection is made. Replace the command in the script:
+notice: a command line that still runs one of them (`direct-control-init`,
+`-apply`, `-abort`, `-state`) is rejected with `error: unknown command for
+'frodo config push'.` and exit code 1, before any connection is made. Replace
+the command in the script:
 
 | Removed command                                  | Use instead               |
 | ------------------------------------------------ | ------------------------- |
@@ -3614,10 +3626,11 @@ any failure, except in the cases named below. These things differ:
   UTF-8, so a file that is not valid UTF-8 fails the push (it used to be read
   with replacement characters and sent). It does not read a link that leaves
   the folder, and on a disk that ignores case it does not read a folder or a
-  file under another spelling of its name (`KBA/selfservice.kba.json` or
-  `kba/Selfservice.KBA.json`): the push exits 1 with `The file
-  kba/selfservice.kba.json does not exist.` and sends nothing (it used to read
-  the file and send it, exit code 0).
+  file under another spelling of its name: with `kba/Selfservice.KBA.json` the
+  push exits 1 with `The file kba/selfservice.kba.json does not exist.`, with a
+  folder `KBA` it exits 1 with a line that names the folder as spelled
+  otherwise, and either way it sends nothing (it used to read the file and send
+  it, exit code 0).
 - **Two small things**: with `--debug` the line
   `ExportImportUtils.getFilePath: creating directory 'kba'` is no longer
   printed, and `-D` with a `..` in it (`-D a/../b`) no longer leaves an empty
@@ -3801,9 +3814,10 @@ cases named below. These things differ:
   valid UTF-8 fails with exit code 1 and nothing is sent for that file (it used
   to be read with replacement characters and sent); it does not read a link that
   leaves the folder (exit code 1, nothing sent for that file, where it used to
-  send it), and on a disk that ignores case it finds no folder `locales` under another spelling
-  (`LOCALES`): exit code 1 with `Locales folder not found: <folder>`, where it
-  used to read the files and send them. With `--debug` the line
+  send it), and it does not read a folder `locales` under another spelling (`LOCALES`): exit
+  code 1 with `The folder 'LOCALES' is spelled otherwise than 'locales', which is
+  what is read: rename it.`, where on a disk that ignores case it used to read
+  the files and send them. With `--debug` the line
   `ExportImportUtils.getFilePath: creating directory 'locales'` is no longer
   printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
 
