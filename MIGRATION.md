@@ -125,13 +125,14 @@ listed here, is decided by
 
 - **What to change**: where a job has to use the service account of its environment, run it with `--credential svcacct` or save the profile with `--preferred-credential svcacct`. Where a command needs more rights than the chosen sign-in has, choose one that has them.
 
-**Changed: data fixes of `config push`, `service export` and `connector delete`**:
+**Changed: data fixes of `config push`, `service export` and `connector delete`, and refusals that name no typed value**:
 
 - **`config push saml -i`** pushes, of the circles of trust, only the ones that list the named provider as a member (`<entity id>|saml2`), and none when no provider file holds the name. Before, it pushed every circle of trust of the realm ([push saml -i pushes every circle of trust](https://github.com/rockcarver/frodo-cli/issues/1776)).
 - **`service export -a` and `-A`** write the services that can be read when one cannot (an id that is not a plain id, such as `a;b`), name that one in the summary and exit with code 1, or 0 with `--allow-failures`. Before, no file was written ([one service id stops the export](https://github.com/rockcarver/frodo-cli/issues/1780)).
 - **`connector delete -a` asks nothing over a plan that lists an id that is not a plain name**: it says so, deletes nothing and exits with code 1, also with `--allow-failures`, as `service delete -a` and `service cors delete -a` do. Before, it asked, and a yes deleted the other connectors. `-a -y` still deletes the others.
 - **A folder at the start of a path that is spelled otherwise** (`Realms` for `realms`, `Access-Config` for `access-config`) fails a push with a line that names both, on every disk. Before, a push took it for a folder that is not there.
-- **What to change**: nothing, unless a script relies on `push saml -i` for every circle of trust (leave out `-i`). Rename a folder that is spelled otherwise.
+- **A refused command line names no typed value**, because the typed word can be a password: an unknown option is named without what follows its name (`error: unknown option '--pasword'`; `-p` for `-pSecret`), an unknown command by the group that does not know it (`error: unknown command for 'frodo journey'.`), and a realm that is none as `error: command-argument value is invalid for argument 'realm'.` (`the value of FRODO_REALM` when it comes from the environment). Before, each printed the typed word.
+- **What to change**: nothing, unless a script relies on `push saml -i` for every circle of trust (leave out `-i`) or matches the text of one of these refusals. Rename a folder that is spelled otherwise.
 
 **Changed: pushes, imports and exports follow frodo-lib 5.0.0-96** ([data bugs of the push, import and export paths](https://github.com/rockcarver/frodo-lib/pull/1485)):
 
