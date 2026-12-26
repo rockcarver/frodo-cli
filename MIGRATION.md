@@ -13,6 +13,10 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: `frodo settings airgap show`, `frodo settings theme show` and `frodo settings update-check show` are now called `describe`**: the commands that print one of these local settings are named as on the other command groups. `show` keeps working as an alias until a major release removes it: it prints one notice on stderr that names the new command, and its output and exit code are unchanged.
+
+- **What to change**: write `describe` instead of `show`. A script that fails on any line on stderr sees the notice until it does.
+
 **Breaking change: `frodo security check describe` takes the check id as `-i, --check-id`, and `frodo security check validate` takes the layer files as `-f, --file`**: both commands are experimental, the positional forms are gone and have no alias. Without a terminal, a command line that uses them fails with `required option '-i, --check-id <id>' not specified` or `required option '-f, --file <file...>' not specified`, exit code 1. On a terminal the command asks for the missing value: `describe` with a list of the checks, `validate` with the file picker.
 
 - **What to change**: `frodo security check describe authn.lockout-disabled` becomes `frodo security check describe -i authn.lockout-disabled`, and `frodo security check validate layer.json` becomes `frodo security check validate -f layer.json` (several files: `-f first.json second.json`).

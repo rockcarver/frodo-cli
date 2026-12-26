@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import { Command } from 'commander';
 
 /**
- * `frodo settings theme show` previews one swatch per colour intent. The intent
+ * `frodo settings theme describe` previews one swatch per colour intent. The intent
  * `realmHeading` colours the realm boundaries of `frodo security scan` and of
  * `frodo config-manager` reports, so a theme author must be able to see it.
  */
@@ -12,7 +12,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   },
 }));
 
-const setup = (await import('../../src/cli/settings/settings-theme-show.ts'))
+const setup = (await import('../../src/cli/settings/settings-theme-describe.ts'))
   .default;
 
 let lines;

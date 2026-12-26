@@ -16,7 +16,7 @@
 export const LEGACY_CALLERS_OF_THE_OLD_PROPERTY_HELPERS = [
   'src/cli/conn/conn-service-account-describe.ts',
   'src/cli/info/info.ts',
-  'src/cli/settings/settings-theme-show.ts',
+  'src/cli/settings/settings-theme-describe.ts',
   'src/ops/AdminOps.ts',
   'src/ops/AuthenticationSettingsOps.ts',
   'src/ops/ConnectionProfileOps.ts',

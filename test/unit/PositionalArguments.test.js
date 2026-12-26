@@ -3,16 +3,20 @@ import { loadCommandTree } from '../utils/CommandExamples.js';
 
 /**
  * A positional argument of a command is one of the four login arguments, which
- * say where to log in and as whom. What a command works on is named by an
- * option (`-i`, `-n`, `-f` and so on), so that its help, its picker and the
- * command preview treat it as they treat the same thing on every other command.
- * The commands that take another positional argument are listed below. A new
- * command is not added: it takes an option.
+ * say where to log in and as whom. What a command works on, in a tenant or in
+ * a file, is named by an option (`-i`, `-n`, `-f` and so on), so that its
+ * help, its picker and the command preview treat it as they treat the same
+ * thing on every other command. A command that only changes local settings may
+ * take the value it sets as a positional argument. Those are listed below.
  */
 
 const LOGIN_ARGUMENTS = ['[host]', '[realm]', '[username]', '[password]'];
 
-/** The value arguments that exist, by command. This table only shrinks. */
+/**
+ * The value arguments of the commands that only change local settings, by
+ * command. A new command is added only if it changes nothing but a local
+ * setting.
+ */
 const VALUE_ARGUMENTS = {
   'conn alias add': ['<alias>'],
   'settings theme autodetect': ['[state]'],
@@ -49,7 +53,7 @@ describe('positional arguments', () => {
     expect(terms.get('journey list')).toEqual(LOGIN_ARGUMENTS);
   });
 
-  it('are the login arguments, or a listed value argument', () => {
+  it('are the login arguments, or a listed value of a local setting', () => {
     const offending = commands.flatMap(({ path, terms }) =>
       terms
         .filter(
