@@ -3,7 +3,7 @@ import * as s from '../../help/SampleData';
 import { downloadApplicationTemplateCatalog } from '../../ops/ApplicationTemplateOps';
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console.js';
-import { FrodoCommand } from '../FrodoCommand';
+import { FrodoCommand, requirePqcOption } from '../FrodoCommand';
 
 export default function setup() {
   // the catalog is public: the command needs no tenant and no login
@@ -30,6 +30,8 @@ export default function setup() {
         'Which catalog of the CDN to download: production or development (the development catalog holds a few more template versions). Default: production.'
       ).choices(['production', 'development'])
     )
+    // the one connection option of a command that needs no tenant: it asks the CDN
+    .addOption(requirePqcOption)
     .addHelpText(
       'after',
       `The command asks the CDN whether the catalog changed since the copy frodo keeps in ~/.frodo/AppTemplates; a catalog that did not change is not downloaded again. In air-gapped mode it makes no request and saves the copy that is kept.\n\n` +

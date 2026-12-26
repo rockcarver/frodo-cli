@@ -86,8 +86,21 @@ export const MIN_NAMED_VALUE_LENGTH = 40;
 /** A value to look for, with the shortest length at which it is looked for. */
 export type KnownValue = string | { value: string; minLength: number };
 
-/** The members of a JSON web key that are secret. */
-const PRIVATE_KEY_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'];
+/**
+ * The members of a JSON web key that are secret. `oth` holds the further primes of an RSA key, as objects, and `priv` is
+ * the private part of a post-quantum key (`kty` `AKP`).
+ */
+const PRIVATE_KEY_MEMBERS = [
+  'd',
+  'p',
+  'q',
+  'dp',
+  'dq',
+  'qi',
+  'oth',
+  'k',
+  'priv',
+];
 
 /**
  * The header names whose value is a secret, in lower case. This is a deliberate
@@ -238,10 +251,16 @@ function flatten(value: unknown, into: KnownValue[]): void {
       // a value that cannot be written is not in a result either
     }
     for (const [key, member] of Object.entries(value)) {
-      if (typeof member === 'string' && PRIVATE_KEY_MEMBERS.includes(key)) {
-        into.push(member);
-      }
+      if (PRIVATE_KEY_MEMBERS.includes(key)) textsOf(member, into);
     }
+  }
+}
+
+/** The texts of a private member of a key: its own, or those of the objects that it lists (`oth`). */
+function textsOf(member: unknown, into: KnownValue[]): void {
+  if (typeof member === 'string') into.push(member);
+  else if (isObject(member)) {
+    for (const inner of Object.values(member)) textsOf(inner, into);
   }
 }
 

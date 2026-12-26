@@ -29,6 +29,10 @@ import { rmSync, writeFileSync } from 'fs';
 
 
 process.env['FRODO_MOCK'] ||= '1';
+// `frodo info` asks what TLS negotiated with a connection of its own, which the record and replay harness of the library
+// cannot carry (the request fails in record mode too), so no recording holds it: the output has no TLS fields here, and
+// the harness is told not to log that the request is missing. test/unit/TlsInfoOfInfo.test.js checks the fields.
+process.env['FRODO_POLLY_LOG_LEVEL'] ||= 'silent';
 
 const jwkFile = 'test/fs_tmp/info-jwk.json';
 

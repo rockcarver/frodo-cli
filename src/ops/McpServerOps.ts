@@ -87,6 +87,7 @@ import {
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
 } from './McpServerMetadata.js';
 import type { McpSessionEnder } from './McpSessionKeeper.js';
+import { fetchWithPqcRequirement } from './PqcOps.js';
 
 // ---------------------------------------------------------------------------
 // Internal constants
@@ -1127,7 +1128,7 @@ export async function fetchExternalIdpMetadata(
   issuerUrl: string
 ): Promise<{ oauthMetadata: OAuthMetadata; jwks: JwksInterface }> {
   const discoveryUrl = `${issuerUrl.replace(/\/$/, '')}/.well-known/openid-configuration`;
-  const discoveryResponse = await fetch(discoveryUrl);
+  const discoveryResponse = await fetchWithPqcRequirement(discoveryUrl);
   if (!discoveryResponse.ok) {
     throw new Error(
       `Failed to fetch OIDC discovery document from ${discoveryUrl}: HTTP ${discoveryResponse.status}`
@@ -1141,7 +1142,7 @@ export async function fetchExternalIdpMetadata(
       `OIDC discovery document at ${discoveryUrl} has no jwks_uri.`
     );
   }
-  const jwksResponse = await fetch(oauthMetadata.jwks_uri);
+  const jwksResponse = await fetchWithPqcRequirement(oauthMetadata.jwks_uri);
   if (!jwksResponse.ok) {
     throw new Error(
       `Failed to fetch JWKS from ${oauthMetadata.jwks_uri}: HTTP ${jwksResponse.status}`
@@ -2336,7 +2337,7 @@ async function handleHttpRequest(
     }
     let upstreamResponse: globalThis.Response;
     try {
-      upstreamResponse = await fetch(upstreamTokenEndpoint, {
+      upstreamResponse = await fetchWithPqcRequirement(upstreamTokenEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': contentType },
         body: outgoingBody,
