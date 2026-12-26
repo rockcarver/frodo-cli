@@ -1,0 +1,72 @@
+name: Records revert
+
+# The revert writer of Record Keeper (https://github.com/gearsnlevers/record-keeper/blob/main/docs/revert.md#the-workflow-records-revert). When the audit finds a violation that a revert
+# can undo, it opens a pull request that puts the paths of the violation back as they were before the commit, at most three at a time. A person merges it; this workflow
+# never merges, approves or writes to the default branch. With the setting `revert: report`, which is the default, it says that it has nothing to do and does nothing.
+#
+# It runs from the default branch only: on a schedule and by hand. A pull request never starts it. The job has no `if:`, so nothing can skip it unseen.
+#
+# The token of this workflow can read and nothing else, and every read is made with it. The writes (one branch and one pull request for each commit) are made with the
+# repository secret of the updater, a fine-grained token for this repository with Contents, Pull requests and Workflows write, and only by the last step: it runs when the
+# step before it says that there is a pull request to open, so a run that opens nothing never gives the secret to any process. The name of the secret is in that step and nowhere else.
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Say what would be opened, and open nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One run at a time, and a run that has started is never cancelled: it may be half way through its writes.
+concurrency:
+  group: records-revert
+  cancel-in-progress: false
+
+jobs:
+  revert:
+    # The name of the job is the name of the workflow.
+    name: Records revert
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      # The default branch with its whole history, which the audit needs (it refuses a shallow clone). No credentials are kept in the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      # Reads, and writes nothing but one word to the output of the step: `write=yes` when a pull request is to be opened and this is not a dry run, `write=no` otherwise.
+      # Nothing from the event reaches the shell but the input of a manual run, through the environment.
+      - name: Plan the reverts
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node .github/record-keeper/revert.mjs plan --repo "$GITHUB_REPOSITORY" --dry-run
+          else
+            node .github/record-keeper/revert.mjs plan --repo "$GITHUB_REPOSITORY"
+          fi
+
+      # The only step that has the secret. It reads again, decides again, and writes.
+      - name: Open the revert pull requests
+        if: steps.plan.outputs.write == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECORD_KEEPER_TOKEN: ${{ secrets.RECORD_KEEPER_TOKEN }}
+        run: node .github/record-keeper/revert.mjs open --repo "$GITHUB_REPOSITORY"

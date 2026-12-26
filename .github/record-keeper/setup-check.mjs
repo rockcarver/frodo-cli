@@ -30,10 +30,13 @@ import { LOG_BRANCH } from './run-audit.mjs';
 export const CHECK = 'Records integrity';
 export const SECRET = 'RECORD_KEEPER_TOKEN';
 export const AUDIT_WORKFLOW = '.github/workflows/records-audit.yml';
+/** The two files that the revert needs in the working tree (docs/revert.md, "The setup check"): the workflow, and the program that it runs. */
+export const REVERT_WORKFLOW = '.github/workflows/records-revert.yml';
+export const REVERT_PROGRAM = '.github/record-keeper/revert.mjs';
 /** The version of the API that has the Actions policies (docs/actions-policy.md): the one request that is sent with another version than the updater's. */
 export const POLICY_VERSION = '2026-03-10';
 export const CODEOWNERS_PLACES = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'];
-/** The files that CODEOWNERS must give an owner (docs/design.md): the settings, the pin and the workflows of the kit. */
+/** The files that CODEOWNERS must give an owner (docs/design.md): the settings, the pin and the workflows of the kit (nine files, with the seven workflows). */
 export const COVERED = [SETTINGS_PATH, PIN_PATH, ...WORKFLOW_FILES];
 export const MAX_AGE_MS = 48 * 3600 * 1000;
 export const SKEW_MS = 5 * 60 * 1000;
@@ -65,6 +68,8 @@ export const SEVERITY = {
   'settings-missing': 'warning',
   'settings-unusable': 'warning',
   'secret-not-set': 'warning',
+  'revert-secret-not-set': 'warning',
+  'revert-not-installed': 'warning',
   'audit-workflow-missing': 'warning',
   'audit-record-unreadable': 'warning',
   'audit-record-future': 'warning',
@@ -124,6 +129,8 @@ const TEXT = {
   'settings-missing': () => `there is no settings file (.github/record-keeper/settings.yml), so no owner is known and no act can be approved. Create it with the owners (docs/settings.md of the kit).`,
   'settings-unusable': (d) => `the settings file cannot be used (${d}), and the kit reads the default for what it cannot read. Fix .github/record-keeper/settings.yml (docs/settings.md of the kit).`,
   'secret-not-set': () => `the secret ${SECRET} is not set, so the updater cannot open pull requests. Create it as docs/updater.md of the kit says.`,
+  'revert-secret-not-set': () => `the settings say revert: pull-request, and the secret ${SECRET} is not set, so the revert workflow can read what to revert and cannot open a pull request. Create the secret as docs/updater.md of the kit says (the revert uses the one that the updater does), or put revert back to report (docs/revert.md of the kit).`,
+  'revert-not-installed': (d) => `the settings say revert: pull-request, and the revert is not installed: ${d} is not a file of this checkout, so no revert pull request is opened. Restore it with the updater, which puts back the files of the pinned release, or put revert back to report (docs/revert.md of the kit).`,
   'audit-workflow-missing': (d) => `the audit workflow ${AUDIT_WORKFLOW} is ${d === '' ? 'not in this checkout' : 'not a file'}, so nothing runs the nightly audit. Restore it with the updater.`,
   'audit-record-unreadable': (d) => `last-run.json on the branch ${LOG_BRANCH} cannot be read (${d}), so the age of the last audit run is not known. Run the workflow "Records audit" by hand: it replaces the file.`,
   'audit-record-future': (d) => `last-run.json on the branch ${LOG_BRANCH} says the audit ran at ${d}, which is in the future. Look at the file and at the clock of the runner.`,
@@ -324,7 +331,8 @@ const ownerList = (owners) => owners.map((owner) => `${owner.login}/${owner.id}`
  * what the runner read, as plain data (the page and test/fixtures/setup/README.md say what each part is): `now` in milliseconds, `local`, `own` (the kit's own
  * repository), `event`, `secretSet` (true, false or null), `settings`, `baseSettings` (the settings of the base of a pull request), `basePin` (whether the base of a pull
  * request has a pin, as `{ state }` with `absent`, `present` or `not-read`; left out when it was not asked for, which is the same as `not-read`), `codeowners`, `pin`, `release`,
- * `tree`, `auditWorkflow` and `github` (null with `local`).
+ * `tree`, `auditWorkflow`, `revertFiles` (what is at the two files of the revert, as `{ workflow, program }` of `file`, `absent` or `other`; left out when it was not asked for,
+ * which says nothing about the revert) and `github` (null with `local`).
  */
 export function decide(input) {
   const found = [];
@@ -506,6 +514,26 @@ export function decide(input) {
     }
   }
 
+  // The revert (docs/revert.md, "The setup check"): said only for a repository whose settings say `revert: pull-request`; for `report` nothing at all, not even a line of what was
+  // checked. The files are looked for in the working tree (a file that is there and differs from the manifest is `managed-differs`, said above, and needs nothing here). The secret
+  // is looked at as for `secret-not-set`: the workflow says whether it is set, and a run for a pull request is not given it and does not look.
+  if (known && Object.hasOwn(settings, 'revert') && settings.revert === 'pull-request') {
+    if (!local && input.event === 'pull_request') {
+      if (!notLookedAt.some((item) => item.topic === 'secret')) notLookedAt.push({ topic: 'secret', why: 'a run for a pull request is not given the secrets' });
+    } else if (!local) {
+      if (input.secretSet === null) {
+        if (!found.some((item) => item.code === 'not-checked' && item.detail.startsWith('secret: '))) unchecked('secret', 'the workflow did not say whether it is set');
+      } else if (input.secretSet) passed.push('revert-secret');
+      else add('revert-secret-not-set');
+    }
+    if (Object.hasOwn(input, 'revertFiles')) {
+      const here = input.revertFiles;
+      const missing = [['workflow', REVERT_WORKFLOW], ['program', REVERT_PROGRAM]].filter(([part]) => !(Object.hasOwn(here, part) && here[part] === 'file')).map(([, where]) => where);
+      if (missing.length > 0) add('revert-not-installed', missing.join(', '));
+      else passed.push('revert-installed');
+    }
+  }
+
   // The audit: its workflow, and its last run.
   if (!local && github.repo.ok) {
     const file = input.auditWorkflow === 'file';
@@ -622,7 +650,12 @@ function readSettingsFile(root) {
   if (bytes === null) return { state: 'unreadable' };
   const { settings, problems } = parseSettings(bytes);
   if (problems.some(({ rule }) => rule === 'S-02')) return { state: 'unreadable' };
-  return { state: 'read', problems: problems.map(({ rule, line }) => ({ rule, line })), owners: settings.owners, approvals: settings.approvals };
+  return { state: 'read', problems: problems.map(({ rule, line }) => ({ rule, line })), owners: settings.owners, approvals: settings.approvals, revert: settings.revert };
+}
+
+/** What is at a path of the working tree, as the decision reads it: `file`, `absent` or `other` (a folder, a link, a socket). */
+function kindOf(root, relative) {
+  return { absent: 'absent', file: 'file' }[inspect(root, relative).kind] ?? 'other';
 }
 
 function readCodeowners(root) {
@@ -965,6 +998,7 @@ async function execute(opts, env, options) {
     codeowners: readCodeowners(root),
     pin: readPinFile(root),
     auditWorkflow: { absent: 'absent', file: 'file' }[inspect(root, AUDIT_WORKFLOW).kind] ?? 'other',
+    revertFiles: { workflow: kindOf(root, REVERT_WORKFLOW), program: kindOf(root, REVERT_PROGRAM) },
     release: { state: 'not-checked', why: '--local' },
     tree: {},
     github: null,

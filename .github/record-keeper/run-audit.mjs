@@ -27,6 +27,8 @@ const PUSH_ATTEMPTS = 3;
 const ATTEMPTS = 3;
 // A connection that the server closed while the program was computing, and that the program then used again.
 const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+// The longest wait that GitHub may ask for with `retry-after` (a 403 or a 429) that the program makes.
+const MAX_WAIT_SECONDS = 60;
 // What git says when another writer was first (the branch moved, or was made in between), and what it says when a rule or a hook refuses.
 const LOST_RACE = /non-fast-forward|fetch first|\[rejected\]|cannot lock ref|failed to update ref|reference already exists|incorrect old value/;
 const REFUSED = /GH0\d\d|rule violations|declined|permission denied|denied/i;
@@ -37,6 +39,8 @@ const LOGINS_FILE = 'logins.json';
 const ANNOUNCEMENT_PAUSE_MS = 1000;
 const UTC_TIME = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/;
 const USAGE = 'Usage:\n  run-audit.mjs --repo <owner/name> [--dry-run]\n';
+// What the reader of the evidence says of options that it cannot read (a revoked proxy, a getter that throws or an accessor, a value that is no value of its kind): fixed words, never a text of the caller.
+const UNREADABLE_OPTIONS = 'the options of the reader of the evidence are not readable';
 const LOG_README = `# Record Keeper log
 
 Written by the audit of this repository (run-audit.mjs), never by hand.
@@ -72,9 +76,24 @@ function apiBase(address) {
 const notWhatItNeeds = (context, url) => new CannotRun(`the answer to ${printable(url.slice(context.base.length))} is not what the audit needs`);
 
 /**
+ * How many milliseconds to wait before a GET is asked again after this answer, or null when it is not asked again. A status from 500 to 599 is asked
+ * again after 1000 milliseconds times the number of the attempt that failed. A 403 or a 429 that carries `retry-after` (the secondary limit) is asked
+ * again after that many seconds when it is a number above 0 and up to `MAX_WAIT_SECONDS`, unless `x-ratelimit-remaining` is 0: the primary limit is
+ * used up, and a wait that is short enough to make would not help. Any other answer is not asked again. This is the rule of the updater.
+ */
+function waitBefore(response, attempt) {
+  if (response.status >= 500 && response.status <= 599) return 1000 * attempt;
+  if (response.status !== 403 && response.status !== 429) return null;
+  if (response.headers.get('x-ratelimit-remaining') === '0') return null;
+  const after = Number(response.headers.get('retry-after'));
+  return Number.isFinite(after) && after > 0 && after <= MAX_WAIT_SECONDS ? after * 1000 : null;
+}
+
+/**
  * One request. A redirect is never followed, so the token cannot be sent to another place. A body is sent as JSON. A GET is asked again, at most
- * `ATTEMPTS` times in all, when its connection was reset or GitHub answered it with a status from 500 to 599; the wait before each new attempt is 1000
- * milliseconds times the number of the attempt that failed. A request that writes is never repeated, because it may have been received.
+ * `ATTEMPTS` times in all, when its connection was reset, when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait
+ * (`waitBefore`); the wait before a new attempt after a reset or a 5xx is 1000 milliseconds times the number of the attempt that failed. A request
+ * that writes is never repeated, because it may have been received.
  */
 async function request(context, method, url, { body, ok = [200] } = {}) {
   const where = printable(url.slice(context.base.length));
@@ -102,10 +121,11 @@ async function request(context, method, url, { body, ok = [200] } = {}) {
       throw new CannotRun(`${method} ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
     }
     if (!ok.includes(response.status)) {
-      if (method === 'GET' && attempt < ATTEMPTS && response.status >= 500 && response.status <= 599) {
+      const wait = method === 'GET' && attempt < ATTEMPTS ? waitBefore(response, attempt) : null;
+      if (wait !== null) {
         // The answer is not read: the connection is let go, and the run asks again.
         await response.body?.cancel();
-        await context.sleep(1000 * attempt);
+        await context.sleep(wait);
         continue;
       }
       throw new CannotRun(`${method} ${where} answered ${response.status}`);
@@ -230,6 +250,61 @@ async function collectEvidence(context, commits, defaultBranch, sameChange = new
   return evidence;
 }
 
+const waitFor = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const historyOf = (cwd) => ['--repo', cwd, '--head', 'HEAD', '--adopted'];
+
+/** What a read of GitHub needs, from the options of a run: { base, repo, token, fetch, timeout, sleep }. Throws CannotRun with the words of the audit for a token, a repository or an address that does not fit. */
+function makeContext({ repo, token, api, fetch, timeout, sleep }) {
+  if (typeof token !== 'string' || !/^\S+$/.test(token)) throw new CannotRun('no token');
+  const parts = typeof repo === 'string' ? repo.split('/') : [];
+  if (parts.length !== 2 || !parts.every((part) => /^[A-Za-z0-9._-]{1,100}$/.test(part) && part !== '.' && part !== '..')) {
+    throw new CannotRun('repository: must be owner/name');
+  }
+  return { base: apiBase(api), repo, token, fetch, timeout, sleep };
+}
+
+/**
+ * The options of `collectAuditEvidence`, read as own data properties only, so that a changed `Object.prototype` gives none and a getter, a revoked proxy or a hostile value gives
+ * `CannotRun` with fixed words: { context, cwd, maxCommits }. A name that is not there has its default.
+ */
+function evidenceInputs(options) {
+  try {
+    if (typeof options !== 'object' || options === null || Array.isArray(options)) throw new CannotRun(UNREADABLE_OPTIONS);
+    const given = Object.create(null);
+    for (const name of ['repo', 'token', 'api', 'cwd', 'fetch', 'timeout', 'sleep', 'maxCommits']) {
+      const found = Object.getOwnPropertyDescriptor(options, name);
+      if (found === undefined) continue;
+      if (!Object.hasOwn(found, 'value')) throw new CannotRun(UNREADABLE_OPTIONS);
+      given[name] = found.value;
+    }
+    const { cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, sleep = waitFor, maxCommits = MAX_COMMITS, api = DEFAULT_API } = given;
+    if (typeof api !== 'string' || typeof cwd !== 'string' || cwd === '' || typeof fetch !== 'function' || typeof sleep !== 'function'
+      || typeof timeout !== 'number' || !(timeout > 0) || typeof maxCommits !== 'number' || !(maxCommits >= 0)) throw new CannotRun(UNREADABLE_OPTIONS);
+    return { context: makeContext({ repo: given.repo, token: given.token, api, fetch, timeout, sleep }), cwd, maxCommits };
+  } catch (error) {
+    throw error instanceof CannotRun ? error : new CannotRun(UNREADABLE_OPTIONS);
+  }
+}
+
+/**
+ * The evidence that the audit needs, read from GitHub: for each commit of the history of `cwd` that carries an act, the pull request that brought it in, its reviews and when the check first
+ * ran on it (docs/audit-effects.md). The nightly audit reads it with this function, and so does anything that has to judge the same history with the same evidence (docs/revert.md). It takes
+ * the options of `runAudit` that a read needs (`repo`, `token`, `api`, `cwd`, `fetch`, `timeout`, `sleep`, `maxCommits`), each with the default of `runAudit`, and returns the evidence as a
+ * plain object: { <commit>: { pull, started, reviews } }. A read is asked again after a 5xx, a reset or a wait that GitHub asks for, as `request` does; a read that cannot be made is `CannotRun`.
+ * It writes nothing, to GitHub or to the clone.
+ */
+export async function collectAuditEvidence(options) {
+  const { context, cwd, maxCommits } = evidenceInputs(options);
+  const defaultBranch = await readDefaultBranch(context);
+  const listed = run(['audit', ...historyOf(cwd), '--json']);
+  if (listed.code !== 0) throw refused(listed);
+  const acts = JSON.parse(listed.stdout).acts;
+  const commits = [...new Set(acts.map(({ commit }) => commit))];
+  if (commits.length > maxCommits) throw new CannotRun(`more than ${maxCommits} commits with acts`);
+  const sameChange = new Map(acts.filter((act) => Array.isArray(act.sameChange)).map((act) => [act.commit, act.sameChange.filter((id) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(id))]));
+  return collectEvidence(context, commits, defaultBranch, sameChange);
+}
+
 function git(cwd, args, options = {}) {
   try {
     return runGit(args, { cwd, ...options });
@@ -321,23 +396,12 @@ function refused(result) {
  * `fetch` is the one of Node, `timeout` the milliseconds for one request, `now` the clock, `maxCommits` the limit of commits with acts, `pause` the
  * milliseconds between two announcements and `sleep` how to wait (for the pause and for the wait before a read is asked again); the tests replace them.
  */
-export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now, maxCommits = MAX_COMMITS, pause = ANNOUNCEMENT_PAUSE_MS, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) }) {
+export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now, maxCommits = MAX_COMMITS, pause = ANNOUNCEMENT_PAUSE_MS, sleep = waitFor }) {
   try {
-    if (typeof token !== 'string' || !/^\S+$/.test(token)) throw new CannotRun('no token');
-    const parts = typeof repo === 'string' ? repo.split('/') : [];
-    if (parts.length !== 2 || !parts.every((part) => /^[A-Za-z0-9._-]{1,100}$/.test(part) && part !== '.' && part !== '..')) {
-      throw new CannotRun('repository: must be owner/name');
-    }
-    const context = { base: apiBase(api), repo, token, fetch, timeout, sleep };
-    const defaultBranch = await readDefaultBranch(context);
-    const history = ['--repo', cwd, '--head', 'HEAD', '--adopted'];
-    const listed = run(['audit', ...history, '--json']);
-    if (listed.code !== 0) throw refused(listed);
-    const acts = JSON.parse(listed.stdout).acts;
-    const commits = [...new Set(acts.map(({ commit }) => commit))];
-    if (commits.length > maxCommits) throw new CannotRun(`more than ${maxCommits} commits with acts`);
-    const sameChange = new Map(acts.filter((act) => Array.isArray(act.sameChange)).map((act) => [act.commit, act.sameChange.filter((id) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(id))]));
-    const evidence = await collectEvidence(context, commits, defaultBranch, sameChange);
+    // The context of the reads that follow the evidence (the issues, the accounts and the writes); the evidence is read by the exported reader, which makes its own.
+    const context = makeContext({ repo, token, api, fetch, timeout, sleep });
+    const history = historyOf(cwd);
+    const evidence = await collectAuditEvidence({ repo, token, api, cwd, fetch, timeout, sleep, maxCommits });
     const issuePages = await readPages(context, `${context.base}/repos/${context.repo}/issues?state=all&creator=${encodeURIComponent(BOT_LOGIN)}&per_page=100`, 'issues', (body) => body);
     const files = new Map([[EVIDENCE_FILE, Buffer.from(JSON.stringify(evidence))], [ISSUES_FILE, Buffer.from(JSON.stringify(issuePages))], [LOGINS_FILE, Buffer.from('{}')]]);
     const readFile = (file) => files.get(file) ?? fs.readFileSync(file);
