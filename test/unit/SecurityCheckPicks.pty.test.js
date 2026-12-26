@@ -200,6 +200,45 @@ suite('security check describe and validate, on a real terminal', () => {
   );
 
   test(
+    'a --catalogue added in the options editor from inside the picker is offered too',
+    () => {
+      const result = onTerminal(
+        ['security', 'check', 'describe'],
+        [
+          waitFor('Select security check to act on'),
+          settle,
+          // the right arrow opens the options editor over the picker
+          { type: 'key', name: 'right' },
+          waitFor('Optional options for'),
+          settle,
+          { type: 'send', text: 'catalogue' },
+          drawn,
+          { type: 'key', name: 'space' },
+          settle,
+          { type: 'key', name: 'enter' },
+          waitFor('Choose the file for --catalogue'),
+          settle,
+          { type: 'send', text: 'layer' },
+          drawn,
+          { type: 'clear_output' },
+          { type: 'key', name: 'enter' },
+          waitFor('Select security check to act on'),
+          settle,
+          { type: 'send', text: 'acme' },
+          drawn,
+          { type: 'key', name: 'enter' },
+          ...answerReady({ clear: true }),
+          ...finished,
+        ]
+      );
+      expect(result.exitCode).toBe(0);
+      expect(result.plainOutput).toContain('acme.lockout-count');
+      expect(result.plainOutput).toContain('Lower the count.');
+    },
+    TIMEOUT
+  );
+
+  test(
     'a declined pick (Escape) describes nothing, exit code 1',
     () => {
       const result = onTerminal(

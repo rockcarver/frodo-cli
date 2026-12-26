@@ -339,7 +339,8 @@ export function registerEntityPickFamilies(): void {
   });
 
   // The check of `security check describe -i`. The command is local, so the
-  // pick needs no login; its list follows `--catalogue` and `--policy`.
+  // pick needs no login; its list follows `--catalogue` and `--policy`, also
+  // when the editor sets them while the picker is open.
   registerEntityPickFamily({
     family: 'security check',
     picks: [
@@ -347,6 +348,7 @@ export function registerEntityPickFamilies(): void {
         name: 'checkId',
         kind: 'security check',
         needsLogin: false,
+        reloadAfterEdit: true,
         load: async () => securityChecksById({}),
         loadFor: async (command) => securityChecksById(command.opts()),
         label: (check) => check.id,

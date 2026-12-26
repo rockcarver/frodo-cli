@@ -168,6 +168,13 @@ export type EntityPickSpec<T = any> = {
    * and the resolution pass then opens the pick without logging in for it.
    */
   needsLogin?: boolean;
+  /**
+   * Whether the list depends on options that the invocation editor can set
+   * while the picker is open (`--catalogue` of the security checks): the list
+   * is then read again after the editor. Default: false, the list is read
+   * once.
+   */
+  reloadAfterEdit?: boolean;
 };
 
 /**
@@ -323,6 +330,7 @@ async function runEntityPicks(
       continue;
     }
     if (options.inPass) notePassEntityPickAttempted(pick.name);
+    const load = () => (pick.loadFor ? pick.loadFor(command) : pick.load());
     let entities: unknown[];
     try {
       const searched = pick.searchFirst
@@ -333,9 +341,7 @@ async function runEntityPicks(
         revokeAuthoringPrint();
         return false;
       }
-      entities =
-        searched ??
-        (await (pick.loadFor ? pick.loadFor(command) : pick.load()));
+      entities = searched ?? (await load());
     } catch (error) {
       // Loader failure is a DECLINED pick, not a satisfied one: returning
       // true here would let a delete command fall through to its destructive
@@ -396,6 +402,15 @@ async function runEntityPicks(
       const { runInvocationEditorForCommand } =
         await import('../../cli/ResolveInteractiveInputs');
       await runInvocationEditorForCommand(command);
+      if (pick.reloadAfterEdit) {
+        try {
+          entities = await load();
+        } catch (error) {
+          // a declined pick, as when the first load fails
+          printError(error as Error, `Error reading ${pick.kind}s`);
+          return false;
+        }
+      }
     }
     if (chosen === EXIT_ALL) {
       // Exit-all: revoke the deferred authoring print (nothing may be
