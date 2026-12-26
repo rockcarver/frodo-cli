@@ -26,10 +26,10 @@ import { FrodoStubCommand } from '../FrodoCommand';
 import AutodetectCmd from './settings-theme-autodetect';
 import BackgroundCmd from './settings-theme-background';
 import ContrastCmd from './settings-theme-contrast';
+import DescribeCmd from './settings-theme-describe';
 import DetectCmd from './settings-theme-detect';
 import ListCmd from './settings-theme-list';
 import SetCmd from './settings-theme-set';
-import ShowCmd from './settings-theme-show';
 
 const BACKGROUND_DESCRIPTIONS: Record<Background, string> = {
   dark: 'For dark-background terminals.',
@@ -150,7 +150,9 @@ export default function setup() {
   );
 
   program.addCommand(ListCmd().name('list'));
-  program.addCommand(ShowCmd().name('show'));
+  program.addCommand(
+    DescribeCmd().name('describe').withAlias('show', 'transition')
+  );
   program.addCommand(SetCmd().name('set'));
   program.addCommand(BackgroundCmd().name('background'));
   program.addCommand(ContrastCmd().name('contrast'));

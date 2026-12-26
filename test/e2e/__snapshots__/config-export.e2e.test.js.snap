@@ -213699,7 +213699,7 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
             "saeConfiguration": {
               "applicationSecurityConfiguration": [
                 {
-                  "secret": "test-secret",
+                  "secret": "<redacted>",
                   "url": "https://test.com",
                 },
               ],
@@ -353364,7 +353364,7 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
             "saeConfiguration": {
               "applicationSecurityConfiguration": [
                 {
-                  "secret": "test-secret",
+                  "secret": "<redacted>",
                   "url": "https://test.com",
                 },
               ],

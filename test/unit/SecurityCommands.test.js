@@ -98,6 +98,14 @@ async function invoke(setup, positionals = [], { pick } = {}) {
   return process.exitCode;
 }
 
+/** Parses a command line of the command, options and all, and returns the exit code. */
+async function parse(setup, args) {
+  const program = setup();
+  program.exitOverride().configureOutput({ writeErr: () => {} });
+  await program.parseAsync(args, { from: 'user' });
+  return process.exitCode;
+}
+
 describe('the verbs that answer true or false end with exit code 1 when the answer is false', () => {
   const verbs = [
     ['describe', 'describeSecurityFinding', ['conn']],
@@ -105,7 +113,6 @@ describe('the verbs that answer true or false end with exit code 1 when the answ
     ['update', 'updateSecurityBaseline', ['conn']],
     ['accept', 'acceptSecurityBaseline', []],
     ['list', 'listSecurityChecks', []],
-    ['checkDescribe', 'describeSecurityCheck', ['authn.lockout-disabled']],
     ['status', 'statusSecurityChecks', []],
   ];
   for (const [name, op, positionals] of verbs) {
@@ -118,13 +125,69 @@ describe('the verbs that answer true or false end with exit code 1 when the answ
       await expect(invoke(setups[name], positionals)).resolves.toBeUndefined();
     });
   }
+
+  test('checkDescribe: false is 1, true leaves the exit code alone', async () => {
+    const args = ['-i', 'authn.lockout-disabled'];
+    ops.describeSecurityCheck.mockResolvedValue(false);
+    await expect(parse(setups.checkDescribe, args)).resolves.toBe(1);
+    expect(ops.describeSecurityCheck).toHaveBeenCalledTimes(1);
+    process.exitCode = undefined;
+    ops.describeSecurityCheck.mockResolvedValue(true);
+    await expect(parse(setups.checkDescribe, args)).resolves.toBeUndefined();
+  });
+});
+
+describe('check describe and check validate take what they work on as an option', () => {
+  for (const flag of ['-i', '--check-id']) {
+    test(`check describe takes the check id with ${flag}`, async () => {
+      ops.describeSecurityCheck.mockResolvedValue(true);
+      await parse(setups.checkDescribe, [flag, 'authn.lockout-disabled']);
+      expect(ops.describeSecurityCheck.mock.calls[0][0]).toBe(
+        'authn.lockout-disabled'
+      );
+    });
+  }
+
+  for (const flag of ['-f', '--file']) {
+    test(`check validate takes the layer files with ${flag}`, async () => {
+      ops.validateSecurityChecks.mockResolvedValue(0);
+      await parse(setups.validate, [flag, 'layer.json', 'other.json']);
+      expect(ops.validateSecurityChecks.mock.calls[0][0]).toEqual([
+        'layer.json',
+        'other.json',
+      ]);
+    });
+  }
+
+  for (const [name, op, typed, flags] of [
+    [
+      'checkDescribe',
+      'describeSecurityCheck',
+      'authn.lockout-disabled',
+      '-i, --check-id <id>',
+    ],
+    [
+      'validate',
+      'validateSecurityChecks',
+      'layer.json',
+      '-f, --file <file...>',
+    ],
+  ]) {
+    test(`${name}: the option is required, and a positional argument does not stand for it`, async () => {
+      for (const args of [[], [typed]]) {
+        await expect(parse(setups[name], args)).rejects.toThrow(
+          `required option '${flags}' not specified`
+        );
+      }
+      expect(ops[op]).not.toHaveBeenCalled();
+    });
+  }
 });
 
 describe('the verbs that answer with a code pass it on', () => {
   const verbs = [
     ['scan', 'scanSecurity', ['conn']],
     ['diff', 'diffSecurityBaseline', ['conn']],
-    ['validate', 'validateSecurityChecks', [['layer.json']]],
   ];
   for (const [name, op, positionals] of verbs) {
     test(`${name}: 0 leaves the exit code alone, 1 is 1`, async () => {
@@ -135,12 +198,20 @@ describe('the verbs that answer with a code pass it on', () => {
     });
   }
 
-  for (const [name, op, positionals] of verbs.slice(0, 2)) {
+  for (const [name, op, positionals] of verbs) {
     test(`${name}: 2 stays 2 and is not reported as 1`, async () => {
       ops[op].mockResolvedValue(2);
       await expect(invoke(setups[name], positionals)).resolves.toBe(2);
     });
   }
+
+  test('validate: 0 leaves the exit code alone, 1 is 1', async () => {
+    const args = ['-f', 'layer.json'];
+    ops.validateSecurityChecks.mockResolvedValue(0);
+    await expect(parse(setups.validate, args)).resolves.toBeUndefined();
+    ops.validateSecurityChecks.mockResolvedValue(1);
+    await expect(parse(setups.validate, args)).resolves.toBe(1);
+  });
 });
 
 describe('a login that fails ends the command with exit code 1, before the operation', () => {

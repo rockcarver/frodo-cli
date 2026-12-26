@@ -41,7 +41,7 @@ const COUNTER =
   'fs.existsSync=function(p,...a){if(String(p).includes("/themes/"))c.stat++;return e.call(this,p,...a)};' +
   'process.on("exit",()=>process.stderr.write("THEMECOUNT "+JSON.stringify(c)+"\\n"))';
 
-// The `heading` row of `settings theme show` in the colours of three themes: the
+// The `heading` row of `settings theme describe` in the colours of three themes: the
 // default one (dark-vibrant, bright blue), the built-in light-vibrant (bright
 // magenta) and the custom one of the test (magenta).
 const DEFAULT_HEADING = '\u001b[1m\u001b[94mheading';
@@ -123,7 +123,7 @@ describe('a start of the CLI and the colour theme files', () => {
       })
     );
 
-    const run = frodo(['settings', 'theme', 'show']);
+    const run = frodo(['settings', 'theme', 'describe']);
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(CUSTOM_HEADING);
@@ -168,7 +168,7 @@ describe('a start of the CLI and the colour theme files', () => {
       JSON.stringify({ background: 'light', contrast: 'vibrant' })
     );
 
-    const run = frodo(['settings', 'theme', 'show']);
+    const run = frodo(['settings', 'theme', 'describe']);
 
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(LIGHT_VIBRANT_HEADING);

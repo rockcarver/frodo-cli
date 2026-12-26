@@ -630,17 +630,17 @@ $ frodo settings theme contrast high-contrast
 $ frodo settings theme detect
 ```
 
-Run `frodo settings` or `frodo settings theme` with no further arguments for an interactive picker (Escape backs out a level instead of requiring Ctrl+C). `frodo settings theme show` renders a realistic sample of frodo-cli output in the active theme -- the quickest way to check whether it actually works on your terminal. Themes are plain JSON files under `~/.frodo/themes/` -- copy one there under a new name to define your own.
+Run `frodo settings` or `frodo settings theme` with no further arguments for an interactive picker (Escape backs out a level instead of requiring Ctrl+C). `frodo settings theme describe` renders a realistic sample of frodo-cli output in the active theme -- the quickest way to check whether it actually works on your terminal. Themes are plain JSON files under `~/.frodo/themes/` -- copy one there under a new name to define your own.
 
 For air-gapped installs, persistently disable the automatic update check:
 
 ```console
 $ frodo settings update-check disable
-$ frodo settings update-check show
+$ frodo settings update-check describe
 $ frodo settings update-check enable
 ```
 
-The preference is stored in `~/.frodo/UpdateCheck.json` (`{"enabled": false}` disables it), or in the directory selected by `FRODO_CONFIG_PATH`. Missing, unreadable or invalid files leave the check enabled. Either this setting or a truthy `FRODO_NO_UPDATE_CHECK` disables the check: no start-up requests to GitHub or npm, no version-cache access and no update notices. `show` reports the effective state and whether it comes from the setting, the environment variable or both. `enable` changes only the persisted preference; it cannot override the environment opt-out. `frodo -v` and `frodo --version` still print installed versions when checks are disabled.
+The preference is stored in `~/.frodo/UpdateCheck.json` (`{"enabled": false}` disables it), or in the directory selected by `FRODO_CONFIG_PATH`. Missing, unreadable or invalid files leave the check enabled. Either this setting or a truthy `FRODO_NO_UPDATE_CHECK` disables the check: no start-up requests to GitHub or npm, no version-cache access and no update notices. `describe` reports the effective state and whether it comes from the setting, the environment variable or both. `enable` changes only the persisted preference; it cannot override the environment opt-out. `frodo -v` and `frodo --version` still print installed versions when checks are disabled.
 
 ### cli options
 

@@ -374,8 +374,9 @@ its own, and its Enter says `next`:
   function the command family's library module provides). A pick whose loader
   reads only this machine (the additional service accounts of a connection
   profile, for the local commands `conn service-account describe` and `remove`,
-  which never log in) says `needsLogin: false`, and the pass opens it without a
-  login. A command whose requirement is an option group of which every member is
+  which never log in, and the checks of the security catalogue, for the local
+  command `security check describe`) says `needsLogin: false`, and the pass
+  opens it without a login. A command whose requirement is an option group of which every member is
   needed (`requireAllOf`, as the `create` commands of `secretstore mapping` and
   `secretstore mapping alias` declare for the store, the mapping and the alias)
   gets its picks for the missing members only. A loader that has to
