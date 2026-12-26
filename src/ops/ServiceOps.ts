@@ -17,6 +17,7 @@ import {
   stopProgressIndicator,
 } from '../utils/terminal/Console';
 import { configManagerDeleteServices } from './configManager/FrConfigServiceOps';
+import { createFileEncrypter } from './ExportSecretsOps';
 
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {
@@ -177,6 +178,8 @@ export async function exportServicesToFiles(
     const services = await getFullServices(globalConfig, (error) => {
       if (error) report(error);
     });
+    // a read, not an export of the library: the secrets of a service are encrypted here
+    const encrypter = createFileEncrypter();
     for (const service of services) {
       await run.run(service._type._id, () => {
         const fileName = getTypedFilename(service._type._id, `service`);
@@ -186,9 +189,10 @@ export async function exportServicesToFiles(
         debugMessage(
           `cli.ServiceOps.exportServicesToFiles: exporting ${service._type._id} to ${filePath}`
         );
-        saveJsonToFile(exportData, filePath, includeMeta);
+        saveJsonToFile(encrypter.encrypt(exportData), filePath, includeMeta);
       });
     }
+    encrypter.report();
     debugMessage(`cli.ServiceOps.exportServicesToFiles: end.`);
     return run.finish();
   } catch (error) {

@@ -130,6 +130,28 @@ export async function getFullExportConfig(
 }
 
 /**
+ * The full export that a "where used" search reads: the encrypted secrets are opened in memory, so that what stands in
+ * an encrypted script or value is found too. Nothing of it is written. Where they cannot be opened, the rest is searched
+ * and the person is told.
+ * @param {string} [file] the export file to search, else the `-D` directory, else the tenant
+ * @returns {Promise<FullExportInterface>} the export
+ */
+export async function getFullExportConfigForSearch(
+  file: string | null = null
+): Promise<FullExportInterface> {
+  const data = await getFullExportConfig(file);
+  try {
+    return frodo.utils.secrets.decryptSecrets(data);
+  } catch (error) {
+    printMessage(
+      `The search does not look into the encrypted secrets of the export, so a use inside one of them is not listed: ${error.message}. Set FRODO_EXPORT_KEY to the key that the export was encrypted with.`,
+      'warn'
+    );
+    return data;
+  }
+}
+
+/**
  * Reconstructs the full export config from files in the given directory
  * @param directory The directory
  * @return The full export config

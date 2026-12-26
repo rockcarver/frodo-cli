@@ -427,6 +427,8 @@ Platform passwords and secrets are configuration values that are stored encrypte
 
 Frodo generally doesn't export platform passwords and secrets. The platform supports configuration placeholders and environment secrets and variables allowing administrators to separate the functional configuration from sensitive secrets and variable configuration values. `frodo` assumes administrators take full advantage of these capabilities so that there is no need or expectation that exports include passwords and secrets. However, where the APIs support it, administrators can seed import data with raw secrets and `frodo` will import them.
 
+Some secrets are answered in the clear by the tenant. `frodo` never writes them in the clear: `export` encrypts them in the file (`{ "$frodoSecret": ... }`) and `import` opens them, with the key in `FRODO_EXPORT_KEY` when it is set, else with frodo's master key. Set the same `FRODO_EXPORT_KEY` on every machine that has to read the files. An import without the key writes everything else and leaves the secrets of the tenant as they are. `config pull` writes a variable in the place of such a secret instead.
+
 ### Advanced Identity Cloud Environment Secrets And Variables (ESVs)
 
 Frodo supports exporting and importing of ESV secret values. To leave stuartship of secret values with the cloud environment where they belong, frodo always encrypts values using either encryption keys from the source environment (default) or the target environment. Frodo never exports secrets in the clear.

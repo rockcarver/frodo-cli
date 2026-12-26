@@ -24,6 +24,10 @@ import {
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
 import * as EmailTemplate from '../../EmailTemplateOps';
+import {
+  ENCRYPTED_SECRET_TEXT,
+  isEncryptedSecret,
+} from '../../ExportSecretsOps';
 
 const {
   getTypedFilename,
@@ -155,7 +159,10 @@ export async function describeEvent(
     if (event.action?.type === 'orchestration') {
       const variableMappings = Object.entries(
         event.action.parameters || {}
-      ).map(([variable, value]) => `${variable}=${value}`);
+      ).map(
+        ([variable, value]) =>
+          `${variable}=${isEncryptedSecret(value) ? ENCRYPTED_SECRET_TEXT : value}`
+      );
       getTableRowsFromArray(
         propTable,
         `Workflow Variables (${variableMappings.length})`,
