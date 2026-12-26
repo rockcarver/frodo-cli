@@ -163,6 +163,12 @@ type McpStartOptions = {
    * can set it.
    */
   allowUnresolvedEsv?: boolean;
+  /**
+   * The person who starts the server lets the results of its tools show
+   * secrets (`--show-secrets`). Like the switch above it belongs to the
+   * process: no tool call can set it.
+   */
+  showSecrets?: boolean;
 };
 
 /**
@@ -352,6 +358,16 @@ export default function setup() {
         .default('info')
     )
     .addOption(unresolvedEsvServerOption())
+    .addOption(
+      // never a saved default: it is one of the options with a tenant effect
+      // (DefaultsStore.ts), and the mark says it here
+      markNeverSaved(
+        new Option(
+          '--show-secrets',
+          'Show secrets in the results of the tools: the AI client, and whatever it logs or writes, receives them in clear. Without it a secret reads <frodo:masked>, and a write that carries <frodo:masked> keeps the stored value of the same object at the same destination, or sends nothing. The server replaces the credentials of its own connection and the values of credential headers such as Authorization with <redacted> either way.'
+        ).default(false)
+      )
+    )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -621,6 +637,9 @@ export default function setup() {
         onEvent: (event) => logDiscoveryHydrationEvent(logger, event),
       });
       const policySelection = resolvePolicySelection(opts.policy);
+      // said before the service is made; the instances that the library makes
+      // for a request take it from this state
+      if (opts.showSecrets) state.setShowSecretsInToolResults(true);
       const createdService = frodo.mcp.createService({
         profileName: opts.profile,
         policyPreset: policySelection.policyPreset,
@@ -713,6 +732,9 @@ export default function setup() {
         // Present only when the person who started the server switched the ESV
         // placeholder guard off (--allow-unresolved-esv)
         ...(opts.allowUnresolvedEsv ? { allowUnresolvedEsv: true } : {}),
+        // Present only when the person who started the server let its tools
+        // show secrets (--show-secrets)
+        ...(opts.showSecrets ? { showSecrets: true } : {}),
         importExportExposed: {
           export: service.capabilities.some(
             (descriptor) => descriptor.operationType === 'export'
@@ -872,6 +894,8 @@ type StartupSummary = {
   // Present only with --allow-unresolved-esv: the tools of this server can
   // write script text that names an ESV that does not exist (core 0030).
   allowUnresolvedEsv?: boolean;
+  // Present only with --show-secrets: the results of the tools show secrets.
+  showSecrets?: boolean;
   // Only present in --oauth-resource-server mode. `source: 'explicit'` is
   // fixed for every request (--public-url); `'derived-from-bind-host'` is
   // only the startup-time fallback -- a live request whose own (allow-
@@ -945,6 +969,11 @@ function formatStartupMessages(summary: StartupSummary): string[] {
           `ESV placeholder guard: OFF (--allow-unresolved-esv). The tools can write script text that names an ESV that does not exist, which can stop AM from starting.`,
         ]
       : []),
+    ...(summary.showSecrets
+      ? [
+          `Secrets in tool results: SHOWN (--show-secrets). The AI client receives them in clear.`,
+        ]
+      : []),
     ...(summary.externalIdp
       ? [
           `External IDP issuer: ${summary.externalIdp.issuer}`,
@@ -976,6 +1005,13 @@ function logStartupSummary(logger: McpLogger, summary: StartupSummary): void {
     logger.warn(
       'startup',
       'ESV placeholder guard is OFF (--allow-unresolved-esv): the tools can write script text that names an ESV that does not exist, which can stop AM from starting.'
+    );
+  }
+  // nor is a result that shows secrets
+  if (summary.showSecrets) {
+    logger.warn(
+      'startup',
+      'Tool results show secrets (--show-secrets): the AI client receives them in clear.'
     );
   }
 }

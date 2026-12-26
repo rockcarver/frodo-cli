@@ -123,8 +123,9 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  * - `env` (`-E, --env`) fills the placeholders of what is written, and its
  *   values are often secrets; `envFile` (`--env-file`) reads them from a file;
  * - `forceUpdate` (`-F, --force-update`) writes although nothing changed;
- * - `showSecrets` (`--show-secrets` of `conn describe` and `conn
- *   service-account describe`) prints credentials;
+ * - `showSecrets` (`--show-secrets` of `conn describe`, `conn
+ *   service-account describe` and `mcp server start`) prints credentials, or
+ *   hands them to an AI client;
  * - `allowedHosts` and `externalIdpIssuer` (of `mcp server start`) widen what
  *   the server accepts.
  *

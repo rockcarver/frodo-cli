@@ -2014,6 +2014,39 @@ describe('sensitiveNames', () => {
   });
 });
 
+describe('scrubKnownValues: the mask of the library', () => {
+  // The library shows a secret of a result as <frodo:masked>, and a write that carries that text keeps the stored value.
+  // A scrub that turned it into <redacted> would have the write store <redacted> in the place of the secret.
+  const MASK = '<frodo:masked>';
+
+  test.each([
+    ['a header of a JSON result', `{"headers": {"Authorization": "${MASK}"}}`],
+    ['a header with its scheme', `{"authorization": "Bearer ${MASK}"}`],
+    ['a header in single quotes', `{'x-api-key':'${MASK}',"a":1}`],
+    ['a header line', `x-api-key: ${MASK}\nnext: line`],
+    ['a header line in quotes', `Cookie: "${MASK}"`],
+    ['an exchange name', `{"client_secret": "${MASK}"}`],
+  ])('leaves %s as it is', (_what, text) => {
+    expect(scrubKnownValues(text)).toBe(text);
+  });
+
+  test('still replaces a value that only begins like the mask', () => {
+    expect(scrubKnownValues(`x-api-key: ${MASK}abc`)).toBe(
+      'x-api-key: <redacted>'
+    );
+  });
+
+  // the names of a sign-in are the library's too: it hides each of them in a text
+  test('each name of an authorization exchange is a secret name of the library', () => {
+    const { frodo } = createRequire(import.meta.url)('@rockcarver/frodo-lib');
+    for (const name of EXCHANGE_NAMES) {
+      expect(frodo.utils.secrets.maskSecretText(`${name}=abc123`)).toBe(
+        `${name}=${REDACTED}`
+      );
+    }
+  });
+});
+
 describe('the getters of the state that the scrub reads exist on the library of this CLI', () => {
   // the state of the pinned library: a getter that a release renames would stop the scrub from
   // finding that value without a sign, so every name is checked against the real state

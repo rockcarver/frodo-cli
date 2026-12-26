@@ -146,7 +146,8 @@ describe('the text of a tool result whose requests failed', () => {
     // and the known values are redacted
     expect(text).not.toContain(VALUE_A);
     expect(text).not.toMatch(/Bearer\s+MARKER/);
-    expect(text).toContain('Bearer <redacted>');
+    // the header of the failed request: the library masks it, and the scrub of the server leaves the mask as it is
+    expect(text).toContain('"Authorization": "<frodo:masked>"');
   }, 90000);
 
   test('the first request fails, logged in with a service account', async () => {
@@ -373,8 +374,14 @@ describe('the text of a tool result that holds keys named like headers', () => {
     expect(result.isError).not.toBe(true);
     const parsed = JSON.parse(text);
     const data = parsed.data ?? parsed;
-    // what the tenant holds is what the client reads: nothing in it is a value to hide
-    expect(data.headers).toEqual(ENTITY.headers);
+    // the library masks what a map of headers holds under the name of a header that carries a credential, and the
+    // scrub of the server leaves that mask as it is: a write that carries it keeps what the tenant holds
+    expect(data.headers).toEqual({
+      ...ENTITY.headers,
+      authorization: { type: '<frodo:masked>', realm: '<frodo:masked>' },
+      cookie: ['<frodo:masked>', '<frodo:masked>'],
+      'x-api-key': '<frodo:masked>',
+    });
     expect(data.script).toEqual(ENTITY.script);
     expect(data.notes).toBe(ENTITY.notes);
     expect(text).not.toContain(VALUE_A);
@@ -413,7 +420,7 @@ describe('the text of a tool result that holds keys named like headers', () => {
     expect(parsed.data ?? parsed).toEqual(entity);
   }, 90000);
 
-  test('a string under such a key is replaced, and the text is still the JSON that it was', async () => {
+  test('a string under such a key is masked, and the text is still the JSON that it was', async () => {
     fakeAm = await startFakeAm({
       journey: 'service-account',
       accessToken: VALUE_A,
@@ -435,7 +442,7 @@ describe('the text of a tool result that holds keys named like headers', () => {
     const parsed = JSON.parse(text);
     const data = parsed.data ?? parsed;
     expect(data.headers).toEqual({
-      authorization: 'Basic <redacted>',
+      authorization: '<frodo:masked>',
       accept: '*/*',
     });
   }, 90000);

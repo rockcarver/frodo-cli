@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import sea from 'node:sea';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { liveSecrets, scrubKnownValues } from '../utils/domain/McpResultScrub';
+import { maskTypedText } from '../utils/domain/SecretText';
 import { printError } from '../utils/terminal/Console';
 import { HistoryEntry } from './ShellHistoryOps';
 import { WebEngine } from './ShellWebEngineOps';
@@ -359,13 +360,6 @@ export const REASON_INPUT_LIMIT = 10 * REASON_LIMIT;
 const ESCAPE_SEQUENCES = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 const CONTROL_CHARACTERS = /[\p{Cc}\u2028\u2029]/gu;
 const INVISIBLE_CHARACTERS = /[\p{Cf}\p{Cs}\p{Cn}]/gu;
-// A name that says it is a secret, then its value: `password=...`, `"token":
-// "..."`, `client_secret=...`, `Authorization: Bearer ...`. The value ends at
-// white space, a quote, a comma, a semicolon, an ampersand or a closing brace.
-// The words around the keyword are at most 64 characters, so that a long run of
-// word characters costs a bounded amount per position.
-const SECRET_PAIR =
-  /(["']?[\w.-]{0,64}(?:password|passwd|pwd|passphrase|secret|token|api[_-]?key|credential|authorization|cookie|private[_-]?key)[\w.-]{0,64}["']?\s*[:=]\s*)("[^"]*"|'[^']*'|(?:Bearer|Basic|Digest|Negotiate)\s+[^\s,;"']+|[^\s,;"'&}]+)/gi;
 // Words, and inside them runs of 20 or more characters of a token alphabet that
 // hold a digit and a letter (a base64 key, an identifier of a session). A run is
 // left alone when it is part of a path (a word that starts like one or holds two
@@ -408,10 +402,7 @@ function scrubAndCut(cleaned: string, secrets: readonly unknown[]): string {
   let text = scrubKnownValues(cleaned, liveSecrets(state, ...secrets), [], {
     errorText: true,
   });
-  text = redactLongTokens(text.replace(SECRET_PAIR, '$1<redacted>')).replace(
-    HEX_RUN,
-    '<redacted>'
-  );
+  text = redactLongTokens(maskTypedText(text)).replace(HEX_RUN, '<redacted>');
   return text.length > REASON_LIMIT
     ? `${text.slice(0, REASON_LIMIT - 1)}…`
     : text;
@@ -426,9 +417,10 @@ function scrubAndCut(cleaned: string, secrets: readonly unknown[]): string {
  *
  * The scrub is the one of the MCP tool results (Bearer values, tokens of the
  * JSON web token shape, passwords in URLs, the values the connection holds),
- * the values the server itself keeps secret, every `name=value` or `name:
- * value` pair whose name says it is a secret, and any long token that looks
- * like a key (not a path, an error code or a name with dots).
+ * the values the server itself keeps secret, what the library's mask of a
+ * text and the secret options of the command line name as a secret
+ * (`maskTypedText`), and any long token that looks like a key (not a path, an
+ * error code or a name with dots).
  * @param line the text
  * @param secrets the values that must not appear (the server's own secrets)
  * @returns one line of at most 200 characters
@@ -517,14 +509,16 @@ export async function spawnTabEngine(
   const logListeners = new Set<(text: string) => void>();
   // The worker's own messages (the browser-login notice, sign-in failures)
   // go to its stderr; a browser tab would otherwise never see why a connect
-  // opened a browser. Each stderr line joins the tab's log stream as-is;
-  // it is diagnostics, never protocol (protocol is stdout's JSON lines).
+  // opened a browser. Each stderr line joins the tab's log stream without its
+  // secrets; it is diagnostics, never protocol (protocol is stdout's JSON
+  // lines, which also carry what a script of the tab printed, as it is).
   createInterface({ input: child.stderr! }).on('line', (line) => {
     if (answers > 0 && stderrTail.length >= STDERR_LINES) stderrTail.shift();
     if (stderrTail.length < STDERR_LINES) {
       stderrTail.push({ text: line.slice(0, REASON_INPUT_LIMIT), answers });
     }
-    for (const listener of logListeners) listener(line);
+    const shown = maskTypedText(line);
+    for (const listener of logListeners) listener(shown);
   });
   const readline = createInterface({ input: child.stdout! });
   readline.on('line', (line) => {

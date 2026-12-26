@@ -1256,6 +1256,9 @@ describe('why a tab engine did not come up', () => {
       ["{'token': 'abc123'}", 'abc123'],
       ['cookie=abc123; Path=/', 'abc123'],
       ['private_key="abc123 def456"', 'def456'],
+      ['--value abc123', 'abc123'],
+      ['--mcp-auth-token=abc123', 'abc123'],
+      ['--authentication-header-overrides {"x-team":"abc123"}', 'abc123'],
     ])(
       'removes the value of a pair that is named like a secret: %s',
       (text, value) => {

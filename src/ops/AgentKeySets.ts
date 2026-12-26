@@ -1,137 +1,49 @@
 /**
- * Private and secret key material in the agent files that `config-manager` writes (decision record
+ * The key sets in the agent files that `config-manager` writes itself (decision record
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md,
  * which applies core record 0013, secrets are never exported in the clear, to key sets).
  *
  * A trusted JWT issuer, a software publisher, a remote consent agent and an OAuth2 client have a
  * `jwkSet`: the JSON Web Key Set of the other party, which AM uses to verify what that party signs.
- * It is meant to hold public keys. When it holds a private or a symmetric key (a member `d`, `p`,
- * `q`, `dp`, `dq`, `qi`, `oth` or `k`) a pull must not write it into a file that goes into version
- * control: it writes the placeholder `${<ID>_JWKSET}` instead and says so, and a push fills the
- * placeholder from the variable of that name.
- *
- * This module imports nothing from the library on purpose, like `AgentFileShape.ts`: the generic
- * kind lives in the deprecated `src/configManagerOps/` layer and many tests mock the library. What
- * needs the library's state (the values of the placeholders) is passed in.
+ * It is meant to hold public keys. When it holds a private or a symmetric key, or cannot be read
+ * and so may hold one, a pull must not write it into a file that goes into version control: the
+ * file has the placeholder `${<ID>_JWKSET}` in its place, and a push fills it from the variable of
+ * that name. What such a key set is and what stands in its place are the library's
+ * (`frodo.utils.secrets.replaceKeySets`, core record 0032: what counts as a secret is said in one
+ * library module); what the person is told is the command line's.
  */
-
-/** The members of a JWK (RFC 7517 and 7518) that only a private or a symmetric key has. */
-const SECRET_JWK_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'];
+import { frodo } from '@rockcarver/frodo-lib';
+import { printMessage } from '../utils/terminal/Console';
 
 /**
- * Where an agent file keeps a key set, as the path of the property: the top level (trusted JWT
- * issuers, software publishers, remote consent agents) and the signing and encryption group of an
- * OAuth2 client.
- */
-const KEY_SET_FIELDS: string[][] = [
-  ['jwkSet'],
-  ['signEncOAuth2ClientConfig', 'jwkSet'],
-];
-
-/**
- * Whether the `jwkSet` of an object holds private or secret key material: a JWK with a private or a
- * symmetric member. The value may be wrapped (`{ inherited, value }`), and is a string of JSON, the
- * way AM stores it, or already an object. A key set that cannot be read as JSON holds nothing that
- * can be told apart. Nothing of the key is returned or printed.
- * @param {unknown} jwkSet the `jwkSet` property of the object
- * @returns {boolean} true if a key in it is private or symmetric
- */
-export function holdsSecretKeyMaterial(jwkSet: unknown): boolean {
-  let value: unknown = jwkSet;
-  if (value && typeof value === 'object' && 'value' in value) {
-    value = (value as { value: unknown }).value;
-  }
-  if (typeof value === 'string') {
-    try {
-      value = JSON.parse(value);
-    } catch {
-      return false;
-    }
-  }
-  if (!value || typeof value !== 'object') return false;
-  const keys = Array.isArray((value as { keys?: unknown }).keys)
-    ? ((value as { keys: unknown[] }).keys as unknown[])
-    : [value];
-  return keys.some(
-    (key) =>
-      key &&
-      typeof key === 'object' &&
-      SECRET_JWK_MEMBERS.some((member) => member in (key as object))
-  );
-}
-
-/**
- * The name of the variable that holds the key set of an object: the id in upper case with `-`
- * as `_` (the way `esvToEnv` in `src/utils/configtree/FrConfig.ts` names the variable of a secret, record
- * 0054 rule 7), every other character that a variable name cannot have as `_`, and `_JWKSET`.
- * @param {string} id the id of the object
- * @returns {string} the name of the variable, e.g. `ZION_ISSUER_JWKSET`
- */
-export function keySetVariable(id: string): string {
-  return `${id
-    .toUpperCase()
-    .replace(/-/g, '_')
-    .replace(/[^A-Z0-9_]/g, '_')}_JWKSET`;
-}
-
-/** A key set that was not written, and the variable that stands for it. */
-export interface RedactedKeySet {
-  /** The property that held the key set, e.g. `jwkSet`. */
-  field: string;
-  /** The name of the variable the file refers to, e.g. `ZION_ISSUER_JWKSET`. */
-  variable: string;
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/**
- * Replace every key set of an object that holds private or secret key material with the
- * placeholder of its variable, in place. A key set with public keys only, one that is unset, and
- * one that already is a placeholder (an overrides file may have put one there) are not touched. A
- * key set with one private key among public ones is replaced as a whole: half of a secret is not
- * written either.
- * @param {Record<string, unknown>} config the object in the plain shape, after the overrides were merged; it is changed
+ * An object as an agent file may hold it, with one warning for each key set that is not written.
+ * The warning names the object, the property and the variable, and never a part of a key.
+ * @param {Record<string, unknown>} config the object in the plain shape, after the overrides were merged; it is not changed
+ * @param {string} label what one object is called, e.g. `OAuth2Client`
  * @param {string} id the id of the object, which names the variable
- * @param {string} [variable] the variable of the first key set, for a caller that has its own convention for the names of its variables; default: the one that the id names
- * @returns {RedactedKeySet[]} what was replaced, none if the object holds no private key material
- */
-export function redactKeySets(
-  config: Record<string, unknown>,
-  id: string,
-  variable: string = keySetVariable(id)
-): RedactedKeySet[] {
-  const redacted: RedactedKeySet[] = [];
-  for (const path of KEY_SET_FIELDS) {
-    let holder: unknown = config;
-    for (const step of path.slice(0, -1)) {
-      holder = isRecord(holder) ? holder[step] : undefined;
-    }
-    const field = path[path.length - 1];
-    if (!isRecord(holder) || !holdsSecretKeyMaterial(holder[field])) continue;
-    // an object has its key set in one place; a second one gets a variable of its own, never the same
-    const name =
-      redacted.length === 0 ? variable : `${variable}_${redacted.length + 1}`;
-    holder[field] = `\${${name}}`;
-    redacted.push({ field: path.join('.'), variable: name });
-  }
-  return redacted;
-}
-
-/**
- * The warning for an object whose key set was not written. It names the object, the property and
- * the variable, and never a part of the key.
- * @param {string} label what one object is called, e.g. `trusted JWT issuer`
- * @param {string} id the id of the object
  * @param {string} realm the realm, as the state names it
- * @param {RedactedKeySet} redacted what was replaced
- * @returns {string} the message
+ * @returns {Record<string, unknown>} a copy of the object with a placeholder in the place of every such key set
  */
-export function redactedKeySetMessage(
+export function writableKeySets(
+  config: Record<string, unknown>,
   label: string,
   id: string,
-  realm: string,
-  redacted: RedactedKeySet
-): string {
-  return `${label.charAt(0).toUpperCase()}${label.slice(1)} '${id}' of realm '${realm}' holds private or secret key material in ${redacted.field}: it is not written. The file has \${${redacted.variable}} in its place; set that variable to the key set when you push.`;
+  realm: string
+): Record<string, unknown> {
+  const { data, replaced } = frodo.utils.secrets.replaceKeySets({
+    data: config,
+    id,
+  });
+  const subject = `${label.charAt(0).toUpperCase()}${label.slice(1)} '${id}' of realm '${realm}'`;
+  for (const { field, variable, reason } of replaced) {
+    const why =
+      reason === 'unreadable'
+        ? `has a key set in ${field} that cannot be read, so it may hold a private key`
+        : `holds private or secret key material in ${field}`;
+    printMessage(
+      `${subject} ${why}: it is not written. The file has \${${variable}} in its place; set that variable to the key set when you push.`,
+      'warn'
+    );
+  }
+  return data;
 }

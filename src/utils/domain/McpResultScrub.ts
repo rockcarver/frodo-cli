@@ -149,9 +149,13 @@ const EXCHANGE_VALUE = new RegExp(
 /** The schemes of an `Authorization` value, kept when the value after them is replaced. */
 const SCHEME = /^(bearer|basic|digest|negotiate|ntlm|dpop|token)\s+/i;
 
-/** A value that has been replaced already: the scheme, if any, and the placeholder. */
+/**
+ * A value that holds nothing to replace: the scheme, if any, and a placeholder. It is `<redacted>`, or the mask of the
+ * library (`<frodo:masked>`), which a write gives back to keep the stored value: turned into another text it would be
+ * stored in the place of the secret.
+ */
 const REPLACED =
-  /^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\s+)?<redacted>$/i;
+  /^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\s+)?(?:<redacted>|<frodo:masked>)$/i;
 
 /** The names of the getters of the state that hold a secret as text. */
 export const STATE_TEXT_GETTERS = [
