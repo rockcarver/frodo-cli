@@ -5,6 +5,8 @@
  */
 import { describe, expect, test } from '@jest/globals';
 import {
+  COMMAND_GROUPS,
+  maskOutputText,
   maskTypedText,
   SECRET_FLAGS,
   SECRET_SHORT_FLAGS,
@@ -50,6 +52,35 @@ describe('maskTypedText: the values of the secret options', () => {
     expect(maskTypedText(`x --value=-${CANARY}`)).toBe('x --value=<redacted>');
   });
 
+  // an option that requires a value takes the next word, whatever it begins with
+  test.each([
+    `x --value -${CANARY}`,
+    `x --client-secret -${CANARY}`,
+    `x --mcp-auth-token --${CANARY}`,
+  ])('a value that begins with a hyphen is taken after a blank: %j', (line) => {
+    expect(maskTypedText(line)).not.toContain(CANARY);
+    expect(maskOutputText(line)).not.toContain(CANARY);
+  });
+
+  test.each([
+    `x --password “${CANARY} with blanks”`,
+    `x --password ‘${CANARY} with blanks’`,
+    `x --password ab"${CANARY} with blanks"cd`,
+  ])('a value in typographic or inner quotes is taken whole: %j', (line) => {
+    const masked = maskTypedText(line);
+
+    expect(masked).not.toContain(CANARY);
+    expect(masked).not.toContain('blanks');
+  });
+
+  test('a map in a map is taken whole', () => {
+    expect(
+      maskTypedText(
+        `x --authentication-header-overrides {"a": {"b": "${CANARY}"}, "c": "${CANARY}"}`
+      )
+    ).not.toContain(CANARY);
+  });
+
   test('a flag that only begins like a secret one is not one', () => {
     expect(maskTypedText('x --values a --value-type b')).toBe(
       'x --values a --value-type b'
@@ -65,6 +96,71 @@ describe('maskTypedText: the values of the secret options', () => {
       expect(maskTypedText(`sort ${flag} size`)).toBe(`sort ${flag} size`);
     }
   );
+
+  test.each(SECRET_SHORT_FLAGS)(
+    'the value that is attached to $flag of $command is taken, also in a cluster of letters',
+    ({ command, flag }) => {
+      for (const written of [`${flag}${CANARY}`, `-k${flag.slice(1)}${CANARY}`]) {
+        const masked = maskTypedText(
+          `frodo admin ${command} --client-id c ${written} --scope openid`
+        );
+        expect(masked).not.toContain(CANARY);
+        expect(masked).toContain('--client-id c');
+      }
+    }
+  );
+});
+
+describe('maskTypedText: the password that is an argument of a command', () => {
+  const HOST = 'https://tenant.example.com/am';
+
+  test.each([
+    `frodo conn save ${HOST} someone@example.com ${CANARY}`,
+    `conn save ${HOST} someone@example.com ${CANARY}`,
+    `  $ frodo conn save ${HOST} someone@example.com '${CANARY} with blanks'`,
+    `frodo conn save --alias dev ${HOST} someone@example.com ${CANARY}`,
+    `frodo journey list ${HOST} alpha someone@example.com ${CANARY}`,
+    `frodo info ${HOST} someone@example.com ${CANARY}`,
+    `frodo login dev someone@example.com -${CANARY}`,
+    `frodo conn save ${HOST} \\\n  someone@example.com \\\n  ${CANARY}`,
+    `frodo conn save ${HOST} \\\r\n  someone@example.com ${CANARY}`,
+    `x = 1\nfrodo conn save ${HOST} someone@example.com ${CANARY}\ny = 2`,
+    `exec('frodo conn save dev someone ${CANARY}')`,
+  ])('is not kept: %j', (line) => {
+    const masked = maskTypedText(line);
+
+    expect(masked).not.toContain(CANARY);
+    expect(maskTypedText(masked)).toBe(masked);
+  });
+
+  test('keeps the command and the host', () => {
+    expect(
+      maskTypedText(`frodo conn save ${HOST} someone@example.com ${CANARY}`)
+    ).toBe(`frodo conn save ${HOST} <redacted> <redacted>`);
+  });
+
+  test.each([
+    'frodo conn list',
+    'frodo conn describe dev',
+    'await frodo.authn.journey.readJourneys()',
+    "const frodo = require('x'); frodo || other && more || less",
+    'return frodo instanceof Object && ready && set && go',
+    'journey in journeys && other && more && less',
+    'for (const node of nodes) { console.log(node, a, b, c) }',
+    'role instanceof Role && a && b && c && d',
+    'log(a, b, c, d, e)',
+    'info = { a: 1, b: 2, c: 3, d: 4 }',
+  ])('leaves %j as it is', (line) => {
+    expect(maskTypedText(line)).toBe(line);
+  });
+
+  // the lines of a process are no commands that were typed: a message that begins with such a word is whole
+  test.each([
+    'session expired for this user',
+    "Run frodo conn save first and then try again",
+  ])('is no rule for what a process writes: %j', (line) => {
+    expect(maskOutputText(line)).toBe(line);
+  });
 });
 
 describe('maskTypedText: the rest is the mask of the library', () => {
@@ -104,6 +200,31 @@ describe('the lists of the secret options', () => {
         .filter(isSecretOption)
         .map((option) => ({ command: fullName(command), option }))
     );
+  });
+
+  test('name the groups of the command tree with their aliases', async () => {
+    const { groups } = await loadCommandTree();
+    const declared = groups
+      .flatMap((group) => [group.name(), ...group.aliases()])
+      .sort();
+
+    expect([...COMMAND_GROUPS].sort()).toEqual(declared);
+  });
+
+  // the rule takes every word of a command line from the fourth on, counting the names of the command: a password
+  // that is an argument of a command must stand there or later
+  test('every password that is an argument of a command is the fourth word of its line or later', async () => {
+    const { leaves } = await loadCommandTree();
+    const places = leaves.flatMap((command) => {
+      const at = command.registeredArguments.findIndex(
+        (argument) => argument.name() === 'password'
+      );
+      const words = fullName(command).split(' ').length - 1;
+      return at < 0 ? [] : [[fullName(command), words + at + 1]];
+    });
+
+    expect(places.length).toBeGreaterThan(300);
+    expect(places.filter(([, place]) => place < 4)).toEqual([]);
   });
 
   test('hold the long flag of every option that is marked secret, and no other', () => {

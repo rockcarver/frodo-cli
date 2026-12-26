@@ -111,6 +111,20 @@ function closeToOthers(file: string): void {
 }
 
 /**
+ * Every history file of the folder is closed to others: also the ones of earlier versions, which the terminal does not
+ * read and which hold what was typed.
+ */
+function closeHistoryFiles(folder: string): void {
+  try {
+    for (const name of fs.readdirSync(folder)) {
+      if (name.endsWith('.txt')) closeToOthers(path.join(folder, name));
+    }
+  } catch {
+    // a folder that cannot be listed holds nothing that this shell reads
+  }
+}
+
+/**
  * Manages persistent shell history per connection host.
  *
  * History files are stored under the Frodo home directory in shell-history/
@@ -120,9 +134,11 @@ function closeToOthers(file: string): void {
  * JSON object, and a multi-line script uses that form too (the JSON holds
  * the line breaks).
  *
- * No secret is kept: a text is masked (`maskTypedText`) when it is added,
- * replaced or read from a file that holds it in the clear, and a file is
- * readable by its owner only.
+ * A text is masked (`maskTypedText`) when it is added, replaced or read from
+ * a file, so that what the mask knows as a secret is not kept or shown, and
+ * every history file is made readable by its owner only when the history is
+ * opened. The files of earlier versions are not rewritten: what they hold
+ * stays in them as it was typed.
  */
 export class ShellHistory {
   private historyDir: string;
@@ -140,6 +156,7 @@ export class ShellHistory {
     if (!fs.existsSync(this.historyDir)) {
       fs.mkdirSync(this.historyDir, { recursive: true });
     }
+    closeHistoryFiles(this.historyDir);
 
     // The web console passes no host on purpose: its history is common
     // across connections (one console, many environments; the commands are
@@ -206,7 +223,6 @@ export class ShellHistory {
           .replace(/_/g, '.')
           .replace(/^default$/, '');
         try {
-          closeToOthers(path.join(this.historyDir, name));
           const content = fs.readFileSync(
             path.join(this.historyDir, name),
             'utf-8'
@@ -257,7 +273,6 @@ export class ShellHistory {
   private loadHistory(): void {
     try {
       if (fs.existsSync(this.historyFile)) {
-        closeToOthers(this.historyFile);
         const content = fs.readFileSync(this.historyFile, 'utf-8');
         const loaded = content
           .split('\n')

@@ -30,11 +30,12 @@ listed here, is decided by
 
 **Changed: security reports hide more (frodo-lib 5.0.0-97)** ([secrets are masked in security reports](https://github.com/rockcarver/frodo-lib/pull/1487)): a PEM private key, and the value of `name=value` or `"name":"value"` when the name is that of a secret, are written as `***`. A mitigation is not journaled, and so not applied, when a value that it would keep holds one of them.
 
-**Changed: `frodo shell` writes no secret into its history.** The history, in the terminal and in the web console, kept every line as it was typed.
+**Changed: `frodo shell` masks the secrets that it recognizes in its history.** The history, in the terminal and in the web console, kept every line as it was typed.
 
-- A secret in a line is kept as `<redacted>`: what follows the name of a secret (`password: ...`, `token = ...`), also when it is the name of a variable, and the values of the options of frodo that are secret (`--password`, `--value` and the others). A line that is recalled from the history holds `<redacted>` too. A secret that is an argument of a function (`state.setPassword('x')`) is not recognized.
-- The history files are readable by their owner only, also those that an earlier version made.
-- The web console shows the messages of its engine process without secrets. What a script prints or returns is shown as it is.
+- A recognized secret is kept as `<redacted>`, so a line that is recalled holds `<redacted>` too: what follows the name of a secret (`password: ...`, `token = ...`, also when that is the name of a variable), the values of the secret options of frodo (`--password`, `--value` and the others), and in a line that is typed as a command of frodo every word from the fourth on (option names not counted), which is where a password that is an argument stands. Anything else is kept as it is typed, for example a secret that is an argument of a function (`state.setPassword('x')`).
+- Opening the shell makes every history file in `shell-history/` of the frodo config directory readable by its owner only (mode 600; Windows has no such modes), also the files of earlier versions. The lines of `shared-v2.txt`, the file that the shell writes, are masked when the shell next writes it. The files of earlier versions (`default.txt`, `shared.txt` and one for each host) are not rewritten: what was typed is still in them in the clear.
+- **What to change**: delete those older files if you ever typed a secret into the shell.
+- The web console shows the messages of its engine process without the secrets that are recognized. What a script prints or returns is shown as it is.
 
 **Changed: `conn describe` prints the host of IDM without its user name and password**, as it prints the host of the connection; `--show-secrets` prints them.
 

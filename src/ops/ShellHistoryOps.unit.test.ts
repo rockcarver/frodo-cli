@@ -391,7 +391,8 @@ describe('ShellHistory keeps no secret', () => {
 
     expect(written(history)).not.toContain(CANARY);
     expect(history.getLines()).toEqual([
-      'frodo esv secret create --value <redacted> -i esv-x',
+      // typed as a command of frodo: every word from the fourth on is masked
+      'frodo esv secret create --value <redacted> -i <redacted>',
       "frodo.login.login({ password: '<redacted>' })",
     ]);
   });
@@ -459,6 +460,27 @@ describe('ShellHistory keeps no secret', () => {
     history.addLine('new');
     expect(modeOf(file)).toBe(0o600);
   });
+
+  itOnPosix(
+    'closes the files of earlier versions that the terminal does not read, and leaves them as they are',
+    () => {
+      fs.mkdirSync(historyFolder(), { recursive: true });
+      const old = ['default.txt', 'shared.txt', 'sox.txt'].map((name) => {
+        const file = path.join(historyFolder(), name);
+        fs.writeFileSync(file, `x --password ${CANARY}\n`);
+        fs.chmodSync(file, 0o644);
+        return file;
+      });
+
+      // the history of the terminal
+      new ShellHistory().addLine('1 + 1');
+
+      for (const file of old) {
+        expect(modeOf(file)).toBe(0o600);
+        expect(fs.readFileSync(file, 'utf-8')).toBe(`x --password ${CANARY}\n`);
+      }
+    }
+  );
 
   itOnPosix(
     'folds the per-host files into the shared one masked, and closes them',

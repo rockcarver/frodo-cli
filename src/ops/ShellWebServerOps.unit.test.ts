@@ -1268,6 +1268,12 @@ describe('why a tab engine did not come up', () => {
       }
     );
 
+    it('keeps the words of a message that begins like a command', () => {
+      expect(engineStartFailureReason(['session expired for this user'])).toBe(
+        'session expired for this user'
+      );
+    });
+
     it('removes a long token that looks like a key, and a long hexadecimal number, wherever it stands', () => {
       const key = 'Zm9vYmFyMTIzNDU2Nzg5MEFCQ0RFRkdI';
       const hex = 'deadbeef'.repeat(5);

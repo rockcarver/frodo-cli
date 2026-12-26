@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import sea from 'node:sea';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { liveSecrets, scrubKnownValues } from '../utils/domain/McpResultScrub';
-import { maskTypedText } from '../utils/domain/SecretText';
+import { maskOutputText } from '../utils/domain/SecretText';
 import { printError } from '../utils/terminal/Console';
 import { HistoryEntry } from './ShellHistoryOps';
 import { WebEngine } from './ShellWebEngineOps';
@@ -402,7 +402,7 @@ function scrubAndCut(cleaned: string, secrets: readonly unknown[]): string {
   let text = scrubKnownValues(cleaned, liveSecrets(state, ...secrets), [], {
     errorText: true,
   });
-  text = redactLongTokens(maskTypedText(text)).replace(HEX_RUN, '<redacted>');
+  text = redactLongTokens(maskOutputText(text)).replace(HEX_RUN, '<redacted>');
   return text.length > REASON_LIMIT
     ? `${text.slice(0, REASON_LIMIT - 1)}…`
     : text;
@@ -419,7 +419,7 @@ function scrubAndCut(cleaned: string, secrets: readonly unknown[]): string {
  * JSON web token shape, passwords in URLs, the values the connection holds),
  * the values the server itself keeps secret, what the library's mask of a
  * text and the secret options of the command line name as a secret
- * (`maskTypedText`), and any long token that looks like a key (not a path, an
+ * (`maskOutputText`), and any long token that looks like a key (not a path, an
  * error code or a name with dots).
  * @param line the text
  * @param secrets the values that must not appear (the server's own secrets)
@@ -517,7 +517,7 @@ export async function spawnTabEngine(
     if (stderrTail.length < STDERR_LINES) {
       stderrTail.push({ text: line.slice(0, REASON_INPUT_LIMIT), answers });
     }
-    const shown = maskTypedText(line);
+    const shown = maskOutputText(line);
     for (const listener of logListeners) listener(shown);
   });
   const readline = createInterface({ input: child.stdout! });
