@@ -66,6 +66,22 @@ listed here, is decided by
 
 - **What to change**: remove the option or the variable from the command that starts a server which is meant to act as the service account.
 
+**Breaking change: a chosen sign-in is the only one, and a saved preference beats a service account of the environment (frodo-lib 5.0.0-96)** ([a chosen sign-in is not exchanged](https://github.com/rockcarver/frodo-lib/pull/1486)): after `--force-login-as-user`, `--credential`, the browser or a preference of the connection profile, a command that needs more rights than that sign-in has fails and says that a held credential was not used, and a token refresh logs in with the same one again. Before, it went on to another one, typically the service account of the environment. A connection profile whose preferred sign-in is the user, the Amster key or the browser is used also when `FRODO_SA_ID` or `FRODO_SA_JWK` is set, where the service account logged in before; a service account given with `--sa-id` and `--sa-jwk-file` still comes first.
+
+- **What to change**: where a job has to use the service account of its environment, run it with `--credential svcacct` or save the profile with `--preferred-credential svcacct`. Where a command needs more rights than the chosen sign-in has, choose one that has them.
+
+**Changed: pushes, imports and exports follow frodo-lib 5.0.0-96** ([data bugs of the push, import and export paths](https://github.com/rockcarver/frodo-lib/pull/1485)):
+
+- **Legacy mappings** are written without their derived `_id` and `syncAfter`, and every other entry of the `sync` configuration stays as the tenant holds it (`mapping import`, `rename` and `delete`, `config import`, `config push connector-mappings`).
+- **A placeholder value inside a JSON string** is read as escaped when it can be (`ab\"cd`, `line1\nline2`) and is otherwise taken as it is, and an export with `--env-file` writes `${NAME}` also for a value with a quote, a backslash or a line break. An import refuses a value without quotes that is not one JSON value, and a placeholder in a member name.
+- **A SAML2 provider whose metadata names another entity id** is refused and nothing is written, and a full import writes the providers before the circles of trust.
+- **A full export** leaves out only a service that cannot be read, and a journey export names every node that it cannot read.
+- **A push names a folder that is spelled otherwise** (`sync/RCS` for `sync/rcs`) instead of taking it for one that is not there.
+- **Sub-realms (ForgeOps and classic)** are addressed by their path, and the themes, the password policy and the organization privileges of a sub-realm are not written.
+- **Debug output, curl output and error views** write `<redacted>` in more places, for example for a device code, the headers of a log exporter or a signature in a URL (`--curlirize-secrets` shows the curl output unmasked).
+
+- **What to change**: nothing for most trees. Write `\\` where an env value that reads as escaped has to keep a backslash, and quote a placeholder whose value is not one JSON value.
+
 **Changed: `frodo security describe` shows the path of a journey finding as a table**: the section `Journey path` was three columns (`Node`, `Node type`, `Outcome`) between a line `Start` and a line `Success: <how>`. It is a table in a box now, with the columns `#`, `Node type`, `Node` and `Outcome`: the first row is `Start` (node type `EntryNode`), the last `Success` (node type `SuccessOutcomeNode`) with how it is reached as its outcome. On a narrow terminal the cells wrap, and below that each node is two lines, numbered. `--json` is unchanged. `frodo security` is an experimental feature.
 
 - **What to change**: nothing, unless a script reads that section from the text output: read `evidence.path` of `--json` instead.
