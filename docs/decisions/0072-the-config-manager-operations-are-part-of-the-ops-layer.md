@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers:
   - maintainers
@@ -13,6 +13,7 @@ issues:
 supersedes:
   - 0023
   - 0024
+seal: sha256-g1:4e400725af00d8f25f038cd75b537d88d1afab340c273b21e60984cd759bac56
 ---
 
 # The config-manager operations are part of the ops layer, and the library owns the file format
