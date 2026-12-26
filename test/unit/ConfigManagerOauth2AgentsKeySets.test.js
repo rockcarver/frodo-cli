@@ -67,7 +67,20 @@ function mergeDeep(obj1, obj2) {
   return obj1;
 }
 
-/** The library's `readJsonFile`: placeholders are put into the text, an escaped one stays literal. */
+/** Whether a text is the content of a JSON string as it stands. */
+const isStringContent = (value) => {
+  try {
+    JSON.parse(`"${value}"`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The library's `readJsonFile`: placeholders are put into the text, an escaped one stays literal. A value in a string
+ * is read as escaped when it can be, and is escaped otherwise.
+ */
 function readJsonFile(file, resolvePlaceholders = true) {
   let content = fs.readFileSync(file, 'utf8');
   if (resolvePlaceholders) {
@@ -79,7 +92,11 @@ function readJsonFile(file, resolvePlaceholders = true) {
       if (environment[name] === undefined) {
         throw new FrodoError(`No value found for placeholder "${name}"`);
       }
-      content = content.replaceAll(placeholder, environment[name]);
+      const value = environment[name];
+      content = content.replaceAll(
+        placeholder,
+        isStringContent(value) ? value : JSON.stringify(value).slice(1, -1)
+      );
     }
     content = content.replace(/\\\\\${/g, '${');
   }
@@ -133,6 +150,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
         fs.writeFileSync(filename, JSON.stringify(copy, null, 2));
       },
       readJsonFile,
+      // the library's fill of one placeholder, which `readAgentFile` asks for
+      fillFileSetPlaceholders: (text) => {
+        const name = text.slice(2, -1);
+        if (environment[name] === undefined) {
+          throw new FrodoError(`No value found for placeholder "${name}"`);
+        }
+        return environment[name];
+      },
       escapePlaceholders,
       findFilesByName: jest.fn(),
       isBase64Encoded: jest.fn(),

@@ -7,6 +7,7 @@ import {
   importMappingsFromFile,
   importMappingsFromFiles,
 } from '../../ops/MappingOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -47,7 +48,11 @@ export default function setup() {
         'Import all mappings from separate files (*.sync.json or *.mapping.json) in the current directory. Cannot be used with -i, -f or -a.'
       ).conflicts(['mappingId', 'file', 'all'])
     )
-    .addOption(new Option('--no-deps', 'Do not include any dependencies.'))
+    .addOption(
+      markNeverSaved(
+        new Option('--no-deps', 'Do not include any dependencies.')
+      )
+    )
     .requireOneOf({
       options: ['all', 'allSeparate', 'file', 'mappingId'],
       purpose: 'what to import',

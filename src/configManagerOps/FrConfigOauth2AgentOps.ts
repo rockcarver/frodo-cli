@@ -19,11 +19,7 @@ import {
   plainOverrides,
   toPlainShape,
 } from '../ops/AgentFileShape';
-import {
-  readAgentFile,
-  redactedKeySetMessage,
-  redactKeySets,
-} from '../ops/AgentKeySets';
+import { redactedKeySetMessage, redactKeySets } from '../ops/AgentKeySets';
 import {
   objectNameInFile,
   ownedObjectMessage,
@@ -905,10 +901,8 @@ export async function configManagerImportAgents(
             `${realmDir}/${OAUTH2_CLIENT_AGENT_TYPE}/${file}`,
             async () => {
               // a key set that a pull replaced by a variable is filled from it as JSON text (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
-              const client = readAgentFile(
-                path.join(clientDir, file),
-                (clientFile) => readJsonFile(clientFile),
-                state
+              const client = readJsonFile(
+                path.join(clientDir, file)
               ) as IdObjectSkeletonInterface;
               const clientId = client._id;
               // nothing is sent for a file that holds no id: it would be written to an object named `undefined`

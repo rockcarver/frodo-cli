@@ -8,6 +8,7 @@ import {
   importConnectorsFromFiles,
   importFirstConnectorFromFile,
 } from '../../ops/ConnectorOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -54,10 +55,12 @@ export default function setup() {
       ).conflicts(['connectorId', 'file', 'all', 'deps'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not import the mappings of the file with the connector. Only with -i or when the first connector is imported: importing all connectors never imports mappings. Cannot be used with -a or -A.'
-      ).conflicts(['all', 'allSeparate'])
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not import the mappings of the file with the connector. Only with -i or when the first connector is imported: importing all connectors never imports mappings. Cannot be used with -a or -A.'
+        ).conflicts(['all', 'allSeparate'])
+      )
     )
     .requireOneOf({
       options: ['file', 'allSeparate'],

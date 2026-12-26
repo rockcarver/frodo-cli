@@ -7,6 +7,7 @@ import {
   importEverythingFromFile,
   importEverythingFromFiles,
 } from '../../ops/ConfigOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import {
   checkCleanImport,
   CLEAN_HELP,
@@ -61,9 +62,11 @@ export default function setup() {
       ).default(false, 'off')
     )
     .addOption(
-      new Option(
-        '--default',
-        'Import all scripts including the default scripts.'
+      markNeverSaved(
+        new Option(
+          '--default',
+          'Import all scripts including the default scripts.'
+        )
       )
     )
     .addOption(

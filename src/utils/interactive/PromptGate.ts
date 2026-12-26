@@ -38,6 +38,7 @@ import {
   useState,
 } from '@inquirer/core';
 import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import {
   descriptionPanelLines,
   navigationMenuItems,
@@ -217,10 +218,10 @@ const TextPrompt = createPrompt(
     const shown = cfg.suppress ? '*'.repeat(value.length) : value;
 
     if (status === 'declined') {
-      return `${prefix} ${cfg.message} ${c.muted('(no input)')}`;
+      return `${prefix} ${terminalSafe(cfg.message)} ${c.muted('(no input)')}`;
     }
     if (status === 'done') {
-      return `${prefix} ${cfg.message} ${c.positive(shown)}`;
+      return `${prefix} ${terminalSafe(cfg.message)} ${c.positive(terminalSafe(shown))}`;
     }
 
     // Idle view: readline's native echo of the buffer is muted (see

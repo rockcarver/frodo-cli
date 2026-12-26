@@ -2,6 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { createSecret, createSecretFromFile } from '../../ops/cloud/SecretsOps';
+import { markSecret } from '../../utils/interactive/SecretOptions';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -20,10 +21,12 @@ export default function setup() {
     .description('Create secrets.')
     .requiredOption('-i, --secret-id <secret-id>', 'Secret id.')
     .addOption(
-      new Option(
-        '--value <value>',
-        'Secret value. Cannot be used with -f.'
-      ).conflicts(['file'])
+      markSecret(
+        new Option(
+          '--value <value>',
+          'Secret value. Cannot be used with -f.'
+        ).conflicts(['file'])
+      )
     )
     .addOption(
       new Option(

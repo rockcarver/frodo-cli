@@ -57,6 +57,11 @@ import theme from './cli/theme/theme';
 import { applyAirGapSwitchToState } from './ops/AirGapOps';
 import { ENGINE_WORKER_ENV, startsAsEngine } from './ops/ShellWebServerOps';
 import { enableTemplateCatalogCache } from './utils/domain/ApplicationTemplateSource';
+import {
+  liveSecrets,
+  scrubKnownValues,
+  sensitiveNames,
+} from './utils/domain/McpResultScrub';
 import { applyEscapeSequenceTimeout } from './utils/interactive/EscapeSequenceTimeout';
 // The double-ESC exit-all unwind signal (consumers throw it; the
 // top-level catch below ends the session on it).
@@ -71,6 +76,7 @@ import {
   debugMessage,
   printError,
   printMessage,
+  setDebugScrub,
   verboseMessage,
 } from './utils/terminal/Console';
 
@@ -78,6 +84,13 @@ applyEscapeSequenceTimeout();
 
 const { initConnectionProfiles } = frodo.conn;
 const { initTokenCache } = frodo.cache;
+
+// what a debug line says of the connection is taken out of it
+setDebugScrub((text) =>
+  scrubKnownValues(text, liveSecrets(state), sensitiveNames(state), {
+    errorText: true,
+  })
+);
 
 // Temporary mitigation: silence runtime deprecation warnings from transitive deps.
 process.noDeprecation = true;

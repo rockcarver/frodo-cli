@@ -15,6 +15,7 @@
 
 import type { Command, Option } from 'commander';
 import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import { valueOfFlag } from './OptionConflicts';
 import { realmUseOf } from './RealmUse';
 import { isSecretOption, SECRET_MASK } from './SecretOptions';
@@ -317,7 +318,8 @@ export function renderCommandPreview(
   command: Command,
   readiness: CommandReadiness
 ): string {
-  const serialized = serializeCommand(command);
+  // a picked value can be a name that the tenant gave
+  const serialized = terminalSafe(serializeCommand(command));
   if (isCommandReady(command, readiness)) {
     return c.positive(serialized);
   }

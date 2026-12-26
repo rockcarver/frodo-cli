@@ -76,7 +76,15 @@ Any MCP client that supports launching a local stdio server should work the same
 
 ### Bearer-token auth (`--mcp-auth-token` / `FRODO_MCP_AUTH_TOKEN`)
 
-Pass `--mcp-auth-token <secret>` and every `POST /mcp` request must carry a matching `Authorization: Bearer <secret>` header; requests without (or with a wrong) token get `401` and a `WWW-Authenticate: Bearer` challenge. The comparison is timing-safe. `GET /health` stays unauthenticated. The token value is never printed in logs or the startup summary, which only reports `HTTP auth: on`:
+Every `POST /mcp` request must carry an `Authorization: Bearer <token>` header. When you give no token, frodo makes one at the first start, keeps it in the file `McpServerToken` of the frodo config directory (`~/.frodo`, or `FRODO_CONFIG_PATH`), readable by you only, and uses it again at every later start, so a client is configured once. The start prints the path of the file, never the token. Copy the content of the file into the header of your client, for example:
+
+```console
+claude mcp add --transport http frodo http://127.0.0.1:6277/mcp --header "Authorization: Bearer $(cat ~/.frodo/McpServerToken)"
+```
+
+To make a new token, delete the file and start the server again. To run without a token, pass `--allow-unauthenticated`: every program and every user of the machine that can reach the port can then use the server.
+
+Pass `--mcp-auth-token <secret>` to give the token yourself: every `POST /mcp` request must then carry a matching `Authorization: Bearer <secret>` header; requests without (or with a wrong) token get `401` and a `WWW-Authenticate: Bearer` challenge. The comparison is timing-safe. `GET /health` stays unauthenticated. The token value is never printed in logs or the startup summary, which only reports `HTTP auth: on`:
 
 ```console
 frodo mcp server start --transport http --bind-host 0.0.0.0 --port 6277 --mcp-auth-token <secret> my-tenant
@@ -86,7 +94,7 @@ frodo mcp server start --transport http --bind-host 0.0.0.0 --port 6277 --mcp-au
 
 The token can instead come from the `FRODO_MCP_AUTH_TOKEN` environment variable -- preferred for anything long-lived, since the environment keeps the secret out of process listings (`ps`). The CLI flag wins when both are set; the flag exists for parity and quick testing.
 
-Refusing an exposed bind without a token: binding a non-loopback host (`0.0.0.0`, a LAN address, a hostname -- anything that is not `127.x.y.z`, `[::1]`, or `localhost`) without a token **refuses to start**, because anything that can reach the port could drive tenant operations with the startup credentials. Pass `--mcp-auth-token <secret>` (or set the env var), or `--allow-unauthenticated` to accept that risk explicitly. A loopback bind without a token behaves exactly as it always has -- local-only, no auth gate.
+Refusing an exposed bind without a token: binding a non-loopback host (`0.0.0.0`, a LAN address, a hostname -- anything that is not `127.x.y.z`, `[::1]`, or `localhost`) without a token **refuses to start**, because anything that can reach the port could drive tenant operations with the startup credentials. Pass `--mcp-auth-token <secret>` (or set the env var), or `--allow-unauthenticated` to accept that risk explicitly. The token that frodo makes is for a loopback bind only.
 
 ### Host allow-list (`--allowed-hosts`)
 

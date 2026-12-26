@@ -14,7 +14,6 @@
  * kind lives in the deprecated `src/configManagerOps/` layer and many tests mock the library. What
  * needs the library's state (the values of the placeholders) is passed in.
  */
-import fs from 'fs';
 
 /** The members of a JWK (RFC 7517 and 7518) that only a private or a symmetric key has. */
 const SECRET_JWK_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'];
@@ -135,71 +134,4 @@ export function redactedKeySetMessage(
   redacted: RedactedKeySet
 ): string {
   return `${label.charAt(0).toUpperCase()}${label.slice(1)} '${id}' of realm '${realm}' holds private or secret key material in ${redacted.field}: it is not written. The file has \${${redacted.variable}} in its place; set that variable to the key set when you push.`;
-}
-
-/** What {@link readAgentFile} needs of the library's state: the values that fill a placeholder. */
-export interface PlaceholderEnvironment {
-  getEnv(key: string): string | undefined;
-  getEnvs(): Record<string, string>;
-  setEnv(key: string, value: string): void;
-  setEnvs(env: Record<string, string>, clear?: boolean): void;
-  getUseProcessEnvironmentForPlaceholders?(): boolean;
-}
-
-/** A key set in a file that is only a placeholder: `"jwkSet": "${NAME}"`. */
-const KEY_SET_PLACEHOLDER = /"jwkSet"\s*:\s*"\$\{([A-Za-z0-9_]+)\}"/g;
-
-/** Whether a variable holds a key set as JSON text: an object, not text that merely parses. */
-function isJsonObject(value: string): boolean {
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return typeof parsed === 'object' && parsed !== null;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Read an agent file for a push. The library fills a placeholder into the text of the file before
- * it is parsed, so a key set (JSON text, with quotes) in a variable would break the string it is
- * put into. For the variables that stand for a whole `jwkSet`, and only for them, the value that
- * is put in is the JSON-escaped form of the key set, so that the variable holds the key set as it
- * is, as the pull asks. A value that is not a JSON object (one that was already escaped by hand,
- * or an unset variable) is left to the library: it is filled as it is, or it fails and names the
- * variable. The values of the state are put back whatever happens.
- * @param {string} file the path of the file
- * @param {(file: string) => T} read the library's read of a file with the placeholders filled
- * @param {PlaceholderEnvironment} env the state of the library
- * @returns {T} what `read` answers
- */
-export function readAgentFile<T>(
-  file: string,
-  read: (file: string) => T,
-  env: PlaceholderEnvironment
-): T {
-  let text = '';
-  try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch {
-    // `read` says what is wrong with a file that cannot be read
-  }
-  const escaped = new Map<string, string>();
-  for (const [, name] of text.matchAll(KEY_SET_PLACEHOLDER)) {
-    const value =
-      env.getEnv(name) ??
-      (env.getUseProcessEnvironmentForPlaceholders?.() === true
-        ? process.env[name]
-        : undefined);
-    if (value !== undefined && isJsonObject(value)) {
-      escaped.set(name, JSON.stringify(value).slice(1, -1));
-    }
-  }
-  if (escaped.size === 0) return read(file);
-  const before = { ...env.getEnvs() };
-  try {
-    for (const [name, value] of escaped) env.setEnv(name, value);
-    return read(file);
-  } finally {
-    env.setEnvs(before, true);
-  }
 }

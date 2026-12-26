@@ -1,4 +1,5 @@
 import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import { truncate } from '../TextLayout';
 
 /**
@@ -229,7 +230,7 @@ export function descriptionPanelLines(
 ): PanelRow[] {
   const inner = frameInnerWidth(width);
   return description
-    .split('\n')
+    .split(/\r?\n/)
     .flatMap((row) => wrapLine(row, inner))
     .map((row) => ({ text: c.muted(row), plain: row }));
 }
@@ -284,9 +285,19 @@ export function renderFramedBox(options: {
   const width = options.width ?? DEFAULT_FRAME_WIDTH;
   const PADDING = FRAME_PADDING;
   const innerWidth = frameInnerWidth(width);
-  const lines = options.lines.flatMap((line) => fitFrameRow(line, innerWidth));
-  const givenTitle =
-    typeof options.title === 'string' ? { text: options.title } : options.title;
+  // every framed prompt draws through here: what it shows of the tenant holds no
+  // control sequence but colors
+  const lines = options.lines.flatMap((line) =>
+    fitFrameRow(
+      { text: terminalSafe(line.text), plain: terminalSafe(line.plain) },
+      innerWidth
+    )
+  );
+  const givenTitle = {
+    text: terminalSafe(
+      typeof options.title === 'string' ? options.title : options.title.text
+    ),
+  };
   const title =
     stripAnsi(givenTitle.text).length > innerWidth
       ? { text: truncate(stripAnsi(givenTitle.text), innerWidth) }

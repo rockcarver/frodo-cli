@@ -6,6 +6,7 @@ import {
   importScriptsFromFile,
   importScriptsFromFiles,
 } from '../../ops/ScriptOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { printError, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -61,16 +62,20 @@ export default function setup() {
         .default(false, 'false')
     )
     .addOption(
-      new Option(
-        '--default',
-        'Import all scripts including the default scripts.'
+      markNeverSaved(
+        new Option(
+          '--default',
+          'Import all scripts including the default scripts.'
+        )
       )
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not include script dependencies (i.e. library scripts). Can only be used with -n or -i. Cannot be used with -A.'
-      ).conflicts(['allSeparate'])
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not include script dependencies (i.e. library scripts). Can only be used with -n or -i. Cannot be used with -A.'
+        ).conflicts(['allSeparate'])
+      )
     )
     .requireOneOf({
       options: ['allSeparate', 'file'],
