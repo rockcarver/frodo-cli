@@ -723,6 +723,8 @@ add(
     world: tiny(
       withoutNode(PUSH_INNER, ...PUSH_INNER.nodes.map((node) => node._id))
     ),
+    // the library reads the nodes of a journey together and names the first that fails
+    whicheverFirst: PUSH_INNER.nodes.map((node) => node._id),
   },
   {
     id: 'pull: nodes of two journeys that the tenant does not have',
