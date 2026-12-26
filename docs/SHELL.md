@@ -167,6 +167,14 @@ with those columns; `.history clear` deletes it; `.history trim <n>` keeps
 only the last `n` commands. History is shared between the terminal and web
 consoles (10,000 entries) and deduplicated.
 
+The history keeps no secret: what follows the name of a secret
+(`password: ...`, `token = ...`, also when it is the name of a variable) and
+the values of the secret options of frodo (`--password`, `--value` and the
+others) are kept as `<redacted>`, so a recalled line holds `<redacted>` too.
+A secret that is an argument of a function (`state.setPassword('x')`) is not
+recognized. The history files under `shell-history/` in the frodo config
+directory are readable by their owner only.
+
 ## Tab completion
 
 Completion is driven by the same documentation `help()` uses, and by a
