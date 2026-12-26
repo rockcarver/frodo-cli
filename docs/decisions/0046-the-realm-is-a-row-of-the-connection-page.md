@@ -35,6 +35,14 @@ Record 0001 lets the realm picker open only where a connection prompt was shown,
 - Terminal tests of a flow that chooses a realm answer the page, not a realm prompt.
 - Not decided: whether the page logs in for every command, not only for those a realm picker can follow.
 
+## Known deviations
+
+### Deviation 1
+
+- date: 2026-12-26
+- case: pull 1856
+- reason: Escape on the connection page ends with exit code 1, not 0, also after a login. The maintainers set one exit code rule for 5.0.0, in which a cancel is not done: `&&` reads 0 as "that happened, carry on". The rule is proposed as record 0074.
+
 ## Alternatives considered
 
 - Show the Realm row from the start, inactive until the login: a system with one realm would show a row that then disappears.

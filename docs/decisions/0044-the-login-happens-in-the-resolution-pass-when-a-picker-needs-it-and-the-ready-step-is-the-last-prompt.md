@@ -37,6 +37,14 @@ Record 0043 ended the resolution pass in the Ready step and let the pickers that
 - This supersedes record 0043, whose Ready step it restates. It refines records 0001, 0015 and 0038 without superseding them: where they say the realm and entity pickers run after login from the `getTokens` wrapper, they now run in the pass, right after the login the pass makes.
 - Not decided: the realm as a row of the connection page, and a Change host row on the Ready step.
 
+## Known deviations
+
+### Deviation 1
+
+- date: 2026-12-26
+- case: pull 1856
+- reason: Cancel and Escape at the Ready step end with exit code 1, not 0. The maintainers set one exit code rule for 5.0.0, in which a cancel is not done: `&&` reads 0 as "that happened, carry on". The rule is proposed as record 0074.
+
 ## Alternatives considered
 
 - Keep the Ready step before the pickers (record 0043): the step confirms a command that is still incomplete and is followed by more prompts.
