@@ -3,13 +3,34 @@
  * of the history of `frodo shell` and the lines of the web console.
  *
  * What counts as a secret is the library's (`frodo.utils.secrets.maskSecretText`, core record 0032). The library cannot
- * know the options of this command line, so the values of the options that are marked secret are taken out here first
- * (`SECRET_FLAGS`): `--value x`, `--value=x`, a value in quotes and a JSON map in braces.
+ * know the options of this command line, so the values of the options that are marked secret (`SECRET_FLAGS`) are taken
+ * out here first: `--value x`, `--value=x`, a value in quotes and a JSON map in braces.
  *
  * Each expression reads a text once: what is typed into the web console and what a process writes can be long.
  */
 import { frodo } from '@rockcarver/frodo-lib';
-import { SECRET_FLAGS, SECRET_SHORT_FLAGS } from '../interactive/SecretOptions';
+
+/**
+ * The long flags of the options that the command line marks secret (`markSecret`), for what reads a command line as a
+ * text and has no command to ask. `test/unit/SecretText.test.js` holds the list to the options of the command tree.
+ */
+export const SECRET_FLAGS: readonly string[] = [
+  '--authentication-header-overrides',
+  '--basic-password',
+  '--client-secret',
+  '--configuration-header-overrides',
+  '--log-api-secret',
+  '--mcp-auth-token',
+  '--passphrase',
+  '--password',
+  '--value',
+];
+
+/** The short forms of secret options, each with the command that declares it: the letter alone says nothing. */
+export const SECRET_SHORT_FLAGS: readonly {
+  command: string;
+  flag: string;
+}[] = [{ command: 'get-access-token', flag: '-s' }];
 
 const MASK = '<redacted>';
 

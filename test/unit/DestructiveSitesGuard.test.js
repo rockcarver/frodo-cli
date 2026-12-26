@@ -176,7 +176,7 @@ const ALLOWED = [
   {
     module: 'src/ops/ShellHistoryOps.unit.test.ts',
     call: 'fs.rmSync(home, { recursive: true, force: true })',
-    count: 3,
+    count: 4,
     why: 'the temporary folder that the test made with `mkdtempSync` in the temporary folder of the machine',
   },
   {

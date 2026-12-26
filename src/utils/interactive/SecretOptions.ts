@@ -24,29 +24,6 @@ import type { Command, Option } from 'commander';
 /** How a secret value is shown wherever the command is printed. */
 export const SECRET_MASK = '********';
 
-/**
- * The long flags of the options that the command line marks secret, for what reads a command line as a text and has no
- * command to ask (`utils/domain/SecretText.ts`: the history of `frodo shell`). `test/unit/SecretText.test.js` holds the
- * list to the options of the command tree.
- */
-export const SECRET_FLAGS: readonly string[] = [
-  '--authentication-header-overrides',
-  '--basic-password',
-  '--client-secret',
-  '--configuration-header-overrides',
-  '--log-api-secret',
-  '--mcp-auth-token',
-  '--passphrase',
-  '--password',
-  '--value',
-];
-
-/** The short forms of secret options, each with the command that declares it: the letter alone says nothing. */
-export const SECRET_SHORT_FLAGS: readonly {
-  command: string;
-  flag: string;
-}[] = [{ command: 'get-access-token', flag: '-s' }];
-
 /** Appended to the description of every secret option, so all of them say the same. */
 export const SECRET_OPTION_HELP =
   'Without a value, it is asked for (input hidden) or, when input is piped, read from stdin.';

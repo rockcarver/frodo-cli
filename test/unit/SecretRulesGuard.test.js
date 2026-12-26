@@ -60,7 +60,7 @@ const ALLOWED = {
   },
   // names of arguments, options, environment variables and fields of the program's own screens
   // the flags of the options that are marked secret, held to the command tree by `SecretText.test.js`
-  'utils/interactive/SecretOptions.ts': {
+  'utils/domain/SecretText.ts': {
     '--basic-password,--client-secret,--log-api-secret,--mcp-auth-token,--passphrase,--password': 1,
   },
   'cli/FrodoCommand.ts': {

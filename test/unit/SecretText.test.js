@@ -4,12 +4,12 @@
  * rest is the library's mask (`frodo.utils.secrets.maskSecretText`, core record 0032).
  */
 import { describe, expect, test } from '@jest/globals';
-import { maskTypedText } from '../../src/utils/domain/SecretText.ts';
 import {
-  isSecretOption,
+  maskTypedText,
   SECRET_FLAGS,
   SECRET_SHORT_FLAGS,
-} from '../../src/utils/interactive/SecretOptions.ts';
+} from '../../src/utils/domain/SecretText.ts';
+import { isSecretOption } from '../../src/utils/interactive/SecretOptions.ts';
 import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
 
 const CANARY = 'CANARY-made-up-value';
