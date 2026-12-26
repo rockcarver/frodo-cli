@@ -1,5 +1,6 @@
 import cp from 'child_process';
 import { generateKeyPairSync } from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import { binaryPath, ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import { readRequests } from '../utils/FakeAmLog.js';
@@ -31,9 +32,10 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * ESC. The tests say so, because it is what the package does.
  *
  * `role delete -a` stands for the callers of `BulkDeleteGuard`, with the
- * answers of the whole keyboard; `journey prune` is one more of them and
- * `feature install` asks the package with a message of its own, each with the
- * answers that matter for them. The tenant is a fake one in a process of its own, and
+ * answers of the whole keyboard; `journey prune` and the `--clean` of
+ * `config import` and `service import` are more of them and `feature install`
+ * asks the package with a message of its own, each with the answers that
+ * matter for them. The tenant is a fake one in a process of its own, and
  * its request log is the proof of what was deleted. The commands run `dist/`:
  * build with `npx tsdown` first.
  */
@@ -541,6 +543,82 @@ suite('the confirm of a delete, on a real terminal', () => {
             )
           ).toEqual([]);
         }
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('the --clean of an import', () => {
+    const CLEAN_QUESTION =
+      '? Delete the services of the import and write them again? Continue? (y/N)';
+    const SERVICE = 'SocialIdentityProviders';
+    let data;
+
+    beforeEach(async () => {
+      fakeAm.stop();
+      fakeAm = await startFakeAm({
+        recordPath,
+        journey: 'service-account',
+        acceptWrites: true,
+        realmServices: { realms: { alpha: [{ _id: SERVICE }] } },
+      });
+      data = path.join(home, 'data');
+      const file = JSON.stringify({
+        service: {
+          [SERVICE]: {
+            _id: '',
+            _type: { _id: SERVICE },
+            // the library writes a service of a file only to the realm it names
+            location: 'alpha',
+            enabled: true,
+            nextDescendents: [],
+          },
+        },
+      });
+      // `service import -A` reads the folder, `config import -A` its realm folders
+      for (const folder of ['', 'realm/root-alpha/service']) {
+        fs.mkdirSync(path.join(data, folder), { recursive: true });
+        fs.writeFileSync(path.join(data, folder, 'x.service.json'), file);
+      }
+    });
+
+    test.each([['config'], ['service']])(
+      '%s import --clean asks first: Enter and n change nothing, y deletes the service and writes it again',
+      (group) => {
+        const importing = (keys) =>
+          run(
+            [
+              group,
+              'import',
+              '-A',
+              '-D',
+              data,
+              '--clean',
+              '<host>',
+              'alpha',
+              '--type',
+              'cloud',
+            ],
+            [waitFor('Continue\\?'), settle, ...keys, ...finish]
+          );
+        for (const keys of [[key('enter')], [type('n'), key('enter')]]) {
+          const refused = importing(keys);
+          expect(refused.plainOutput).toContain(
+            '--clean deletes each service that the import holds and then writes it again.'
+          );
+          expect(refused.plainOutput).toContain(CLEAN_QUESTION);
+          expect(refused.exitCode).toBe(1);
+          expect(writes()).toEqual([]);
+        }
+
+        const agreed = importing([type('y'), key('enter')]);
+        expect(agreed.exitCode).toBe(0);
+        expect(writes()).toEqual(
+          expect.arrayContaining([
+            expect.stringMatching(new RegExp(`^DELETE .*${SERVICE}`)),
+            expect.stringMatching(new RegExp(`^PUT .*${SERVICE}`)),
+          ])
+        );
       },
       TIMEOUT
     );
