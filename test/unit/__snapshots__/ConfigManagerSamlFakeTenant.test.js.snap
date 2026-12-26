@@ -1725,6 +1725,9 @@ exports[`config pull and push of the SAML providers and circles of trust against
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
 Error importing SAML circles of trust
+Error processing alpha/number-cot
+  The trusted providers of the file are not a list of texts.
+Error importing SAML circles of trust
 Error processing realms/alpha/realm-config/saml/COT/broken-cot.json
   Error parsing JSON from realms/alpha/realm-config/saml/COT/broken-cot.json
     The text is not valid JSON.
@@ -1732,7 +1735,8 @@ Error importing SAML circles of trust
 Error processing alpha/text-cot
   The trusted providers of the file are not a list of texts.
 ✖ SAML import finished with errors.
-2 of 4 items failed:
+3 of 5 items failed:
+  - alpha/number-cot: The trusted providers of the file are not a list of texts.
   - realms/alpha/realm-config/saml/COT/broken-cot.json: The text is not valid JSON.
   - alpha/text-cot: The trusted providers of the file are not a list of texts.",
   "stdout": "",
@@ -1768,8 +1772,58 @@ exports[`config pull and push of the SAML providers and circles of trust against
   ],
   "untouched": [
     "realms/alpha/realm-config/saml/COT/broken-cot.json",
+    "realms/alpha/realm-config/saml/COT/number-cot.json",
     "realms/alpha/realm-config/saml/COT/sp-cot.json",
     "realms/alpha/realm-config/saml/COT/text-cot.json",
+    "realms/alpha/realm-config/saml/hosted/sp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: -i fails for a circle of trust with a placeholder without a value, as a push of every provider does: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
+Error importing SAML circles of trust
+Error processing realms/alpha/realm-config/saml/COT/ph-cot.json
+  No value found for placeholder "NO_VALUE"
+✖ SAML import finished with errors.
+1 of 3 items failed:
+  - realms/alpha/realm-config/saml/COT/ph-cot.json: No value found for placeholder "NO_VALUE"",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: -i fails for a circle of trust with a placeholder without a value, as a push of every provider does: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #0b9b471cc3": {
+        "_id": "dXJuOnppb246c3A",
+        "entityId": "urn:zion:sp",
+        "identityProvider": {},
+      },
+    },
+    {
+      "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #4e55853d15": {
+        "_id": "sp-cot",
+        "status": "active",
+        "trustedProviders": [
+          "urn:zion:sp|saml2",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/saml2/hosted/?_action=create #0b9b471cc3",
+    "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/?_action=create #4e55853d15",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/saml/COT/ph-cot.json",
+    "realms/alpha/realm-config/saml/COT/sp-cot.json",
     "realms/alpha/realm-config/saml/hosted/sp.json",
   ],
   "written": {},
@@ -1904,6 +1958,29 @@ exports[`config pull and push of the SAML providers and circles of trust against
     "realms/alpha/realm-config/saml/COT/sp-cot.json",
     "realms/alpha/realm-config/saml/hosted/idp.json",
     "realms/alpha/realm-config/saml/remote/sp.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: -i that no file holds does not read the circle of trust files: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
+SAML entity 'urn:zion:nobody' not found in the SAML config of realm alpha.
+✖ SAML import finished with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: -i that no file holds does not read the circle of trust files: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/saml/COT/broken-cot.json",
+    "realms/alpha/realm-config/saml/hosted/sp.json",
   ],
   "written": {},
 }

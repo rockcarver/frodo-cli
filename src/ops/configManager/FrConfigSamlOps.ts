@@ -488,8 +488,9 @@ function providerFilesReader(
  * The reader of a push of the circles of trust of a push that names one provider
  * (https://github.com/rockcarver/frodo-cli/issues/1776): of the folder of the circles of trust it
  * lists the files that have one of these providers as a member, and those whose members cannot be
- * told (a file that is no JSON, or whose `trustedProviders` is not a list), so that the library
- * fails them. A member is compared as the library does, as `<entity id>|saml2`, letter for letter.
+ * told (a file that is no JSON or has a placeholder without a value, or whose `trustedProviders` is
+ * not a list of texts), so that the library fails them, as it does in a push of every provider. A
+ * member is compared as the library does, as `<entity id>|saml2`, letter for letter.
  * @param {FileSetReader} reader the reader of the working directory
  * @param {ReadonlySet<string>} entityIds the entity ids of the providers that are pushed
  * @returns {FileSetReader} the reader for the library
@@ -500,20 +501,19 @@ function circleFilesReader(
 ): FileSetReader {
   const members = new Set([...entityIds].map((id) => `${id}|saml2`));
   return readerOfPushedFiles(reader, async (entry, path) => {
+    // the fill as the push makes it: a file that it cannot fill has no members that can be told
     const { object } = await scannedEntry(
       reader,
       entry,
       path,
-      filledOrAsWritten
+      pushSurroundings().fill
     );
-    const trusted = object?.trustedProviders;
-    if (!object || (trusted !== undefined && !Array.isArray(trusted))) {
-      return true;
-    }
-    return (
-      !!trusted &&
-      (trusted as unknown[]).some((id) => members.has(id as string))
-    );
+    if (!object) return true;
+    const trusted = object.trustedProviders;
+    if (trusted === undefined) return false;
+    const isListOfTexts =
+      Array.isArray(trusted) && trusted.every((id) => typeof id === 'string');
+    return !isListOfTexts || trusted.some((id) => members.has(id as string));
   });
 }
 

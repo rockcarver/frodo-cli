@@ -808,8 +808,36 @@ add(
         _id: 'text-cot',
         trustedProviders: 'urn:zion:sp|saml2',
       }),
+      ...cotFile('alpha', 'number-cot', {
+        _id: 'number-cot',
+        trustedProviders: [7],
+      }),
       ...cotFile('alpha', 'sp-cot', cot('sp-cot', ['urn:zion:sp'])),
     },
+    exit: 1,
+  },
+  {
+    // a member that a placeholder without a value hides cannot be told either: a forgotten -E must not end in success
+    id: 'saml push: -i fails for a circle of trust with a placeholder without a value, as a push of every provider does',
+    args: ['push', 'saml', 'alpha', '-i', 'urn:zion:sp'],
+    world: {},
+    files: {
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      ...cotFile('alpha', 'ph-cot', cot('ph-cot', ['${NO_VALUE}'])),
+      ...cotFile('alpha', 'sp-cot', cot('sp-cot', ['urn:zion:sp'])),
+    },
+    exit: 1,
+  },
+  {
+    // nothing is named, so no circle file is read, not even one that would fail
+    id: 'saml push: -i that no file holds does not read the circle of trust files',
+    args: ['push', 'saml', 'alpha', '-i', 'urn:zion:nobody'],
+    world: {},
+    files: {
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      ...cotFile('alpha', 'broken-cot', 'not json'),
+    },
+    exit: 1,
   },
   {
     id: 'saml push: -i without a realm fails before any SAML request when the tree has two realm folders, the root one too',
