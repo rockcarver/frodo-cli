@@ -19,7 +19,7 @@ import {
   plainOverrides,
   toPlainShape,
 } from '../ops/AgentFileShape';
-import { redactedKeySetMessage, redactKeySets } from '../ops/AgentKeySets';
+import { writableKeySets } from '../ops/AgentKeySets';
 import {
   objectNameInFile,
   ownedObjectMessage,
@@ -460,22 +460,13 @@ export async function configManagerExportOAuth2Agents(
             config = mergeDeep(config, plainOverrides(client.overrides));
           }
           // a key set with private or secret key material is never written (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
-          for (const redacted of redactKeySets(
-            config as Record<string, unknown>,
-            client.id
-          )) {
-            printMessage(
-              redactedKeySetMessage(
-                OAUTH2_CLIENT_AGENT_TYPE,
-                client.id,
-                realm,
-                redacted
-              ),
-              'warn'
-            );
-          }
           saveJsonToFile(
-            config,
+            writableKeySets(
+              config as Record<string, unknown>,
+              OAUTH2_CLIENT_AGENT_TYPE,
+              client.id,
+              realm
+            ),
             getFilePath(clientFile, true),
             false,
             false,

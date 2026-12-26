@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { frodo } from '@rockcarver/frodo-lib';
+import { maskTypedText } from '../utils/domain/SecretText';
 
 /**
  * A rich entry: the prefix plus a JSON object `{text, ts, host, id}`. A
@@ -92,6 +93,37 @@ function decodeEntry(raw: string): HistoryEntry {
   return { text: raw };
 }
 
+/** An entry without the secrets of its text: nothing that is kept or shown of the history holds one. */
+function maskedEntry(entry: HistoryEntry): HistoryEntry {
+  return { ...entry, text: maskTypedText(entry.text) };
+}
+
+/**
+ * A history file is for its owner only, also one that an earlier version left readable by others. A file that is not
+ * there, and a system without file modes, are left as they are.
+ */
+function closeToOthers(file: string): void {
+  try {
+    fs.chmodSync(file, 0o600);
+  } catch {
+    // nothing to close
+  }
+}
+
+/**
+ * Every history file of the folder is closed to others: also the ones of earlier versions, which the terminal does not
+ * read and which hold what was typed.
+ */
+function closeHistoryFiles(folder: string): void {
+  try {
+    for (const name of fs.readdirSync(folder)) {
+      if (name.endsWith('.txt')) closeToOthers(path.join(folder, name));
+    }
+  } catch {
+    // a folder that cannot be listed holds nothing that this shell reads
+  }
+}
+
 /**
  * Manages persistent shell history per connection host.
  *
@@ -101,6 +133,12 @@ function decodeEntry(raw: string): HistoryEntry {
  * plus its metadata (when it ran, against which environment, its id) as a
  * JSON object, and a multi-line script uses that form too (the JSON holds
  * the line breaks).
+ *
+ * A text is masked (`maskTypedText`) when it is added, replaced or read from
+ * a file, so that what the mask knows as a secret is not kept or shown, and
+ * every history file is made readable by its owner only when the history is
+ * opened. The files of earlier versions are not rewritten: what they hold
+ * stays in them as it was typed.
  */
 export class ShellHistory {
   private historyDir: string;
@@ -118,6 +156,7 @@ export class ShellHistory {
     if (!fs.existsSync(this.historyDir)) {
       fs.mkdirSync(this.historyDir, { recursive: true });
     }
+    closeHistoryFiles(this.historyDir);
 
     // The web console passes no host on purpose: its history is common
     // across connections (one console, many environments; the commands are
@@ -190,7 +229,7 @@ export class ShellHistory {
           );
           for (const raw of content.split('\n')) {
             if (raw.length === 0) continue;
-            const entry = decodeEntry(raw);
+            const entry = maskedEntry(decodeEntry(raw));
             // Keep the file's own order; drop what the shared file has.
             if (!merged.some((m) => m.text === entry.text)) {
               merged.push({
@@ -238,7 +277,7 @@ export class ShellHistory {
         const loaded = content
           .split('\n')
           .filter((line) => line.length > 0)
-          .map(decodeEntry);
+          .map((line) => maskedEntry(decodeEntry(line)));
         // Files written before dedup could hold repeated commands;
         // collapse those to the last occurrence of each. Then apply the
         // size cap, so a file that predates it (or was written by another
@@ -270,7 +309,12 @@ export class ShellHistory {
   public save(): void {
     try {
       const content = this.entries.map(encodeEntry).join('\n');
-      fs.writeFileSync(this.historyFile, content, 'utf-8');
+      // closed before the write: no line is added to a file that others read
+      closeToOthers(this.historyFile);
+      fs.writeFileSync(this.historyFile, content, {
+        encoding: 'utf-8',
+        mode: 0o600,
+      });
     } catch {
       // Silently fail if we can't write (don't break the shell)
     }
@@ -286,10 +330,11 @@ export class ShellHistory {
    */
   public addLine(line: string, meta?: HistoryMeta): void {
     if (line.trim().length === 0) return;
-    const at = this.entries.findIndex((e) => e.text === line);
+    const text = maskTypedText(line);
+    const at = this.entries.findIndex((e) => e.text === text);
     if (at !== -1) {
       const existing = this.entries[at];
-      const next: HistoryEntry = { text: line, ...meta };
+      const next: HistoryEntry = { text, ...meta };
       this.entries.splice(at, 1);
       // A repeat refreshes what the entry says about itself; fields the
       // caller does not supply keep the older values. The id is the
@@ -305,7 +350,7 @@ export class ShellHistory {
         ),
       } as HistoryEntry);
     } else {
-      this.entries.push({ text: line, id: this.nextId++, ...meta });
+      this.entries.push({ text, id: this.nextId++, ...meta });
     }
     // Oldest entries fall off past the cap (this.entries is oldest-first).
     if (this.entries.length > MAX_ENTRIES) {
@@ -317,10 +362,12 @@ export class ShellHistory {
   /**
    * Remove the entry with exactly this text and persist. History dedups by
    * text (a repeat moves rather than adds), so at most one entry carries a
-   * given text: one call removes it whole. False when no entry matched.
+   * given text: one call removes it whole. The text may be given as it was
+   * typed: it is compared masked, as it is kept. False when no entry matched.
    */
   public deleteEntry(text: string): boolean {
-    const at = this.entries.findIndex((e) => e.text === text);
+    const kept = maskTypedText(text);
+    const at = this.entries.findIndex((e) => e.text === kept);
     if (at === -1) return false;
     this.entries.splice(at, 1);
     this.save();
@@ -360,7 +407,7 @@ export class ShellHistory {
    * Used to sync after in-memory mutations (clear, trim).
    */
   public setLinesFromNewest(lines: string[]): void {
-    this.entries = [...lines].reverse().map((text) => ({ text }));
+    this.entries = [...lines].reverse().map((text) => maskedEntry({ text }));
     this.save();
   }
 

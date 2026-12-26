@@ -167,6 +167,27 @@ with those columns; `.history clear` deletes it; `.history trim <n>` keeps
 only the last `n` commands. History is shared between the terminal and web
 consoles (10,000 entries) and deduplicated.
 
+A secret that the history recognizes is kept as `<redacted>`, so a recalled
+line holds `<redacted>` too. It recognizes what follows the name of a secret
+(`password: ...`, `token = ...`, also when that is the name of a variable),
+the values of the secret options of frodo (`--password`, `--value` and the
+others), and in a line that is typed as a command of frodo every word from the
+fourth on, option names not counted: that is where a password that is an
+argument stands (`frodo conn save <host> <user> <password>` is kept as `frodo
+conn save <host> <redacted> <redacted>`). Such a line is not JavaScript and was
+never run. Anything else is kept as it is typed, for example a secret that is
+an argument of a function (`state.setPassword('x')`), a command given as a list
+of words or under another name than `frodo`, and a value after a blank that
+reads like the name of an option (`--abc`).
+
+The history files are in `shell-history/` of the frodo config directory.
+Opening the shell makes each of them readable by its owner only (mode 600;
+Windows has no such modes). The lines of `shared-v2.txt`, the file that the
+shell writes, are masked when the shell next writes it. The files of earlier
+versions (`default.txt`, `shared.txt` and one for each host) are not
+rewritten: what was typed is still in them in the clear. Delete them if a
+secret was ever typed into the shell.
+
 ## Tab completion
 
 Completion is driven by the same documentation `help()` uses, and by a
