@@ -2286,15 +2286,16 @@ exports[`config pull and push of the service objects service objects push: a fol
 }
 `;
 
-exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is missing, whatever --allow-failures says: what the command printed 1`] = `
+exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is refused, whatever --allow-failures says: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-No service objects to import: the folder 'service-objects/' does not exist.",
+Error importing service objects
+The folder 'Service-Objects' is spelled otherwise than 'service-objects', which is what is read: rename it.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is missing, whatever --allow-failures says: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is refused, whatever --allow-failures says: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,

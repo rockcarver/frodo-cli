@@ -24897,7 +24897,7 @@ exports[`config pull and push of journeys against a fake tenant pull: a realm th
 
 exports[`config pull and push of journeys against a fake tenant pull: a realm whose name holds a control character: what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a<U+001B>[31mb' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config pull journeys [options] [host] [realm] [username] [password]
 [Experimental] Export journeys.
 Arguments:
@@ -24952,7 +24952,7 @@ exports[`config pull and push of journeys against a fake tenant pull: a realm wh
 
 exports[`config pull and push of journeys against a fake tenant pull: a realm whose name is a path: what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config pull journeys [options] [host] [realm] [username] [password]
 [Experimental] Export journeys.
 Arguments:

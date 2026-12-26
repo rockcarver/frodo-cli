@@ -3187,7 +3187,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '%2e%2e' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -3253,7 +3253,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm ".": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '.' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -3319,7 +3319,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm "..": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -3385,7 +3385,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm "../x": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '../x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -3472,7 +3472,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'C:\\x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -3601,7 +3601,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a\\b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -3667,8 +3667,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a
-b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push authn [options] [host] [realm] [username] [password]
 [Experimental] Import authentication objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19051,7 +19050,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '%2e%2e' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19116,7 +19115,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm ".": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '.' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19181,7 +19180,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm "..": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19246,7 +19245,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm "../x": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '../x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19333,7 +19332,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'C:\\x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19464,7 +19463,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a\\b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -19529,8 +19528,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a
-b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
 A script text or a configuration file that names an ESV placeholder
@@ -24087,7 +24085,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '%2e%2e' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder
@@ -24163,7 +24161,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm ".": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '.' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder
@@ -24239,7 +24237,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "..": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder
@@ -24315,7 +24313,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "../x": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '../x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder
@@ -24414,7 +24412,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'C:\\x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder
@@ -24559,7 +24557,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a\\b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder
@@ -24635,8 +24633,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value 'a
-b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
 [Experimental] [Cloud-only] Import secret mappings.
 A script text or a configuration file that names an ESV placeholder

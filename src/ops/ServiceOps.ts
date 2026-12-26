@@ -7,6 +7,7 @@ import {
   type ServiceImportOptions,
 } from '@rockcarver/frodo-lib';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createProgressIndicator,
   createTable,
@@ -73,18 +74,40 @@ export async function listServices(
 }
 
 /**
+ * What a service that could not be read is called in the summary: the library names it in the message of
+ * the error ("Unable to retrieve data for service 'email'").
+ * @param {FrodoError} error the error of one service
+ * @returns {string | undefined} the service id, or undefined if the message has another shape
+ */
+function unreadServiceNameOf(error: FrodoError): string | undefined {
+  const id = error.message.match(
+    /^Unable to retrieve data for service '(.*)'$/s
+  )?.[1];
+  return id === undefined ? undefined : printable(id);
+}
+
+/**
  * Export all services to file
+ * A service that cannot be read is left out and named in the summary ({@link OperationRun}); the others are
+ * written. A failure to list the services ends the command whatever `--allow-failures` says.
  * @param {string} file file name
+ * @param {boolean} globalConfig true if the global services are the target of the operation, false otherwise. Default: false
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @param {boolean} allowFailures true to report services that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportServicesToFile(
   file: string,
   globalConfig: boolean = false,
-  includeMeta: boolean = true
+  includeMeta: boolean = true,
+  allowFailures: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'service', allowFailures });
   try {
-    const exportData = await exportServices(globalConfig);
+    const exportData = await exportServices(
+      globalConfig,
+      run.resultCallback(unreadServiceNameOf)
+    );
     let fileName = getTypedFilename(
       `all${
         globalConfig ? 'Global' : titleCase(getRealmName(state.getRealm()))
@@ -95,9 +118,11 @@ export async function exportServicesToFile(
       fileName = file;
     }
     saveJsonToFile(exportData, getFilePath(fileName, true), includeMeta);
-    return true;
+    return run.finish();
   } catch (error) {
+    // not an item failure: the services could not be listed or the file not written
     printError(error);
+    if (run.hasFailures) run.finish();
   }
   return false;
 }
@@ -132,7 +157,8 @@ export async function exportServiceToFile(
 /**
  * Export all services to separate files
  * Every service is exported to its own file even after another failed; one summary names the services that
- * could not be exported. A failure to read the services ends the command whatever `--allow-failures` says.
+ * could not be read or written. A failure to list the services ends the command whatever `--allow-failures`
+ * says.
  * @param {boolean} globalConfig true if the global services are the target of the operation, false otherwise. Default: false
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} allowFailures true to report services that could not be exported but still succeed. Default: false
@@ -144,9 +170,13 @@ export async function exportServicesToFiles(
   allowFailures: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'service', allowFailures });
+  const report = run.resultCallback(unreadServiceNameOf);
   try {
     debugMessage(`cli.ServiceOps.exportServicesToFiles: start`);
-    const services = await getFullServices(globalConfig);
+    // a service that was read is counted when its file is saved below, so only the failures are counted here
+    const services = await getFullServices(globalConfig, (error) => {
+      if (error) report(error);
+    });
     for (const service of services) {
       await run.run(service._type._id, () => {
         const fileName = getTypedFilename(service._type._id, `service`);

@@ -397,57 +397,30 @@ function failingFoldersNamedLikeFiles(reader: FileSetReader): FileSetReader {
 }
 
 /**
- * The reader of a push of providers: of a folder of providers it lists only the files that are
- * pushed. With a name, those that hold it (in the `_id` at their top or in the entity id of their
- * config), which calls `found`; of those, the ones that no application folder of the tree owns, the
- * owned ones being named. A file that is no JSON is listed, so that the library fails it.
+ * The text of a file of a push with its placeholders filled, as the push fills them, or as it is written when one has no
+ * value: that does not keep a file from being told apart, the library fails it.
+ * @param {string} text the text of the file
+ * @returns {string} the filled text
+ */
+function filledOrAsWritten(text: string): string {
+  try {
+    return pushSurroundings().fill(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * The reader of a push that lists, of a folder, only the files that `isPushed` keeps. Every other entry is listed as it
+ * is, and so is what is not a `.json` file, which the library does not read.
  * @param {FileSetReader} reader the reader of the working directory
- * @param {string | undefined} entityName the entity that was named
- * @param {OwnedObjects | undefined} owned who owns what, if the tree keeps what an application owns in its folder
- * @param {() => void} found called when a file holds the named entity
+ * @param {(entry: FileSetEntry, path: string) => Promise<boolean>} isPushed whether a `.json` file is pushed
  * @returns {FileSetReader} the reader for the library
  */
-function providerFilesReader(
+function readerOfPushedFiles(
   reader: FileSetReader,
-  entityName: string | undefined,
-  owned: OwnedObjects | undefined,
-  found: () => void
+  isPushed: (entry: FileSetEntry, path: string) => Promise<boolean>
 ): FileSetReader {
-  const { fill } = pushSurroundings();
-  // a placeholder without a value does not keep a file from being told apart: the library fails it
-  const filledOrAsWritten = (text: string): string => {
-    try {
-      return fill(text);
-    } catch {
-      return text;
-    }
-  };
-  const isPushed = async (entry: FileSetEntry, path: string) => {
-    const { object } = await scannedEntry(
-      reader,
-      entry,
-      path,
-      filledOrAsWritten
-    );
-    const entityId = asObject(object?.config)?.entityId;
-    if (entityName && object) {
-      if (object._id !== entityName && entityId !== entityName) return false;
-      found();
-    }
-    if (!owned) return true;
-    // a file that names no entity id is known by its own name
-    const id =
-      typeof entityId === 'string'
-        ? entityId
-        : entry.name.slice(0, -'.json'.length);
-    const owners = owned.ownersInCurrentRealm('saml2Provider', id);
-    if (owners.length === 0) return true;
-    printMessage(
-      ownedObjectMessage('saml2Provider', id, owners, false, 'pushed'),
-      'info'
-    );
-    return false;
-  };
   return {
     readFile: (setPath) => reader.readFile(setPath),
     async listDirectory(setPath) {
@@ -466,16 +439,97 @@ function providerFilesReader(
 }
 
 /**
+ * The reader of a push of providers: of a folder of providers it lists only the files that are
+ * pushed. With a name, those that hold it (in the `_id` at their top or in the entity id of their
+ * config), which calls `found` with that entity id; of those, the ones that no application folder of
+ * the tree owns, the owned ones being named. A file that is no JSON is listed, so that the library
+ * fails it.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string | undefined} entityName the entity that was named
+ * @param {OwnedObjects | undefined} owned who owns what, if the tree keeps what an application owns in its folder
+ * @param {(entityId: unknown) => void} found called when a file holds the named entity
+ * @returns {FileSetReader} the reader for the library
+ */
+function providerFilesReader(
+  reader: FileSetReader,
+  entityName: string | undefined,
+  owned: OwnedObjects | undefined,
+  found: (entityId: unknown) => void
+): FileSetReader {
+  return readerOfPushedFiles(reader, async (entry, path) => {
+    const { object } = await scannedEntry(
+      reader,
+      entry,
+      path,
+      filledOrAsWritten
+    );
+    const entityId = asObject(object?.config)?.entityId;
+    if (entityName && object) {
+      if (object._id !== entityName && entityId !== entityName) return false;
+      found(entityId);
+    }
+    if (!owned) return true;
+    // a file that names no entity id is known by its own name
+    const id =
+      typeof entityId === 'string'
+        ? entityId
+        : entry.name.slice(0, -'.json'.length);
+    const owners = owned.ownersInCurrentRealm('saml2Provider', id);
+    if (owners.length === 0) return true;
+    printMessage(
+      ownedObjectMessage('saml2Provider', id, owners, false, 'pushed'),
+      'info'
+    );
+    return false;
+  });
+}
+
+/**
+ * The reader of a push of the circles of trust of a push that names one provider
+ * (https://github.com/rockcarver/frodo-cli/issues/1776): of the folder of the circles of trust it
+ * lists the files that have one of these providers as a member, and those whose members cannot be
+ * told (a file that is no JSON or has a placeholder without a value, or whose `trustedProviders` is
+ * not a list of texts), so that the library fails them, as it does in a push of every provider. A
+ * member is compared as the library does, as `<entity id>|saml2`, letter for letter.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {ReadonlySet<string>} entityIds the entity ids of the providers that are pushed
+ * @returns {FileSetReader} the reader for the library
+ */
+function circleFilesReader(
+  reader: FileSetReader,
+  entityIds: ReadonlySet<string>
+): FileSetReader {
+  const members = new Set([...entityIds].map((id) => `${id}|saml2`));
+  return readerOfPushedFiles(reader, async (entry, path) => {
+    // the fill as the push makes it: a file that it cannot fill has no members that can be told
+    const { object } = await scannedEntry(
+      reader,
+      entry,
+      path,
+      pushSurroundings().fill
+    );
+    if (!object) return true;
+    const trusted = object.trustedProviders;
+    if (trusted === undefined) return false;
+    const isListOfTexts =
+      Array.isArray(trusted) && trusted.every((id) => typeof id === 'string');
+    return !isListOfTexts || trusted.some((id) => members.has(id as string));
+  });
+}
+
+/**
  * Import SAML configuration that was exported in config-manager format, realm by realm: the
  * providers of a realm with the library's file-set function, hosted before remote ones, and then
- * its circles of trust, which take only members that are providers of the realm.
+ * its circles of trust, which take only members that are providers of the realm. With a named
+ * entity only the circles of trust that have it as a member are imported, and none when no provider
+ * file holds it.
  * In a tree that uses the application layout ([one folder per application](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md)) a provider that an application
  * owns is not imported here: `push apps` imports it from the folder of the application. The
  * application folders of the realm tell which providers those are; a provider file that one of them
  * owns is named and skipped, which is not a failure (a named entity that is skipped for that reason
- * counts as found), and no file of the tree is changed. The circles of trust are shared and are
- * always imported. A realm whose application folders cannot be read is one failed operation, and its
- * providers are not imported.
+ * counts as found), and no file of the tree is changed. The circles of trust are shared, and an
+ * application does not own them. A realm whose application folders cannot be read is one failed
+ * operation, and its providers are not imported.
  * @param {string} realm name of realm to import SAML entity
  * @param {string} entityName option parameter to import SAML entity by name
  * @param {boolean} allowFailures True to succeed although some providers or circles of trust could not be imported (the failures are still summarised)
@@ -527,6 +581,8 @@ export async function configManagerImportSaml(
     });
     const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
     let entityFound = false;
+    // the entity ids of the named provider, which its circles of trust are matched with
+    const namedIds = new Set<string>();
     let missingNamedConfig = false;
     let pushThrew = false;
 
@@ -594,8 +650,9 @@ export async function configManagerImportSaml(
                 failingFoldersNamedLikeFiles(reader),
                 entityName,
                 owned,
-                () => {
+                (entityId) => {
                   entityFound = true;
+                  if (typeof entityId === 'string') namedIds.add(entityId);
                 }
               ),
               realmName
@@ -607,13 +664,18 @@ export async function configManagerImportSaml(
       }
 
       // the circles of trust after the providers, which they take as their members
-      if (fs.existsSync(`${samlDir}/COT`)) {
+      if (
+        (!entityName || namedIds.size > 0) &&
+        fs.existsSync(`${samlDir}/COT`)
+      ) {
         const done = await pushIntoFolder(
-          (reader) =>
-            frodo.saml2.circlesOfTrust.pushCirclesOfTrustConfig(
-              failingFoldersNamedLikeFiles(reader),
+          (reader) => {
+            const files = failingFoldersNamedLikeFiles(reader);
+            return frodo.saml2.circlesOfTrust.pushCirclesOfTrustConfig(
+              entityName ? circleFilesReader(files, namedIds) : files,
               realmName
-            ),
+            );
+          },
           'SAML circles of trust',
           run
         );

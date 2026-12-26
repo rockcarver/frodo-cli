@@ -28,7 +28,8 @@ import {
  *   delete of all services, and never for a named one`) and ConfigManagerDeleteServicesFakeTenant.test.js
  *   (`a named delete of a service with the next descendent ... sends no delete`);
  * - the plan on a terminal and the plan that stops before the question: ConfigManagerDeleteServicesFakeTenant.test.js
- *   (`a plan with an id that is not a plain name stops before the question`);
+ *   (`a plan with an id that the library refuses is not followed by the question`), and the words of a plan with a
+ *   next descendent that is not a plain name: FrConfigServicesDelete.test.js (`says that the delete stops here`);
  * - a dry run that follows `--allow-failures`, and a named delete that does not: ExitCodeRuleFakeTenant.test.js
  *   (`a dry run of a delete of all services exits as the delete would` and `a named delete that the tenant refuses is
  *   not done`). The plan before a question never follows it: `previewServiceDelete` hands the delete `false` there
@@ -155,8 +156,14 @@ const SAID_ALIKE = [
     'plain',
   ],
   [
-    'a plan that shows an id that is not a plain name says that nothing was asked',
-    'A plan that shows such an id says that nothing was asked and nothing was deleted.',
+    'a plan that shows a next descendent that is not a plain name says that nothing was asked',
+    'a plan that shows a next descendent whose type or id is not a plain name says that nothing was asked and nothing was deleted.',
+    'realm',
+    'capital',
+  ],
+  [
+    'a service that the library does not read for its id is a service that could not be read',
+    'A service that is not read because of its own id (a / or a ; in it, for example) is reported as one that could not be read.',
     'plain',
     'plain',
   ],
@@ -267,7 +274,7 @@ describe('the -hhh text of frodo service delete says what its failures do', () =
     const first = lines.findIndex((line) => line.startsWith(HELP_START));
     const last = lines.findIndex((line) => line.startsWith('Usage Examples:'));
     const paragraphs = lines.slice(first, last);
-    expect(paragraphs).toHaveLength(8);
+    expect(paragraphs).toHaveLength(9);
     for (const line of paragraphs) {
       expect(line.length).toBeLessThanOrEqual(600);
     }

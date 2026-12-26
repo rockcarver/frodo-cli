@@ -461,13 +461,37 @@ describe('config-manager push saml', () => {
     );
   });
 
+  // https://github.com/rockcarver/frodo-cli/issues/1776: -i used to push every circle of trust of the realm
+  test('a named entity imports only the circles of trust that list it', async () => {
+    failing = new Set();
+    put(`${samlDir()}/COT/c1.json`, {
+      _id: 'c1',
+      trustedProviders: ['h1|saml2', 'r1|saml2'],
+    });
+    put(`${samlDir()}/COT/c2.json`, {
+      _id: 'c2',
+      // the id of the provider inside another member, or with another protocol, is not the provider
+      trustedProviders: ['r10|saml2', 'r1|wsfed', 'xr1|saml2'],
+    });
+    put(`${samlDir()}/COT/c3.json`, { _id: 'c3', trustedProviders: ['r1|saml2'] });
+
+    expect(await run(false, { name: 'r1' })).toBe(true);
+    expect(attempted).toEqual(['r1', 'c1', 'c3']);
+  });
+
+  test('a named entity that no circle of trust lists imports no circle of trust', async () => {
+    failing = new Set();
+
+    expect(await run(false, { name: 'r1' })).toBe(true);
+    expect(attempted).toEqual(['r1']);
+  });
+
   test('a named entity that is in no file fails the command whatever --allow-failures says', async () => {
     failing = new Set();
 
     expect(await run(true, { name: 'zzz' })).toBe(false);
-    expect(attempted.filter((id) => id.startsWith('h') || id === 'r1')).toEqual(
-      []
-    );
+    // no provider and no circle of trust: nothing is written for a name that no provider file holds
+    expect(attempted).toEqual([]);
     expect(messages()).toContain("SAML entity 'zzz' not found");
     expect(summaries()).toHaveLength(0);
     expect(lastStop().slice(1)).toEqual([
