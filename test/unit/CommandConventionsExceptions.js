@@ -87,16 +87,8 @@ export const WRITE_COMMANDS_WITH_ANOTHER_D_OR_F = [
   'frodo realm remove-custom-domain -d --domain',
 ];
 
-/**
- * A command whose verb is `show`: the pair of `hide`, and until their rename
- * lands the three that print a local setting.
- */
-export const SHOW_COMMANDS = [
-  'frodo admin show-generic-extension-attributes',
-  'frodo settings airgap show',
-  'frodo settings theme show',
-  'frodo settings update-check show',
-];
+/** A command whose verb is `show`: it undoes `hide`, it describes nothing. */
+export const SHOW_COMMANDS = ['frodo admin show-generic-extension-attributes'];
 
 /** An option that picks an object by a bare `--id` or `--name`. */
 export const BARE_SELECTORS = [

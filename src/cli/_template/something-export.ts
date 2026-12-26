@@ -75,7 +75,8 @@ export default function setup() {
           command
         );
         if (await getTokens(false, true, deploymentTypes)) {
-          // code goes here
+          // code goes here: pass options.allowFailures to the ops function, which
+          // runs each item through an OperationRun (cli record 0040)
         } else {
           process.exitCode = 1;
         }

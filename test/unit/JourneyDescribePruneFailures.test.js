@@ -76,6 +76,7 @@ const mocked = new Map();
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       target.endsWith('/utils/OperationRun') ||
+      target.endsWith('/utils/operation/DeletePreview') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ListedId') ||
       target.endsWith('/utils/PlainName')

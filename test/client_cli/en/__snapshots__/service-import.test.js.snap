@@ -33,8 +33,9 @@ Options:
                                  with code 0. Without this option the command
                                  runs every operation, prints a summary of what
                                  failed and exits with code 1.
-  --clean                        Remove existing service(s) before importing.
-  -f, --file <file>              Name of the file to import SAML Entity(s) from.
+  --clean                        Delete the existing service(s) before importing
+                                 them again. A terminal is asked first (see -y).
+  -f, --file <file>              Name of the file to import services from.
                                  Cannot be used with -A.
   -g, --global                   Import service(s) as global service(s).
                                  (default: false)
@@ -43,6 +44,10 @@ Options:
                                  this flag if you exported a service from one
                                  realm and are importing into another realm.
                                  (default: false)
+  -y, --yes                      Do not ask for confirmation before --clean
+                                 deletes the services of -a or -A. Required with
+                                 them when there is no terminal. An import of
+                                 one service never asks.
   -h, --help                     Help
   -hh, --help-more               Help with all options.
   -hhh, --help-all               Help with all options, environment variables,

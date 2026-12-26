@@ -15,8 +15,7 @@ import {
   NOT_AGENTS_OF_THIS_COMMAND,
   notAgentsOfBulkOption,
 } from '../../utils/domain/AgentHelpText';
-import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
-import { PLAN_HEADING } from '../../utils/operation/PlanHeading';
+import { DRY_RUN_HELP, PLAN_HEADING } from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 

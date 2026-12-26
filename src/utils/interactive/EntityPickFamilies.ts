@@ -242,7 +242,6 @@ export function registerEntityPickFamilies(): void {
   for (const { family, kind, read } of typedFamilies) {
     registerEntityPickFamily({
       family,
-      except: ['describe'],
       picks: [
         entityPick<AgentSkeleton>({
           name: 'agentId',
@@ -1277,14 +1276,11 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // `describe` and `type describe` take -i and -n as an optional filter
-  // (every custom node, or every node type, without them). `import` names a
-  // node in a file (left out by default). The id and the name conflict: the
-  // runner asks for one of them, see EntityPickers.
+  // `describe` and `type describe` need -i or -n (or, for a node type, -t).
+  // `import` names a node in a file (left out by default). The id and the name
+  // conflict: the runner asks for one of them, see EntityPickers.
   registerEntityPickFamily({
     family: 'node',
-    except: ['describe', 'type describe'],
-    onRequest: ['describe', 'type describe'],
     picks: [
       entityPick<CustomNodeSkeleton>({
         name: 'nodeId',

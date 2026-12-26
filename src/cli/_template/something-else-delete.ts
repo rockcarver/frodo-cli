@@ -6,8 +6,10 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
-import { planAfterHeading } from '../../utils/operation/PlanHeading';
+import {
+  DRY_RUN_HELP,
+  planAfterHeading,
+} from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -129,7 +131,8 @@ export default function setup() {
             return;
           }
           // delete each one as an operation of an OperationRun, which reports
-          // what failed and follows --allow-failures (cli record 0040)
+          // what failed: pass it options.allowFailures (cli record 0040), and
+          // the same to previewDeleteAll for a dry run
         }
       }
       // end command logic inside action handler

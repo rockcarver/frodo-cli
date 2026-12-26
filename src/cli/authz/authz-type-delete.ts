@@ -11,8 +11,10 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import { DRY_RUN_HELP } from '../../utils/operation/DeletePreview';
-import { planAfterHeading } from '../../utils/operation/PlanHeading';
+import {
+  DRY_RUN_HELP,
+  planAfterHeading,
+} from '../../utils/operation/PlanHeading';
 import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 

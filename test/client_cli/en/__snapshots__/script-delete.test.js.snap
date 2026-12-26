@@ -38,13 +38,13 @@ Options:
   --evaluator-version <version>  Filter scripts by evaluator version when using
                                  -a. Combine with other filters to imply AND
                                  matching.
-  -i, --script-id <uuid>         Uuid of the script. If specified, -n or -a
-                                 cannot be used. (pick from script)
+  -i, --script-id <uuid>         Uuid of the script. Cannot be used with -n or
+                                 -a. (pick from script)
   --language <language>          Filter scripts by language when using -a. Use
                                  lowercase values such as javascript or groovy.
                                  (choices: "javascript", "groovy")
-  -n, --script-name <name>       Name of the script. If specified, -i or -a
-                                 cannot be used. (pick from script)
+  -n, --script-name <name>       Name of the script. Cannot be used with -i or
+                                 -a. (pick from script)
   -p, --prefix <prefix>          Delete only the non-default scripts whose name
                                  starts with a prefix, with -a. Repetition of
                                  this flag is allowed. An empty prefix is

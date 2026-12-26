@@ -98,6 +98,7 @@ describe('agent delete after the picker', () => {
     confirmBulkDelete.mockResolvedValue(true);
     deleteAgent.mockResolvedValue(true);
     deleteAgents.mockResolvedValue(true);
+    previewDeleteAgents.mockResolvedValue(true);
   });
 
   afterAll(() => {
@@ -135,6 +136,7 @@ describe('agent delete after the picker', () => {
     expect(printMessage).toHaveBeenCalledWith(
       'Software publishers are skipped: delete them with frodo oauth publisher delete.'
     );
+    expect(previewDeleteAgents).toHaveBeenCalledWith('agent');
   });
 
   test('deletes nothing with -a when the confirmation is declined', async () => {

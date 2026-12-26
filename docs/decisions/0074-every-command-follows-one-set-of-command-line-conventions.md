@@ -9,6 +9,7 @@ applies-to:
   - test/unit/CommandConventions.test.js
   - test/unit/CommandNames.test.js
   - test/unit/OptionConflicts.test.js
+  - test/unit/PositionalArguments.test.js
 supersedes:
   - 0008
   - 0016
@@ -43,7 +44,7 @@ The shape of a command was decided one subject and one group at a time, and much
 
 ## Consequences
 
-- Tests in `test/unit` (`CommandConventions`, `CommandNames`, `OptionConflicts` and others) hold what a program can check, and their exception lists only shrink. Not checked: the choice of a verb, what counts as destructive, and the stream of a message.
+- Tests in `test/unit` (`CommandConventions`, `PositionalArguments`, `CommandNames`, `OptionConflicts` and others) hold what a program can check, and their exception lists only shrink. Not checked: the choice of a verb, what counts as destructive, and the stream of a message.
 - Missing usage examples, `-h` snapshots and `--json` do not block a release: the tests list them, and the lists only shrink.
 - [The options of the configuration commands](0057-options-of-the-configuration-commands.md) rejected one scheme for all of frodo. This record takes one for the rules above; the letters that record gives stay.
 

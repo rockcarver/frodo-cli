@@ -28,7 +28,7 @@ Options:
                                file. Cannot be used with -i or -A.
   -A, --all-separate           Export all the providers in a realm as separate
                                files <provider name>.saml.json. Cannot be used
-                               with -i or -a.
+                               with -i, -a or -f.
   --allow-failures             Report operations that fail, but still exit with
                                code 0. Without this option the command runs
                                every operation, prints a summary of what failed
@@ -37,8 +37,8 @@ Options:
                                provider(s) to. Cannot be used with -A. If not
                                specified, the export file is named
                                <id>.saml.json.
-  -i, --entity-id <entity-id>  Entity id. If specified, -a or -A cannot be used.
-                               (pick from entity provider)
+  -i, --entity-id <entity-id>  Entity id. Cannot be used with -a or -A. (pick
+                               from entity provider)
   -N, --no-metadata            Does not include metadata in the export file.
   --no-deps                    Do not include any dependencies (scripts).
   -h, --help                   Help

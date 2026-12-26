@@ -277,7 +277,6 @@ const NOT_A_BYPASS = {
     'names the object: a delete of a named object is not asked about by design',
   '-n, --app-name <name>':
     'names the object: a delete of a named object is not asked about by design',
-  '-i, --journey-id <journey>': 'names the object',
   '-i, --software-publisher-id <software-publisher-id>': 'names the object',
   '--backup-dir <dir>':
     'a directory, asked for as an input: the question of the repair stays',

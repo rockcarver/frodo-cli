@@ -247,7 +247,7 @@ describe('service delete', () => {
 
   it('logs in first and deletes the service that the pick wrote, in the scope of -g', async () => {
     const program = await open();
-    picks(program, 'id', 'baseurl');
+    picks(program, 'serviceId', 'baseurl');
     await invoke(program, { global: true });
     expect(getTokens).toHaveBeenCalledTimes(1);
     expect(serviceOps.deleteService).toHaveBeenCalledWith('baseurl', true);
@@ -289,7 +289,7 @@ describe('service delete', () => {
   it('declares that it needs -i or -a, so -y alone is rejected before anything happens', async () => {
     const program = await open();
     expect(program.requireOneOf).toHaveBeenCalledWith({
-      options: ['id', 'all'],
+      options: ['serviceId', 'all'],
       purpose: 'what to delete',
     });
   });

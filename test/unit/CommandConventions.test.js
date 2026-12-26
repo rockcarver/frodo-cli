@@ -22,7 +22,7 @@ import * as exceptions from './CommandConventionsExceptions.js';
  * allows for one command is a line of
  * test/unit/CommandConventionsExceptions.js; those lists only shrink.
  *
- * Held by other tests: the positional arguments (PositionalArguments), the
+ * Held by other tests: which positional arguments there are (PositionalArguments), the
  * names of groups (CommandNames), the aliases of commands (CommandAliases),
  * usage examples (UsageExamples, UsageExampleOperands), requirements and
  * conflicts that contradict each other (OptionConflicts), multi-op commands

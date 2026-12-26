@@ -230,6 +230,9 @@ const OPTIONS_RECORD_WHY =
 const FORCE_RECORD_WHY =
   '-f is gone from --force (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions); the recording keeps its name';
 
+const CLEAN_YES_RECORD_WHY =
+  '--clean of an import of many services asks first and -y answers the question (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0074-every-command-follows-one-set-of-command-line-conventions.md, the command line conventions), so the e2e run, which has no terminal, passes -y; the recording keeps its name';
+
 const SELECTORS_RECORD_WHY =
   'the selector of the command was renamed to -i, --<type>-id by https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md (options of the configuration commands); -n and --name stay as its alias, and the recording keeps its name';
 
@@ -248,6 +251,20 @@ const COPIED_RECORD_WHY =
   'the command was recorded as the command that it replaced (was) and the recording was copied unchanged to the folder of this command; it keeps the name it was recorded under';
 
 export const RENAMED = [
+  {
+    file: 'service-import.e2e.test.js',
+    cmd: 'frodo service import --clean -y --global --all --file test/e2e/exports/all/allGlobalServices.service.json',
+    was: 'frodo service import --clean --global --all --file test/e2e/exports/all/allGlobalServices.service.json',
+    pin: '0_clean_global_all_file',
+    why: CLEAN_YES_RECORD_WHY,
+  },
+  {
+    file: 'service-import.e2e.test.js',
+    cmd: 'frodo service import --clean -y --global --all-separate --directory test/e2e/exports/all-separate/cloud/global/service',
+    was: 'frodo service import --clean --global --all-separate --directory test/e2e/exports/all-separate/cloud/global/service',
+    pin: '0_clean_global_all-separate_directory',
+    why: CLEAN_YES_RECORD_WHY,
+  },
   {
     file: 'iga-workflow-delete.e2e.test.js',
     cmd: 'frodo iga workflow delete --force -pi testWorkflow9',
@@ -285,14 +302,14 @@ export const RENAMED = [
   },
   {
     file: 'service-import.e2e.test.js',
-    cmd: 'frodo service import --current-realm -a --clean -f test/e2e/exports/all/allAlphaServices.service.json',
+    cmd: 'frodo service import --current-realm -a --clean -y -f test/e2e/exports/all/allAlphaServices.service.json',
     was: 'frodo service import --current-realm -Caf test/e2e/exports/all/allAlphaServices.service.json',
     pin: '0_current-realm_Caf',
     why: OPTIONS_RECORD_WHY,
   },
   {
     file: 'service-import.e2e.test.js',
-    cmd: 'frodo service import -Ar --clean -D test/e2e/exports/all-separate/cloud/realm/root-alpha/service',
+    cmd: 'frodo service import -Ar --clean -y -D test/e2e/exports/all-separate/cloud/realm/root-alpha/service',
     was: 'frodo service import -ACrD test/e2e/exports/all-separate/cloud/realm/root-alpha/service',
     pin: '0_ACrD',
     why: OPTIONS_RECORD_WHY,

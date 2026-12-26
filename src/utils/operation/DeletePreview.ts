@@ -11,10 +11,6 @@ import { printError, printMessage } from '../terminal/Console';
  * a dry run gives the exit code of the run it previews).
  */
 
-/** What the help of a command says about its dry run and its plan, in one wording. */
-export const DRY_RUN_HELP =
-  'A dry run (-d) deletes nothing and follows --allow-failures like the run it previews.\nA plan with a failure asks nothing.\n';
-
 /**
  * The line of a dry run for one object.
  * @param {string} kind what the object is: `agent`, `policy set`

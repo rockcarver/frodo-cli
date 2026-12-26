@@ -1250,7 +1250,7 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(stderr).toContain(
-              "option '-n, --name <name>' argument '' is invalid."
+              "option '-n, --policy-name <policy-name>' argument '' is invalid."
             );
             expect(requestsOf(started)).toEqual([]);
           },

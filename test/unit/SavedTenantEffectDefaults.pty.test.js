@@ -77,7 +77,7 @@ const ROWS = [
     words: ['mcp', 'server', 'start'],
     args: [],
     ordinary: { dryRun: true },
-    preview: ' --dry-run',
+    preview: ' -d',
   },
   {
     attributes: ['allowInsecure'],

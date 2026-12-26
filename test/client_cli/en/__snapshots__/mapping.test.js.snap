@@ -20,7 +20,7 @@ Commands:
   export            Export IDM mappings.
   import            Import IDM mappings.
   list              List IDM mappings.
-  rename            Renames mappings from the combined/default/legacy naming
+  rename            Rename mappings from the combined/default/legacy naming
                     scheme (sync/<name>) to the separate/new naming scheme
                     (mapping/<name>). To rename mappings from new back to
                     legacy, use the -l, --legacy flag.
