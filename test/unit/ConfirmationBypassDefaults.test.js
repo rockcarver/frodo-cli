@@ -848,3 +848,29 @@ describe('the options that change what an import writes and only what an export 
     }
   );
 });
+
+describe('the options that say what the MCP server offers and who reaches it', () => {
+  it.each([
+    ['--policy <preset>', 'policy', 'admin'],
+    ['--transport <transport>', 'transport', 'http'],
+    ['--bind-host <host>', 'bindHost', '0.0.0.0'],
+  ])(
+    '%s of mcp server start is never saved and never applied',
+    (flags, attribute, value) => {
+      const found = rows.filter(
+        (r) =>
+          r.option.flags === flags &&
+          fullName(r.command) === 'frodo mcp server start'
+      );
+      expect(found).toHaveLength(1);
+      const { command, option } = found[0];
+      expect(isNeverSavedOption(option)).toBe(true);
+      expect(saveCommandDefaults(command, { [attribute]: value })).toEqual([]);
+      writeDefaultsStore({
+        [commandStoreKey(command)]: { [attribute]: value },
+      });
+      expect(applicableCommandDefaults(command)).toEqual({});
+      writeDefaultsStore({});
+    }
+  );
+});

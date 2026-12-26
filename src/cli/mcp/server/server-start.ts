@@ -33,6 +33,7 @@ import {
 } from '../../../ops/McpServerOps.js';
 import { readOrCreateMcpServerToken } from '../../../ops/McpServerToken.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
 import { markSecret } from '../../../utils/interactive/SecretOptions';
 import { unresolvedEsvServerOption } from '../../../utils/operation/UnresolvedEsvOption';
@@ -197,13 +198,17 @@ export default function setup() {
     .description('Start an MCP server session from the frodo-lib capabilities.')
     .withStability('experimental')
     .suppressStabilityWarning()
+    // what the server offers and who can reach it is said by each start: a
+    // saved policy, transport or bind host would widen later runs
     .addOption(
-      new Option(
-        '--policy <preset>',
-        'Capability policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+      markNeverSaved(
+        new Option(
+          '--policy <preset>',
+          'Capability policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+        )
+          .choices(['read-only', 'agentic', 'standard', 'admin'])
+          .default('agentic')
       )
-        .choices(['read-only', 'agentic', 'standard', 'admin'])
-        .default('agentic')
     )
     .addOption(
       new Option(
@@ -232,13 +237,18 @@ export default function setup() {
       ).default(false)
     )
     .addOption(
-      new Option('--transport <transport>', 'Server transport mode.')
-        .choices(['stdio', 'http'])
-        .default('stdio')
+      markNeverSaved(
+        new Option('--transport <transport>', 'Server transport mode.')
+          .choices(['stdio', 'http'])
+          .default('stdio')
+      )
     )
     .addOption(
-      new Option('--bind-host <host>', 'Bind host for HTTP transport.').default(
-        '127.0.0.1'
+      markNeverSaved(
+        new Option(
+          '--bind-host <host>',
+          'Bind host for HTTP transport.'
+        ).default('127.0.0.1')
       )
     )
     .addOption(
