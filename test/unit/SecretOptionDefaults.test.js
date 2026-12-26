@@ -56,7 +56,7 @@ const NOT_A_SECRET = {
   '--llt-ttl <ttl>': 'the lifetime of a token',
   '-i, --key-id <key-id>': 'the id of a log API key',
   '-n, --name <name>': 'the name of a log API key',
-  '--name <name>': 'the name of an additional service account',
+  '--service-account-name <name>': 'the name of an additional service account',
   '--log-api-key <key>': 'the id of a log API key, its secret is marked',
   '--token-endpoint <url>': 'a URL',
   '-t, --node-type <node-type>': 'the type of a node',
