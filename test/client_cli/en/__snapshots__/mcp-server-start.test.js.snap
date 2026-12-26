@@ -299,11 +299,13 @@ Options:
                                       a secret reads <frodo:masked>, and a write
                                       that carries <frodo:masked> keeps the
                                       stored value of the same object at the
-                                      same destination, or sends nothing. The
-                                      server replaces the credentials of its own
-                                      connection and the values of credential
-                                      headers such as Authorization with
-                                      <redacted> either way. (default: false)
+                                      same destination, or sends nothing. With
+                                      it the server still replaces the
+                                      credentials of its own connection and the
+                                      values of credential headers such as
+                                      Authorization by <redacted>, a text that a
+                                      write would store as it stands. (default:
+                                      false)
   --transport <transport>             Server transport mode. (choices: "stdio",
                                       "http", default: "stdio")
   -h, --help                          Help
