@@ -1,4 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import {
   frodo,
@@ -6,7 +5,6 @@ import {
   state,
   type ScanSecurityOptions,
   type SecurityBaseline,
-  type SecurityCatalogueInput,
   type SecurityCheck,
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
@@ -20,16 +18,24 @@ import {
   type SecurityScanReport,
   type SecuritySourceReader,
   type SecuritySubjectListers,
-  type SecurityVersions,
 } from '@rockcarver/frodo-lib';
 import sanitizeFilename from 'sanitize-filename';
-import packageJson from '../../package.json' with { type: 'json' };
 import { causeOf } from '../utils/advice/ErrorCause';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
 import {
   sameHost,
   savedConnectionProfiles,
 } from '../utils/connection/SavedProfiles';
+import {
+  loadSecurityChecks,
+  localOptions,
+  pathExists,
+  readJson,
+  runtimeVersions,
+  SecurityDirectory,
+  type LocalOptions,
+  type SecurityCatalogueOptions,
+} from '../utils/domain/SecurityCatalogue';
 import { terminalProgress } from '../utils/operation/TerminalProgress';
 import { OperationRun } from '../utils/OperationRun';
 import { printable, shownName } from '../utils/PlainName';
@@ -52,17 +58,10 @@ import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
-const SecurityDirectory = '.frodo/security-scan';
-const DefaultConfigFile = `${SecurityDirectory}/config.json`;
-const DefaultLayerDirectory = `${SecurityDirectory}/layers`;
 
-export interface SecurityOptions {
+export interface SecurityOptions extends SecurityCatalogueOptions {
   json?: boolean;
   baseline?: string;
-  policy?: string;
-  catalogue?: string[];
-  allowCustomAutomatic?: boolean;
-  customLayerWarning?: boolean;
   checks?: string[];
   families?: string[];
   findingId?: string;
@@ -74,7 +73,6 @@ export interface SecurityOptions {
   reason?: string;
   owner?: string;
   expires?: string;
-  config?: string;
   readSource?: SecuritySourceReader;
   /** Test seam: the lists of the subjects that `describe` searches, as `readSource` stands for what is read of them. */
   listers?: SecuritySubjectListers;
@@ -85,39 +83,6 @@ export interface SecurityOptions {
   skipped?: boolean;
   allowFailures?: boolean;
   references?: boolean;
-  /** Test seam for unreleased catalogue version gates. */
-  versions?: SecurityVersions;
-}
-
-interface LocalConfiguration {
-  customLayerWarnings?: boolean;
-  allowCustomAutomatic?: boolean;
-}
-
-/**
- * Reads a JSON file of the working directory. A byte order mark at the start of the text (an editor
- * on Windows puts one there) is not part of the JSON.
- * @param file the file, relative to the working directory or absolute
- * @returns the parsed JSON
- * @throws {FrodoError} if the file cannot be read or is not JSON; the message names the file
- */
-function readJson<T>(file: string): T {
-  const path = getFilePath(file, false);
-  let text: string;
-  try {
-    text = readFileSync(path, 'utf8');
-  } catch (error) {
-    throw new FrodoError(`Error reading file ${path}`, error);
-  }
-  try {
-    return JSON.parse(text.replace(/^\uFEFF/, '')) as T;
-  } catch (error) {
-    throw new FrodoError(`Error parsing JSON from ${path}`, error);
-  }
-}
-
-function pathExists(file: string): boolean {
-  return existsSync(getFilePath(file, false));
 }
 
 /** The realm that the command was told to look at, or undefined when it was not told one: every realm then. */
@@ -126,16 +91,6 @@ function namedRealm(options: SecurityOptions): string | undefined {
     ? options.realm
     : undefined;
 }
-
-function runtimeVersions(options: SecurityOptions) {
-  if (options.versions)
-    return { ...options.versions, cli: packageJson.version };
-  const versions = frodo.security.checks.status().versions;
-  if (!versions) throw new Error('Unable to determine frodo-lib version');
-  return { ...versions, cli: packageJson.version };
-}
-
-type LocalOptions = ReturnType<typeof localOptions>;
 
 function scanArguments(
   local: LocalOptions,
@@ -151,40 +106,6 @@ function scanArguments(
     families: options.families,
     readSource: options.readSource,
     versions: runtimeVersions(options),
-  };
-}
-
-function localOptions(options: SecurityOptions): {
-  layers: SecurityCatalogueInput[];
-  policy?: Record<string, unknown>;
-  allowCustomAutomatic: boolean;
-  customLayerWarnings: boolean;
-} {
-  const configFile = options.config ?? DefaultConfigFile;
-  const config = pathExists(configFile)
-    ? readJson<LocalConfiguration>(configFile)
-    : {};
-  const defaultPolicy = `${SecurityDirectory}/policy.json`;
-  const policyFile =
-    options.policy ?? (pathExists(defaultPolicy) ? defaultPolicy : undefined);
-  const defaultLayers = pathExists(DefaultLayerDirectory)
-    ? readdirSync(getFilePath(DefaultLayerDirectory, false), {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
-        .map((entry) => `${DefaultLayerDirectory}/${entry.name}`)
-        .sort()
-    : [];
-  return {
-    layers: [...defaultLayers, ...(options.catalogue ?? [])].map((file) =>
-      readJson<SecurityCatalogueInput>(file)
-    ),
-    policy: policyFile ? readJson(policyFile) : undefined,
-    allowCustomAutomatic:
-      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
-    customLayerWarnings:
-      options.customLayerWarning !== false &&
-      config.customLayerWarnings !== false,
   };
 }
 
@@ -2172,14 +2093,8 @@ export async function listSecurityChecks(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const local = localOptions(options);
-    const loaded = frodo.security.checks.load({
-      layers: local.layers,
-      policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(options),
-    });
-    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
+    printCatalogueWarnings(loaded, customLayerWarnings);
     if (options.json) {
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
@@ -2231,13 +2146,7 @@ export async function describeSecurityCheck(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const local = localOptions(options);
-    const loaded = frodo.security.checks.load({
-      layers: local.layers,
-      policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(options),
-    });
+    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
     const check = loaded.checks.find((entry) => entry.id === id);
     if (!check) {
       printMessage(`Check not found or not loaded: ${id}`, 'error');
@@ -2252,7 +2161,7 @@ export async function describeSecurityCheck(
         descriptionWarnings(check)
       );
     }
-    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    printCatalogueWarnings(loaded, customLayerWarnings);
     return true;
   } catch (error) {
     printError(error, `Error describing security check ${id}`);

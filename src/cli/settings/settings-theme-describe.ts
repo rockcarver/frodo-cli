@@ -39,7 +39,7 @@ function flag(value: 'yes' | 'no'): string {
  * on top of the bare per-intent color swatches above, so every intent shows
  * up the way it actually looks in real command output, not just in
  * isolation. This is the best way to actually judge whether a theme works
- * on a given terminal background: run `show` under it and look.
+ * on a given terminal background: run `describe` under it and look.
  */
 function renderRealisticSample(): void {
   const objectSample = {
@@ -121,7 +121,7 @@ function renderRealisticSample(): void {
 
 export default function setup() {
   const program = new FrodoCommand(
-    'frodo settings theme show',
+    'frodo settings theme describe',
     ['host', 'realm', 'username', 'password', 'curlirize'],
     undefined,
     { local: true }
@@ -130,6 +130,12 @@ export default function setup() {
   program
     .description(
       "Show the active color theme, a preview of each intent's color, and a sample of realistic frodo-cli output (tables, messages) -- the best way to check whether a theme actually works on your terminal's background."
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Show the active theme and a sample of output in it:\n` +
+        c.command(`  $ frodo settings theme describe\n`)
     )
     .action(async (options, command) => {
       command.handleDefaultArgsAndOpts(options, command);

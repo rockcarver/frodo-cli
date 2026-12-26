@@ -45494,7 +45494,7 @@ exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2
       "edit": "Éditer",
       "expires": "Expirééé",
       "placeholders": {
-        "password": "Mot de passe",
+        "password": "<redacted>",
         "username": "Nom d'utilisateur",
       },
       "profile": {

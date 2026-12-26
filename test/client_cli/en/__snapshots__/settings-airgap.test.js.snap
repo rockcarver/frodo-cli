@@ -1,5 +1,18 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`CLI help interface for 'settings airgap describe' should be expected english 1`] = `
+"Usage: frodo settings airgap describe [options]
+
+Show whether air-gapped mode is enabled and why. (formerly: show)
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+"
+`;
+
 exports[`CLI help interface for 'settings airgap disable' should be expected english 1`] = `
 "Usage: frodo settings airgap disable [options]
 
@@ -29,19 +42,6 @@ Options:
 "
 `;
 
-exports[`CLI help interface for 'settings airgap show' should be expected english 1`] = `
-"Usage: frodo settings airgap show [options]
-
-Show whether air-gapped mode is enabled and why.
-
-Options:
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
-"
-`;
-
 exports[`CLI help interface for 'settings airgap' should be expected english 1`] = `
 "Usage: frodo settings airgap [options] [command]
 
@@ -61,13 +61,14 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  describe          Show whether air-gapped mode is enabled and why. (formerly:
+                    show)
   disable           Persistently disable the air-gap setting. FRODO_AIRGAPPED
                     can still enable air-gapped mode.
   enable            Persistently enable air-gapped mode: frodo then makes no
                     request to a host you did not name (the update check and the
                     application template catalog included). FRODO_AIRGAPPED can
                     enable it too.
-  show              Show whether air-gapped mode is enabled and why.
 
 Utilities:
   help              display help for command

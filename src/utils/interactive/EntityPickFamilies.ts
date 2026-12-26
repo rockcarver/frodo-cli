@@ -27,6 +27,7 @@ import {
   type ScriptSkeleton,
   type SecretSkeleton,
   type SecretStoreMappingSkeleton,
+  type SecurityCheck,
   type ThemeSkeleton,
   type TreeSkeleton,
   type VariableSkeleton,
@@ -48,6 +49,10 @@ import {
   ENDPOINT_ID_PREFIX,
   isDeletableEndpoint,
 } from '../domain/EndpointSelection';
+import {
+  loadSecurityChecks,
+  type SecurityCatalogueOptions,
+} from '../domain/SecurityCatalogue';
 import { isPlainName } from '../PlainName';
 import { getActiveActionCommand } from './ActiveActionCommandState';
 import { entityPick } from './EntityPickers';
@@ -112,6 +117,17 @@ type EmailTemplateSkeleton = Awaited<
 /** The name of an email template: its configuration id without the type prefix. */
 function emailTemplateName(template: EmailTemplateSkeleton): string {
   return template._id?.replace('emailTemplate/', '') ?? '';
+}
+
+/**
+ * The security checks that a command with these options loads, by id. They
+ * are read from this machine: the checks that come with frodo and the layers
+ * of the user's own.
+ */
+function securityChecksById(options: SecurityCatalogueOptions) {
+  return [...loadSecurityChecks(options).loaded.checks].sort((a, b) =>
+    a.id.localeCompare(b.id)
+  );
 }
 
 /** A secret store (the library exports no name for the union of the store types). */
@@ -318,6 +334,29 @@ export function registerEntityPickFamilies(): void {
           ),
         label: (account) => account.name,
         description: (account) => account.svcacctId,
+      }),
+    ],
+  });
+
+  // The check of `security check describe -i`. The command is local, so the
+  // pick needs no login; its list follows `--catalogue` and `--policy`, also
+  // when the editor sets them while the picker is open.
+  registerEntityPickFamily({
+    family: 'security check',
+    picks: [
+      entityPick<SecurityCheck>({
+        name: 'checkId',
+        kind: 'security check',
+        needsLogin: false,
+        reloadAfterEdit: true,
+        load: async () => securityChecksById({}),
+        loadFor: async (command) => securityChecksById(command.opts()),
+        label: (check) => check.id,
+        description: (check) => check.name ?? check.title,
+        search: (check, query) =>
+          `${check.id} ${check.name ?? check.title}`
+            .toLowerCase()
+            .includes(query.toLowerCase()),
       }),
     ],
   });

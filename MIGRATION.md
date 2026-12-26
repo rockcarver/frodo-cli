@@ -68,6 +68,14 @@ listed here, is decided by
 
 - **What to change**: a script that captured stderr for them reads stdout, and one that redirects stdout to a log now has the client secret in it.
 
+**Changed: `frodo settings airgap show`, `frodo settings theme show` and `frodo settings update-check show` are now called `describe`**: the commands that print one of these local settings are named as on the other command groups. `show` keeps working as an alias until a major release removes it: it prints one notice on stderr that names the new command, and its output and exit code are unchanged.
+
+- **What to change**: write `describe` instead of `show`. A script that fails on any line on stderr sees the notice until it does.
+
+**Breaking change: `frodo security check describe` takes the check id as `-i, --check-id`, and `frodo security check validate` takes the layer files as `-f, --file`**: both commands are experimental, the positional forms are gone and have no alias. Without a terminal, a command line that uses them fails with `required option '-i, --check-id <id>' not specified` or `required option '-f, --file <file...>' not specified`, exit code 1. On a terminal the command asks for the missing value: `describe` with a list of the checks, `validate` with the file picker.
+
+- **What to change**: `frodo security check describe authn.lockout-disabled` becomes `frodo security check describe -i authn.lockout-disabled`, and `frodo security check validate layer.json` becomes `frodo security check validate -f layer.json` (several files: `-f first.json second.json`).
+
 **Changed: `frodo security describe` shows the other ways of a journey finding that are as serious as its path (frodo-lib 5.0.0-95)** ([the other ways of a finding](https://github.com/rockcarver/frodo-lib/pull/1471)): the section `Journey path` showed one way. Where the library finds others, the sections are `Path 1`, `Path 2` and so on, at most five, followed by `and N more`, `and at least N more` or `there may be more` when not every way is shown. The evidence of such a finding, in `--json` of `describe` and `scan`, has `otherPaths` and `morePaths` beside `path`, and `morePathsIsMinimum` when there may be still more. A finding with one way is as before, and so are the ids, severities and fingerprints of findings and the baselines. `frodo security` is an experimental feature.
 
 - **What to change**: nothing, unless a script reads the section `Journey path` from the text output, which is `Path 1` for a finding with other ways: read `evidence.path` and `evidence.otherPaths` of `--json` instead.

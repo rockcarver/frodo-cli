@@ -6,7 +6,7 @@ import path from 'path';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 
 // The air-gap switch of the built CLI (cli#1307): `frodo settings airgap
-// show|enable|disable`, the environment variable FRODO_AIRGAPPED, and what the
+// describe|enable|disable`, the environment variable FRODO_AIRGAPPED, and what the
 // switch does to the update check. Every run gets its own empty home: nothing
 // here touches the real one.
 
@@ -43,14 +43,14 @@ function run(...args) {
   });
 }
 
-test('show, enable and disable report the persisted state and the effective sources', () => {
-  expect(run('settings', 'airgap', 'show')).toContain(
+test('describe, enable and disable report the persisted state and the effective sources', () => {
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is disabled. Source: setting (default: disabled).'
   );
   expect(fs.existsSync(file)).toBe(false);
 
   env.FRODO_AIRGAPPED = '1';
-  expect(run('settings', 'airgap', 'show')).toContain(
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is enabled. Source: environment variable (FRODO_AIRGAPPED).'
   );
   expect(fs.existsSync(file)).toBe(false);
@@ -61,7 +61,7 @@ test('show, enable and disable report the persisted state and the effective sour
   expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ enabled: true });
 
   delete env.FRODO_AIRGAPPED;
-  expect(run('settings', 'airgap', 'show')).toContain(
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is enabled. Source: setting.'
   );
 
@@ -74,16 +74,16 @@ test('show, enable and disable report the persisted state and the effective sour
   });
 
   delete env.FRODO_AIRGAPPED;
-  expect(run('settings', 'airgap', 'show')).toContain(
+  expect(run('settings', 'airgap', 'describe')).toContain(
     'Air-gapped mode is disabled.'
   );
 });
 
-test('an invalid or disabled setting means off and is not rewritten, and show still succeeds', () => {
+test('an invalid or disabled setting means off and is not rewritten, and describe still succeeds', () => {
   fs.mkdirSync(env.FRODO_CONFIG_PATH);
   for (const contents of ['not json', '{"enabled":"true"}', '[]']) {
     fs.writeFileSync(file, contents);
-    expect(run('settings', 'airgap', 'show')).toContain(
+    expect(run('settings', 'airgap', 'describe')).toContain(
       'Air-gapped mode is disabled.'
     );
     expect(fs.readFileSync(file, 'utf8')).toBe(contents);
@@ -127,26 +127,26 @@ test('the update check says that air-gapped mode is the reason it is off; its ow
       npm: '0.0.0',
     })
   );
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is enabled.'
   );
   env.FRODO_AIRGAPPED = '1';
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is disabled. Source: air-gapped mode (environment variable (FRODO_AIRGAPPED)).'
   );
   delete env.FRODO_AIRGAPPED;
   run('settings', 'airgap', 'enable');
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is disabled. Source: air-gapped mode (setting).'
   );
   // the update-check switches still work on their own and are named too
   env.FRODO_NO_UPDATE_CHECK = '1';
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'environment variable (FRODO_NO_UPDATE_CHECK) and air-gapped mode (setting)'
   );
   run('settings', 'airgap', 'disable');
   delete env.FRODO_NO_UPDATE_CHECK;
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is enabled.'
   );
 });
