@@ -33,4 +33,5 @@ repos:
 
 - Written against frodo-lib `66f73ab6` and frodo-cli `2a1962cd`.
 - frodo-lib: a type that says `pending` is not decided yet (`src/ops/ConfigTypeRegistry.secrets.unit.test.ts` lists the ones that are declared), and some types have rules of their own.
+- frodo-lib: a push of the authentication settings takes a shared secret only from a variable or a reference, not from a value that a person wrote into the file (`src/ops/AuthenticationSettingsOps.ts`): it refused such a value before the pull wrote variables, and still does.
 - frodo-cli still keeps rules of its own: the scrubbing of MCP results (`src/utils/domain/McpResultScrub.ts`), of the web shell (`src/ops/ShellWebServerOps.ts`), the key sets (`src/ops/AgentKeySets.ts`), the user info of a host (`src/ops/SecurityOps.ts`) and a copy of the recording rules (`test/utils/recordingSecrets.mjs`). Each is replaced by a call of the library when the command line takes a release that has the rule; what stays there is what only the command line knows, such as the values of the current connection.
