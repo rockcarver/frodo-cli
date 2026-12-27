@@ -55,6 +55,7 @@ import settings from './cli/settings/settings';
 import shell from './cli/shell/shell';
 import theme from './cli/theme/theme';
 import { applyAirGapSwitchToState } from './ops/AirGapOps';
+import { applyPqcSwitchToState } from './ops/PqcOps';
 import { ENGINE_WORKER_ENV, startsAsEngine } from './ops/ShellWebServerOps';
 import { enableTemplateCatalogCache } from './utils/domain/ApplicationTemplateSource';
 import {
@@ -97,6 +98,10 @@ process.noDeprecation = true;
 process.argv = normalizeExpandedHelpArgv(process.argv);
 
 (async () => {
+  // Post-quantum TLS (--require-pqc or FRODO_REQUIRE_PQC) is put in force before
+  // anything can connect: the update check below runs before the command line is
+  // parsed, and a tab engine of the web console starts here too.
+  applyPqcSwitchToState();
   // The tab engine of `frodo shell --web`, run by the native binary itself: the
   // web console starts its own executable with this variable and no command
   // line (see ENGINE_WORKER_ENV). The engine takes the place of the command line

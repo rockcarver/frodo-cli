@@ -10,7 +10,7 @@ import {
   showSpinner,
   succeedSpinner,
 } from '../../utils/terminal/Console';
-import { FrodoCommand, hostArgument } from '../FrodoCommand';
+import { FrodoCommand, hostArgument, requirePqcOption } from '../FrodoCommand';
 import { withOptionAlias } from '../OptionAlias';
 
 const { validateServiceAccount } = frodo.cloud.serviceAccount;
@@ -59,6 +59,8 @@ export default function setup() {
         'Do not validate the service account against the target host before saving.'
       )
     )
+    // a local command that does connect: the validation logs the service account in
+    .addOption(requirePqcOption)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
