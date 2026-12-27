@@ -1,8 +1,8 @@
 # Baseline tools
 
-Four small node scripts that turn what a read-only read of a Cloud tenant found into data that may be committed: the platform defaults of a set of settings objects, and the lists of objects that a new tenant is created with. They work on folders of files, offline. They do not log in, do not call a tenant and do not need the `frodo` binary.
+Five small node scripts that turn what a read-only read of a Cloud tenant found into data that may be committed: the platform defaults of a set of settings objects, and the lists of objects that a new tenant is created with. They work on folders of files, offline. They do not log in, do not call a tenant and do not need the `frodo` binary.
 
-**This folder holds tools and nothing else. No tenant data, no value read from a tenant, no recording and no list of platform defaults is committed with it.** The tests run on small synthetic trees that are made for them (`test/unit/baseline-trees/`).
+**This folder holds tools and nothing else. No tenant data, no value of a tenant and no recording is committed with it.** The tests run on small synthetic trees that are made for them (`test/unit/baseline-trees/`). What the tools make of a read of a new tenant, the platform defaults and nothing else, is committed elsewhere: the rows of the settings types are in `src/ops/configDeleteBaseline/cloud/`.
 
 The tools are `.mjs` scripts run by node. They are not part of the bundle (`dist/`), they import nothing from `src/`, and `npm run check` and `tsc` do not look at them. The tests are `test/unit/Baseline*.test.js`.
 
@@ -17,6 +17,7 @@ tree of take 1 ──► baseline-extract ─┐
 tree of take 2 ──► baseline-extract ─┼─► baseline-redact ──► rows of defaults ──► baseline-leakscan ──► commit
 other tenant   ──► baseline-extract ─┘         (R1 to R8)                          (R8, again)
 tree of take 1, take 2 and a development tenant ──► baseline-extract ──► baseline-classify ──► counts
+tree of take 1, take 2 ──► baseline-refresh (extract, redact twice, scan) ──► candidate rows and their difference from the shipped ones
 ```
 
 A **take** is one read of the whole configuration of one tenant: the folders that `frodo config export -A -d -R -N --no-coords -D <dir>` and `frodo config pull all -D <dir>` write. A tree may be the folder of one command or a folder that holds each command's folder one level down. The first take and a second one made some time later are compared (R5); a second tenant is compared once (R6).
@@ -27,6 +28,7 @@ A **take** is one read of the whole configuration of one tenant: the folders tha
 | `baseline-redact.mjs`   | `--take1 <dir> --take2 <dir> [--other <dir>] --deny <file> --out <dir> [--report <name>]` | `settings/<type>.json` rows, a report            | 0, 2, 3, 4, 5 |
 | `baseline-leakscan.mjs` | `--in <dir> --deny <file> [--lists-only]`                                                 | nothing (it writes no file)                      | 0, 2, 3, 5    |
 | `baseline-classify.mjs` | `--take1 <dir> --take2 <dir> --dev <dir> --out <dir> [--setup <file>]`                    | `classification.json`, `counts.md`               | 0, 2, 5       |
+| `baseline-refresh.mjs`  | `--take1 <tree> --take2 <tree> --deny <file> --harvested-on <date> --out <dir>`           | `candidate/` (rows and manifest), `private/`     | 0, 2, 3, 4, 5 |
 
 `<dir>` of redact and classify is the `--out` folder of `baseline-extract` for that take. Every tool also takes `--help`.
 
@@ -43,7 +45,7 @@ Exit codes: **0** done. **2** a bad command line, or an input that cannot be use
 
 Picks the 13 settings objects and the list keys out of a tree.
 
-The settings objects: `access-config`, `audit`, `authn` (the authentication settings of a realm), `config-metadata`, `cookie-domains`, `cors` (the IDM filter), `csp`, `email-provider`, `idm-authentication`, `kba`, `org-privileges` (realm), `password-policy` (realm) and `ui-config`. Each has one or two places in a tree (the export and the pull layout); the table `SETTINGS` in the script lists them, and the first one that exists wins (the report names the others). An object that is in no place is reported as absent in `extract-report.json` and in the summary line, and is not an error: some objects do not exist on every tenant. Realm-scoped objects are read for the realms of `--realms` (default `alpha,bravo`).
+The settings objects: `access-config`, `audit`, `authn` (the authentication settings of a realm), `config-metadata`, `cookie-domains`, `cors` (the IDM filter), `csp`, `email-provider`, `idm-authentication`, `kba`, `org-privileges` (realm), `password-policy` (realm) and `ui-config`. Each has one or two places in a tree (the export and the pull layout); the table `SETTINGS` in the script lists them, and the first one that exists wins (the report names the others). `idm-authentication` is read from the pull layout only: `config export` moves its script into a file of its own and leaves the name of that file in its place. An object that is in no place is reported as absent in `extract-report.json` and in the summary line, and is not an error: some objects do not exist on every tenant. Realm-scoped objects are read for the realms of `--realms` (default `alpha,bravo`).
 
 `lists.json` holds, per type and scope, the ids and names of the objects of the export layout (`global/<type>/` and `realm/root-<realm>/<type>/`). It is the input of `baseline-classify`.
 
@@ -131,13 +133,26 @@ Some of these would flag platform defaults; the tools prefer to stop on too much
 
 Safe to run over a real tenant's trees whose output may be committed, provided the private denylist is complete and is run on the exact folder to commit, and the maintainer reads the redact report and the committed diff. **Not safe in `--patterns-only` mode**: that mode leaves everything in the list above to nobody.
 
+## `baseline-refresh`
+
+Runs the steps of a refresh of the rows in their order and stops at the first one that does not end with 0: `baseline-extract` of each take (and of `--other`), `baseline-redact` of the takes and again with the takes swapped (the two runs must give the same bytes), a copy of the rows into `candidate/settings/` without the types that have none (`cors`, whose default its step holds, and `config-metadata`, for which none is known), a `manifest.json` with the day given with `--harvested-on`, a stop at a row that holds the name of a file (`file://`), and the scan of this folder with the denylist on `candidate/`. Then it says for each row how many key paths differ from the shipped one (`--shipped`, default `src/ops/configDeleteBaseline/cloud/`), which rows are new and which are missing. It writes below `--out` only and refuses an `--out` under `src/`; a person reads `candidate/` and `private/redact/redact-report.json` and copies `candidate/` over the shipped folder. `private/` is as private as the trees.
+
+```console
+node tools/baseline/baseline-refresh.mjs --take1 <tree> --take2 <tree> --deny <the private denylist> \
+  --harvested-on <the day of the read> --out <a new folder outside the repository>
+```
+
+After the copy, `test/unit/ShippedSettingsRows.test.js` fails until the digests of the changed rows, and a `keep` path that a refresh added, are written into it, so that the change is read.
+
 ## Refreshing a baseline
+
+For the rows of the settings types steps 2 to 4 are one run of `baseline-refresh` (above).
 
 1. Read the tenant twice, the second time at least half an hour after the first, with read-only commands (`config export`, `config pull`). Keep the trees private.
 2. `baseline-extract` each take.
 3. `baseline-redact` the takes with the private denylist. Read the report: what is `kept`, `volatile`, `unstable`, different on the other tenant, which allow-list entries were used, and the `NOTE` lines about a `--keep` or `--volatile` entry that matched nothing (a typo leaves a customer's value inside `default`).
 4. `baseline-leakscan --in <the --out folder of redact> --deny <the private denylist>`: it reads the rows below `settings/` and the report next to them, and ends 0 on a clean result (the digests of the report are no keys). Then run it on the exact folder that you are going to commit. The `lists.json` that `baseline-extract` writes is working data and is never committed (it holds the ids and names of every object of the tenant, and its UUIDs are findings); the lists to commit are the `baseline` block of the private `classification.json`, which the data change selects from, and every UUID in them must be named in `platformIds` of the `manifest.json` of the committed folder (the scan reads it from there).
 5. `baseline-classify` the lists for the keys of the lists.
-6. Commit only the files below `settings/` and the lists, with the date of the read. The report of redact stays private: it holds key paths, and with `--other` the paths of the second tenant.
+6. Commit only the files below `settings/` and the lists, with the date of the read (the rows of the settings types and their `manifest.json` go to `src/ops/configDeleteBaseline/cloud/`). The report of redact stays private: it holds key paths, and with `--other` the paths of the second tenant.
 
 Secrets are never exported in the clear and none are committed ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0033-secrets-are-never-exported-in-the-clear-exports-encrypt-them.md)); these tools are one of the ways that rule is kept for this data.

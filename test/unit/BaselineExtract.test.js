@@ -191,8 +191,47 @@ describe('the settings objects', () => {
     const result = extract(path.join(FIXTURE, 'f-t1-b1'));
     expect(result.code).toBe(0);
     expect(result.out).toContain(
-      '11 of 13 settings types found (absent: cookie-domains, csp)'
+      '10 of 13 settings types found (absent: cookie-domains, csp, idm-authentication)'
     );
+  });
+
+  it('takes the IDM authentication configuration from the pull layout only, because the export names a file in place of its script', () => {
+    const tree = copyFixture();
+    const form = path.join(
+      tree,
+      'f-t1-b1/global/idm/authentication/authentication.idm.json'
+    );
+    fs.mkdirSync(path.dirname(form), { recursive: true });
+    fs.writeFileSync(
+      form,
+      JSON.stringify({
+        idm: {
+          authentication: {
+            _id: 'authentication',
+            rsFilter: {
+              augmentSecurityContext: { source: 'file://sample.js' },
+            },
+          },
+        },
+      })
+    );
+    const result = extract(tree);
+    expect(result.code).toBe(0);
+    const found = readJson(result.dir, 'extract-report.json').settings.found;
+    expect(found.find((f) => f.type === 'idm-authentication')).toEqual({
+      type: 'idm-authentication',
+      scope: 'global',
+      source: 'f-t1-b4a/idm-authentication-config/authentication.json',
+      alsoIn: [],
+    });
+    expect(
+      readJson(result.dir, 'settings/global/idm-authentication.json')._id
+    ).toBe('authentication');
+    expect(
+      JSON.stringify(
+        readJson(result.dir, 'settings/global/idm-authentication.json')
+      )
+    ).not.toContain('file://');
   });
 
   it('reads the realms it is told to read', () => {
