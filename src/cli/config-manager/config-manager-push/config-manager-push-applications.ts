@@ -2,7 +2,10 @@ import { frodo } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { configManagerImportApplications } from '../../../ops/ApplicationConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { APPLICATION_KEY_SET_PUSH_SENTENCE } from '../../../utils/domain/PlaceholderValues';
+import {
+  APPLICATION_KEY_SET_PUSH_SENTENCE,
+  CLIENT_WITHOUT_SECRET_PUSH_SENTENCE,
+} from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -30,6 +33,8 @@ export default function setup() {
     )
     .description(
       'Import applications from the folders realms/<realm>/applications/<name>/ that "pull apps" writes. Everything of an application is read and checked before anything of it is written; then the scripts it uses, its connector and mappings, its OAuth2 client, its SAML providers and the circles of trust the providers are members of are imported, and the application itself last. An application is matched by its name: the tenant\'s application of that name is updated in place, and a new one is created if there is none. The secret of an OAuth2 client is read from the environment variable named in its file (APP_<REALM>_<CLIENT ID>_CLIENT_SECRET); an application whose variable is not set, or a confidential client that needs a secret and whose file holds none, is not imported. ' +
+        CLIENT_WITHOUT_SECRET_PUSH_SENTENCE +
+        ' ' +
         APPLICATION_KEY_SET_PUSH_SENTENCE +
         ' The ESVs that the files refer to have to exist in the target. Members, owners and roles of an application, and the glossary values and request forms of Identity Governance tenants, are never changed.'
     )
