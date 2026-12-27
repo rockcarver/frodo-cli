@@ -679,11 +679,12 @@ describe('the applications step of config delete, when every listed id is a plai
       const run = tenant.run(line);
 
       expect(run.status).toBe(0);
+      // the last list is the one of the look-up of the ESVs, which comes before the variables: an application can name one
       expect(
         tenant.log().filter((entry) => entry.includes('/alpha_application'))
       ).toEqual(
         line.endsWith('-d')
-          ? [LIST, LIST]
+          ? [LIST, LIST, LIST]
           : [
               LIST,
               LIST,
@@ -691,6 +692,7 @@ describe('the applications step of config delete, when every listed id is a plai
                 ([, , segment]) =>
                   `DELETE /openidm/managed/alpha_application/${segment}`
               ),
+              LIST,
             ]
       );
     }
