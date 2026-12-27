@@ -30,6 +30,35 @@ beforeAll(() => {
   );
 });
 
+/**
+ * The scopes of the token of a real Cloud service account, the ones it is created with (the list of the library): there
+ * is none of the admin federation, so the library refuses that read before it sends it.
+ */
+const SERVICE_ACCOUNT_SCOPES = [
+  'fr:am:*',
+  'fr:idc:analytics:*',
+  'fr:idc:direct-configuration:session:*',
+  'fr:autoaccess:*',
+  'fr:idc:certificate:*',
+  'fr:idc:content-security-policy:*',
+  'fr:idc:cookie-domain:*',
+  'fr:idc:custom-domain:*',
+  'fr:idc:dataset:*',
+  'fr:idc:esv:*',
+  'fr:idc:feature:*',
+  'fr:idm:*',
+  'fr:iga:*',
+  'fr:idc:promotion:*',
+  'fr:idc:release:*',
+  'fr:idc:sso-cookie:*',
+  'fr:idc:proxy-connect:*',
+  'fr:idc:ws:admin',
+  'fr:idc:telemetry:*',
+].join(' ');
+
+/** The line that says that a place of the tenant is not looked at. */
+const NOT_LOOKED_AT = 'Not looked at: the admin federation providers';
+
 const base64 = (text) => Buffer.from(text, 'utf8').toString('base64');
 const variable = (_id, value = 'plain') => ({
   _id,
@@ -85,7 +114,7 @@ function esvTenant({ failRequests } = {}) {
   };
 }
 
-function useTenant(data) {
+function useTenant(data, { env = {} } = {}) {
   const tenant = {};
   beforeEach(async () => {
     tenant.home = createShellTestHome();
@@ -93,6 +122,7 @@ function useTenant(data) {
     tenant.fake = await startFakeAm({
       recordPath: tenant.record,
       journey: 'service-account',
+      tokenScope: SERVICE_ACCOUNT_SCOPES,
       ...data(),
     });
   });
@@ -130,6 +160,7 @@ function useTenant(data) {
           FRODO_SA_ID: 'test-account',
           FRODO_SA_JWK: jwk,
           FRODO_CREDENTIAL: '',
+          ...env,
         },
       }
     );
@@ -237,11 +268,57 @@ describe('the ESVs that something left in place uses', () => {
     expect(result.status).toBe(0);
   });
 
+  test.each([
+    ['a run with -y', 'config delete --all -y'],
+    ['a plan', 'config delete --all -d'],
+  ])(
+    '%s of a service account says before the first step that admin federation is not looked at, reads nothing of it, and exits 0',
+    (_what, line) => {
+      const result = tenant.run(line);
+
+      expect(result.output).toContain(NOT_LOOKED_AT);
+      expect(result.output.indexOf(NOT_LOOKED_AT)).toBeLessThan(
+        result.output.indexOf('Step 1/')
+      );
+      // said once, not again where the look-up runs
+      expect(result.output.split(NOT_LOOKED_AT)).toHaveLength(2);
+      expect(result.output).not.toContain('Not read:');
+      expect(
+        readRequests(tenant.record).filter((request) =>
+          /\/realms\/root\/realm-config\/services\/SocialIdentityProviders/.test(
+            request.url
+          )
+        )
+      ).toEqual([]);
+      expect(result.status).toBe(0);
+    }
+  );
+
   test('a static run, which deletes no ESV, reads nothing for them', () => {
     const result = tenant.run('config delete --all --static -y');
 
     expect(result.output).not.toContain('Looking up what uses');
+    expect(result.output).not.toContain(NOT_LOOKED_AT);
     expect(tenant.deletedEsvs()).toEqual([]);
+  });
+});
+
+describe('a connection that holds a user besides the service account', () => {
+  const tenant = useTenant(() => esvTenant(), {
+    env: { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' },
+  });
+
+  test('the look-up does not log the user in for the scope that the service account lacks', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(
+      readRequests(tenant.record).filter((request) =>
+        request.url.includes('/authenticate')
+      )
+    ).toEqual([]);
+    expect(result.output).toContain(NOT_LOOKED_AT);
+    expect(tenant.deletedEsvs()).toEqual(['esv-by-deleted', 'esv-unused']);
+    expect(result.status).toBe(0);
   });
 });
 

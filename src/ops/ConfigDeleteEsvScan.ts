@@ -84,10 +84,14 @@ export function nothingThere(error: unknown, depth = 0): boolean {
   );
 }
 
-/** Whether the tenant refused the identity of the run (401 or 403). */
+/**
+ * Whether the identity of the run is refused: by the tenant (401 or 403), or by the library, which sends no request
+ * that needs a scope that the token of the run does not name.
+ */
 export function notPermitted(error: unknown, depth = 0): boolean {
   if (!error || typeof error !== 'object' || depth > 20) return false;
-  const { status, originals } = linkOf(error);
+  const { code, status, originals } = linkOf(error);
+  if (code === 'INSUFFICIENT_SCOPE') return true;
   if (originals.length <= 1 && (status === 401 || status === 403)) return true;
   return (
     originals.length > 0 &&
@@ -138,6 +142,28 @@ const removed = (
   realm?: string,
   ...ids: string[]
 ): EsvRemover[] => [{ step, realm, ids }];
+
+/**
+ * One read of many of a source. What it does not find holds nothing, and what it cannot read is one unread place: in
+ * both cases what the other reads of the source found stays.
+ */
+async function readItem(
+  unread: EsvUnread[],
+  label: string,
+  read: () => Promise<void>,
+  secretsOnly = false
+): Promise<void> {
+  try {
+    await read();
+  } catch (error) {
+    if (nothingThere(error)) return;
+    unread.push({
+      label,
+      why: whyOf(error),
+      ...(secretsOnly ? { secretsOnly: true } : {}),
+    });
+  }
+}
 
 /** The nodes of each journey, the inner nodes of its page nodes included. */
 function ownersOfNodes(
@@ -298,12 +324,15 @@ function realmSources(realm: string, shared: Shared): Source[] {
     source('SAML providers', async () => {
       const places: EsvPlace[] = [];
       for (const stub of await frodo.saml2.entityProvider.readSaml2ProviderStubs()) {
-        places.push({
-          label: `SAML provider '${shown(stub.entityId)}'${where}`,
-          data: await frodo.saml2.entityProvider.readSaml2Provider(
-            stub.entityId
-          ),
-          removedBy: removed('saml', realm, stub.entityId),
+        const label = `SAML provider '${shown(stub.entityId)}'${where}`;
+        await readItem(shared.unread, label, async () => {
+          places.push({
+            label,
+            data: await frodo.saml2.entityProvider.readSaml2Provider(
+              stub.entityId
+            ),
+            removedBy: removed('saml', realm, stub.entityId),
+          });
         });
       }
       return places;
@@ -389,23 +418,30 @@ function realmSources(realm: string, shared: Shared): Source[] {
           const type = (store as { _type?: { _id?: string } })._type
             ?._id as string;
           if (!frodo.secretStore.canSecretStoreHaveMappings(type)) continue;
-          const mappings = await frodo.secretStore.readSecretStoreMappings(
-            store._id as string,
-            type,
-            false
-          );
-          places.push(
-            ...placesOf(mappings, (mapping) => ({
-              label: `the mapping '${shown(mapping.secretId ?? mapping._id)}' of secret store '${shown(store._id)}'${where}`,
-              removedBy:
-                store._id === ESV_SECRET_STORE_ID
-                  ? removed(
-                      'secretstore-mappings',
-                      realm,
-                      mapping._id as string
-                    )
-                  : [],
-            }))
+          await readItem(
+            shared.unread,
+            `the mappings of secret store '${shown(store._id)}'${where}`,
+            async () => {
+              const mappings = await frodo.secretStore.readSecretStoreMappings(
+                store._id as string,
+                type,
+                false
+              );
+              places.push(
+                ...placesOf(mappings, (mapping) => ({
+                  label: `the mapping '${shown(mapping.secretId ?? mapping._id)}' of secret store '${shown(store._id)}'${where}`,
+                  removedBy:
+                    store._id === ESV_SECRET_STORE_ID
+                      ? removed(
+                          'secretstore-mappings',
+                          realm,
+                          mapping._id as string
+                        )
+                      : [],
+                }))
+              );
+            },
+            true
           );
         }
         return places;
@@ -686,6 +722,46 @@ function globalSources(shared: Shared): Source[] {
   ];
 }
 
+/** What is said when the identity of the run may not read the admin federation providers. */
+export const ADMIN_FEDERATION_NOTE =
+  'Not looked at: the admin federation providers, which this identity may not read (a service account never may). A variable or secret that only they use is not seen, and this run deletes it.';
+
+/**
+ * Runs a read that must not change who the run is. For a request that needs a scope that the token lacks, or that the
+ * tenant refuses a browser login, the library would log in with another credential of the connection and go on with it,
+ * in the middle of a delete.
+ */
+async function asTheRunIs<T>(read: () => Promise<T>): Promise<T> {
+  const escalate = state.getPrivilegeEscalationHandler?.();
+  if (escalate === undefined) return read();
+  state.setPrivilegeEscalationHandler(undefined);
+  try {
+    return await read();
+  } finally {
+    state.setPrivilegeEscalationHandler(escalate);
+  }
+}
+
+const readAdminFederation = () =>
+  asTheRunIs(() => frodo.cloud.adminFed.readAdminFederationProviders());
+
+/**
+ * What a run that deletes ESVs will not look at, asked before anything is deleted so that it is seen in time: the admin
+ * federation providers, where the identity of the run may not read them. A read that fails in any other way says
+ * nothing here: the look-up reports it and keeps what could be used there.
+ * @returns {Promise<string[]>} the lines, none where everything can be read
+ */
+export async function esvNotesBeforeDelete(): Promise<string[]> {
+  try {
+    await readAdminFederation();
+  } catch (error) {
+    if (!nothingThere(error) && notPermitted(error)) {
+      return [ADMIN_FEDERATION_NOTE];
+    }
+  }
+  return [];
+}
+
 /**
  * The admin federation providers of the tenant. Identity Cloud lets no service account read them, and no delete touches
  * them, so a refusal of the identity is said and keeps nothing; any other failure is a place that could not be read.
@@ -696,18 +772,13 @@ async function adminFederationPlaces(
 ): Promise<EsvPlace[]> {
   const label = 'the admin federation providers';
   try {
-    return placesOf(
-      await frodo.cloud.adminFed.readAdminFederationProviders(),
-      (provider) => ({
-        label: `admin federation provider '${shown(provider._id)}'`,
-      })
-    );
+    return placesOf(await readAdminFederation(), (provider) => ({
+      label: `admin federation provider '${shown(provider._id)}'`,
+    }));
   } catch (error) {
     if (nothingThere(error)) return [];
     if (notPermitted(error)) {
-      notes.push(
-        'Not looked at: the admin federation providers, which this identity may not read (a service account never may). An ESV that only they use is not seen.'
-      );
+      notes.push(ADMIN_FEDERATION_NOTE);
       return [];
     }
     unread.push({ label, why: whyOf(error) });

@@ -88,6 +88,8 @@ export type DeleteDeps = {
   now?: () => Date;
   /** What uses the ESVs of the tenant, asked before the first step that deletes one. Without it those steps delete none. */
   scanEsvUses?: (request: EsvScanRequest) => Promise<EsvScanReport>;
+  /** What that look-up will not look at, asked before the first step of a run that deletes ESVs, so that it is seen before anything is deleted. */
+  esvNotesBeforeDelete?: () => Promise<string[]>;
 };
 
 /** What a run answers. */
@@ -443,7 +445,8 @@ async function lookUpEsvUses(
   request: DeleteRequest,
   scan: NonNullable<DeleteDeps['scanEsvUses']>,
   standing: EsvStanding,
-  secrets: boolean
+  secrets: boolean,
+  said: ReadonlySet<string>
 ): Promise<(candidate: { id: string }) => Spared | undefined> {
   printMessage(
     `Looking up what uses the environment variables${secrets ? ' and secrets' : ''}.`
@@ -464,7 +467,10 @@ async function lookUpEsvUses(
   for (const place of report.unread) {
     printMessage(`Not read: ${place.label} (${place.why}).`, 'error');
   }
-  for (const note of report.notes) printMessage(note, 'warn');
+  // what was said before the first step is not said again
+  for (const note of report.notes) {
+    if (!said.has(note)) printMessage(note, 'warn');
+  }
   if (request.dryRun && report.checked.size > 0) {
     printMessage(
       'This plan counts what the run will neither delete nor reset. The run reads the tenant again after its deletes and decides then.'
@@ -762,6 +768,17 @@ export async function runConfigDelete(
     deps,
     'scanEsvUses'
   );
+  // what the look-up will not see is said before anything is deleted, also in a run without a plan
+  const said = new Set<string>();
+  const notesBefore = ownMember<
+    NonNullable<DeleteDeps['esvNotesBeforeDelete']>
+  >(deps, 'esvNotesBeforeDelete');
+  if (notesBefore && steps.some((step) => ESV_STEPS.has(step.name))) {
+    for (const note of await notesBefore()) {
+      said.add(note);
+      printMessage(note, 'warn');
+    }
+  }
   // asked once, before the first step that deletes an ESV
   let spare: Promise<(candidate: { id: string }) => Spared | undefined>;
   const esvSpare = () =>
@@ -772,7 +789,8 @@ export async function runConfigDelete(
             request,
             scan,
             standing,
-            steps.some((step) => step.name === 'secrets')
+            steps.some((step) => step.name === 'secrets'),
+            said
           ));
   const runStep = async (
     step: DeleteStep,

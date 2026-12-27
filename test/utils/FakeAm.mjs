@@ -245,6 +245,9 @@
  * (it answers it with `200`; the provider is then gone for every realm, as the fake does not tell them apart).
  * The providers are kept in memory.
  * The failing answers come from FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_TOKEN_SCOPE=<scopes> is the `scope` that the token endpoint of the service-account journey answers with, as AM
+ * does: the library then refuses, without sending it, a request that needs a scope that is not in the list (without the
+ * option the answer names none, and every request is sent).
  * FAKE_AM_ACCESS_TOKEN=<text> is the `access_token` that the token endpoint of the service-account
  * journey answers with (default: `fake-service-account-token`). FAKE_AM_SESSION_TOKEN=<text> is
  * the `tokenId` that a plain login ends with (default: `fake-token`).
@@ -1929,6 +1932,10 @@ const server = http.createServer((req, res) => {
         access_token: accessToken,
         token_type: 'Bearer',
         expires_in: 3600,
+        // a real token names its scopes, and the library refuses, before it sends it, a request that needs another
+        ...(process.env.FAKE_AM_TOKEN_SCOPE
+          ? { scope: process.env.FAKE_AM_TOKEN_SCOPE }
+          : {}),
       });
     }
     if (serveAiAgents(req, body, send)) return;
