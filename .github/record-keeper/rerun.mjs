@@ -20,6 +20,12 @@ const MAX_PAGES = 20;
 const TIMEOUT_MS = 30_000;
 const POLL_MS = 10_000;
 const WAIT_MS = 120_000;
+// How many times a read is made in all (the first time and the times it is asked again), and how long the program waits before the next time: 1000 milliseconds times the attempt that has just failed.
+const ATTEMPTS = 3;
+// A connection that the server closed while the program was computing, and that the program then used again.
+const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+// The longest wait that GitHub may ask for with `retry-after` (a 403 or a 429) that the program makes.
+const MAX_WAIT_SECONDS = 60;
 /** The workflow that is run again, by the name of its file, and the event of its runs for a pull request. */
 export const WORKFLOW_FILE = 'records-integrity.yml';
 export const WORKFLOW_EVENT = 'pull_request_target';
@@ -91,28 +97,59 @@ function apiBase(address) {
 const notWhatItNeeds = (context, url) => new CannotRun(`the answer to ${printable(url.slice(context.base.length))} is not what the re-run needs`);
 
 /**
- * One request. A redirect is never followed, so the token cannot be sent to another place. A request that writes is made once. The answer of a
- * request that writes is not read: GitHub answers 201 with nothing in it that the program needs.
+ * How many milliseconds to wait before a GET is asked again after this answer, or null when it is not asked again. A status from 500 to 599 is asked
+ * again after 1000 milliseconds times the number of the attempt that failed. A 403 or a 429 that carries `retry-after` (the secondary limit) is asked
+ * again after that many seconds when it is a number above 0 and up to `MAX_WAIT_SECONDS`, unless `x-ratelimit-remaining` is 0: the primary limit is
+ * used up, and a wait that is short enough to make would not help. Any other answer is not asked again. This is the rule of the updater.
+ */
+function waitBefore(response, attempt) {
+  if (response.status >= 500 && response.status <= 599) return 1000 * attempt;
+  if (response.status !== 403 && response.status !== 429) return null;
+  if (response.headers.get('x-ratelimit-remaining') === '0') return null;
+  const after = Number(response.headers.get('retry-after'));
+  return Number.isFinite(after) && after > 0 && after <= MAX_WAIT_SECONDS ? after * 1000 : null;
+}
+
+/**
+ * One request. A redirect is never followed, so the token cannot be sent to another place. A GET is asked again, at most `ATTEMPTS` times in all, when its
+ * connection was reset, when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait (`waitBefore`); the wait before a new attempt
+ * after a reset or a 5xx is 1000 milliseconds times the number of the attempt that failed. A request that writes is made once, because it may have been
+ * received. The answer of a request that writes is not read: GitHub answers 201 with nothing in it that the program needs.
  */
 async function request(context, method, url, { ok = [200] } = {}) {
   const where = printable(url.slice(context.base.length));
-  let response;
-  try {
-    response = await context.fetch(url, {
-      method,
-      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${context.token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'record-keeper' },
-      redirect: 'error',
-      signal: AbortSignal.timeout(context.timeout),
-    });
-  } catch (error) {
-    throw new CannotRun(`${method} ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
-  }
-  if (!ok.includes(response.status)) throw new CannotRun(`${method} ${where} answered ${response.status}`);
-  if (method !== 'GET') return { body: null, link: null };
-  try {
-    return { body: await response.json(), link: response.headers.get('link') };
-  } catch {
-    throw notWhatItNeeds(context, url);
+  for (let attempt = 1; ; attempt++) {
+    let response;
+    try {
+      response = await context.fetch(url, {
+        method,
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${context.token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'record-keeper' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(context.timeout),
+      });
+    } catch (error) {
+      if (method === 'GET' && attempt < ATTEMPTS && RESET.has(error.cause?.code)) {
+        await context.sleep(1000 * attempt);
+        continue;
+      }
+      throw new CannotRun(`${method} ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
+    }
+    if (!ok.includes(response.status)) {
+      const wait = method === 'GET' && attempt < ATTEMPTS ? waitBefore(response, attempt) : null;
+      if (wait !== null) {
+        // The answer is not read: the connection is let go, and the program asks again.
+        await response.body?.cancel();
+        await context.sleep(wait);
+        continue;
+      }
+      throw new CannotRun(`${method} ${where} answered ${response.status}`);
+    }
+    if (method !== 'GET') return { body: null, link: null };
+    try {
+      return { body: await response.json(), link: response.headers.get('link') };
+    } catch {
+      throw notWhatItNeeds(context, url);
+    }
   }
 }
 
@@ -240,7 +277,7 @@ const word = (run) => `${run.status}${run.conclusion === null ? '' : `, ${run.co
 
 /**
  * Asks for the re-run for the open pull requests of a commit. Returns { code, stdout, stderr } like the other programs of the kit. `fetch` is the one
- * of Node, `timeout` the milliseconds for one request, `sleep` waits for some milliseconds and `now` is the clock; the tests replace them. `write` is
+ * of Node, `timeout` the milliseconds for one request, `sleep` waits for some milliseconds (while a run is polled, and before a read is asked again) and `now` is the clock; the tests replace them. `write` is
  * called with every line as it is printed, so that a job shows a wait as it happens; the lines are also in `stdout`.
  */
 export async function rerun({ repo, headSha, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }), write = () => {} }) {
@@ -258,7 +295,7 @@ export async function rerun({ repo, headSha, token, api = DEFAULT_API, cwd = '.'
       throw new CannotRun('repository: must be owner/name');
     }
     if (typeof headSha !== 'string' || !HEAD_SHA.test(headSha)) throw new CannotRun('head sha: must be 40 hexadecimal digits, in lower case');
-    const context = { base: apiBase(api), repo, token, fetch, timeout };
+    const context = { base: apiBase(api), repo, token, fetch, timeout, sleep };
     say(`re-run of the check for commit ${headSha} in ${repo}`);
 
     const owners = readOwners(cwd);

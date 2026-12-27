@@ -18,6 +18,12 @@ import { Unreadable, printable, run, runGit } from './record-keeper.mjs';
 const DEFAULT_API = 'https://api.github.com';
 const MAX_PAGES = 200;
 const TIMEOUT_MS = 30_000;
+// How many times a read is made in all (the first time and the times it is asked again), and how long the check waits before the next time: 1000 milliseconds times the attempt that has just failed.
+const ATTEMPTS = 3;
+// A connection that the server closed while the program was computing, and that the program then used again.
+const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+// The longest wait that GitHub may ask for with `retry-after` (a 403 or a 429) that the program makes.
+const MAX_WAIT_SECONDS = 60;
 const REVIEWS_FILE = 'reviews.json';
 const CASES_FILE = 'cases.json';
 const MAX_CASES = 50;
@@ -52,25 +58,58 @@ function apiBase(address) {
   return url.origin + url.pathname.replace(/\/+$/, '');
 }
 
-/** One GET. A redirect is never followed, so the token cannot be sent to another place. */
+/**
+ * How many milliseconds to wait before a GET is asked again after this answer, or null when it is not asked again. A status from 500 to 599 is asked
+ * again after 1000 milliseconds times the number of the attempt that failed. A 403 or a 429 that carries `retry-after` (the secondary limit) is asked
+ * again after that many seconds when it is a number above 0 and up to `MAX_WAIT_SECONDS`, unless `x-ratelimit-remaining` is 0: the primary limit is
+ * used up, and a wait that is short enough to make would not help. Any other answer is not asked again. This is the rule of the updater.
+ */
+function waitBefore(response, attempt) {
+  if (response.status >= 500 && response.status <= 599) return 1000 * attempt;
+  if (response.status !== 403 && response.status !== 429) return null;
+  if (response.headers.get('x-ratelimit-remaining') === '0') return null;
+  const after = Number(response.headers.get('retry-after'));
+  return Number.isFinite(after) && after > 0 && after <= MAX_WAIT_SECONDS ? after * 1000 : null;
+}
+
+/**
+ * One GET. A redirect is never followed, so the token cannot be sent to another place. A GET is asked again, at most `ATTEMPTS` times in all, when its
+ * connection was reset, when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait (`waitBefore`); the wait before a new attempt
+ * after a reset or a 5xx is 1000 milliseconds times the number of the attempt that failed. The status of the last answer is the one that is reported.
+ */
 async function get(context, url, absent = []) {
   const where = printable(url.slice(context.base.length));
-  let response;
-  try {
-    response = await context.fetch(url, {
-      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${context.token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'record-keeper' },
-      redirect: 'error',
-      signal: AbortSignal.timeout(context.timeout),
-    });
-  } catch (error) {
-    throw new CannotRun(`GET ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
-  }
-  if (absent.includes(response.status)) return { body: null, link: null, absent: true };
-  if (response.status !== 200) throw new CannotRun(`GET ${where} answered ${response.status}`);
-  try {
-    return { body: await response.json(), link: response.headers.get('link') };
-  } catch {
-    throw new CannotRun(`the answer to ${where} is not what the check needs`);
+  for (let attempt = 1; ; attempt++) {
+    let response;
+    try {
+      response = await context.fetch(url, {
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${context.token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'record-keeper' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(context.timeout),
+      });
+    } catch (error) {
+      if (attempt < ATTEMPTS && RESET.has(error.cause?.code)) {
+        await context.sleep(1000 * attempt);
+        continue;
+      }
+      throw new CannotRun(`GET ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
+    }
+    if (absent.includes(response.status)) return { body: null, link: null, absent: true };
+    if (response.status !== 200) {
+      const wait = attempt < ATTEMPTS ? waitBefore(response, attempt) : null;
+      if (wait !== null) {
+        // The answer is not read: the connection is let go, and the check asks again.
+        await response.body?.cancel();
+        await context.sleep(wait);
+        continue;
+      }
+      throw new CannotRun(`GET ${where} answered ${response.status}`);
+    }
+    try {
+      return { body: await response.json(), link: response.headers.get('link') };
+    } catch {
+      throw new CannotRun(`the answer to ${where} is not what the check needs`);
+    }
   }
 }
 
@@ -197,9 +236,9 @@ function git(cwd, args) {
 
 /**
  * Judges a pull request. Returns { code, stdout, stderr } like the command line of record-keeper.mjs.
- * `fetch` is the one of Node and `timeout` the milliseconds for one request; the tests replace them.
+ * `fetch` is the one of Node, `timeout` the milliseconds for one request and `sleep` how to wait before a read is asked again; the tests replace them.
  */
-export async function checkPullRequest({ repo, number, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now }) {
+export async function checkPullRequest({ repo, number, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) }) {
   try {
     if (typeof token !== 'string' || !/^\S+$/.test(token)) throw new CannotRun('no token');
     const parts = typeof repo === 'string' ? repo.split('/') : [];
@@ -209,7 +248,7 @@ export async function checkPullRequest({ repo, number, token, api = DEFAULT_API,
     if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || number > 999_999_999) {
       throw new CannotRun('pull request number: must be a positive integer of at most 9 digits');
     }
-    const context = { base: apiBase(api), repo, token, fetch, timeout };
+    const context = { base: apiBase(api), repo, token, fetch, timeout, sleep };
     const first = await readPullRequest(context, number);
     const pages = await readReviewPages(context, number);
     const second = await readPullRequest(context, number);

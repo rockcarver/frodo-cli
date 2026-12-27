@@ -7,7 +7,10 @@ import {
   type VariablesExportInterface,
   type VariableSkeleton,
 } from '@rockcarver/frodo-lib';
-import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import {
+  getFullExportConfigForSearch,
+  getIdLocations,
+} from '../../utils/Config';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
@@ -124,7 +127,7 @@ export async function listVariables(
     : [c.heading('Id')];
   if (usage) {
     try {
-      fullExport = await getFullExportConfig(file);
+      fullExport = await getFullExportConfigForSearch(file);
     } catch (error) {
       printMessage(`Error determining variable usage`, 'error');
       printError(error);
@@ -367,7 +370,7 @@ export async function describeVariable(
     };
     if (usage) {
       try {
-        const fullExport = await getFullExportConfig(file);
+        const fullExport = await getFullExportConfigForSearch(file);
         //Delete variables from full export so they aren't mistakenly used for determining usage
         delete fullExport.global.variable;
         variable.locations = getIdLocations(fullExport, variableId, true);

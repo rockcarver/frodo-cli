@@ -34,6 +34,12 @@ import {
 } from '../utils/terminal/Console';
 import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import {
+  createFileEncrypter,
+  getWithOpenedSecrets,
+  isEncryptedSecret,
+  warnNotExtracted,
+} from './ExportSecretsOps';
+import {
   getLegacyMappingsFromFiles,
   writeMappingJsonToDirectory,
   writeSyncJsonToDirectory,
@@ -346,10 +352,11 @@ export async function exportManagedObjectToFile(
   extract: boolean = false
 ): Promise<boolean> {
   try {
-    const exportData = (await readSubConfigEntity(
-      'managed',
-      name
-    )) as ObjectSkeleton;
+    const encrypter = createFileEncrypter();
+    // a read, not an export of the library: its secrets are encrypted here, before anything of it is written
+    const exportData = encrypter.encrypt(
+      (await readSubConfigEntity('managed', name)) as ObjectSkeleton
+    );
     if (extract) {
       // the folder of the object, which its references are relative to
       const folder = nameInStem(name, '');
@@ -360,11 +367,13 @@ export async function exportManagedObjectToFile(
           exportedFilePath(`${folder}/${fileName}`),
           false
         );
+        encrypter.report();
         return true;
       }
     }
     const fileName = file || getTypedFilename(name, 'managed');
     saveJsonToFile(exportData, getFilePath(fileName, true), false);
+    encrypter.report();
     return true;
   } catch (error) {
     printError(error, `Error exporting config managed object ${name}`);
@@ -1564,6 +1573,30 @@ export async function updateManagedObjectSchemaPropertyCli(
 }
 
 /**
+ * Write the definition of a property, read from the tenant, to a file. It is a read and not an export of the library, so
+ * its secrets are encrypted here. The rules of secrets read a definition as one under `properties`, where the managed
+ * object holds it, and it is looked at there.
+ * @param {string} propertyName the name of the property
+ * @param {unknown} property the definition
+ * @param {string} filePath the file to write
+ */
+function savePropertyDefinition(
+  propertyName: string,
+  property: unknown,
+  filePath: string
+): void {
+  const encrypter = createFileEncrypter();
+  saveJsonToFile(
+    encrypter.encrypt({ properties: { [propertyName]: property } }).properties[
+      propertyName
+    ] as object,
+    filePath,
+    false
+  );
+  encrypter.report();
+}
+
+/**
  * Export a single schema property definition to a local file. Available on
  * any deployment type -- reads the whole type definition (via the raw
  * `managed` config entity, not the dedicated per-type schema endpoint,
@@ -1596,7 +1629,7 @@ export async function exportManagedObjectSchemaPropertyToFile(
     }
     const fileName =
       file || getTypedFilename(`${type}-${propertyName}`, 'managed.property');
-    saveJsonToFile(property, getFilePath(fileName, true), false);
+    savePropertyDefinition(propertyName, property, getFilePath(fileName, true));
     return true;
   } catch (error) {
     printError(
@@ -2108,7 +2141,7 @@ export async function exportManagedObjectSchemaRelationshipPropertyToFile(
     const fileName =
       file ||
       getTypedFilename(`${type}-${propertyName}`, 'managed.relationship');
-    saveJsonToFile(property, getFilePath(fileName, true), false);
+    savePropertyDefinition(propertyName, property, getFilePath(fileName, true));
     return true;
   } catch (error) {
     printError(
@@ -2164,7 +2197,12 @@ export async function importManagedObjectSchemaRelationshipPropertyFromFile(
       0,
       `Importing relationship "${propertyName}" on "${type}" from ${filePath}...`
     );
-    await updateManagedObjectSchemaProperty(type, propertyName, propertyData);
+    await updateManagedObjectSchemaProperty(
+      type,
+      propertyName,
+      getWithOpenedSecrets({ properties: { [propertyName]: propertyData } })
+        .properties[propertyName]
+    );
     stopProgressIndicator(
       indicatorId,
       `Imported relationship "${propertyName}" on "${type}".`,
@@ -3054,7 +3092,7 @@ export function extractManagedObjectScriptsToDirectory(
   object: ObjectSkeleton,
   directory: string = nameInStem(object.name, '')
 ): boolean {
-  const scripts = findIdmScripts(object);
+  const scripts = extractableScripts(object, object.name);
   if (!scripts.length) return false;
   for (const script of scripts) {
     const managedObjectPath = script.path
@@ -3119,7 +3157,7 @@ export function extractIdmScriptsToDirectory(
   object: IdObjectSkeletonInterface,
   directory: string
 ): boolean {
-  const scripts = findIdmScripts(object);
+  const scripts = extractableScripts(object, object._id);
   if (!scripts.length) return false;
   for (const script of scripts) {
     let sourceObject;
@@ -3234,6 +3272,23 @@ export function getObjectByPathExcludeLast(obj: any, path: string): any {
   const keys = path.split('.');
   keys.pop();
   return getObjectByPath(obj, keys.join('.'));
+}
+
+/**
+ * The scripts of an object that can have a file of their own. A script that is encrypted stays in the file of its
+ * object: a file of it would be the source in the clear, or a file that no import reads.
+ * @param {any} object The object
+ * @param {string} name What the object is called, for the message
+ * @returns {MatchResult[]} the scripts to extract
+ */
+export function extractableScripts(object: any, name: string): MatchResult[] {
+  const scripts = findIdmScripts(object);
+  warnNotExtracted(
+    scripts
+      .filter((script) => isEncryptedSecret(script.source))
+      .map((script) => (script.path ? `${name} (${script.path})` : name))
+  );
+  return scripts.filter((script) => !isEncryptedSecret(script.source));
 }
 
 /**

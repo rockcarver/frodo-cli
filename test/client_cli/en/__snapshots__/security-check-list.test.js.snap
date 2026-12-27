@@ -17,6 +17,11 @@ Options:
   --catalogue <file...>     Customer check or layer JSON files.
   --json                    Output in JSON format.
   --policy <file>           Policy override JSON file.
+  --profile <name|file>     Security profile: the id of a bundled profile (nist,
+                            pqc-strict), the id of a profile in
+                            .frodo/security-scan/profiles, or a profile file.
+                            Default: the profile of
+                            .frodo/security-scan/config.json, else nist.
   --skipped                 Show definitions not loaded and why. (default:
                             false)
   -h, --help                Help

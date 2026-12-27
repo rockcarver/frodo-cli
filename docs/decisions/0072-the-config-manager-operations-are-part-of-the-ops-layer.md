@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-24
+status: accepted
+date: 2026-12-25
 decision-makers:
   - maintainers
 applies-to:
@@ -13,6 +13,7 @@ issues:
 supersedes:
   - 0023
   - 0024
+seal: sha256-g1:3638d357a9b5b5bc2c67edc62e94b64e6fcb14166490fceb01e7499f2380b2d5
 ---
 
 # The config-manager operations are part of the ops layer, and the library owns the file format
@@ -28,7 +29,7 @@ Two records describe the config-manager commands, since renamed to the `frodo co
 - **A new configuration type gets its file-set functions in the library first;** its module in `src/ops/configManager/` only wraps them.
 - **A rule or a call that another consumer would also need is built in the library first** (record 0036). A command file holds no layout logic, and the layout and placeholder helpers are not copied into other commands.
 - **`src/configManagerOps/` takes no new module and no new configuration type.** On 2026-12-24 four modules stayed there: `raw`, `config-metadata`, `restart` and the generic agents operations. A module leaves the folder only when no accepted record is left without a file by the move.
-- **An accepted record that binds `src/configManagerOps/**` binds `src/ops/configManager/**` the same way,** for example those on [standard input](0003-synchronous-stdin-reads-go-through-one-helper.md), [the plain form](0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md), [application folders](0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md), [selectors](0059-a-selector-is-an-id-or-a-name-never-a-path.md), [file references](0061-a-file-reference-must-stay-inside-the-config-folder.md) and [names that a tenant gives](0063-a-name-that-a-tenant-gives-is-one-name-in-the-config-folder.md).
+- **An accepted record that binds `src/configManagerOps/**` binds `src/ops/configManager/**` the same way,** for example those on [standard input](0003-synchronous-stdin-reads-go-through-one-helper.md), [the plain form](0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md), [application folders](0075-an-application-folder-holds-everything-an-application-owns-and-no-secret-value.md), [selectors](0059-a-selector-is-an-id-or-a-name-never-a-path.md), [file references](0061-a-file-reference-must-stay-inside-the-config-folder.md) and [names that a tenant gives](0063-a-name-that-a-tenant-gives-is-one-name-in-the-config-folder.md).
 
 ## Consequences
 

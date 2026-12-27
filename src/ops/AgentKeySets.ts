@@ -1,7 +1,7 @@
 /**
  * The key sets in the agent files that `config-manager` writes itself (decision record
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md,
- * which applies core record 0013, secrets are never exported in the clear, to key sets).
+ * which applies the rule that secrets are never exported in the clear, core record 0033, to key sets).
  *
  * A trusted JWT issuer, a software publisher, a remote consent agent and an OAuth2 client have a
  * `jwkSet`: the JSON Web Key Set of the other party, which AM uses to verify what that party signs.

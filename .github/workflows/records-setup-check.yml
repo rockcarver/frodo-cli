@@ -26,6 +26,8 @@ on:
       - 'run-audit.mjs'
       - 'setup-check.mjs'
       - 'updater.mjs'
+      - 'rerun.mjs'
+      - 'revert.mjs'
 
 permissions:
   contents: read

@@ -4,7 +4,7 @@
  * where it fits among its neighbours, and the five steps that the group and
  * the scan show.
  *
- * The text lives here once, so that the thirteen command files only name which
+ * The text lives here once, so that the command files only name which
  * command they are. It is plain text with no imports: the command files print
  * it, and `test/unit/SecurityWorkflowHelp.test.js` checks that every command
  * and option it names exists. The longer guide is docs/SECURITY_WORKFLOW.md.
@@ -38,7 +38,8 @@ export const SECURITY_WORKFLOW_HELP = [
   '     Without a realm, every realm is scanned. Without a baseline, every',
   '     finding is new. Exit code 1 reports a new or reopened finding at or',
   '     above --fail-on (default high), exit code 2 reports incomplete',
-  '     coverage; the guide lists every case.',
+  '     coverage; the guide lists every case. A profile (--profile, default',
+  '     nist) gives the risks, which rise on the dates that it holds.',
   '  2. Decide, per finding: frodo security describe -i <finding-id> <connection>',
   '     shows it in full. Fix the finding in the tenant, or accept the risk.',
   '  3. Record what you know: frodo security baseline create scans the tenant',
@@ -79,7 +80,10 @@ export type SecurityCommandKey =
   | 'check list'
   | 'check describe'
   | 'check validate'
-  | 'check status';
+  | 'check status'
+  | 'profile'
+  | 'profile list'
+  | 'profile describe';
 
 const LOCAL = 'Local: no tenant, writes no file in your project.';
 
@@ -91,8 +95,8 @@ const LOCAL = 'Local: no tenant, writes no file in your project.';
 const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   security: {
     effect:
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check commands are local. Only baseline create, update and accept write a file there, the baseline.',
-    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security check list.',
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check and profile commands are local. Only baseline create, update and accept write a file there, the baseline.',
+    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security check list, and the profiles that give the risks by frodo security profile list.',
   },
   scan: {
     effect:
@@ -145,6 +149,18 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   'check status': {
     effect: LOCAL,
     fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security check list.',
+  },
+  profile: {
+    effect: LOCAL,
+    fits: 'a profile says which checks run, their risk and the dates on which it rises; one is always in force, nist unless you say otherwise. List them with frodo security profile list, and give one to frodo security scan with --profile.',
+  },
+  'profile list': {
+    effect: LOCAL,
+    fits: 'shows the profiles that --profile takes: the bundled ones and those of .frodo/security-scan/profiles. Read one with frodo security profile describe.',
+  },
+  'profile describe': {
+    effect: LOCAL,
+    fits: 'explains one profile of frodo security profile list: its dates and what it changes. The risk that it gives each check today is shown by frodo security check list with --profile.',
   },
 };
 

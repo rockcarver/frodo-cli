@@ -131,14 +131,36 @@ export class Failed extends Error {
   }
 }
 
-// The code points that can hide a line, a command or the end of a name: controls, soft hyphen, the marks of direction, the separators and the byte order mark.
-const HIDING = [[0x00, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff], [0xfff9, 0xfffb], [0xfffe, 0xffff]];
+/**
+ * The code points that can hide a line, a command or the end of a name, or make a name look like another: written ONCE for the whole kit, here. `record-keeper.mjs` (which
+ * exports `printable` as it always did) and `revert.mjs` take `printable` and `span` from this file; so does every other program that prints a text of a repository.
+ */
+const HIDING = [
+  [0x00, 0x1f], [0x7f, 0x9f], // controls
+  [0xad, 0xad], // the soft hyphen
+  [0x61c, 0x61c], // the Arabic letter mark
+  [0x180e, 0x180e], // the Mongolian vowel separator
+  [0x200b, 0x200f], // the zero-width space, the zero-width joiners and the marks of direction
+  [0x2028, 0x202e], // the line and paragraph separators and the controls of direction
+  [0x2060, 0x206f], // the word joiner, the invisible operators, U+2065, the isolates and the deprecated format characters
+  [0xfeff, 0xfeff], // the byte order mark
+  [0xfff9, 0xfffb], // the interlinear annotation marks
+  [0xfffe, 0xffff], // the last two code points of the plane
+];
 const hides = (code) => HIDING.some(([from, to]) => code >= from && code <= to);
 
-/** The text with the characters that can hide a line, a command or the end of a name written as \u{hex}. */
+/**
+ * A text that came from the repository, from GitHub or from a machine, made safe to print: every code point of `HIDING` is written as \u{hex}, so that a file name cannot start
+ * a line or a command of a log, hide the end of its own line, or look like another name. A lone surrogate is one element of the text and is shown as it is.
+ */
 export function printable(text) {
   return Array.from(String(text), (character) => (hides(character.codePointAt(0)) ? `\\u{${character.codePointAt(0).toString(16)}}` : character)).join('');
 }
+
+/** A text of the repository as a pull request or an issue writes it: `printable`, a backtick written \u{60} and an @ written \u{40} (docs/revert.md, "The revert plan"). */
+export const safe = (text) => printable(text).replaceAll('`', '\\u{60}').replaceAll('@', '\\u{40}');
+/** A text of the repository in ONE code span, always, with the escapes of `safe`: a path, an act, the detail of a problem, the place and the detail of a violation line. */
+export const span = (text) => `\`${safe(text)}\``;
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const byBytes = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));

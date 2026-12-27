@@ -50,7 +50,9 @@ import {
   isDeletableEndpoint,
 } from '../domain/EndpointSelection';
 import {
+  bundledProfiles,
   loadSecurityChecks,
+  localProfileFiles,
   type SecurityCatalogueOptions,
 } from '../domain/SecurityCatalogue';
 import { isPlainName } from '../PlainName';
@@ -128,6 +130,27 @@ function securityChecksById(options: SecurityCatalogueOptions) {
   return [...loadSecurityChecks(options).loaded.checks].sort((a, b) =>
     a.id.localeCompare(b.id)
   );
+}
+
+/**
+ * The security profiles that `-i` of `security profile describe` can name, by id: the ones that come with frodo and
+ * those of the profiles folder of the working directory.
+ */
+function securityProfilesById(
+  options: SecurityCatalogueOptions
+): { id: string; title: string }[] {
+  const custom = localProfileFiles().flatMap((entry) =>
+    entry.id === undefined
+      ? []
+      : [{ id: entry.id, title: String(entry.document.title ?? '') }]
+  );
+  return [
+    ...bundledProfiles(options).map((profile) => ({
+      id: profile.profile,
+      title: profile.title,
+    })),
+    ...custom.sort((a, b) => a.id.localeCompare(b.id)),
+  ];
 }
 
 /** A secret store (the library exports no name for the union of the store types). */
@@ -356,6 +379,22 @@ export function registerEntityPickFamilies(): void {
           `${check.id} ${check.name ?? check.title}`
             .toLowerCase()
             .includes(query.toLowerCase()),
+      }),
+    ],
+  });
+
+  // The profile of `security profile describe -i`, local as the checks are.
+  registerEntityPickFamily({
+    family: 'security profile',
+    picks: [
+      entityPick<{ id: string; title: string }>({
+        name: 'profileId',
+        kind: 'security profile',
+        needsLogin: false,
+        load: async () => securityProfilesById({}),
+        loadFor: async (command) => securityProfilesById(command.opts()),
+        label: (profile) => profile.id,
+        description: (profile) => profile.title,
       }),
     ],
   });

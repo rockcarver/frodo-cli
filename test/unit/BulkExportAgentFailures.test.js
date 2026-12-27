@@ -179,6 +179,14 @@ for (const [target, names] of mocked) {
   jest.unstable_mockModule(target, () => exports);
 }
 const { printError, printMessage } = spies.get(consoleTarget);
+// what a file holds encrypted is not what these tests are about (ExportEncryptionFakeTenant.test.js is): the encrypter
+// of the files that are written from a read passes the data on
+spies
+  .get(path.resolve(root, 'src/ops/ExportSecretsOps'))
+  ?.createFileEncrypter.mockImplementation(() => ({
+    encrypt: (data) => data,
+    report: () => {},
+  }));
 
 const ops = await import(path.resolve(root, FILE));
 const { saveJsonToFile, getTypedFilename, getFilePath } = frodo.utils;

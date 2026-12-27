@@ -98,3 +98,6 @@ export const securityPolicyFile = './security-policy.json';
 export const securityReason = 'Reviewed application exception';
 export const securityOwner = 'security-owner';
 export const securityExpiry = '2027-06-30';
+export const securityProfileId = 'pqc-strict';
+export const securityProfileFile = './security-profile.json';
+export const securityAsOf = '2031-01-01';

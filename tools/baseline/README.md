@@ -140,4 +140,4 @@ Safe to run over a real tenant's trees whose output may be committed, provided t
 5. `baseline-classify` the lists for the keys of the lists.
 6. Commit only the files below `settings/` and the lists, with the date of the read. The report of redact stays private: it holds key paths, and with `--other` the paths of the second tenant.
 
-Secrets are never exported in the clear and none are committed ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md)); these tools are one of the ways that rule is kept for this data.
+Secrets are never exported in the clear and none are committed ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0033-secrets-are-never-exported-in-the-clear-exports-encrypt-them.md)); these tools are one of the ways that rule is kept for this data.

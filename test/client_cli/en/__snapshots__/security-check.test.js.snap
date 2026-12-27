@@ -28,8 +28,8 @@ Commands:
   list              [Experimental] List bundled and custom security checks.
   status            [Experimental] Show security catalogue versions, hashes, and
                     coverage.
-  validate          [Experimental] Validate customer layers and run inline
-                    mitigation simulations.
+  validate          [Experimental] Validate customer layers and profiles, and
+                    run inline mitigation simulations.
 
 Utilities:
   help              display help for command

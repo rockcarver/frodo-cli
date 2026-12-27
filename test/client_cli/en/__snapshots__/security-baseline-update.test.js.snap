@@ -6,6 +6,10 @@ exports[`CLI help interface for 'security baseline update' should be expected en
 [Experimental] Update an existing baseline from a current security scan. Without
 a realm, every realm is scanned and updated; with a realm, only that one.
 
+With a realm named, what belongs to no realm (Identity Management, Cloud
+Environment) is written only with --include-none-realm; what was found and not
+written is said.
+
 Reads the tenant and the baseline file; it makes its own scan. Writes the
 baseline file.
 
@@ -46,10 +50,23 @@ Options:
                             made for another host or deployment type; a file
                             named here only gets a warning.
   --catalogue <file...>     Customer check or layer JSON files.
+  --include-none-realm      With a realm named, also write the findings that
+                            belong to no realm (Identity Management and Cloud
+                            Environment); without a realm they are always
+                            written. Cannot be used with --realm-only. (default:
+                            false)
   --policy <file>           Policy override JSON file.
+  --profile <name|file>     Security profile: the id of a bundled profile (nist,
+                            pqc-strict), the id of a profile in
+                            .frodo/security-scan/profiles, or a profile file.
+                            Default: the profile of
+                            .frodo/security-scan/config.json, else nist.
   --prune                   Drop resolved and superseded records from the
                             baseline; withdrawn records are kept. (default:
                             false)
+  --realm-only              Leave out the checks that belong to no realm
+                            (Identity Management and Cloud Environment). Cannot
+                            be used with --include-none-realm. (default: false)
   -h, --help                Help
   -hh, --help-more          Help with all options.
   -hhh, --help-all          Help with all options, environment variables, and
