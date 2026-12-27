@@ -159,8 +159,16 @@ describe('a preset that cannot be used refuses before the login: nothing is sent
   const tenant = useTenant(() => tenantData());
 
   test.each([
-    ['a file that is not there', './none.json', 'there is no file of that name'],
-    ['another name than a built-in', 'Sandbox', 'there is no file of that name'],
+    [
+      'a file that is not there',
+      './none.json',
+      'there is no file of that name',
+    ],
+    [
+      'another name than a built-in',
+      'Sandbox',
+      'there is no file of that name',
+    ],
   ])('%s', (_, argument, problem) => {
     const result = tenant.run(`config delete --all -y --preset ${argument}`);
 
@@ -248,7 +256,9 @@ describe('a journey that an object of a type that is left alone names', () => {
     'stays, exit 0, and the client is never changed (%s)',
     (flags) => {
       const file = tenant.preset({ exclude: ['oauth-clients'] });
-      const result = tenant.run(`config delete --all --preset ${file} ${flags}`);
+      const result = tenant.run(
+        `config delete --all --preset ${file} ${flags}`
+      );
 
       expect(result.status).toBe(0);
       const writes = tenant.writes().join('\n');
@@ -293,7 +303,9 @@ describe('a reset with a preset', () => {
         },
       },
     });
-    const result = tenant.run(`config delete --all --reset --preset ${file} -y`);
+    const result = tenant.run(
+      `config delete --all --reset --preset ${file} -y`
+    );
 
     expect(result.status).toBe(0);
     const written = JSON.parse(uiWrite().body);
@@ -312,12 +324,97 @@ describe('a reset with a preset', () => {
 
   test('a type that the preset leaves alone is not written', () => {
     const file = tenant.preset({ exclude: ['ui-config'] });
-    const result = tenant.run(`config delete --all --reset --preset ${file} -y`);
+    const result = tenant.run(
+      `config delete --all --reset --preset ${file} -y`
+    );
 
     expect(result.status).toBe(0);
     expect(uiWrite()).toBeUndefined();
     expect(result.output).toContain(
       'Settings ui-config: left alone by the preset'
     );
+  });
+});
+
+describe('the ESVs of what a preset leaves', () => {
+  const base64 = (value) => Buffer.from(value, 'utf8').toString('base64');
+  const variable = (_id) => ({
+    _id,
+    expressionType: 'string',
+    valueBase64: base64('plain'),
+  });
+  const tenant = useTenant(() => {
+    const data = tenantData();
+    delete data.variables;
+    return {
+      ...data,
+      variableStore: [
+        variable('esv-by-email'),
+        variable('esv-by-script'),
+        variable('esv-unused'),
+      ],
+      scriptStore: [
+        {
+          name: 'Mine',
+          _id: 's-1',
+          text: "systemEnv.getProperty('esv.by.script')",
+        },
+      ],
+      idmEntities: {
+        ...data.idmEntities,
+        'external.email': {
+          _id: 'external.email',
+          host: '&{esv.by.email}',
+        },
+      },
+    };
+  });
+  const deleted = (id) =>
+    tenant
+      .writes()
+      .some(
+        (write) =>
+          write.startsWith('DELETE') && write.includes(`/variables/${id}`)
+      );
+
+  test('a type that is left alone keeps what it uses, also in a reset', () => {
+    const file = tenant.preset({ exclude: ['scripts'] });
+    const result = tenant.run(
+      `config delete --all --reset --include email-provider --preset ${file} -y`
+    );
+
+    expect(result.status).toBe(0);
+    expect(deleted('esv-by-script')).toBe(false);
+    // the reset takes the reference of the e-mail provider away
+    expect(deleted('esv-by-email')).toBe(true);
+    expect(deleted('esv-unused')).toBe(true);
+  });
+
+  test('a value that a reset keeps still uses its variable, in the plan as in the run', () => {
+    const file = tenant.preset({
+      include: ['email-provider'],
+      keep: { values: { 'email-provider': ['host'] } },
+    });
+    const plan = tenant.run(`config delete --all --reset --preset ${file} -d`);
+    expect(plan.output).toContain(
+      "Keeping variable 'esv-by-email'"
+    );
+    const result = tenant.run(
+      `config delete --all --reset --preset ${file} -y`
+    );
+
+    expect(result.status).toBe(0);
+    expect(deleted('esv-by-email')).toBe(false);
+    expect(deleted('esv-by-script')).toBe(true);
+  });
+
+  test('an ESV that the preset names is kept by it', () => {
+    const file = tenant.preset({
+      keep: { objects: { variables: ['esv-unused'] } },
+    });
+    const result = tenant.run(`config delete --all --preset ${file} -y`);
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('which this version cannot do yet');
   });
 });

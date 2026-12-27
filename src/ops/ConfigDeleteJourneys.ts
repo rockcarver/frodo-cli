@@ -43,7 +43,12 @@ import { configManagerDeleteJourneys } from './configManager/FrConfigJourneysOps
  */
 
 /** The outcome of the step: whether it went well, and the journeys that were kept. */
-export type JourneysOutcome = { ok: boolean; kept: string[] };
+export type JourneysOutcome = {
+  ok: boolean;
+  kept: string[];
+  /** The ids of the journeys that are still there. */
+  stays?: string[];
+};
 
 /** The line that says a journey stays because a preset keeps what names it: expected, and no error. */
 function sparedLine(kept: KeptJourney, realm: string): string {
@@ -234,6 +239,7 @@ export async function deleteJourneysOfRealm({
     allowFailures
   );
   const stillKept: string[] = [];
+  const stays: string[] = [];
   for (const journey of kept) {
     // what a preset keeps is never deleted and never cleared out of: its journey stays, and that is what was asked for
     if (Object.hasOwn(journey, 'preset') && !journey.unreadable) {
@@ -247,6 +253,7 @@ export async function deleteJourneysOfRealm({
     if (!force || journey.unreadable || journey.identity.length > 0) {
       printMessage(keptLine(journey, realm, force), 'error');
       stillKept.push(`journey '${journey.id}' in realm '${realm}'`);
+      stays.push(journey.id);
       continue;
     }
     const forced = await configManagerDeleteJourneys(
@@ -258,5 +265,5 @@ export async function deleteJourneysOfRealm({
     );
     ok = ok && forced;
   }
-  return { ok, kept: stillKept };
+  return { ok, kept: stillKept, ...(stays.length > 0 ? { stays } : {}) };
 }

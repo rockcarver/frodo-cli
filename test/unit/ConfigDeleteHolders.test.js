@@ -415,6 +415,8 @@ describe('the circles of trust', () => {
     // the failed provider is forgiven, the kept circle is not
     expect(outcome.ok).toBe(true);
     expect(outcome.kept).toEqual(["circle of trust 'cot-1' in realm 'alpha'"]);
+    // the circle is still there: what it names counts for the look-up of the ESVs
+    expect(outcome.stays).toEqual(['cot-1']);
     expect(deletes()).toEqual([
       'delete provider urn:sp:a',
       'delete provider urn:sp:b',

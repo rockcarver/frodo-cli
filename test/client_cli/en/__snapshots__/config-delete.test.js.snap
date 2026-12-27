@@ -6,8 +6,9 @@ exports[`CLI help interface for 'config delete' should be expected english 1`] =
 [Experimental] Delete the whole configuration of a tenant: every realm except
 the root realm, and the configuration of the tenant itself (--all is required).
 The values of the ESV secrets are left in place unless --include secrets is
-given, and the log exporters unless --include telemetry is given. With --reset
-the settings types that have a verified default are returned to it.
+given, and the log exporters unless --include telemetry is given. An ESV that
+something left in place still uses is kept. With --reset the settings types that
+have a verified default are returned to it.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -127,10 +128,11 @@ Options:
                             The root realm is only visited when it is named, and
                             never on Identity Cloud.
   --reset                   Also return the settings types that have a verified
-                            default to it, after the delete steps; a settings
-                            type is never removed, and nothing that was deleted
-                            is recreated. --reset alone returns the safe types
-                            (cors, kba, ui-config); the guarded types
+                            default to it, after the other delete steps and
+                            before the environment variables and secrets; a
+                            settings type is never removed, and nothing that was
+                            deleted is recreated. --reset alone returns the safe
+                            types (cors, kba, ui-config); the guarded types
                             (access-config, audit, authn, cookie-domains, csp,
                             email-provider, idm-authentication, org-privileges,
                             password-policy) are returned only when they are

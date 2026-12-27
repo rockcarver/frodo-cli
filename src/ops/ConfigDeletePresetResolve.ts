@@ -53,6 +53,8 @@ export type PresetKeptGroup = {
   one: string;
   many: string;
   names: string[];
+  /** Every id and name of the kept objects. */
+  ids: string[];
   /** The patterns with a `*` that matched one of them. */
   patterns: string[];
 };
@@ -351,6 +353,7 @@ export async function resolvePreset(
         };
       }
       const names: string[] = [];
+      const ids: string[] = [];
       const used = new Set<string>();
       for (const object of objects) {
         const matching = patterns.filter((pattern) =>
@@ -358,6 +361,7 @@ export async function resolvePreset(
         );
         if (matching.length === 0) continue;
         names.push(object.shown);
+        ids.push(...object.names);
         for (const pattern of matching) used.add(pattern);
       }
       const everyName = objects.flatMap((object) => object.names);
@@ -378,6 +382,7 @@ export async function resolvePreset(
           one: lister.one,
           many: lister.many,
           names,
+          ids,
           patterns: [...used].filter((pattern) => pattern.includes('*')),
         });
       }

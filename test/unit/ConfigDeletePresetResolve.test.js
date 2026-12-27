@@ -107,6 +107,7 @@ describe('what a preset keeps', () => {
         one: 'service',
         many: 'services',
         names: ['baseurl', 'oauth-oidc'],
+        ids: ['baseurl', 'oauth-oidc'],
         patterns: ['oauth-*'],
       },
       {
@@ -115,6 +116,7 @@ describe('what a preset keeps', () => {
         one: 'service',
         many: 'services',
         names: ['baseurl'],
+        ids: ['baseurl'],
         patterns: [],
       },
     ]);

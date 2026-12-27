@@ -161,7 +161,8 @@
  * (`GET /environment/variables/<id>`, `404` for an id that it does not hold), a `PUT` (the body is `{ valueBase64, description,
  * expressionType }`; it answers `200` with the variable, `loaded: false` as a tenant does for a value that is not applied yet, the
  * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
- * is `{ description }`; it answers `200` with an empty text). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
+ * is `{ description }`; it answers `200` with an empty text). A `DELETE` removes a variable and answers it (`404` for an id it
+ * does not hold). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
  * body, so a test sees what a command sent and in which order. A failing request is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
  * a cloud tenant (`GET /openidm/managed/svcacct/<id>`, what saving a connection
@@ -2370,6 +2371,11 @@ const server = http.createServer((req, res) => {
           return held
             ? send(200, held)
             : send(404, { code: 404, message: 'not found' });
+        }
+        if (req.method === 'DELETE') {
+          if (!held) return send(404, { code: 404, message: 'not found' });
+          variableStore.splice(variableStore.indexOf(held), 1);
+          return send(200, held);
         }
         if (req.method === 'PUT') {
           let posted;

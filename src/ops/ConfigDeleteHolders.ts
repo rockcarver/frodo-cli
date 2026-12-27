@@ -442,6 +442,7 @@ export async function deleteSamlProvidersOfRealm({
     kept: keptCircles,
     left: providers.left + circles.left,
     spared: [],
+    ...(circles.keptIds.length > 0 ? { stays: circles.keptIds } : {}),
     // a circle lists providers and names no journey: the providers were deleted, so the journeys that they named are free
     ...(keptCircles.length > 0 ? { keptNameNothing: true } : {}),
   };

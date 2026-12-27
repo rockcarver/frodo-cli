@@ -40,8 +40,7 @@ const { scopeOf } = await import('../../src/ops/ConfigDeleteScope.ts');
 const { DELETE_STEPS } = await import('../../src/ops/ConfigDeleteSteps.ts');
 const { settingsWriter } =
   await import('../../src/ops/ConfigDeleteResetWriter.ts');
-const { keptValuesOf } =
-  await import('../../src/ops/ConfigDeleteResetCore.ts');
+const { keptValuesOf } = await import('../../src/ops/ConfigDeleteResetCore.ts');
 const { quoteForCommandLine } =
   await import('../../src/utils/terminal/CommandLineQuote.ts');
 
@@ -150,10 +149,7 @@ describe('the steps of a preset', () => {
     expect(calls).not.toContain('themes');
     expect(calls).toContain('journeys');
     const journeys = contexts.find((c) => c.name === 'journeys');
-    expect([...journeys.leftAlone].sort()).toEqual([
-      'oauth-clients',
-      'themes',
-    ]);
+    expect([...journeys.leftAlone].sort()).toEqual(['oauth-clients', 'themes']);
   });
 
   test('sandbox leaves out cors and keeps the baseurl service, and its spare answers for it only', async () => {
@@ -167,7 +163,10 @@ describe('the steps of a preset', () => {
     expect(calls).not.toContain('cors');
     expect(calls).not.toContain('telemetry');
     const services = contexts.find((c) => c.name === 'services');
-    expect(services.spare({ id: 'baseurl' })).toBe('kept by the preset');
+    expect(services.spare({ id: 'baseurl' })).toEqual({
+      reason: 'kept by the preset',
+      refused: false,
+    });
     expect(services.spare({ id: 'email' })).toBeUndefined();
     const scripts = contexts.find((c) => c.name === 'scripts');
     expect(scripts.spare({ id: 'baseurl' })).toBeUndefined();
@@ -181,7 +180,7 @@ describe('the steps of a preset', () => {
     expect(calls).toContain('cors');
     const services = contexts.find((c) => c.name === 'services');
     expect([...services.leftAlone]).toEqual([]);
-    expect(services.spare({ id: 'baseurl' })).toBeUndefined();
+    expect(services.spare).toBeUndefined();
     expect(services.filterKeeps).toEqual([]);
     expect(text()).not.toContain('Preset:');
     expect(text()).not.toContain('The preset');
@@ -225,6 +224,7 @@ describe('what the plan says about a preset', () => {
         one: 'service',
         many: 'services',
         names: ['baseurl', 'validation'],
+        ids: ['baseurl', 'validation'],
         patterns: ['val*'],
       },
       {
@@ -233,6 +233,7 @@ describe('what the plan says about a preset', () => {
         one: 'service',
         many: 'services',
         names: ['baseurl'],
+        ids: ['baseurl'],
         patterns: [],
       },
       {
@@ -240,6 +241,7 @@ describe('what the plan says about a preset', () => {
         one: 'schedule',
         many: 'schedules',
         names: ['night\u001bly'],
+        ids: ['night\u001bly'],
         patterns: [],
       },
     ],
@@ -457,7 +459,9 @@ describe('the checks before a run', () => {
       ['/', 'alpha', 'bravo'],
       { ...deps, listers: listers(['baseurl']) }
     );
-    expect(prepared.refusal).toContain('requires what this tenant does not have');
+    expect(prepared.refusal).toContain(
+      'requires what this tenant does not have'
+    );
     expect(deps.getRealm()).toBe('/');
   });
 });
@@ -484,6 +488,94 @@ describe('the copied command', () => {
     expect(rerunCommand({ host: 'matrix' })).toBe(
       'frodo config delete --all --yes matrix'
     );
+  });
+});
+
+describe('the ESVs with a preset', () => {
+  const report = {
+    checked: new Set(['esv-used', 'esv-free', 'esv-kept']),
+    keeps: new Map([['esv-used', { reason: 'used by x', doubt: false }]]),
+    unread: [],
+    notes: [],
+  };
+  const scanOf = (calls) => async (given) => {
+    calls.push(given);
+    return report;
+  };
+
+  test('a variable that the preset keeps is kept by the preset, one that is used by what uses it', async () => {
+    const calls = [];
+    const { contexts, deps } = recorder();
+    await runConfigDelete(
+      request({
+        preset: withPreset(
+          fromFile({ keep: { objects: { variables: ['esv-kept'] } } })
+        ),
+      }),
+      { ...deps, scanEsvUses: scanOf(calls) }
+    );
+    const { spare } = contexts.find((c) => c.name === 'variables');
+    expect(spare({ id: 'esv-kept' })).toEqual({
+      reason: 'kept by the preset',
+      refused: false,
+    });
+    expect(spare({ id: 'esv-used' })).toEqual({
+      reason: 'used by x',
+      refused: false,
+    });
+    expect(spare({ id: 'esv-free' })).toBeUndefined();
+  });
+
+  test('without the look-up the steps of the ESVs have no spare, also with a preset, so they delete none', async () => {
+    const { contexts, deps } = recorder();
+    await runConfigDelete(
+      request({ preset: withPreset(builtIn('sandbox')) }),
+      deps
+    );
+    expect(contexts.find((c) => c.name === 'variables').spare).toBeUndefined();
+    expect(contexts.find((c) => c.name === 'services').spare).toBeDefined();
+  });
+
+  test('a plan counts what the preset keeps, and the values that a reset keeps, as left', async () => {
+    const calls = [];
+    const { deps } = recorder();
+    const preset = fromFile({
+      exclude: ['connectors'],
+      keep: { values: { 'ui-config': ['configuration.a'] } },
+    });
+    await runConfigDelete(
+      request({
+        dryRun: true,
+        reset: true,
+        preset: withPreset(preset, {
+          kept: [
+            {
+              type: 'services',
+              realm: 'alpha',
+              one: 'service',
+              many: 'services',
+              names: ['baseurl'],
+              ids: ['baseurl'],
+              patterns: [],
+            },
+          ],
+          notFound: [],
+          notes: [],
+        }),
+      }),
+      { ...deps, scanEsvUses: scanOf(calls) }
+    );
+    const { standing } = calls[0];
+    expect([...standing.stays]).toEqual(
+      expect.arrayContaining([
+        'alpha/services:baseurl',
+        'alpha/apps:connector',
+        'bravo/apps:connector',
+      ])
+    );
+    expect(standing.stays.has('alpha/apps:mapping')).toBe(false);
+    expect(standing.reset.has('/ui-config')).toBe(true);
+    expect(standing.kept.get('/ui-config')).toEqual([['configuration', 'a']]);
   });
 });
 
@@ -539,9 +631,7 @@ describe('the values that a reset keeps', () => {
 
   test('a path through a list is a path of nothing', () => {
     const result = keep('configuration.list.x');
-    expect(result.missing.map((m) => m.path)).toEqual([
-      'configuration.list.x',
-    ]);
+    expect(result.missing.map((m) => m.path)).toEqual(['configuration.list.x']);
   });
 
   test('a kept value with no place in the target is refused', () => {
@@ -585,10 +675,7 @@ describe('the values that a reset keeps', () => {
     const answer = await writer({
       row,
       dryRun: false,
-      keep: [
-        ['configuration', 'a'],
-        ['gone'],
-      ],
+      keep: [['configuration', 'a'], ['gone']],
     });
 
     expect(answer).toEqual({

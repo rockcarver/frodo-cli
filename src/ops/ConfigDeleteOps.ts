@@ -5,6 +5,8 @@ import { shownName } from '../utils/PlainName';
 import { quoteForCommandLine } from '../utils/terminal/CommandLineQuote';
 import { printError, printMessage } from '../utils/terminal/Console';
 import type { Baseline } from './configDeleteBaseline';
+import type { EsvScanReport, EsvScanRequest } from './ConfigDeleteEsvScan';
+import { standingKey, type EsvStanding } from './ConfigDeleteEsvUses';
 import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
 import {
   matchesPattern,
@@ -38,11 +40,17 @@ import {
 import { RESET_RUNS, type ResetRun } from './ConfigDeleteResetRuns';
 import { isRootRealm, type DeleteScope } from './ConfigDeleteScope';
 import { describeSelf, type SelfIdentity } from './ConfigDeleteSelf';
-import type { StepResult, StepRun } from './ConfigDeleteStepRuns';
+import type {
+  Spared,
+  StepContext,
+  StepResult,
+  StepRun,
+} from './ConfigDeleteStepRuns';
 import {
   baselineKeys,
   baselineOf,
   DELETE_STEPS,
+  ESV_STEPS,
   STEPS_THAT_NEED_THEIR_NAME,
   stepsFor,
   type DeleteStep,
@@ -108,6 +116,8 @@ export type DeleteDeps = {
   listers?: PresetListers;
   /** Which of the kept paths of a preset neither the CORS filter nor its default holds. */
   unknownFilterKeeps?: (keep: string[][]) => Promise<MissingPath[]>;
+  /** What uses the ESVs of the tenant, asked before the first step that deletes one. Without it those steps delete none. */
+  scanEsvUses?: (request: EsvScanRequest) => Promise<EsvScanReport>;
 };
 
 /** What a run answers. */
@@ -167,22 +177,43 @@ const includedAs = (request: DeleteRequest, name: string): string =>
     ? `--include ${name} was given`
     : `The preset includes ${name}`;
 
-/** Why a preset keeps an object of a step, or nothing: asked by the steps that keep named objects. */
-function spareOf(
+/** Why an object is kept by a preset: expected, and never a failure. */
+const KEPT_BY_PRESET: Spared = Object.freeze({
+  reason: 'kept by the preset',
+  refused: false,
+});
+
+/**
+ * The `spare` of the context of one step: what a preset keeps of it and, for a step that deletes ESVs, what uses them.
+ * A step that deletes ESVs has none without the look-up of the ESVs, and then deletes none.
+ * @param {ConfigDeletePreset | undefined} preset the preset of the run
+ * @param {string} type the name of the step
+ * @param {string | undefined} realm the realm of a realm step
+ * @param {Function | undefined} esvUses why an ESV is kept, for the steps that delete ESVs
+ * @returns {object} the `spare` member of the context, or none
+ */
+function spareFor(
   preset: ConfigDeletePreset | undefined,
   type: string,
-  realm: string | undefined
-): (object: { id: string; name?: string }) => string | undefined {
-  const patterns =
-    preset === undefined ? [] : objectPatterns(preset, type, realm);
-  return ({ id, name }) =>
+  realm: string | undefined,
+  esvUses: StepContext['spare']
+): Pick<StepContext, 'spare'> {
+  if (preset === undefined) {
+    return esvUses === undefined ? {} : { spare: esvUses };
+  }
+  const patterns = objectPatterns(preset, type, realm);
+  const byPreset = ({ id, name }: { id: string; name?: string }) =>
     patterns.some(({ pattern }) =>
       [id, name].some(
         (one) => typeof one === 'string' && matchesPattern(pattern, one)
       )
     )
-      ? 'kept by the preset'
+      ? KEPT_BY_PRESET
       : undefined;
+  if (!ESV_STEPS.has(type)) return { spare: byPreset };
+  return esvUses === undefined
+    ? {}
+    : { spare: (object) => byPreset(object) ?? esvUses(object) };
 }
 
 /** The key paths of the CORS filter that the preset keeps on a reset. */
@@ -471,17 +502,137 @@ function resultOf(result: StepResult): {
   kept: string[];
   left: number;
   spared: string[];
+  stays: string[];
   keptNameNothing: boolean;
 } {
   return typeof result === 'boolean'
-    ? { ok: result, kept: [], left: 0, spared: [], keptNameNothing: false }
+    ? {
+        ok: result,
+        kept: [],
+        left: 0,
+        spared: [],
+        stays: [],
+        keptNameNothing: false,
+      }
     : {
         ok: result.ok,
         kept: result.kept,
         left: result.left ?? 0,
         spared: result.spared ?? [],
+        stays: result.stays ?? [],
         keptNameNothing: result.keptNameNothing === true,
       };
+}
+
+/**
+ * What a plan believes the run leaves: the settings types that its reset
+ * writes, and, as the steps add to it, what each step deletes and keeps.
+ */
+function standingOf(
+  request: DeleteRequest,
+  steps: DeleteStep[],
+  rows: ResetRows
+): {
+  emptied: Set<string>;
+  stays: Set<string>;
+  reset: Set<string>;
+  kept: Map<string, string[][]>;
+} {
+  const reset = new Set<string>();
+  const stays = new Set<string>();
+  const kept = new Map<string, string[][]>();
+  const preset = presetOf(request);
+  if (preset !== undefined) {
+    // what the checks of the preset found that it keeps is still there after the steps
+    for (const group of request.preset?.resolution.kept ?? []) {
+      for (const id of group.ids) {
+        stays.add(`${standingKey(group.realm, group.type)}:${id}`);
+      }
+    }
+    // an application leaves what it owns of a type that is left alone
+    for (const [type, kind] of [
+      ['connectors', 'connector'],
+      ['connector-mappings', 'mapping'],
+    ]) {
+      if (!preset.exclude.has(type)) continue;
+      for (const realm of request.realms) {
+        stays.add(`${standingKey(realm, 'apps')}:${kind}`);
+      }
+    }
+  }
+  if (resetOn(request)) {
+    const facts = resetFactsOf(request);
+    for (const item of allResetItems(facts, rows)) {
+      if (item.action === 'call') {
+        const key = standingKey(item.realm, item.entry.type);
+        reset.add(key);
+        if (item.keep !== undefined) kept.set(key, item.keep);
+      }
+    }
+    for (const step of steps) {
+      const type = typeResetByStep(
+        request.deployment,
+        step.name,
+        facts.include
+      );
+      if (type !== undefined) {
+        reset.add(standingKey(undefined, type));
+        const keeps = filterKeepsOf(request);
+        if (keeps.length > 0) kept.set(standingKey(undefined, type), keeps);
+      }
+    }
+  }
+  return { emptied: new Set(), stays, reset, kept };
+}
+
+/** Why an ESV that the look-up did not see is kept. */
+const NOT_LOOKED_AT: Spared = {
+  reason: 'what uses it was not looked up',
+  refused: true,
+};
+
+/**
+ * Asks what uses the ESVs, says what could not be read, and answers why each
+ * ESV is kept. A look-up that fails keeps every ESV.
+ */
+async function lookUpEsvUses(
+  request: DeleteRequest,
+  scan: NonNullable<DeleteDeps['scanEsvUses']>,
+  standing: EsvStanding,
+  secrets: boolean
+): Promise<(candidate: { id: string }) => Spared | undefined> {
+  printMessage(
+    `Looking up what uses the environment variables${secrets ? ' and secrets' : ''}.`
+  );
+  let report: EsvScanReport;
+  try {
+    report = await scan({
+      self: request.self,
+      iga: request.iga !== false,
+      secrets,
+      // a run reads after its deletes and resets, so what it reads is what is left
+      ...(request.dryRun ? { standing } : {}),
+    });
+  } catch (error) {
+    printError(error, 'Error looking up what uses the ESVs');
+    return () => NOT_LOOKED_AT;
+  }
+  for (const place of report.unread) {
+    printMessage(`Not read: ${place.label} (${place.why}).`, 'error');
+  }
+  for (const note of report.notes) printMessage(note, 'warn');
+  if (request.dryRun && report.checked.size > 0) {
+    printMessage(
+      'This plan counts what the run will neither delete nor reset. The run reads the tenant again after its deletes and decides then.'
+    );
+  }
+  return ({ id }) => {
+    if (!report.checked.has(id)) return NOT_LOOKED_AT;
+    const keep = report.keeps.get(id);
+    return keep === undefined
+      ? undefined
+      : { reason: keep.reason, refused: keep.doubt };
+  };
 }
 
 /**
@@ -1006,6 +1157,23 @@ export async function runConfigDelete(
     }
   };
   const total = steps.length;
+  const standing = standingOf(request, steps, rows);
+  const scan = ownMember<NonNullable<DeleteDeps['scanEsvUses']>>(
+    deps,
+    'scanEsvUses'
+  );
+  // asked once, before the first step that deletes an ESV
+  let spare: Promise<(candidate: { id: string }) => Spared | undefined>;
+  const esvSpare = () =>
+    (spare ??=
+      scan === undefined
+        ? Promise.resolve(undefined)
+        : lookUpEsvUses(
+            request,
+            scan,
+            standing,
+            steps.some((step) => step.name === 'secrets')
+          ));
   const runStep = async (
     step: DeleteStep,
     index: number,
@@ -1045,6 +1213,7 @@ export async function runConfigDelete(
       }
     }
     try {
+      const kept = ESV_STEPS.has(step.name) ? await esvSpare() : undefined;
       if (realm !== undefined) deps.setRealm(realm);
       const result = resultOf(
         await deps.runs[step.name]({
@@ -1061,10 +1230,17 @@ export async function runConfigDelete(
             typeResetByStep(request.deployment, step.name, facts.include) !==
               undefined,
           leftAlone: excludedBy(request),
-          spare: spareOf(presetOf(request), step.name, realm),
           filterKeeps: filterKeepsOf(request),
+          ...spareFor(presetOf(request), step.name, realm, kept),
         })
       );
+      if (result.ok && result.left === 0) {
+        const key = standingKey(realm, step.name);
+        standing.emptied.add(key);
+        for (const id of [...result.spared, ...result.stays]) {
+          standing.stays.add(`${key}:${id}`);
+        }
+      }
       if (!result.ok) failStep(name, 'see the messages above');
       else if (result.kept.length > 0) {
         failStep(name, `kept ${result.kept.join('; ')}`);
@@ -1108,12 +1284,17 @@ export async function runConfigDelete(
     const ranGlobal = new Set<string>();
     const stillThereGlobal = new Set<string>();
     await resetAt('global', 'first');
-    for (const step of steps.filter(
+    const globalSteps = steps.filter(
       (candidate) => candidate.phase === 'global'
-    )) {
+    );
+    for (const step of globalSteps.filter(({ name }) => !ESV_STEPS.has(name))) {
       await runStep(step, steps.indexOf(step), ranGlobal, stillThereGlobal);
     }
+    // the reset of the settings types goes before the ESVs: what a setting no longer names after it can be deleted
     await resetAt('global', 'last');
+    for (const step of globalSteps.filter(({ name }) => ESV_STEPS.has(name))) {
+      await runStep(step, steps.indexOf(step), ranGlobal, stillThereGlobal);
+    }
   } finally {
     if (realmBefore !== undefined) deps.setRealm(realmBefore);
   }
