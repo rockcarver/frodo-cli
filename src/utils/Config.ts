@@ -33,6 +33,7 @@ import {
   type PulledPaths,
 } from './ConfigTreePath';
 import { printMessage } from './terminal/Console';
+import { readWithoutEncryptionNotice } from './terminal/ExportNotice';
 
 const {
   getFilePath,
@@ -139,7 +140,9 @@ export async function getFullExportConfig(
 export async function getFullExportConfigForSearch(
   file: string | null = null
 ): Promise<FullExportInterface> {
-  const data = await getFullExportConfig(file);
+  const data = await readWithoutEncryptionNotice(() =>
+    getFullExportConfig(file)
+  );
   try {
     return frodo.utils.secrets.decryptSecrets(data);
   } catch (error) {

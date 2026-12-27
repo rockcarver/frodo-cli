@@ -28,6 +28,7 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
+import { readWithoutEncryptionNotice } from '../../../utils/terminal/ExportNotice';
 import * as EmailTemplate from '../../EmailTemplateOps';
 import { isEncryptedSecret, warnNotExtracted } from '../../ExportSecretsOps';
 import { isScriptExtracted } from '../../ScriptOps';
@@ -101,12 +102,14 @@ export async function describeWorkflow(
   try {
     const workflowExport = file
       ? getWorkflowExportFromFile(getFilePath(file))
-      : await exportWorkflow(workflowId, {
-          deps: true,
-          useStringArrays: false,
-          coords: true,
-          includeReadOnly: true,
-        });
+      : await readWithoutEncryptionNotice(() =>
+          exportWorkflow(workflowId, {
+            deps: true,
+            useStringArrays: false,
+            coords: true,
+            includeReadOnly: true,
+          })
+        );
     if (!workflowId) {
       const ids = Object.keys(workflowExport.workflow);
       if (ids.length === 0)

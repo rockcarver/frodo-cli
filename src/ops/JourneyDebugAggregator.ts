@@ -82,6 +82,7 @@
  */
 import { frodo, state, type LogEventSkeleton } from '@rockcarver/frodo-lib';
 import { isNotFoundError } from '../utils/advice/ErrorCause';
+import { readWithoutEncryptionNotice } from '../utils/terminal/ExportNotice';
 import {
   compactFailureReason,
   decodeHtmlEntities,
@@ -1111,7 +1112,7 @@ export class JourneyDebugAggregator {
       resolved: false,
       lastAttemptAt: now,
     });
-    exportJourney(treeName)
+    readWithoutEncryptionNotice(() => exportJourney(treeName))
       .then((exported) => {
         const tree = exported.trees?.[treeName];
         const innerNodes = tree?.innerNodes ?? {};

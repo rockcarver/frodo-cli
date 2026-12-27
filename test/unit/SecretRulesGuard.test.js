@@ -53,6 +53,10 @@ const ALLOWED = {
     'access_token,refresh_token': 1,
     '/auth|token|secret|key|password|credential|session|cookie|signature|bearer/i': 1,
   },
+  // the first words of the library's notice that it encrypted the secrets of an export: a message, not a rule about values
+  'utils/terminal/ExportNotice.ts': {
+    '/^(Encrypted \\d+ secrets? of the export|Only that key opens them)/': 1,
+  },
   // the members of a connection profile that `conn describe` shows as they are or masked
   'ops/ConnectionProfileOps.ts': {
     logApiKey: 1,

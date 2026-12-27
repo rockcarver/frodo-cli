@@ -64,6 +64,8 @@ Error Exporting SAML2 Providers
 • Exported 0 bravo realm policies.
 • Exported 3 bravo realm policy sets.
 • Exported 3 bravo realm resource types.
+Encrypted 1 secret of the export (1 in application) with the export key.
+Only that key opens them: an import without it leaves the secrets of the tenant as they are. Keep the key, above all on a machine that is thrown away.
 1 of 34 items failed:
   - Error Exporting SAML2 Providers: Script with UUID 85523e71-2d77-4577-b078-6f9674cc54e2 could not be found in realm /alpha
 "
@@ -7895,7 +7897,14 @@ exports[`frodo config export Cloud "frodo config export --all --dynamic --file t
             "idTokenEncryptionMethod": "A128CBC-HS256",
             "idTokenPublicEncryptionKey": null,
             "idTokenSignedResponseAlg": "RS256",
-            "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
+            "jwkSet": {
+              "$frodoSecret": {
+                "algorithm": "scrypt-aes-256-gcm",
+                "keyId": "<key id>",
+                "value": "<encrypted>",
+                "version": 1,
+              },
+            },
             "jwkStoreCacheMissCacheTime": 60000,
             "jwksCacheTimeout": 3600000,
             "jwksUri": null,
@@ -11940,6 +11949,8 @@ Error Exporting SAML2 Providers
 • Exported 1 secret stores.
 • Exported 2 bravo realm services.
 • Exported 8 bravo realm themes.
+Encrypted 1 secret of the export (1 in application) with the export key.
+Only that key opens them: an import without it leaves the secrets of the tenant as they are. Keep the key, above all on a machine that is thrown away.
 1 of 60 items failed:
   - Error Exporting SAML2 Providers: Script with UUID 85523e71-2d77-4577-b078-6f9674cc54e2 could not be found in realm /alpha
 "
@@ -40461,7 +40472,14 @@ isGoogleEligible;
             "idTokenEncryptionMethod": "A128CBC-HS256",
             "idTokenPublicEncryptionKey": null,
             "idTokenSignedResponseAlg": "RS256",
-            "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
+            "jwkSet": {
+              "$frodoSecret": {
+                "algorithm": "scrypt-aes-256-gcm",
+                "keyId": "<key id>",
+                "value": "<encrypted>",
+                "version": 1,
+              },
+            },
             "jwkStoreCacheMissCacheTime": 60000,
             "jwksCacheTimeout": 3600000,
             "jwksUri": null,
@@ -205532,7 +205550,14 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
         "idTokenEncryptionMethod": "A128CBC-HS256",
         "idTokenPublicEncryptionKey": null,
         "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
+        "jwkSet": {
+          "$frodoSecret": {
+            "algorithm": "scrypt-aes-256-gcm",
+            "keyId": "<key id>",
+            "value": "<encrypted>",
+            "version": 1,
+          },
+        },
         "jwkStoreCacheMissCacheTime": 60000,
         "jwksCacheTimeout": 3600000,
         "jwksUri": null,
@@ -213699,7 +213724,14 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
             "saeConfiguration": {
               "applicationSecurityConfiguration": [
                 {
-                  "secret": "<redacted>",
+                  "secret": {
+                    "$frodoSecret": {
+                      "algorithm": "scrypt-aes-256-gcm",
+                      "keyId": "<key id>",
+                      "value": "<encrypted>",
+                      "version": 1,
+                    },
+                  },
                   "url": "https://test.com",
                 },
               ],
@@ -345159,7 +345191,14 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
         "idTokenEncryptionMethod": "A128CBC-HS256",
         "idTokenPublicEncryptionKey": null,
         "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
+        "jwkSet": {
+          "$frodoSecret": {
+            "algorithm": "scrypt-aes-256-gcm",
+            "keyId": "<key id>",
+            "value": "<encrypted>",
+            "version": 1,
+          },
+        },
         "jwkStoreCacheMissCacheTime": 60000,
         "jwksCacheTimeout": 3600000,
         "jwksUri": null,
@@ -353364,7 +353403,14 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
             "saeConfiguration": {
               "applicationSecurityConfiguration": [
                 {
-                  "secret": "<redacted>",
+                  "secret": {
+                    "$frodoSecret": {
+                      "algorithm": "scrypt-aes-256-gcm",
+                      "keyId": "<key id>",
+                      "value": "<encrypted>",
+                      "version": 1,
+                    },
+                  },
                   "url": "https://test.com",
                 },
               ],

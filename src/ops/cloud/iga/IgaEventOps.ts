@@ -23,6 +23,7 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
+import { readWithoutEncryptionNotice } from '../../../utils/terminal/ExportNotice';
 import * as EmailTemplate from '../../EmailTemplateOps';
 import {
   ENCRYPTED_SECRET_TEXT,
@@ -145,9 +146,9 @@ export async function describeEvent(
   eventName?: string
 ): Promise<boolean> {
   try {
-    const eventExport = eventId
-      ? await exportEvent(eventId)
-      : await exportEventByName(eventName);
+    const eventExport = await readWithoutEncryptionNotice(() =>
+      eventId ? exportEvent(eventId) : exportEventByName(eventName)
+    );
     const event = Object.values(eventExport.event)[0];
     const propTable = createKeyValueTable();
     propTable.push([c.heading('Id'), event.id]);
