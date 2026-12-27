@@ -74,7 +74,11 @@ const OWNED_BY_APPLICATION: Readonly<Record<string, [string, string]>> = {
 };
 
 /** What a kept application keeps: its OAuth2 client, providers, mappings and connector. */
-function partsOfApplication(app: PresetObject): Omit<PresetDerived, 'realm'>[] {
+function partsOfApplication(
+  app: PresetObject,
+  _all: PresetObject[],
+  how = 'which the preset keeps'
+): Omit<PresetDerived, 'realm'>[] {
   return lib()
     .app.getApplicationRecordReferences(app.raw as never)
     .filter((reference) => Object.hasOwn(OWNED_BY_APPLICATION, reference.kind))
@@ -85,7 +89,7 @@ function partsOfApplication(app: PresetObject): Omit<PresetDerived, 'realm'>[] {
         id: reference.id,
         one,
         shown: reference.id,
-        reason: `part of application '${app.shown}', which the preset keeps`,
+        reason: `part of application '${app.shown}', ${how}`,
       };
     });
 }
