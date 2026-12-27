@@ -180,6 +180,11 @@ suite('the confirm of a delete, on a real terminal', () => {
       expect(asked).toContain(QUESTION);
       // the question is the last thing on the screen and the cursor waits after it
       expect(asked.trimEnd().endsWith('(y/N)')).toBe(true);
+      // directly after it, with no blank in between: the last sequence places
+      // the cursor in the column that follows the question (columns count from 1)
+      expect(
+        result.captures.asked.raw.endsWith(`\x1b[${QUESTION.length + 1}G`)
+      ).toBe(true);
       // the warning is the line above it
       const lines = asked.split('\n');
       expect(lines[lines.findIndex((line) => line.startsWith('? ')) - 1]).toBe(
