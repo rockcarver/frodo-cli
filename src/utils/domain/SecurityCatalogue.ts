@@ -212,6 +212,8 @@ export function localOptions(
 ): {
   layers: SecurityCatalogueInput[];
   policy?: Record<string, unknown>;
+  /** The file that `policy` was read from. */
+  policyFile?: string;
   profile?: SecurityProfileInput;
   allowCustomAutomatic: boolean;
   customLayerWarnings: boolean;
@@ -227,6 +229,7 @@ export function localOptions(
       ...(options.catalogue ?? []),
     ].map((file) => readJson<SecurityCatalogueInput>(file)),
     policy: policyFile ? readJson(policyFile) : undefined,
+    policyFile,
     profile:
       profile === undefined
         ? undefined
@@ -244,7 +247,7 @@ export type LocalOptions = ReturnType<typeof localOptions>;
 /**
  * The checks of the catalogue of a command line.
  * @param options the options of the command
- * @returns the loaded catalogue, and whether the warnings about layers of the user's own are shown
+ * @returns the loaded catalogue, whether the warnings about layers of the user's own are shown, and the local files
  * @throws {FrodoError} if a file of the catalogue cannot be read
  */
 export function loadSecurityChecks(options: SecurityCatalogueOptions) {
@@ -258,5 +261,6 @@ export function loadSecurityChecks(options: SecurityCatalogueOptions) {
       versions: runtimeVersions(options),
     }),
     customLayerWarnings: local.customLayerWarnings,
+    local,
   };
 }
