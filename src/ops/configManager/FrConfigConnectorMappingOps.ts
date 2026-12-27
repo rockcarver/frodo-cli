@@ -825,10 +825,11 @@ async function lookUpAllReferences(names: string[]): Promise<BulkLookup> {
  * so. A holder that is a mapping of the sync configuration that the same run
  * deletes is left out, it does not exist afterwards.
  * @param {string[]} names the mappings that would be deleted
- * @param {number} nameless how many entries of the sync configuration have no name and would count as failed
+ * @param {number} nameless how many entries of the sync configuration have no name
  * @param {BulkLookup} lookup what names them
  * @param {boolean} asPlan true for the plan shown before a question, false for a dry run
  * @param {'sync' | 'all'} stores which holders are deleted in the same run: those of the sync configuration, or those of both stores
+ * @param {boolean} namelessDeleted true if the run deletes the entries without a name with the others (the library's delete of all, which writes the list without them), false if it deletes each mapping by its id, so that such an entry is a failed delete
  * @returns {string[]} the lines
  */
 function bulkPlanLines(
@@ -836,7 +837,8 @@ function bulkPlanLines(
   nameless: number,
   lookup: BulkLookup,
   asPlan: boolean,
-  stores: 'sync' | 'all' = 'sync'
+  stores: 'sync' | 'all' = 'sync',
+  namelessDeleted: boolean = false
 ): string[] {
   const deleted = new Set(names);
   const deletedPrefixes =
@@ -886,8 +888,11 @@ function bulkPlanLines(
     lines.push('  No other object names them.');
   }
   if (nameless > 0) {
+    const one = nameless === 1;
     lines.push(
-      `  ${nameless} ${nameless === 1 ? 'entry has' : 'entries have'} no name and cannot be deleted: each would count as a failed delete.`
+      namelessDeleted
+        ? `  ${nameless} ${one ? 'entry' : 'entries'} of the sync configuration ${one ? 'has' : 'have'} no name: ${one ? 'it is' : 'they are'} deleted with the others.`
+        : `  ${nameless} ${one ? 'entry has' : 'entries have'} no name and cannot be deleted: each would count as a failed delete.`
     );
   }
   return lines;
@@ -1194,7 +1199,8 @@ export async function showMappingDeletePlan(
       mappings.length - named.length,
       lookup,
       asPlan,
-      'all'
+      'all',
+      true
     ).join('\n')
   );
   return true;

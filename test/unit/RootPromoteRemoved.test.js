@@ -107,7 +107,8 @@ describe('the root promote is removed (#1263)', () => {
       const { status, stderr, all } = run(args);
 
       expect(status).toBe(1);
-      expect(stderr).toContain("error: unknown command 'promote'");
+      // the refusal names no typed word, the group that does not know it
+      expect(stderr).toContain("error: unknown command for 'frodo'.");
       // the parser stopped the command: it never tried to log in
       expect(all).not.toMatch(/Error getting tokens/);
       expect(all).not.toMatch(/No connection profile found/);
@@ -155,7 +156,7 @@ describe('the root promote is removed (#1263)', () => {
     test('the 5.x section says that frodo promote is removed, not deprecated', () => {
       expect(start).toBeGreaterThan(-1);
       expect(upgrading5).not.toContain('`frodo promote` is deprecated');
-      expect(entry).toContain("error: unknown command 'promote'");
+      expect(entry).toContain("error: unknown command for 'frodo'.");
     });
 
     test('the entry quotes the message and the exit code that the real CLI gives', () => {

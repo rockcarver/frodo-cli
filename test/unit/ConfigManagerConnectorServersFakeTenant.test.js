@@ -101,6 +101,13 @@ const ENCRYPTED_KEY = {
  * reaches an output or a file looks for it by this text.
  */
 const MARKER = 'CLEAR-RCS-KEY-MARKER-5e1c-9f0a77b3';
+/** A whole variable of the connector servers, as a pull writes it. */
+const VARIABLE = /^\$\{CONNECTOR_SERVERS_[A-Z0-9_]+\}$/;
+/** The warning line of a variable that a pull wrote for the place, as the library words it. */
+const replacedLine = (place) =>
+  new RegExp(
+    `^connector servers '${ID}': The value of ${place.replace(/[[\]().$]/g, '\\$&')} is not written: the file has \\$\\{CONNECTOR_SERVERS_[A-Z0-9_]+\\} in its place, and a push fills it from the variable of that name\\.$`
+  );
 
 const ENTITY = {
   remoteConnectorServersGroups: [
@@ -848,12 +855,11 @@ suite(
     describe('a value that stands for a key in the clear', () => {
       /** The output flags that show most: nothing of a key may be in what they print. */
       const LOUD = ['--verbose', '--debug', '--curlirize'];
-
       it(
-        'pull: a key in the clear in the remote connector clients or in the groups is refused, and the first place is told by its path',
+        'pull: a key in the clear in the remote connector clients or in the groups gets a variable, told by its place',
         async () => {
-          // the whole entity is looked at, not only the entries of remoteConnectorServers: the keys of the other lists are refused as
-          // well, in the order of the entity, and a place that is not an entry of remoteConnectorServers is told by its path
+          // the whole entity is looked at, not only the entries of remoteConnectorServers: the keys of the other lists get a
+          // variable as well
           const started = await tenant({
             entity: entityWith(
               [{ name: 'matrix-rcs', key: '&{esv.rcs.key}' }],
@@ -868,18 +874,23 @@ suite(
 
           const { code, stdout, stderr } = await pull(started);
 
-          expect(code).toBe(1);
+          expect(code).toBe(0);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
           expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toBe(
-            `connector servers '${ID}': The member "remoteConnectorClients[0].key" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the connector servers: a secret is never written in the clear. 1 more place is refused as well.`
-          );
-          expect(lines.slice(2)).toEqual(['']);
+          expect(lines.slice(1, -1).sort()).toEqual([
+            expect.stringMatching(replacedLine('remoteConnectorClients[0].key')),
+            expect.stringMatching(
+              replacedLine('remoteConnectorServersGroups[0].key')
+            ),
+          ]);
           expect(stderr).not.toContain(MARKER);
           expect(requestsOf(started)).toEqual([GET]);
-          // no file and no folder
-          expect(fs.readdirSync(work)).toEqual([]);
+          const written = fs.readFileSync(fileOf(), 'utf8');
+          expect(written).not.toContain(MARKER);
+          expect(JSON.parse(written).remoteConnectorClients[0].key).toMatch(
+            VARIABLE
+          );
         },
         TIMEOUT
       );
@@ -932,18 +943,18 @@ suite(
     });
     // what the move onto the library changed, one row for each difference that MIGRATION.md names; every one of them was red
     // on the code before the type moved, except where a row says that it holds on both
-    describe('a key in the clear is never written (a pull refuses it)', () => {
-      /** What the finding line of a refused pull says about an entry, as the library words it. */
-      const finding = (name) =>
+    describe('a key in the clear is never written (a pull writes a variable in its place)', () => {
+      /** The line of a pull that writes no file for a number: no variable can stand for one. */
+      const numberLine = (place = 'remoteConnectorServers[0].key') =>
         new RegExp(
-          `^connector servers '${ID}': The entry "${name}" of remoteConnectorServers holds a key that is neither a reference to a secret \\(&\\{name\\}\\) nor an encrypted value \\(\\{ "\\$crypto": \\.\\.\\. \\}\\), so no file was written for the connector servers: a key is never written in the clear\\.$`
+          `^connector servers '${ID}': No file is written for it: the value of ${place.replace(/[[\]().$]/g, '\\$&')}\\S* is a number, and a variable cannot stand for a secret that is a number\\.$`
         );
       /** The flags that print most: nothing of a key may be in what they print. */
       const LOUD = ['--verbose', '--debug', '--curlirize'];
       /** A key that is a number, which a search for the marker text cannot find: its digits are looked for instead. */
       const NUMBER = 424242424242;
-      /** What is in the first column is what the key of the entry is: a value that is neither absent, `null`, an empty text, a reference nor an encrypted value. */
-      const REFUSED = [
+      /** What is in the first column is what the key of the entry is: a text that a variable stands for, or a value that holds one. */
+      const REPLACED = [
         ['a clear text', MARKER, MARKER],
         ['an empty reference', '&{}', undefined],
         [
@@ -957,22 +968,9 @@ suite(
         ['text in front of a reference', `${MARKER}&{a}`, MARKER],
         ['text behind a reference', `&{a}${MARKER}`, MARKER],
         ['a reference with a blank inside', '&{a b}', undefined],
-        // the stock text of ForgeOps is accepted only by the IDM authentication configuration
-        [
-          'the stock reference of ForgeOps for the IDM authentication configuration',
-          '&{rs.client.secret|password}',
-          undefined,
-        ],
-        ['a number', NUMBER, String(NUMBER)],
-        ['true', true, undefined],
         ['a list', [MARKER], MARKER],
         ['an object that is not an encrypted value', { clear: MARKER }, MARKER],
         ['$crypto that is a text', { $crypto: MARKER }, MARKER],
-        [
-          '$crypto with a type that is a number',
-          { $crypto: { type: 7, value: { data: MARKER } } },
-          MARKER,
-        ],
         [
           '$crypto with an empty type',
           { $crypto: { type: '', value: { data: MARKER } } },
@@ -1021,11 +1019,6 @@ suite(
           undefined,
         ],
         [
-          '$crypto with a data that is a number',
-          { $crypto: { type: 'x-simple-encryption', value: { data: 5 } } },
-          undefined,
-        ],
-        [
           '$crypto with a member of the value that is an object',
           {
             $crypto: {
@@ -1036,15 +1029,76 @@ suite(
           MARKER,
         ],
       ];
+      /** The keys that are or hold a number: no variable can stand for one. */
+      const REFUSED = [
+        ['a number', NUMBER, String(NUMBER)],
+        [
+          '$crypto with a type that is a number',
+          { $crypto: { type: 7, value: { data: MARKER } } },
+          MARKER,
+        ],
+        [
+          '$crypto with a data that is a number',
+          { $crypto: { type: 'x-simple-encryption', value: { data: 5 } } },
+          undefined,
+        ],
+      ];
       const entityOf = (key) =>
         entityWith([
           { name: 'matrix-rcs', host: 'rcs-matrix.example.com', key },
         ]);
 
-      // before: the key was written to the file, and the command exited 0
+      // before: the key was written to the file
+      it.each(REPLACED)(
+        'pull: %s as the key of a server writes a variable in its place, warns with the place, and exits 0',
+        async (_label, key, leak) => {
+          const started = await tenant({ entity: entityOf(key) });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          expect(lines[0] + '\n').toBe(experimental(PULL));
+          const warnings = lines.slice(1, -1);
+          expect(warnings.length).toBeGreaterThan(0);
+          for (const line of warnings) {
+            expect(line).toMatch(
+              /: The value of remoteConnectorServers\[0\]\.key\S* is not written: the file has \$\{CONNECTOR_SERVERS_[A-Z0-9_]+\} in its place/
+            );
+          }
+          expect(requestsOf(started)).toEqual([GET]);
+          const written = fs.readFileSync(fileOf(), 'utf8');
+          expect(written).toContain('${CONNECTOR_SERVERS_');
+          if (leak !== undefined) {
+            expect(written).not.toContain(leak);
+            expect(stderr).not.toContain(leak);
+          }
+        },
+        TIMEOUT
+      );
+
+      it.each(REPLACED.filter(([, , leak]) => leak !== undefined))(
+        'pull: %s as the key is in no stream, also with --verbose --debug --curlirize, and in no file under HOME or the folder',
+        async (_label, key, leak) => {
+          const started = await tenant({ entity: entityOf(key) });
+
+          const quiet = await pull(started);
+          const loud = await pull(started, LOUD);
+
+          expect([quiet.code, loud.code]).toEqual([0, 0]);
+          for (const { stdout, stderr } of [quiet, loud]) {
+            expect(stdout).not.toContain(leak);
+            expect(stderr).not.toContain(leak);
+          }
+          expect(filesHolding(leak, home, work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
       it.each(REFUSED)(
-        'pull: %s as the key of a server writes no file, prints one line that names the entry, and exits 1',
-        async (_label, key) => {
+        'pull: %s as the key of a server writes no file, prints one line that names the place, and exits 1',
+        async (_label, key, leak) => {
           const started = await tenant({ entity: entityOf(key) });
 
           const { code, stdout, stderr } = await pull(started);
@@ -1053,8 +1107,9 @@ suite(
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
           expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toMatch(finding('matrix-rcs'));
+          expect(lines[1]).toMatch(numberLine());
           expect(lines.slice(2)).toEqual(['']);
+          if (leak !== undefined) expect(stderr).not.toContain(leak);
           expect(requestsOf(started)).toEqual([GET]);
           // no file and no folder
           expect(fs.readdirSync(work)).toEqual([]);
@@ -1062,24 +1117,24 @@ suite(
         TIMEOUT
       );
 
-      // before: the key was written to the file and so was found in the folder (the streams held it on neither run)
-      it.each(REFUSED)(
-        'pull: %s as the key is in no stream, also with --verbose --debug --curlirize, and in no file under HOME or the folder',
-        async (_label, key, leak) => {
-          const started = await tenant({ entity: entityOf(key) });
+      it(
+        'pull then push with the variable in -E sends the key that the tenant held',
+        async () => {
+          const started = await tenant({ entity: entityOf(MARKER) });
+          const pulled = await pull(started);
+          expect(pulled.code).toBe(0);
+          const [variable] = fs
+            .readFileSync(fileOf(), 'utf8')
+            .match(/CONNECTOR_SERVERS_[A-Z0-9_]+/);
 
-          const quiet = await pull(started);
-          const loud = await pull(started, LOUD);
+          const accepted = await tenant({ entity: null });
+          const sent = await push(accepted, ['-E', `${variable}=${MARKER}`]);
 
-          expect([quiet.code, loud.code]).toEqual([1, 1]);
-          if (leak !== undefined) {
-            for (const { stdout, stderr } of [quiet, loud]) {
-              expect(stdout).not.toContain(leak);
-              expect(stderr).not.toContain(leak);
-            }
-            expect(filesHolding(leak, home, work)).toEqual([]);
-          }
-          expect(fs.readdirSync(work)).toEqual([]);
+          expect(sent.code).toBe(0);
+          expect(bodiesOf(accepted)[0].remoteConnectorServers[0].key).toBe(
+            MARKER
+          );
+          expect(`${sent.stdout}${sent.stderr}`).not.toContain(MARKER);
         },
         TIMEOUT
       );
@@ -1094,6 +1149,8 @@ suite(
           '&{a_b-c.d}',
         ],
         ['an encrypted value', ENCRYPTED_KEY],
+        ['the stock reference of ForgeOps', '&{rs.client.secret|password}'],
+        ['true', true],
       ])(
         'pull: %s as the key is written as the tenant has it, exit 0',
         async (_label, key) => {
@@ -1116,9 +1173,8 @@ suite(
         TIMEOUT
       );
 
-      // before: the entry that held the key was written, whatever it was
       it(
-        'pull: the first entry that holds a key in the clear is the one that is named, the others are counted',
+        'pull: each key in the clear gets a variable of its own, and what is no secret stays',
         async () => {
           const started = await tenant({
             entity: entityWith([
@@ -1131,22 +1187,22 @@ suite(
 
           const { code, stderr } = await pull(started);
 
-          expect(code).toBe(1);
-          const lines = stderr.split('\n');
-          expect(lines[1]).toContain(
-            'The entry "first-rcs" of remoteConnectorServers, and 2 more entries, hold a key that is neither'
-          );
-          expect(lines[1]).not.toContain('second-rcs');
-          expect(lines[1]).not.toContain('third-rcs');
+          expect(code).toBe(0);
           expect(stderr).not.toContain(MARKER);
-          expect(fs.readdirSync(work)).toEqual([]);
+          const keys = JSON.parse(
+            fs.readFileSync(fileOf(), 'utf8')
+          ).remoteConnectorServers.map((server) => server.key);
+          expect(keys[0]).toBe('&{esv.rcs.key}');
+          expect(keys[1]).toMatch(VARIABLE);
+          expect(keys[2]).toMatch(VARIABLE);
+          expect(keys[2]).not.toBe(keys[1]);
+          expect(keys[3]).toBe(true);
         },
         TIMEOUT
       );
 
-      // before: the key was written, and so was an entry without a name
       it(
-        'pull: one more entry is "1 more entry", and an entry that has no name is told by its place',
+        'pull: an entry that has no name gets a variable too',
         async () => {
           const started = await tenant({
             entity: entityWith([
@@ -1157,9 +1213,9 @@ suite(
 
           const { code, stderr } = await pull(started);
 
-          expect(code).toBe(1);
-          expect(stderr.split('\n')[1]).toContain(
-            'The entry number 1 of remoteConnectorServers, and 1 more entry, hold a key that is neither'
+          expect(code).toBe(0);
+          expect(stderr.split('\n')[1]).toMatch(
+            replacedLine('remoteConnectorServers[0].key')
           );
           expect(stderr).not.toContain(MARKER);
         },
@@ -1168,39 +1224,39 @@ suite(
 
       // the name of an entry comes from the tenant: it reaches a terminal only written out, and cut
       it.each([
-        ['a bidirectional control', 'a‮b', 'a\\u{202e}b'],
-        ['an escape', 'a\u001b[31mb', 'a\\u{1b}[31mb'],
-        ['a line feed', 'a\nb', 'a\\u{a}b'],
-        ['a zero-width character', 'a​b', 'a\\u{200b}b'],
-        ['a quote', 'a"b', 'a\\"b'],
-        ['a backslash', 'a\\b', 'a\\\\b'],
-        ['100 characters', 'n'.repeat(100), `${'n'.repeat(64)}...`],
+        ['a bidirectional control', 'a\u202eb'],
+        ['an escape', 'a\u001b[31mb'],
+        ['a line feed', 'a\nb'],
+        ['a zero-width character', 'a\u200bb'],
+        ['a quote', 'a"b'],
+        ['a backslash', 'a\\b'],
+        ['100 characters', 'n'.repeat(100)],
       ])(
-        'pull: an entry named with %s is written out in the line, and no raw character reaches either stream',
-        async (_label, name, shown) => {
+        'pull: the key of an entry named with %s gets a variable, and no raw character of the name reaches either stream',
+        async (_label, name) => {
           const started = await tenant({
             entity: entityWith([{ name, key: MARKER }]),
           });
 
           const { code, stdout, stderr } = await pull(started);
 
-          expect(code).toBe(1);
-          expect(stderr.split('\n')[1]).toContain(
-            `The entry "${shown}" of remoteConnectorServers holds a key`
+          expect(code).toBe(0);
+          expect(stderr.split('\n')[1]).toMatch(
+            replacedLine('remoteConnectorServers[0].key')
           );
           // a line feed that is not between two lines, an escape, a bidirectional control, a zero-width character
           for (const text of [stdout, stderr]) {
-            expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f​‮]/);
+            expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f\u200b\u202e]/);
           }
           expect(stderr.split('\n')).toHaveLength(3);
           expect(stderr).not.toContain(MARKER);
+          expect(
+            JSON.parse(fs.readFileSync(fileOf(), 'utf8'))
+              .remoteConnectorServers[0].name
+          ).toBe(name);
         },
         TIMEOUT
       );
-
-      /** The line that the library words for a secret that is not written, for the place that it names. */
-      const placeLine = (place, more = '') =>
-        `connector servers '${ID}': The member "${place}" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the connector servers: a secret is never written in the clear.${more}`;
 
       // the rule goes by the whole name of a member, and an encrypted value is looked at for its shape only; since
       // frodo-lib 5.0.0-83 the names are twelve, so `privateKey` and `token` are refused (see the rows of the table below)
@@ -1279,13 +1335,6 @@ suite(
           }),
           'remoteConnectorClientsGroups[0].secret',
         ],
-        [
-          'a member called password that is an object',
-          entityWith([{ name: 'matrix-rcs' }], {
-            policy: { password: { minLength: 8 } },
-          }),
-          'policy.password',
-        ],
         // the two names that frodo-lib 5.0.0-83 added and that this suite wrote as the tenant has them before
         [
           'a privateKey inside a server',
@@ -1298,48 +1347,38 @@ suite(
           'remoteConnectorServers[0].token',
         ],
       ])(
-        'pull: %s is refused, the line tells the place by its path, and no file is written',
+        'pull: %s gets a variable, and the line tells the place by its path',
         async (_label, entity, place) => {
           const started = await tenant({ entity });
 
           const { code, stdout, stderr } = await pull(started);
 
-          expect(code).toBe(1);
+          expect(code).toBe(0);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
           expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toBe(placeLine(place));
+          expect(lines[1]).toMatch(replacedLine(place));
           expect(lines.slice(2)).toEqual(['']);
           expect(stderr).not.toContain(MARKER);
           expect(requestsOf(started)).toEqual([GET]);
-          expect(fs.readdirSync(work)).toEqual([]);
+          expect(fs.readFileSync(fileOf(), 'utf8')).not.toContain(MARKER);
         },
         TIMEOUT
       );
 
-      // when every refused place is the key of a server the line names the entry; with another place it is told by its path
       it(
-        'pull: a clear key of a server and a refused place elsewhere are told by their path, the first place first',
+        'pull: a member called password that is an object with a number writes no file',
         async () => {
           const started = await tenant({
-            entity: entityWith([{ name: 'matrix-rcs', key: MARKER }], {
-              remoteConnectorServersGroups: [{ name: 'g', password: MARKER }],
+            entity: entityWith([{ name: 'matrix-rcs' }], {
+              policy: { password: { minLength: 8 } },
             }),
           });
 
-          const { code, stdout, stderr } = await pull(started);
+          const { code, stderr } = await pull(started);
 
           expect(code).toBe(1);
-          expect(stdout).toBe('');
-          const lines = stderr.split('\n');
-          expect(lines[1]).toBe(
-            placeLine(
-              'remoteConnectorServers[0].key',
-              ' 1 more place is refused as well.'
-            )
-          );
-          expect(lines[1]).not.toContain('The entry');
-          expect(stderr).not.toContain(MARKER);
+          expect(stderr.split('\n')[1]).toMatch(numberLine('policy.password'));
           expect(fs.readdirSync(work)).toEqual([]);
         },
         TIMEOUT
@@ -1388,7 +1427,7 @@ suite(
       it(
         'pull all-static with --allow-failures: the refused step does not change the exit code, and no file is written for it',
         async () => {
-          const started = await tenant({ entity: entityOf(MARKER) });
+          const started = await tenant({ entity: entityOf(NUMBER) });
 
           const { code, stdout, stderr } = await cli(
             ['config', 'pull', 'all-static', '-D', work, '--allow-failures'],
@@ -1397,7 +1436,7 @@ suite(
 
           expect(code).toBe(0);
           expect(`${stdout}${stderr}`).toMatch(/- connector-servers\b/);
-          expect(`${stdout}${stderr}`).not.toContain(MARKER);
+          expect(`${stdout}${stderr}`).not.toContain(String(NUMBER));
           expect(fs.existsSync(path.join(work, 'sync', 'rcs'))).toBe(false);
         },
         TIMEOUT
@@ -1407,7 +1446,7 @@ suite(
       it(
         'pull: a file of an earlier pull stays as it is, byte for byte, and so does every other file',
         async () => {
-          const started = await tenant({ entity: entityOf(MARKER) });
+          const started = await tenant({ entity: entityOf(NUMBER) });
           writeFile(ENTITY_TEXT);
           fs.writeFileSync(path.join(work, FOLDER, 'other.json'), '{"keep":1}');
 
@@ -1424,7 +1463,7 @@ suite(
       it(
         'pull: -D names a folder that is made, and nothing is made in it',
         async () => {
-          const started = await tenant({ entity: entityOf(MARKER) });
+          const started = await tenant({ entity: entityOf(NUMBER) });
           const target = path.join(work, 'deep', 'er');
 
           const { code } = await pull(started, ['-D', target]);
@@ -1439,7 +1478,7 @@ suite(
       it(
         'pull all-static: the step connector-servers fails, the finding is printed, the summary names the step, the others run, and nothing is written for it',
         async () => {
-          const started = await tenant({ entity: entityOf(MARKER) });
+          const started = await tenant({ entity: entityOf(NUMBER) });
 
           const { code, stdout, stderr } = await cli(
             ['config', 'pull', 'all-static', '-D', work],
@@ -1450,14 +1489,14 @@ suite(
           // other steps fail against this tenant too, so the exit code is not what is looked at
           expect(code).toBe(1);
           expect(stderr).toContain(
-            `connector servers '${ID}': The entry "matrix-rcs" of remoteConnectorServers holds a key that is neither`
+            `connector servers '${ID}': No file is written for it: the value of remoteConnectorServers[0].key is a number`
           );
           expect(text).toMatch(/\d+ of \d+ steps failed:/);
           expect(text).toMatch(/- connector-servers\b/);
           expect(requestsOf(started)).toContain(GET);
           expect(fs.existsSync(path.join(work, 'sync', 'rcs'))).toBe(false);
-          expect(text).not.toContain(MARKER);
-          expect(filesHolding(MARKER, home, work)).toEqual([]);
+          expect(text).not.toContain(String(NUMBER));
+          expect(filesHolding(String(NUMBER), home, work)).toEqual([]);
         },
         TIMEOUT
       );
@@ -1469,7 +1508,7 @@ suite(
       ])(
         '%s with --verbose --debug --curlirize: the key is in no stream and in no file under HOME or the folder, and the summary names the step',
         async (_command, argsOf) => {
-          const started = await tenant({ entity: entityOf(MARKER) });
+          const started = await tenant({ entity: entityOf(NUMBER) });
           const configFolder = path.join(home, 'config-folder');
           fs.mkdirSync(configFolder);
 
@@ -1481,8 +1520,8 @@ suite(
           const text = `${stdout}${stderr}`;
           expect(code).toBe(1);
           expect(text).toMatch(/- connector-servers\b/);
-          expect(text).not.toContain(MARKER);
-          expect(filesHolding(MARKER, home, work)).toEqual([]);
+          expect(text).not.toContain(String(NUMBER));
+          expect(filesHolding(String(NUMBER), home, work)).toEqual([]);
           expect(fs.existsSync(path.join(work, 'sync', 'rcs'))).toBe(false);
         },
         TIMEOUT

@@ -711,9 +711,9 @@ describe('saml cot delete when a delete fails', () => {
     expect(result.output).toContain('--allow-failures');
   });
 
-  test('-i of the failing circle: exit 1, and 0 with --allow-failures', () => {
+  test('-i of the failing circle: exit 1, also with --allow-failures', () => {
     expect(tenant.run('saml cot delete -i beta-circle').status).toBe(1);
-    expect(tenant.run('saml cot delete -i beta-circle --allow-failures').status).toBe(0);
+    expect(tenant.run('saml cot delete -i beta-circle --allow-failures').status).toBe(1);
   });
 });
 

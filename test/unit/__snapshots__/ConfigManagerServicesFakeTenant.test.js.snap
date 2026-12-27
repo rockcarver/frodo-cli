@@ -8221,7 +8221,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 
 exports[`config pull and push of services against a fake tenant services push: the realm that is named is not a name: what the command printed 1`] = `
 {
-  "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
+  "stderr": "error: command-argument value is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push services [options] [host] [realm] [username] [password]
 [Experimental] Import AM authentication services.
 A script text or a configuration file that names an ESV placeholder

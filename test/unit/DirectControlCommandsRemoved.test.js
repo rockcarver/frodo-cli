@@ -105,8 +105,9 @@ describe('config-manager push direct-control-* are removed (#1264)', () => {
       ]);
 
       expect(status).toBe(1);
+      // the refusal names no typed word, the group that does not know it
       expect(stderr).toContain(
-        `error: unknown command 'direct-control-${verb}'`
+        "error: unknown command for 'frodo config push'."
       );
       // the parser stopped the command: it never tried to log in
       expect(all).not.toMatch(/Error getting tokens/);

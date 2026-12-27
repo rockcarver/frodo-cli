@@ -105,7 +105,8 @@ export default function setup() {
             const outcome = await exportServicesToFile(
               options.file,
               globalConfig,
-              options.metadata
+              options.metadata,
+              options.allowFailures
             );
             if (!outcome) process.exitCode = 1;
           }

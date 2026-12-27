@@ -161,7 +161,8 @@ export default function setup() {
 
   program.action(async () => {
     try {
-      await runInteractiveThemePicker();
+      // left with Escape before both were chosen: not done (record 0074)
+      if (!(await runInteractiveThemePicker())) process.exitCode = 1;
     } catch (error) {
       // The exit-all unwind is not an error -- rethrow it (the top-level
       // handler ends the session cleanly); everything else reports.

@@ -778,43 +778,89 @@ describe('a file that is replaced just before it is opened', () => {
 });
 
 describe('the spelling of a name', () => {
-  test('a path in another case is not the entry that the disk has: undefined', async () => {
-    put('Dir/top.txt', 'top');
+  // https://github.com/rockcarver/frodo-lib/pull/1485: the library finds a folder of another spelling by listing the folder
+  // above it, and the root of a file set cannot be listed, so the reader says it for the first folder of a path
+  const spelledOtherwise = (other, asked) =>
+    `The folder '${other}' is spelled otherwise than '${asked}', which is what is read: rename it.`;
+
+  test('a path in another case below the first folder is not the entry that the disk has: undefined', async () => {
+    put('Dir/sub/top.txt', 'top');
     const reader = fsFileSetReader(root);
 
-    await expect(reader.readFile('Dir/TOP.txt')).resolves.toBeUndefined();
-    await expect(reader.readFile('dir/top.txt')).resolves.toBeUndefined();
-    await expect(reader.listDirectory('DIR')).resolves.toBeUndefined();
-    await expect(reader.readFile('Dir/top.txt')).resolves.toBe('top');
+    await expect(reader.readFile('Dir/sub/TOP.txt')).resolves.toBeUndefined();
+    await expect(reader.listDirectory('Dir/SUB')).resolves.toBeUndefined();
+    await expect(reader.readFile('Dir/Sub/top.txt')).resolves.toBeUndefined();
+    await expect(reader.readFile('Dir/sub/top.txt')).resolves.toBe('top');
   });
 
-  caseInsensitiveTest('on a disk that ignores case the entry is there under another spelling, and is still undefined', async () => {
-    put('Dir/top.txt', 'top');
-    expect(fs.existsSync(path.join(root, 'dir', 'TOP.txt'))).toBe(true);
-    const reader = fsFileSetReader(root);
+  // on a disk that ignores case the entry is there under the other spelling, on one that does not the disk says that it
+  // is not there: both are the same silence for a push, and both are refused
+  test.each([['realms'], ['REALMS']])(
+    'a first folder that is there only under another spelling rejects (%s is asked for)',
+    async (asked) => {
+      put('Realms/alpha/a.json', 'a');
+      const reader = fsFileSetReader(root);
+      const message = spelledOtherwise('Realms', asked);
 
-    await expect(reader.readFile('Dir/TOP.txt')).resolves.toBeUndefined();
-    await expect(reader.listDirectory('dir')).resolves.toBeUndefined();
-    await expect(reader.readFile('dir/top.txt')).resolves.toBeUndefined();
-  });
+      await expect(reader.listDirectory(asked)).rejects.toThrow(message);
+      await expect(reader.listDirectory(`${asked}/alpha`)).rejects.toThrow(
+        message
+      );
+      await expect(reader.readFile(`${asked}/alpha/a.json`)).rejects.toThrow(
+        message
+      );
+      await expect(reader.readFile(`${asked}/missing.json`)).rejects.toThrow(
+        message
+      );
+      await expect(reader.listDirectory('Realms')).resolves.toEqual([
+        { name: 'alpha', isDirectory: true },
+      ]);
+    }
+  );
 
-  unicodeInsensitiveTest('on a disk that ignores the Unicode form the other form is undefined', async () => {
+  test('a first folder in another Unicode form rejects', async () => {
     put('caf\u00e9/a.json', 'a');
     const reader = fsFileSetReader(root);
     const onDisk = fs.readdirSync(root)[0];
     const other = onDisk === 'caf\u00e9' ? 'cafe\u0301' : 'caf\u00e9';
 
     await expect(reader.readFile(`${onDisk}/a.json`)).resolves.toBe('a');
-    await expect(reader.readFile(`${other}/a.json`)).resolves.toBeUndefined();
+    await expect(reader.readFile(`${other}/a.json`)).rejects.toThrow(
+      spelledOtherwise(onDisk, other)
+    );
   });
 
-  caseInsensitiveTest('a link that is spelled in another case than the entry is undefined', async () => {
+  test('what is no folder of another spelling is as before: a file, a file at the top, and a folder that is not there', async () => {
+    put('Esvs', 'a file');
+    put('top.txt', 'top');
+    put('other/a.json', 'a');
+    const reader = fsFileSetReader(root);
+
+    await expect(reader.listDirectory('esvs')).resolves.toBeUndefined();
+    await expect(reader.readFile('esvs/a.json')).resolves.toBeUndefined();
+    await expect(reader.readFile('TOP.txt')).resolves.toBeUndefined();
+    await expect(reader.listDirectory('realms')).resolves.toBeUndefined();
+    await expect(reader.readFile('realms/a.json')).resolves.toBeUndefined();
+  });
+
+  test('the folder that is asked for as it is spelled is read, whatever else is there', async () => {
+    put('realms/a.json', 'a');
+    const reader = fsFileSetReader(root);
+    // only a disk that does not ignore case can hold both
+    if (!CASE_INSENSITIVE) put('Realms/b.json', 'b');
+
+    await expect(reader.listDirectory('realms')).resolves.toEqual([
+      { name: 'a.json', isDirectory: false },
+    ]);
+  });
+
+  linkTest('a link to a folder that is spelled in another case than asked for rejects', async () => {
     put('real/x.json', 'x');
     link('Alias', 'real');
 
     await expect(
       fsFileSetReader(root).readFile('alias/x.json')
-    ).resolves.toBeUndefined();
+    ).rejects.toThrow(spelledOtherwise('Alias', 'alias'));
     await expect(
       fsFileSetReader(root).readFile('Alias/x.json')
     ).resolves.toBe('x');

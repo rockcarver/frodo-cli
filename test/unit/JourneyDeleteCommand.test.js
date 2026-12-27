@@ -218,7 +218,7 @@ describe('the options', () => {
     expect(help).toContain('is not proof that it is unused');
     // what --allow-failures does not turn into exit code 0 is said in the help of the command itself
     expect(help).toContain(
-      '--allow-failures keeps the exit code at 0 for a delete that failed, but never for a refusal, a journey that does not exist, or a failed clearing, restore or unlink.'
+      '--allow-failures keeps the exit code at 0 for a delete that failed in a delete of all journeys, or with -i together with --force or --deep, which take several operations, but never for a refusal, a journey that does not exist, or a failed clearing, restore or unlink.'
     );
     // one realm per run, and the help says which
     expect(help).toContain('The command acts in one realm');

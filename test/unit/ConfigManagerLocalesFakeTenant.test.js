@@ -2344,9 +2344,10 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(
-              `${EXPERIMENTAL_PUSH}Updating locales\nLocales folder not found: ${work}/locales\n`
+            expect(stderr).toContain(
+              "The folder 'LOCALES' is spelled otherwise than 'locales', which is what is read: rename it."
             );
+            noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT

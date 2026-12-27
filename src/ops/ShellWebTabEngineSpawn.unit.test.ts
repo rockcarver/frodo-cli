@@ -105,6 +105,28 @@ describe('spawnTabEngine', () => {
     expect(options.env[ENGINE_WORKER_ENV]).toBe('1');
   });
 
+  it('sends the error output of an engine to its tab without its secrets, and a sign-in link whole', async () => {
+    isSea = false;
+    process.env.FRODO_TEST_WORKER_SCRIPT = '/x/stub-worker.cjs';
+    const engine = (await spawnTabEngine()) as unknown as {
+      onLog(listener: (text: string) => void): () => void;
+    };
+    const child = spawnMock.mock.results[0].value as ReturnType<
+      typeof fakeChild
+    >;
+    const lines: string[] = [];
+    engine.onLog((line) => lines.push(line));
+    const link =
+      'Open https://tenant.example.com/am/oauth2/authorize?client_id=c&state=s1&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM to sign in';
+
+    (child.stderr as PassThrough).write(
+      `failed: password=CANARY-made-up-value\n${link}\n`
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(lines).toEqual(['failed: password=<redacted>', link]);
+  });
+
   it('starts nothing for an engine that the caller supplies', async () => {
     isSea = true;
     const engine = {} as never;

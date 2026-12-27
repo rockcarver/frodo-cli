@@ -554,12 +554,13 @@ function bulkPlanLines(
  * holders. A dry run reads and writes nothing else, and says how a real run
  * would end: a listed id that is not a plain name is a failed delete there, so
  * it is a failure of the dry run too, which `allowFailures` forgives as it does
- * a real run. The plan that is shown before a question does not fail for it.
+ * a real run. The plan that is shown before a question fails for it whatever
+ * `allowFailures` says, so that nothing is asked.
  * @param {string} id Exact id of the connector definition, without the type prefix. An empty id is an error, never "all". Omit it to delete all.
  * @param {boolean} dryRun Show what would be done without doing any of it.
  * @param {boolean} allowFailures Keep the result true when a deletion failed. Neither a named connector definition that does not exist, nor a refusal because something still names it, is a failure that it can turn into success.
  * @param {DeleteConnectorDefinitionsOptions} options `force`, for a named delete, `plan`, and `deep`.
- * @returns {Promise<boolean>} False if the id is refused, the connector definitions cannot be read, a named connector definition does not exist or is still named (or cannot be checked) and `force` was not given, or, unless failures are allowed, a deletion failed, or a dry run of a delete of all lists an id that is not a plain name. Nothing to delete is a success.
+ * @returns {Promise<boolean>} False if the id is refused, the connector definitions cannot be read, a named connector definition does not exist or is still named (or cannot be checked) and `force` was not given, or, unless failures are allowed, a deletion failed, or a dry run of a delete of all lists an id that is not a plain name (a plan before a question lists one: also with failures allowed). Nothing to delete is a success.
  */
 export async function configManagerDeleteConnectorDefinitions(
   id?: string,
@@ -792,17 +793,29 @@ async function deleteAllConnectorDefinitions(
       );
     }
     printMessage(lines.join('\n'));
-    // the plan before a question only says what would happen: the question
-    // follows, and the delete itself names what failed
-    if (asPlan) return true;
+    // a plan without a failure is followed by the question
+    if (asPlan && notPlain.length === 0) return true;
     // a dry run says how a real run would end: a listed id that is not a plain
     // name is a failed delete there, so it is one here
-    const run = new OperationRun({ unit: 'connector', allowFailures });
+    const run = new OperationRun({
+      unit: 'connector',
+      allowFailures: allowFailures && !asPlan,
+    });
     connectorIds.forEach(() => run.recordSuccess());
     for (const listedId of notPlain) {
       run.recordFailure(shownId(listedId), NOT_PLAIN_REASON);
     }
-    return run.finish();
+    const ended = run.finish();
+    if (!asPlan) return ended;
+    // a plan with a failure asks nothing
+    // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md,
+    // a plan never asks over a list it could not complete), as the deletes of all services and of all CORS
+    // configurations do: the user is told why and what is left
+    printMessage(
+      `Nothing was asked and nothing was deleted: a delete of all connectors stops at a plan with ids that are not plain names (${notPlain.map(shownId).join(', ')}). With -y the other connectors are deleted and the ones named here count as failed; with -i one connector is deleted.`,
+      'error'
+    );
+    return false;
   }
   const run = new OperationRun({ unit: 'connector', allowFailures });
   for (const listedId of listedIds) {

@@ -47,19 +47,11 @@ const ALLOWED = {
     'access_token,id_token,refresh_token,subject_token,actor_token,assertion,client_secret,client_assertion,sso_token': 1,
     "new RegExp( `\\\\b(bearer)(\\\\s+)(eyJ[\\\\w-]{2}[\\\\w-]*\\\\.[\\\\w-]+(?:\\\\.[\\\\w-]*)?|[A-Za-z0-9\\\\-._~+/*]{${MIN_BEARER_VALUE_LENGTH}}[A-Za-z0-9\\\\-._~+/*]*=*)`, 'gi' )": 1,
     '/^(bearer|basic|digest|negotiate|ntlm|dpop|token)\\s+/i': 1,
-    '/^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\\s+)?<redacted>$/i': 1,
+    '/^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\\s+)?(?:<redacted>|<frodo:masked>)$/i': 1,
     'getBearerToken,getPfBearerToken,getPassword,getRefreshToken,getIdToken,getLogApiSecret,getAmsterPrivateKey': 1,
     getServiceAccountJwk: 1,
     'access_token,refresh_token': 1,
     '/auth|token|secret|key|password|credential|session|cookie|signature|bearer/i': 1,
-  },
-  // the mask of the web shell's history
-  'ops/ShellWebServerOps.ts': {
-    '/(["\']?[\\w.-]{0,64}(?:password|passwd|pwd|passphrase|secret|token|api[_-]?key|credential|authorization|cookie|private[_-]?key)[\\w.-]{0,64}["\']?\\s*[:=]\\s*)("[^"]*"|\'[^\']*\'|(?:Bearer|Basic|Digest|Negotiate)\\s+[^\\s,;"\']+|[^\\s,;"\'&}]+)/gi': 1,
-  },
-  // the placeholder of a key set
-  'ops/AgentKeySets.ts': {
-    jwkSet: 2,
   },
   // the members of a connection profile that `conn describe` shows as they are or masked
   'ops/ConnectionProfileOps.ts': {
@@ -67,6 +59,10 @@ const ALLOWED = {
     'password,logApiKey,logApiSecret,svcacctJwk,amsterPrivateKey,defaultCredential': 1,
   },
   // names of arguments, options, environment variables and fields of the program's own screens
+  // the flags of the options that are marked secret, held to the command tree by `SecretText.test.js`
+  'utils/domain/SecretText.ts': {
+    '--basic-password,--client-secret,--log-api-secret,--mcp-auth-token,--passphrase,--password': 1,
+  },
   'cli/FrodoCommand.ts': {
     password: 1,
   },

@@ -869,11 +869,22 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
     // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
     itOnCaseFoldingDisk.each([
-      ['a folder under another spelling', 'KBA', 'selfservice.kba.json'],
-      ['a file under another spelling', 'kba', 'Selfservice.KBA.json'],
+      // the folder is the first folder of the path, which the reader of the command line refuses in another spelling
+      [
+        'a folder under another spelling',
+        'KBA',
+        'selfservice.kba.json',
+        "The folder 'KBA' is spelled otherwise than 'kba', which is what is read: rename it.",
+      ],
+      [
+        'a file under another spelling',
+        'kba',
+        'Selfservice.KBA.json',
+        'The file kba/selfservice.kba.json does not exist.',
+      ],
     ])(
       'push: %s is not read, and nothing is sent',
-      async (_label, folder, name) => {
+      async (_label, folder, name, said) => {
         const started = await tenant({ entity: null });
         fs.mkdirSync(path.join(work, folder), { recursive: true });
         fs.writeFileSync(path.join(work, folder, name), FILE_TEXT);
@@ -883,9 +894,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         expect(code).toBe(1);
         expect(stdout).toBe('');
         expect(headers(stderr, 'Error importing KBA')).toBe(1);
-        expect(stderr).toContain(
-          'The file kba/selfservice.kba.json does not exist.'
-        );
+        expect(stderr).toContain(said);
         noStack(stderr);
         expect(requestsOf(started)).toEqual([]);
       },
