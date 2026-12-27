@@ -137,6 +137,7 @@ describe('which areas a command needs', () => {
         'dcc session apply',
         'dcc session init',
         'dcc session state',
+        'feature uninstall',
         'iga event delete',
         'iga event describe',
         'iga event export',

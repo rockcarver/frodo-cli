@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'feature' should be expected english 1`] = `
 "Usage: frodo feature [options] [command]
 
-[Cloud-only] Manage features (e.g. groups, aiagent, am/2fa/profiles).
+[Cloud-only] Manage features of IDM and of the environment (e.g. groups,
+aiagent, remote-mcp).
 
 Deployment: Cloud-only
 
@@ -18,11 +19,17 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  describe          [Cloud-only] Describe feature.
-  install           [Cloud-only] Install a feature. IRREVERSIBLE: uninstalling
-                    or disabling a feature once installed requires contacting
-                    Ping support and rolling back the tenant.
-  list              [Cloud-only] List features.
+  describe          [Cloud-only] Describe a feature of IDM or of the
+                    environment.
+  install           [Cloud-only] Install a feature. The install of an IDM
+                    feature is IRREVERSIBLE: uninstalling or disabling it once
+                    installed requires contacting Ping support and rolling back
+                    the tenant. A cloud feature can be uninstalled again.
+  list              [Cloud-only] List features: the tenant-configuration
+                    features of IDM and the features of the environment (cloud).
+  uninstall         [Cloud-only] Uninstall a cloud feature (a feature of the
+                    environment). The install of an IDM feature cannot be
+                    undone, so an IDM feature is refused.
   validate          [Cloud-only] Validate whether a feature is installable,
                     diagnose it, and repair what is wrong with --repair.
 
