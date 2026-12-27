@@ -22,6 +22,7 @@ const EXPECTED = {
   'frodo admin federation export': ['idpId'],
   'frodo feature describe': ['featureId'],
   'frodo feature install': ['featureId'],
+  'frodo feature uninstall': ['featureId'],
   'frodo feature validate': ['featureId'],
   'frodo idm export': ['entityId'],
   'frodo idm delete': ['entityId'],
