@@ -10,6 +10,7 @@ import { causeOf } from '../../utils/advice/ErrorCause';
 import { csvEscape, friendlyTimestamp } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import {
@@ -502,7 +503,8 @@ export async function showSecretDeletePlan(): Promise<boolean> {
 export async function configManagerDeleteSecrets(
   name?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty name must never
   // select every secret
@@ -528,7 +530,7 @@ export async function configManagerDeleteSecrets(
     return true;
   }
   const run = new OperationRun({ unit: 'secret', allowFailures });
-  for (const secret of selectedSecrets) {
+  for (const secret of withoutKept(selectedSecrets, 'secret', keep)) {
     if (
       refuseListedId({
         run,
