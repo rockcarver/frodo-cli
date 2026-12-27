@@ -46,7 +46,7 @@ supersedes:
 ## Consequences
 
 - `MIGRATION.md` lists each removed per-type `config delete` command with its replacement, and every removal and rename goes into it. The per-type commands existed in prereleases of 5.0.0 only.
-- Item 5 of [the record on agent files](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md) ("Delete per kind") is met by the delete command of the type's own group: `oauth cimd|issuer|publisher delete`.
+- Item 5 of [the record on agent files](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md), the delete of each of its types, is met by the delete command of the type's own group: `oauth cimd|issuer|publisher delete`.
 - Records that say `config-manager` (for example [the plain form record](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md)) mean this group under its old name, and records that name the old group record mean the rules carried over here.
 - A pull request that adds a pull and a push for a type gives the type a delete command of its group (a reset command for a settings type), or adds a record that says why it has none. This record is not edited for it.
 - Kept in sync: the README command table, the help snapshots, `MIGRATION.md` and the tests that read the command tree. The lists of settings types, guarded types and options live in the baseline data, the help and `MIGRATION.md`, not in this record.
