@@ -158,7 +158,7 @@ describe('the notes of every command', () => {
     expect([...commands.keys()].sort()).toEqual(
       [...SECURITY_COMMAND_KEYS].sort()
     );
-    expect(SECURITY_COMMAND_KEYS).toHaveLength(16);
+    expect(SECURITY_COMMAND_KEYS).toHaveLength(18);
   });
 
   it.each(SECURITY_COMMAND_KEYS)(
@@ -218,7 +218,7 @@ describe('the notes of every command', () => {
       );
     // the groups say it too, and so do the five steps
     expect(flat(helpAt(commands.get('security'), '-h'))).toContain(
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check and profile commands are local. Only baseline create, update and accept write a file there, the baseline.'
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check and profile commands are local. Only mitigate and revert change the tenant, and they keep a journal file of their changes. Only baseline create, update and accept write the other file there, the baseline.'
     );
     expect(flat(helpAt(commands.get('baseline'), '-h'))).toContain(
       'diff reads the tenant and the file, and writes no result and no file in your project.'
@@ -393,7 +393,8 @@ describe('the notes of every command', () => {
       SECURITY_WORKFLOW_HELP,
       ...[...commands.values()].map((command) => command.description()),
     ].join('\n');
-    expect(everything).not.toMatch(/mitigated|revert|mitigate\b/i);
+    // no command marks a finding of the baseline as mitigated
+    expect(everything).not.toMatch(/mitigated/i);
     for (const sentence of everything.split(/(?<=[.;])\s/))
       if (/\bfails?\b/.test(sentence))
         expect(sentence).toMatch(/--fail-on|exit code/i);
@@ -474,6 +475,8 @@ describe('the text is written once', () => {
     'security-profile',
     'security-profile-list',
     'security-profile-describe',
+    'security-mitigate',
+    'security-revert',
   ];
   const read = (name) =>
     fs.readFileSync(`${root}src/cli/security/${name}.ts`, 'utf8');

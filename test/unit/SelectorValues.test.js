@@ -95,6 +95,28 @@ const emptyTextWith = (flag) =>
 const emptyRefusal = (flags, flag) =>
   `error: option '${flags}' argument is invalid. ${flag ? emptyTextWith(flag) : EMPTY_TEXT}`;
 
+describe('a selector that is given once for each object, whose value is a list', () => {
+  const FLAGS = '-i, --finding-id <id>';
+  const PATHS = ['security mitigate', 'security revert'];
+
+  it.each(PATHS)('lets a list of plain names pass (%s)', (path) => {
+    accepted(path, FLAGS, ['SEC-ATH-012ABCDE', 'SEC-JRN-012ABCDE']);
+  });
+
+  it.each([
+    ['a value that is not a plain name, after one that is', ['ok', '../x']],
+    ['a value that is not a plain name, before one that is', ['a/b', 'ok']],
+    ['an empty value among others', ['ok', '']],
+    ['a value that is no text', ['ok', 1]],
+  ])('refuses %s', (_name, value) => {
+    for (const path of PATHS) refused(path, FLAGS, value);
+  });
+
+  it('is refused as a list by a selector that is given once', () => {
+    refused('security describe', FLAGS, ['ok']);
+  });
+});
+
 describe('an id selector is a plain name', () => {
   const FLAGS = '-s, --secret-id <secret-id>';
   const PATH = 'secretstore mapping delete';

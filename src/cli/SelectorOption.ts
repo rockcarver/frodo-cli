@@ -113,6 +113,16 @@ export function selectorOption(
 type SelectorForm = 'id' | 'name' | 'realm';
 
 /**
+ * The selectors that are given once for each object (`-i <id> -i <id>`), whose value is therefore a list: each
+ * value of the list is checked as the value of a selector is. A list is refused for every other selector.
+ */
+export const SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT: ReadonlySet<string> =
+  new Set([
+    'frodo security mitigate::findingId',
+    'frodo security revert::findingId',
+  ]);
+
+/**
  * The ids that hold a slash by design, each with how many names it may have (names joined by `/`), or `'url'`
  * for an id that is a URL, which is looked up or encoded, never put into a path as it is, so only the check of a
  * name applies to it. The key is `<command path>::<option attribute>`, for example `frodo idm export::entityId`.
@@ -570,12 +580,16 @@ export function refuseInvalidSelectors(actionCommand: Command): void {
     ) {
       continue;
     }
-    const problem = problemOf(
-      form,
-      value,
-      SELECTORS_THAT_HOLD_A_SLASH[key],
-      selectAll
-    );
+    // a selector that is given once for each object holds a list: each of its values is checked as one
+    const values: unknown[] =
+      SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT.has(key) && Array.isArray(value)
+        ? value
+        : [value];
+    const problem = values
+      .map((one) =>
+        problemOf(form, one, SELECTORS_THAT_HOLD_A_SLASH[key], selectAll)
+      )
+      .find(Boolean);
     if (problem) {
       actionCommand.error(
         `error: option '${option.flags}' argument is invalid. ${problem}`,

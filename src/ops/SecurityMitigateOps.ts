@@ -1,0 +1,951 @@
+/**
+ * `frodo security mitigate` and `frodo security revert`: the command line over the library's `security.mitigate`
+ * (plan, apply, revert). The library decides what may be written, reads the tenant again before every write, binds an
+ * approval to the digest of the plan that a person was shown, and makes the journal as data. What is here is the
+ * terminal side: which findings, what is shown, what is asked, where the journal file is, and the exit code.
+ *
+ * Nothing here writes to a tenant but `mitigate.apply` and `mitigate.revert`, each with a journal hook. To ask the
+ * library what it would do, without doing it, both are called with a hook that refuses ({@link rehearsalHook}): the
+ * library makes no write when the hook throws, so a call that reached the hook is one that would have written. A dry
+ * run is that, and nothing else.
+ */
+
+import {
+  frodo,
+  FrodoError,
+  state,
+  type SecurityCheck,
+  type SecurityComparedFinding,
+  type SecurityJournal,
+  type SecurityJournalEntry,
+  type SecurityMitigationEntry,
+  type SecurityMitigationLevel,
+  type SecurityMitigationPlan,
+  type SecurityScanReport,
+  type SecurityWritePlan,
+  type SecurityWriteResult,
+} from '@rockcarver/frodo-lib';
+import { isThere } from '../utils/configtree/TreeLinks';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
+import {
+  localOptions,
+  runtimeVersions,
+  SecurityDirectory,
+  type LocalOptions,
+} from '../utils/domain/SecurityCatalogue';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import {
+  printDocument,
+  printError,
+  printMessage,
+} from '../utils/terminal/Console';
+import type { DocumentPart } from '../utils/terminal/PropertyLayout';
+import { SecurityJournalFile } from './SecurityJournalFile';
+import {
+  baselineName,
+  belongsToThisEnvironment,
+  connectionAlias,
+  findInRealm,
+  labelledLine,
+  namedRealm,
+  overRealms,
+  printRunNotes,
+  readBaselineIfAny,
+  routeRows,
+  scanArguments,
+  stepText,
+  type LoadedBaseline,
+  type SecurityOptions,
+} from './SecurityOps';
+
+/** The level that a run is for: a number, or the word of the hard stop. */
+export type MitigationLevelChoice = number | 'hard-stop';
+
+/** How a person is asked whether to go ahead: the command file brings the question, since an operation does not prompt. */
+export type ConfirmChange = (question: {
+  /** What is done, as a verb phrase. */
+  what: string;
+  /** What is said after a no. */
+  declined: string;
+}) => Promise<boolean>;
+
+export interface MitigateOptions extends Omit<SecurityOptions, 'findingId'> {
+  /** The findings of `-i`. */
+  findingIds?: string[];
+  /** `-a`: every finding that the command can change. */
+  all?: boolean;
+  level?: MitigationLevelChoice;
+  /** The `--param` texts, each `<check>.<name>=<value>`. */
+  param?: string[];
+  /** The journal file. */
+  file?: string;
+  dryRun?: boolean;
+  /** `-y`: no question is asked. */
+  yes?: boolean;
+  confirm: ConfirmChange;
+}
+
+export interface RevertOptions {
+  findingIds?: string[];
+  runId?: string;
+  file?: string;
+  realm?: string;
+  dryRun?: boolean;
+  yes?: boolean;
+  allowFailures?: boolean;
+  confirm: ConfirmChange;
+}
+
+/**
+ * Why the library makes no write for a check, whatever its plan says, before it asks the tenant anything. `--all` uses
+ * them to leave out what it cannot change; a sentence that the library words differently is then shown as a failure of
+ * that finding, never as a write. `test/unit/SecurityMitigate.test.js` pins them against the library.
+ */
+export const NEVER_WRITTEN_REASONS = [
+  'The check is not on the list of checks that the library may write',
+  'A check of a customer layer is never written by the library',
+  'The change has not been shown to work on this type of deployment',
+];
+
+/** The reason of the library when the environment information of a tenant could not be had. */
+export const UNANSWERED_ENVIRONMENT_REASON =
+  'The environment did not say whether it accepts direct changes';
+
+/**
+ * Whether a result says that something could not be read, so that the plan of a run is not complete: nothing is asked
+ * then (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md).
+ */
+const isReadFailure = (result: SecurityWriteResult): boolean =>
+  result.status === 'unreadable' ||
+  result.reason === UNANSWERED_ENVIRONMENT_REASON;
+
+/** The hook of a call that must not write: it refuses, and remembers that the library asked it to save. */
+function rehearsalHook() {
+  const hook = {
+    reached: false,
+    save: () => {
+      hook.reached = true;
+      throw new FrodoError('Nothing is written in a rehearsal');
+    },
+  };
+  return hook;
+}
+
+const realmLabel = (realm: string | undefined): string =>
+  realm ? `/${realm.replace(/^\/+/, '')}` : 'no realm';
+
+const targetOf = (realm: string | undefined): string =>
+  `${removeUserInfo(state.getHost())} (realm ${realmLabel(realm)})`;
+
+/** The journal file of this run: the one that is named, else the one of the connection, next to its baseline. */
+function journalFileOf(options: { file?: string }): string {
+  return (
+    options.file ??
+    `${SecurityDirectory}/${baselineName(connectionAlias(), state.getHost())}.journal.json`
+  );
+}
+
+function openJournal(file: string): Promise<SecurityJournalFile> {
+  return SecurityJournalFile.open(file, {
+    host: state.getHost(),
+    deployment: state.getDeploymentType(),
+  });
+}
+
+const isHardStop = (choice: MitigationLevelChoice): boolean =>
+  choice === 'hard-stop';
+
+/** Whether a mitigation, of a check or of a finding, is for the level that was asked for. */
+const isOfLevel = (
+  mitigation: { level: number; hardStop?: boolean },
+  choice: MitigationLevelChoice
+): boolean =>
+  isHardStop(choice) ? !!mitigation.hardStop : mitigation.level === choice;
+
+const levelName = (mitigation: {
+  level: number;
+  hardStop?: boolean;
+}): string => (mitigation.hardStop ? 'hard stop' : String(mitigation.level));
+
+/** The values of `--param` as the library takes them, each checked against the checks that are loaded. */
+function parameters(
+  texts: string[] | undefined,
+  checks: SecurityCheck[]
+): Record<string, Record<string, unknown>> | undefined {
+  if (!texts?.length) return undefined;
+  const params: Record<string, Record<string, unknown>> = {};
+  for (const text of texts) {
+    const equals = text.indexOf('=');
+    const key = equals < 0 ? '' : text.slice(0, equals);
+    const dot = key.lastIndexOf('.');
+    const id = key.slice(0, dot);
+    const name = key.slice(dot + 1);
+    const check = dot > 0 ? checks.find((item) => item.id === id) : undefined;
+    if (
+      !check?.mitigation.some(
+        (mitigation) =>
+          mitigation.params && Object.hasOwn(mitigation.params, name)
+      )
+    )
+      throw new FrodoError(
+        `--param ${printable(key || text)} names no parameter of a mitigation: write <check>.<name>=<value>, with the names that security check describe shows`
+      );
+    const value = text.slice(equals + 1);
+    let parsed: unknown = value;
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      // a value that is not JSON is a text
+    }
+    params[id] = { ...params[id], [name]: parsed };
+  }
+  return params;
+}
+
+/** What the library is told to plan and to apply, besides the findings: the same for both, so that they cannot differ. */
+function writeSettings(
+  options: MitigateOptions,
+  local: LocalOptions,
+  params: Record<string, Record<string, unknown>> | undefined,
+  realm: string
+) {
+  return {
+    level: options.level ?? 1,
+    params,
+    realm,
+    policy: local.policy,
+    profile: local.profile,
+    layers: local.layers,
+    versions: runtimeVersions(options),
+    allowCustomAutomatic: local.allowCustomAutomatic,
+  };
+}
+
+/**
+ * The checks whose findings the library can change on this deployment: each is asked for with a finding of its own and
+ * no approval, which the library refuses before it makes any request.
+ */
+async function writableChecks(
+  checks: SecurityCheck[],
+  options: MitigateOptions,
+  local: LocalOptions,
+  params: Record<string, Record<string, unknown>> | undefined
+): Promise<SecurityCheck[]> {
+  const writable: SecurityCheck[] = [];
+  for (const check of checks) {
+    const [result] = await frodo.security.mitigate.apply(
+      [
+        {
+          id: 'SEC-PROBE-00000000',
+          check: check.id,
+          realm: 'alpha',
+          fingerprint: '',
+        } as SecurityComparedFinding,
+      ],
+      {
+        ...writeSettings(options, local, params, 'alpha'),
+        approvals: [],
+        saveJournal: rehearsalHook().save,
+      }
+    );
+    if (!NEVER_WRITTEN_REASONS.includes(result.reason)) writable.push(check);
+  }
+  return writable;
+}
+
+/** What a run takes on, and what it could not see. */
+interface Selection {
+  findings: SecurityComparedFinding[];
+  /** The findings of `--all` that are left as they are, and why. */
+  left: { finding: SecurityComparedFinding; reason: string }[];
+  /** What was asked for and could not be had: each is a failure of the run. */
+  failures: { name: string; reason: string }[];
+  /** A part of what was to be looked at could not be read. */
+  incomplete: boolean;
+}
+
+/** The findings that the ids of `-i` name, found as `describe` finds them: in the named realm, or in each in turn. */
+async function selectByIds(
+  options: MitigateOptions,
+  local: LocalOptions,
+  baseline: LoadedBaseline | null
+): Promise<Selection | undefined> {
+  const wanted = [...new Set(options.findingIds)];
+  const found = new Map<string, SecurityComparedFinding[]>();
+  const run = await overRealms(options as SecurityOptions, local, {
+    ask: async (path) => {
+      const findings: SecurityComparedFinding[] = [];
+      let complete = true;
+      for (const findingId of wanted.filter((id) => !found.has(id))) {
+        const answer = await findInRealm(
+          { ...options, findingId },
+          local,
+          path,
+          baseline?.data ?? null
+        );
+        complete &&= answer.complete;
+        if (!answer.findings.length) continue;
+        found.set(findingId, answer.findings as SecurityComparedFinding[]);
+        findings.push(...(answer.findings as SecurityComparedFinding[]));
+      }
+      return { findings, exitCode: 0 as const, complete };
+    },
+    stopWhen: () => wanted.every((id) => found.has(id)),
+    allowFailures: options.allowFailures,
+  });
+  if ('refused' in run) return undefined;
+  if (run.reports.length) {
+    // what a scan says besides its findings, the profile and the deployment type: a scan of no check reads nothing
+    await printRunNotes(
+      [
+        await frodo.security.scan({
+          ...scanArguments(
+            local,
+            options as SecurityOptions,
+            namedRealm(options as SecurityOptions)
+          ),
+          checks: [],
+        }),
+      ],
+      options as SecurityOptions,
+      local
+    );
+  }
+  const missing = wanted.filter((id) => !found.has(id));
+  const incomplete =
+    missing.length > 0 &&
+    (run.failed || run.reports.some((report) => !report.complete));
+  return {
+    findings: wanted.flatMap((id) => found.get(id) ?? []),
+    left: [],
+    failures: missing.map((id) => ({
+      name: id,
+      reason: incomplete
+        ? 'Finding not found in what could be read'
+        : 'Finding not found',
+    })),
+    incomplete,
+  };
+}
+
+/**
+ * The findings of `--all`: those of the checks that the library can change, at the level that was asked for. Only those
+ * checks are run, so that a source that no change needs cannot make the list incomplete.
+ */
+async function selectAll(
+  options: MitigateOptions,
+  local: LocalOptions,
+  baseline: LoadedBaseline | null,
+  checks: SecurityCheck[],
+  params: Record<string, Record<string, unknown>> | undefined
+): Promise<Selection | undefined> {
+  const level = options.level ?? 1;
+  const automatic = (
+    mitigation: SecurityMitigationEntry | SecurityMitigationPlan
+  ) => isOfLevel(mitigation, level) && mitigation.strategy !== 'manual';
+  const writable = await writableChecks(
+    checks.filter((check) => check.mitigation.some(automatic)),
+    options,
+    local,
+    params
+  );
+  const nothing: Selection = {
+    findings: [],
+    left: [],
+    failures: [],
+    incomplete: false,
+  };
+  if (!writable.length) {
+    printMessage(
+      `Frodo can make no change of ${isHardStop(level) ? 'the hard stop' : `level ${level}`} on this deployment today. security describe -i <finding-id> shows how a finding is mitigated by hand.`,
+      'info'
+    );
+    return nothing;
+  }
+  const ids = writable.map((check) => check.id);
+  printMessage(
+    `Looking for findings of the checks that frodo can change: ${ids.join(', ')}. security scan shows the findings of every check.`,
+    'info'
+  );
+  const run = await overRealms<SecurityScanReport>(
+    options as SecurityOptions,
+    local,
+    {
+      ask: (path) =>
+        frodo.security.scan({
+          ...scanArguments(local, options as SecurityOptions, path),
+          checks: ids,
+          components: ['am'],
+          baseline: baseline?.data ?? null,
+        }),
+      allowFailures: options.allowFailures,
+    }
+  );
+  if ('refused' in run) return undefined;
+  await printRunNotes(run.reports, options as SecurityOptions, local);
+  const selection = nothing;
+  for (const report of run.reports) {
+    for (const source of report.coverage.sourcesUnreadable) {
+      const realm = realmLabel(report.environment.realms[0]);
+      const reason = printable(source.error).split('\n')[0];
+      printMessage(
+        `Could not read ${source.source} of realm ${realm}: ${reason}`,
+        'error'
+      );
+      selection.failures.push({
+        name: `${source.source} of realm ${realm}`,
+        reason,
+      });
+      selection.incomplete = true;
+    }
+    for (const finding of report.findings) {
+      if (finding.status === 'acknowledged')
+        selection.left.push({ finding, reason: 'accepted in the baseline' });
+      else if (
+        !finding.mitigation.some(
+          (plan) => automatic(plan) && plan.steps.length > 0
+        )
+      )
+        selection.left.push({ finding, reason: 'no automatic change' });
+      else selection.findings.push(finding);
+    }
+  }
+  if (run.failed) {
+    selection.incomplete = true;
+    selection.failures.push({
+      name: 'realm scan',
+      reason: 'A realm could not be scanned',
+    });
+  }
+  if (!selection.findings.length && !selection.failures.length)
+    printMessage('There is no finding to change.', 'info');
+  return selection;
+}
+
+/** How far the change of one finding can go. */
+interface Planned {
+  finding: SecurityComparedFinding;
+  plan?: SecurityWritePlan;
+  /** `ready`: the library would write it now; `gone`: nothing is left to do; anything else: it is not done. */
+  outcome: 'ready' | 'gone' | 'not-done' | 'unreadable';
+  reason?: string;
+}
+
+/** Plans one finding, and asks the library whether it would write that plan, without writing it. */
+async function planFinding(
+  finding: SecurityComparedFinding,
+  options: MitigateOptions,
+  local: LocalOptions,
+  params: Record<string, Record<string, unknown>> | undefined,
+  journal: SecurityJournal
+): Promise<Planned> {
+  if (!finding.realm)
+    return {
+      finding,
+      outcome: 'not-done',
+      reason: 'The finding belongs to no realm: frodo makes no change of it',
+    };
+  const settings = writeSettings(options, local, params, finding.realm);
+  const [plan] = await frodo.security.mitigate.plan([finding], settings);
+  if (plan.status === 'gone')
+    return { finding, plan, outcome: 'gone', reason: plan.reason };
+  if (plan.status === 'unreadable')
+    return { finding, plan, outcome: 'unreadable', reason: plan.reason };
+  if (plan.status === 'manual')
+    return {
+      finding,
+      plan,
+      outcome: 'not-done',
+      reason: 'This change is made by hand: frodo does not make it',
+    };
+  if (plan.status !== 'ready')
+    return { finding, plan, outcome: 'not-done', reason: plan.reason };
+  const rehearsal = rehearsalHook();
+  const [result] = await frodo.security.mitigate.apply([finding], {
+    ...settings,
+    approvals: [{ findingId: finding.id, writesDigest: plan.writesDigest }],
+    journal,
+    saveJournal: rehearsal.save,
+  });
+  if (rehearsal.reached) return { finding, plan, outcome: 'ready' };
+  return {
+    finding,
+    plan,
+    outcome: isReadFailure(result) ? 'unreadable' : 'not-done',
+    reason: result.reason,
+  };
+}
+
+const levelsText = (levels: SecurityMitigationLevel[]): string =>
+  levels.map(levelName).join(', ');
+
+/** What a person is shown of one plan before they are asked about it: the report of the library, never its raw writes. */
+function planParts({ finding, plan }: Planned): DocumentPart[] {
+  const report: SecurityMitigationPlan | undefined =
+    plan?.report ??
+    finding.mitigation.find((item) => item.level === plan?.level);
+  const rows: [string, unknown][] = [
+    ['Check', finding.check],
+    ['Realm', realmLabel(finding.realm)],
+    ['Risk', finding.risk],
+  ];
+  if (report) rows.push(['Level', levelName(report)]);
+  if (plan?.levels && (plan.levels.length > 1 || !report))
+    rows.push(['Levels of this finding', levelsText(plan.levels)]);
+  if (report) rows.push(['Summary', report.summary]);
+  const parts: DocumentPart[] = [
+    { heading: `${finding.id} ${printable(finding.title)}` },
+    { block: rows },
+  ];
+  if (!report) return parts;
+  if (report.steps.length)
+    parts.push({
+      section: 'Change',
+      rows: report.steps.map(
+        (step) => [step.op, stepText(step)] as [string, unknown]
+      ),
+    });
+  if (report.preconditions?.length)
+    parts.push({
+      section: 'Before you approve',
+      items: report.preconditions.map((precondition) =>
+        labelledLine(precondition.kind, precondition.message)
+      ),
+    });
+  const manual = routeRows(report.manual, finding);
+  if (manual.length) parts.push({ section: 'By hand', rows: manual });
+  return parts;
+}
+
+function printPlan(planned: Planned): void {
+  printDocument(planParts(planned), { maxDepth: 0 });
+}
+
+/** A file as it is typed on a command line. */
+const asTyped = (file: string): string =>
+  /^[\w./-]+$/.test(file) ? file : `'${file.replace(/'/g, `'\\''`)}'`;
+
+/**
+ * What a run that wrote says about undoing it. The library puts back an entry that was applied and no other, so the
+ * command to type is printed for those, and what became of another one is said.
+ */
+function printUndo(
+  entries: SecurityJournalEntry[],
+  journal: SecurityJournalFile,
+  options: { file?: string }
+): void {
+  if (!entries.length) return;
+  printMessage(`Journal: ${journal.file}`, 'info');
+  for (const entry of entries)
+    if (entry.status === 'unexpected' || entry.status === 'pending')
+      printMessage(
+        `security revert does not put back ${entry.findingId}: what the write did is not as expected or not known. Look at it in the tenant.`,
+        'warn'
+      );
+  const file = options.file ? ` -f ${asTyped(options.file)}` : '';
+  const runs = new Map(
+    entries
+      .filter((entry) => entry.status === 'applied')
+      .map((entry) => [entry.run, entry.realm])
+  );
+  for (const [run, realm] of runs)
+    printMessage(
+      `To undo: frodo security revert --run-id ${run}${file} <connection> ${realm}`,
+      'info'
+    );
+}
+
+/** What one result of a write says, and whether it was done. */
+function printResult(
+  result: SecurityWriteResult,
+  done: 'applied' | 'reverted',
+  realm: string | undefined
+): boolean {
+  const ok = result.status === done;
+  const word = done === 'applied' ? 'Applied' : 'Reverted';
+  // a revert takes the id from the journal file, which a person can edit
+  const id = printable(result.findingId);
+  if (ok)
+    printMessage(
+      `${word}: ${id}, realm ${realmLabel(realm)}.${result.reason ? ` ${result.reason}` : ''}`,
+      'data'
+    );
+  else if (result.status === 'gone')
+    printMessage(
+      `${id}: ${result.reason ?? 'The finding is not there any more'}. Nothing to do.`,
+      'info'
+    );
+  else
+    printMessage(
+      `${id}: ${result.status}${result.reason ? `: ${result.reason}` : ''}`,
+      'error'
+    );
+  if (result.differences?.length)
+    printMessage(
+      `These paths are not as expected: ${result.differences.map((path) => printable(path)).join(', ')}. Frodo does not put them back: look at them in the tenant.`,
+      'error'
+    );
+  return ok;
+}
+
+/** Whether the tenant may be changed in a way that the library could not check: nothing more is written then. */
+const stopsTheRun = (result: SecurityWriteResult): boolean =>
+  result.status === 'unexpected' || result.entry?.status === 'pending';
+
+/**
+ * Mitigates findings. Each is planned on what the tenant holds now, shown, and asked about; what was approved is applied
+ * by the library, which plans it again and writes it only when the plan is the one that was approved.
+ * @returns false when anything that was asked for was not done
+ */
+export async function mitigateSecurityFindings(
+  options: MitigateOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const baseline = readBaselineIfAny(options as SecurityOptions);
+    if (
+      baseline &&
+      !belongsToThisEnvironment(baseline, options as SecurityOptions)
+    )
+      return false;
+    const { checks } = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      profile: local.profile,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(options),
+    });
+    const params = parameters(options.param, checks);
+    const journal = await openJournal(journalFileOf(options));
+    const selection = options.all
+      ? await selectAll(options, local, baseline, checks, params)
+      : await selectByIds(options, local, baseline);
+    if (!selection) return false;
+    for (const { finding, reason } of selection.left)
+      printMessage(
+        `Left as it is: ${finding.id} (${finding.check}), realm ${realmLabel(finding.realm)}: ${reason}.`,
+        'info'
+      );
+    const planned: Planned[] = [];
+    for (const finding of selection.findings)
+      planned.push(
+        await planFinding(
+          finding,
+          options,
+          local,
+          params,
+          structuredClone(journal.journal)
+        )
+      );
+    const incomplete =
+      selection.incomplete ||
+      planned.some((item) => item.outcome === 'unreadable');
+    // a question about a list that is known to be incomplete is not asked
+    // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md)
+    const asks = !options.dryRun && !options.yes;
+    const run = new OperationRun({
+      unit: 'finding',
+      allowFailures: options.allowFailures,
+    });
+    for (const failure of selection.failures) {
+      printMessage(`${failure.name}: ${failure.reason}`, 'error');
+      run.recordFailure(failure.name, failure.reason);
+    }
+    const approved: Planned[] = [];
+    let declined = false;
+    for (const item of planned) {
+      printPlan(item);
+      if (!options.all && item.finding.status === 'acknowledged')
+        printMessage(
+          `Note: the baseline holds ${item.finding.id} as accepted. -i names it, so it is treated like any other finding.`,
+          'warn'
+        );
+      if (item.outcome === 'gone') {
+        printMessage(
+          `${item.finding.id}: ${item.reason ?? 'The finding is not there any more'}. Nothing to do.`,
+          'info'
+        );
+        run.recordSuccess();
+        continue;
+      }
+      if (item.outcome !== 'ready') {
+        printMessage(`${item.finding.id}: ${item.reason}`, 'error');
+        run.recordFailure(item.finding.id, item.reason);
+        continue;
+      }
+      if (asks && incomplete) continue;
+      if (options.dryRun) {
+        printMessage(
+          `Dry run: frodo would make this change of ${item.finding.id}.`,
+          'data'
+        );
+        run.recordSuccess();
+        continue;
+      }
+      const hardStop = !!item.plan.report?.hardStop;
+      if (
+        options.yes ||
+        (await options.confirm({
+          what: `apply ${hardStop ? 'the hard stop' : 'this change'} for finding ${item.finding.id} to ${targetOf(item.finding.realm)}`,
+          declined: `Not approved: ${item.finding.id} is left as it is.`,
+        }))
+      )
+        approved.push(item);
+      else declined = true;
+    }
+    if (asks && incomplete) {
+      printMessage(
+        'Nothing was asked and nothing was changed: not everything that the plan needs could be read.',
+        'error'
+      );
+      run.finish({ forgive: false });
+      return false;
+    }
+    const written: SecurityJournalEntry[] = [];
+    let stopped = false;
+    // one call for each realm, as the library takes it: a run id for each, which is what revert is given
+    for (const realm of new Set(approved.map((item) => item.finding.realm))) {
+      const group = approved.filter((item) => item.finding.realm === realm);
+      if (stopped) {
+        for (const item of group) {
+          printMessage(`${item.finding.id}: not tried`, 'error');
+          run.recordFailure(item.finding.id, 'Not tried');
+        }
+        continue;
+      }
+      const results = await frodo.security.mitigate.apply(
+        group.map((item) => item.finding),
+        {
+          ...writeSettings(options, local, params, realm),
+          approvals: group.map((item) => ({
+            findingId: item.finding.id,
+            writesDigest: item.plan.writesDigest,
+          })),
+          journal: journal.journal,
+          saveJournal: journal.save,
+        }
+      );
+      for (const result of results) {
+        if (result.entry) written.push(result.entry);
+        if (printResult(result, 'applied', realm)) run.recordSuccess();
+        else if (result.status === 'gone') run.recordSuccess();
+        else run.recordFailure(result.findingId, result.reason);
+        stopped ||= stopsTheRun(result);
+      }
+      // a journal that could not be saved cannot say what the next write did either
+      stopped ||= journal.saveFailed;
+    }
+    printUndo(written, journal, options);
+    if (journal.saveFailed)
+      printMessage(
+        `The journal ${journal.file} could not be saved: it may not say what was done.`,
+        'error'
+      );
+    const succeeded = run.finish({ forgive: !declined });
+    return succeeded && !declined && !journal.saveFailed;
+  } catch (error) {
+    printError(error, 'Error mitigating security findings');
+    return false;
+  }
+}
+
+/** A value of a journal as it is shown: only what cannot hold a secret. A journal holds raw values. */
+const shownValue = (value: unknown): string =>
+  typeof value === 'boolean' || typeof value === 'number' || value === null
+    ? String(value)
+    : '[not shown]';
+
+function entryParts(entry: SecurityJournalEntry): DocumentPart[] {
+  return [
+    { heading: `${entry.findingId} ${printable(entry.check)}` },
+    {
+      block: [
+        ['Realm', realmLabel(entry.realm)],
+        [
+          'Subject',
+          `${printable(entry.subject.type)} ${printable(entry.subject.id)}`,
+        ],
+        ['Changed', `${entry.timestamp} by ${printable(entry.credential)}`],
+        ['Run', entry.run],
+      ],
+    },
+    {
+      section: 'Put back',
+      rows: entry.changes.map(
+        (change) =>
+          [
+            printable(change.path),
+            `${shownValue(change.to)} -> ${shownValue(change.from)}`,
+          ] as [string, unknown]
+      ),
+    },
+  ];
+}
+
+/**
+ * The entries of the journal that a revert is asked for: those of the run, of the findings, or both. Without a run, only
+ * the last entry of a finding, which says how its setting stands: what was done and undone before it is history.
+ */
+function selectedEntries(
+  journal: SecurityJournal,
+  { findingIds, runId }: RevertOptions
+): SecurityJournalEntry[] {
+  const matching = journal.entries.filter(
+    (entry) =>
+      (!runId || entry.run === runId) &&
+      (!findingIds?.length || findingIds.includes(entry.findingId))
+  );
+  if (runId) return matching;
+  const last = new Map(
+    matching.map((entry) => [`${entry.realm}\n${entry.findingId}`, entry])
+  );
+  const latest = new Set(last.values());
+  return matching.filter((entry) => latest.has(entry));
+}
+
+/**
+ * Puts back what mitigations changed, from the journal: the entries of every realm, or those of the realm that is
+ * named. The library decides what may be put back; a person is asked about each entry, since the finding comes back
+ * with it.
+ * @returns false when anything that was asked for was not done
+ */
+export async function revertSecurityFindings(
+  options: RevertOptions
+): Promise<boolean> {
+  try {
+    const file = journalFileOf(options);
+    if (!isThere(frodo.utils.getFilePath(file, false))) {
+      printMessage(
+        `No journal at ${file}: there is nothing to revert. Name the journal with -f.`,
+        'error'
+      );
+      return false;
+    }
+    const journal = await openJournal(file);
+    const entries = selectedEntries(journal.journal, options);
+    const run = new OperationRun({
+      unit: 'finding',
+      allowFailures: options.allowFailures,
+    });
+    for (const findingId of new Set(options.findingIds)) {
+      if (entries.some((entry) => entry.findingId === findingId)) continue;
+      printMessage(`${findingId}: no entry of the journal matches it`, 'error');
+      run.recordFailure(findingId, 'No entry of the journal matches it');
+    }
+    if (!entries.length) {
+      if (!options.findingIds?.length)
+        printMessage('No entry of the journal matches', 'error');
+      return false;
+    }
+    const named = namedRealm(options as SecurityOptions);
+    // the library puts back the entries of the realm of a call and no other: without a named realm each call is made
+    // for the realm of its entry, which the question names
+    const realmOf = (entry: SecurityJournalEntry) => named ?? entry.realm;
+    // every entry is looked at before the first question: a question about a list that is known to be incomplete is
+    // not asked, and nothing of such a list is put back
+    const looked: { entry: SecurityJournalEntry; refusal?: string }[] = [];
+    let incomplete = false;
+    for (const entry of entries) {
+      const rehearsal = rehearsalHook();
+      const results = await frodo.security.mitigate.revert({
+        journal: structuredClone(journal.journal),
+        run: entry.run,
+        findingIds: [entry.findingId],
+        realm: realmOf(entry),
+        saveJournal: rehearsal.save,
+      });
+      // the library selects by run and finding, so two entries of one finding in one run would be put back together,
+      // under one answer: no run of frodo writes such a journal
+      const two = results.length !== 1;
+      if (!two && rehearsal.reached) {
+        looked.push({ entry });
+        continue;
+      }
+      incomplete ||= !rehearsal.reached && results.some(isReadFailure);
+      looked.push({
+        entry,
+        refusal: two
+          ? 'The journal holds two entries of one run for this finding: it was edited'
+          : results[0].reason,
+      });
+    }
+    const approved: SecurityJournalEntry[] = [];
+    let declined = false;
+    for (const { entry, refusal } of looked) {
+      const id = printable(entry.findingId);
+      printDocument(entryParts(entry), { maxDepth: 0 });
+      if (refusal !== undefined) {
+        printMessage(`${id}: ${refusal}`, 'error');
+        if (named && realmLabel(entry.realm) !== realmLabel(named))
+          printMessage(
+            `The entry is of realm ${realmLabel(entry.realm)}: name that realm after the connection, or none, to revert it.`,
+            'info'
+          );
+        run.recordFailure(id, refusal);
+        continue;
+      }
+      if (incomplete) continue;
+      if (options.dryRun) {
+        printMessage(`Dry run: frodo would put this back for ${id}.`, 'data');
+        run.recordSuccess();
+        continue;
+      }
+      if (
+        options.yes ||
+        (await options.confirm({
+          what: `put back the change for finding ${id} on ${targetOf(entry.realm)}, which brings the finding back`,
+          declined: `Not approved: ${id} is left as it is.`,
+        }))
+      )
+        approved.push(entry);
+      else declined = true;
+    }
+    if (incomplete) {
+      printMessage(
+        'Nothing was asked and nothing was changed: not everything that the plan needs could be read.',
+        'error'
+      );
+      run.finish({ forgive: false });
+      return false;
+    }
+    let stopped = false;
+    // one call for each run and realm, as the library takes them
+    const callOf = (entry: SecurityJournalEntry) =>
+      `${entry.run}\n${entry.realm}`;
+    for (const call of new Set(approved.map(callOf))) {
+      const group = approved.filter((entry) => callOf(entry) === call);
+      if (stopped) {
+        for (const entry of group) {
+          printMessage(`${printable(entry.findingId)}: not tried`, 'error');
+          run.recordFailure(printable(entry.findingId), 'Not tried');
+        }
+        continue;
+      }
+      const results = await frodo.security.mitigate.revert({
+        journal: journal.journal,
+        run: group[0].run,
+        findingIds: group.map((entry) => entry.findingId),
+        realm: realmOf(group[0]),
+        saveJournal: journal.save,
+      });
+      for (const result of results) {
+        if (printResult(result, 'reverted', result.entry?.realm))
+          run.recordSuccess();
+        else run.recordFailure(printable(result.findingId), result.reason);
+        stopped ||= stopsTheRun(result);
+      }
+      stopped ||= journal.saveFailed;
+    }
+    if (journal.saveFailed)
+      printMessage(
+        `The journal ${journal.file} could not be saved: it may not say what was done.`,
+        'error'
+      );
+    const succeeded = run.finish({ forgive: !declined });
+    return succeeded && !declined && !journal.saveFailed;
+  } catch (error) {
+    printError(error, 'Error reverting security mitigations');
+    return false;
+  }
+}

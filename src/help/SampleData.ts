@@ -93,6 +93,8 @@ export const securityFindingId = 'SEC-ATH-012ABCDE';
 export const securityCheckId = 'authn.lockout-disabled';
 export const securityBaselineFile =
   './.frodo/security-scan/matrix.baseline.json';
+export const securityJournalFile = './matrix.journal.json';
+export const securityRunId = '7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35';
 export const securityCatalogueFile = './custom-security-layer.json';
 export const securityPolicyFile = './security-policy.json';
 export const securityReason = 'Reviewed application exception';

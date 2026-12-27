@@ -43,3 +43,35 @@ export const includeNoneRealmOption = (): Option =>
       'With a realm named, also write the findings that belong to no realm (Identity Management and Cloud Environment); without a realm they are always written. Cannot be used with --realm-only.'
     ).default(false)
   ).conflicts(['realmOnly']);
+
+/** The levels that `--level` takes: a number, or the word of the hard stop. */
+export const SECURITY_LEVEL_CHOICES = ['1', '2', '3', '4', '5', 'hard-stop'];
+
+/** `--level <level>`. A saved default would change which change every later run makes, so it is never saved. */
+export const levelOption = (): Option =>
+  markNeverSaved(
+    new Option(
+      '--level <level>',
+      'The level of the mitigation, for every finding of the run. The last level of a journey check is its hard stop, which is chosen with the word hard-stop and never with its number, and only for findings that -i names.'
+    )
+      .choices(SECURITY_LEVEL_CHOICES)
+      .default('1')
+  );
+
+/**
+ * `-i, --finding-id <id>`, given once for each finding: a list of values after one `-i` would also take the
+ * connection that is named after it.
+ */
+export const findingIdsOption = (description: string): Option =>
+  markNeverSaved(
+    new Option('-i, --finding-id <id>', description).argParser(
+      (value: string, previous: string[] | undefined) => [
+        ...(previous ?? []),
+        value,
+      ]
+    )
+  );
+
+/** The value of `--level` as the library takes it. */
+export const levelOfOption = (value: string): number | 'hard-stop' =>
+  value === 'hard-stop' ? value : Number(value);
