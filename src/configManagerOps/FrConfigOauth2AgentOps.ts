@@ -34,7 +34,11 @@ import {
   isLinkThatCannotBeFollowed,
 } from '../utils/configtree/FsFileSetReader';
 import { folderNamesOf, isThere } from '../utils/configtree/TreeLinks';
-import { isOneSafeSegment, realmFolderOf } from '../utils/ConfigTreePath';
+import {
+  isOneSafeSegment,
+  realmFolderOf,
+  sameOnAnyFileSystem,
+} from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
 import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
@@ -373,6 +377,8 @@ export async function configManagerExportOAuth2Agents(
         : undefined;
     // a pull of the library that threw: what it did not pull is not counted, so the command fails whatever the run says
     let pullThrew = false;
+    // the realms whose OAuth2 clients were pulled, by their folder as a file system that ignores case or Unicode form takes it
+    const clientRealms = new Map<string, string>();
 
     /**
      * The library's pull of the agents, counted in the run.
@@ -421,6 +427,18 @@ export async function configManagerExportOAuth2Agents(
       overrides?: KindOverrides[string]
     ): Promise<void> => {
       if (ids?.length === 0) return;
+      // the pages of each realm are written on their own, so nothing else tells that two realms would share a folder
+      const first = clientRealms.get(sameOnAnyFileSystem(realm));
+      if (first !== undefined && first !== realm) {
+        const reason = `its folder is the same as that of realm ${shownIdInSingleQuotes(first)} on a file system that ignores case`;
+        printMessage(
+          `The OAuth2 clients of realm ${shownIdInSingleQuotes(realm)} are not pulled: ${reason}.`,
+          'error'
+        );
+        run.recordFailure(`realm ${printable(realm)}`, reason);
+        return;
+      }
+      clientRealms.set(sameOnAnyFileSystem(realm), realm);
       const done = await pullPagesIntoFolder(
         () =>
           frodo.oauth2oidc.client.pullOAuth2ClientsConfig(

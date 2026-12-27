@@ -774,7 +774,7 @@ describe.each(REALM_FAMILIES)(
       } else {
         expect(result).toBe(false);
         expect(said).toMatch(
-          /is the same as .* on a file system that ignores case|is there under another spelling/
+          /is the same as .* on a file system that ignores case/
         );
       }
       for (const file of written) {
