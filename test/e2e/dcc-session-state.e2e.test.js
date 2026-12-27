@@ -43,7 +43,7 @@ describe('frodo dcc session state and whether DCC applies', () => {
         expect(stderr).toContain('takes direct changes');
     });
 
-    test.skip('"frodo dcc session state": should read the session on a tenant that has DCC enabled', async () => {
+    test('"frodo dcc session state": should read the session on a tenant that has DCC enabled', async () => {
         const CMD = `frodo dcc session state`;
         const { stderr } = await exec(CMD, {
             env: { ...env.env, FRODO_TEST_NAME: 'dccInstalled' },
