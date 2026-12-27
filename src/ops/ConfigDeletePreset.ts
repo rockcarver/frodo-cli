@@ -741,6 +741,30 @@ export function loadPreset(
 }
 
 /**
+ * The preset of a command line with `--preset`, or why the run is refused: a preset that cannot be used, or a name of
+ * `--include` that the preset leaves alone.
+ * @param {unknown} argument what `--preset` got
+ * @param {ReadonlySet<string>} include the names that `--include` got
+ * @param {(path: string) => string} resolvePath the path of a typed file name (the working directory)
+ * @returns {LoadedPreset} the preset or the refusal
+ */
+export function commandPreset(
+  argument: unknown,
+  include: ReadonlySet<string>,
+  resolvePath: (path: string) => string
+): LoadedPreset {
+  const loaded = loadPreset(argument, { resolvePath });
+  if (Object.hasOwn(loaded, 'refusal')) return loaded;
+  const { preset } = loaded as { preset: ConfigDeletePreset };
+  const left = [...include].filter((name) => preset.exclude.has(name));
+  if (left.length === 0) return loaded;
+  const name = preset.builtIn ? preset.argument : quoted(preset.argument);
+  return {
+    refusal: `--include ${left.join(', ')} and the preset ${name}, which leaves ${left.length === 1 ? 'it' : 'them'} alone, contradict each other.`,
+  };
+}
+
+/**
  * Whether a name matches a pattern: `*` is any run of characters, everything else is itself. The match is of the whole
  * name and tells upper and lower case apart. No regular expression is built from the pattern.
  * @param {string} pattern the pattern of a preset

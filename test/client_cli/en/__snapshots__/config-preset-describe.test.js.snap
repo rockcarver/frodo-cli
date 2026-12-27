@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config preset describe' should be expected english 1`] = `
 "Usage: frodo config preset describe [options]
 
-[Experimental] Describe a preset of config delete, with what the built-in
-presets that it extends put under it.
+[Experimental] Describe a preset of config delete and config reset, with what
+the built-in presets that it extends put under it.
 
 Options:
   -f, --file <file>     The file of a preset of your own, to describe. Cannot be

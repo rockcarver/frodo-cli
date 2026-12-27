@@ -16,9 +16,8 @@ import {
   runConfigDelete,
 } from '../../ops/ConfigDeleteOps';
 import type { DeleteRequest } from '../../ops/ConfigDeleteOps';
-import { BUILT_IN_PRESETS, loadPreset } from '../../ops/ConfigDeletePreset';
+import { BUILT_IN_PRESETS, commandPreset } from '../../ops/ConfigDeletePreset';
 import type { ConfigDeletePreset } from '../../ops/ConfigDeletePreset';
-import { presetName } from '../../ops/ConfigDeletePresetResolve';
 import type { PresetResolution } from '../../ops/ConfigDeletePresetResolve';
 import { deploymentMapReset } from '../../ops/ConfigDeleteReset';
 import { resetOffered } from '../../ops/ConfigDeleteResetRun';
@@ -303,9 +302,9 @@ export default function setup() {
         // the preset is read and checked once, before the login; nothing falls back to another one
         let preset: ConfigDeletePreset | undefined;
         if (Object.hasOwn(options, 'preset') && options.preset !== undefined) {
-          const loaded = loadPreset(options.preset, {
-            resolvePath: (path) => frodo.utils.getFilePath(path, false),
-          });
+          const loaded = commandPreset(options.preset, include, (path) =>
+            frodo.utils.getFilePath(path, false)
+          );
           if (Object.hasOwn(loaded, 'refusal')) {
             printMessage(
               `${(loaded as { refusal: string }).refusal} Nothing was deleted.`,
@@ -315,15 +314,6 @@ export default function setup() {
             return;
           }
           preset = (loaded as { preset: ConfigDeletePreset }).preset;
-          const left = [...include].filter((name) => preset.exclude.has(name));
-          if (left.length > 0) {
-            printMessage(
-              `--include ${left.join(', ')} and the preset ${presetName(preset)}, which leaves ${left.length === 1 ? 'it' : 'them'} alone, contradict each other. Nothing was deleted.`,
-              'error'
-            );
-            process.exitCode = 1;
-            return;
-          }
         }
         // nothing is asked of a person who cannot be asked, and the refusal comes
         // before the login, which a refused run does not need

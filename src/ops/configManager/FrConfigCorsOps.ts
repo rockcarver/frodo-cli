@@ -352,13 +352,15 @@ export async function configManagerUnknownCorsKeeps(
  * The same reset of the IDM CORS filter, answering how it ended, for `frodo config reset`: a filter that the tenant does
  * not have is not a failure there.
  * @param {boolean} dryRun true to only read and say what would be reset. Default: false
+ * @param {string[][]} keep the key paths that a preset keeps, as parts. Default: none
  * @returns {Promise<IdmFilterOutcome>} how it ended
  */
 export async function configManagerResetCorsFilterOutcome(
-  dryRun: boolean = false
+  dryRun: boolean = false,
+  keep: string[][] = []
 ): Promise<IdmFilterOutcome> {
   const run = new OperationRun({ unit: 'CORS operation' });
-  return resetIdmCorsFilter(run, dryRun, false);
+  return resetIdmCorsFilter(run, dryRun, false, keep);
 }
 
 /**

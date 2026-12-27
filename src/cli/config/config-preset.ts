@@ -8,7 +8,7 @@ import ValueCmd from './config-preset-value.js';
 
 export default function setup() {
   const program = new FrodoStubCommand('preset').description(
-    'Help to write a preset of config delete: list and describe presets, list the types, objects and values that one can name, and check a preset file.'
+    'Help to write a preset of config delete and config reset: list and describe presets, list the types, objects and values that one can name, and check a preset file.'
   );
   program.addCommand(ListCmd().name('list'));
   program.addCommand(DescribeCmd().name('describe'));

@@ -11,7 +11,7 @@ export default function setup() {
     { local: true }
   );
   program
-    .description('List the built-in presets of config delete.')
+    .description('List the built-in presets of config delete and config reset.')
     .withStability('experimental')
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(

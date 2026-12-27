@@ -13,7 +13,7 @@ export default function setup() {
   );
   program
     .description(
-      'Describe a preset of config delete, with what the built-in presets that it extends put under it.'
+      'Describe a preset of config delete and config reset, with what the built-in presets that it extends put under it.'
     )
     .withStability('experimental')
     .addOption(

@@ -73,7 +73,7 @@ export function presetJsonSchema(): Record<string, unknown> {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: PRESET_SCHEMA_URL,
-    title: 'Preset of frodo config delete',
+    title: 'Preset of frodo config delete and config reset',
     ...object({
       $schema: { type: 'string' },
       kind: { const: PRESET_KIND },

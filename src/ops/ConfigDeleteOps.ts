@@ -175,7 +175,9 @@ function typedBy(request: DeleteRequest): ReadonlySet<string> {
 }
 
 /** The preset of the request: its own member, or none. */
-function presetOf(request: DeleteRequest): ConfigDeletePreset | undefined {
+export function presetOf(
+  request: DeleteRequest
+): ConfigDeletePreset | undefined {
   return Object.hasOwn(request, 'preset') ? request.preset?.preset : undefined;
 }
 
@@ -297,7 +299,7 @@ function presetHeldIn(
 }
 
 /** The key paths of the CORS filter that the preset keeps on a reset. */
-function filterKeepsOf(request: DeleteRequest): string[][] {
+export function filterKeepsOf(request: DeleteRequest): string[][] {
   const preset = presetOf(request);
   return preset === undefined || !resetOn(request)
     ? []
@@ -978,12 +980,14 @@ function keptValueTexts(
  * @param {DeleteRequest} request the request
  * @param {DeleteStep[]} steps the steps of the run
  * @param {ResetItem[]} items the reset items of the run
+ * @param {boolean} [settingsOnly] for a run that deletes nothing: only the settings types that are left alone are named
  * @returns {string[]} the lines; none without a preset
  */
-function presetHeadLines(
+export function presetHeadLines(
   request: DeleteRequest,
   steps: DeleteStep[],
-  items: ResetItem[]
+  items: ResetItem[],
+  settingsOnly = false
 ): string[] {
   const preset = presetOf(request);
   if (preset === undefined) return [];
@@ -994,7 +998,12 @@ function presetHeadLines(
     `Preset: ${preset.builtIn ? `${preset.argument}, built in${extended}` : `${shownName(preset.argument, 200)}${extended} (sha256 ${preset.digest})`}${preset.title ? `: ${shownName(preset.title, 200)}` : ''}`,
   ];
   const kept: string[] = [];
-  const leftAlone = leftAloneOf(request);
+  const leftAlone = leftAloneOf(request).filter(
+    (type) =>
+      !settingsOnly ||
+      PRESET_SETTINGS_TYPES.realm.includes(type) ||
+      PRESET_SETTINGS_TYPES.tenant.includes(type)
+  );
   if (leftAlone.length > 0) {
     kept.push(`  types left alone: ${leftAlone.join(', ')}`);
   }
@@ -1082,13 +1091,27 @@ const counted = (count: number, one: string): string =>
  * @param {ConfigDeletePreset} preset the preset
  * @param {string[]} tenantRealms every realm of the tenant
  * @param {DeleteDeps} deps how to list, how to reset and how to make a realm the active one
+ * @param {object} [options] what kind of run this is
+ * @param {boolean} [options.deletes] false for `config reset`, which deletes nothing. Default: true
  * @returns {Promise<{ resolution: PresetResolution } | { refusal: string }>} what the preset keeps, or why the run is refused
  */
 export async function preparePreset(
   request: DeleteRequest,
   preset: ConfigDeletePreset,
   tenantRealms: readonly string[],
-  deps: DeleteDeps
+  deps: Pick<
+    DeleteDeps,
+    | 'setRealm'
+    | 'getRealm'
+    | 'listers'
+    | 'warnings'
+    | 'now'
+    | 'baselines'
+    | 'resets'
+    | 'shippedRows'
+    | 'unknownFilterKeeps'
+  >,
+  { deletes = true }: { deletes?: boolean } = {}
 ): Promise<{ resolution: PresetResolution } | { refusal: string }> {
   const withPreset: DeleteRequest = {
     ...request,
@@ -1107,14 +1130,15 @@ export async function preparePreset(
         tenantRealms,
         include: includedBy(withPreset),
         reset: resetOn(request),
+        deletes,
       },
       { listers, setRealm }
     );
     if (Object.hasOwn(found, 'refusal')) return found;
-    const warnings = ownMember<NonNullable<DeleteDeps['warnings']>>(
-      deps,
-      'warnings'
-    );
+    // a run that deletes nothing has nothing to warn about
+    const warnings = deletes
+      ? ownMember<NonNullable<DeleteDeps['warnings']>>(deps, 'warnings')
+      : undefined;
     const warned = async (resolution: PresetResolution) => ({
       resolution: {
         ...resolution,

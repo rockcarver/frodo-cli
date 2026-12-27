@@ -3,15 +3,21 @@ import { printMessage } from '../utils/terminal/Console';
 import type { Baseline } from './configDeleteBaseline';
 import {
   dayOf,
+  filterKeepsOf,
   NEVER_RESET,
   ownMember,
+  plannedSteps,
+  presetHeadLines,
+  presetOf,
   resetFactsOf,
   resetHeadLines,
   resetWarningLines,
   type DeleteDeps,
   type DeleteRequest,
 } from './ConfigDeleteOps';
+import { presetName } from './ConfigDeletePresetResolve';
 import {
+  allResetItems,
   resetItemsAt,
   rowsBaselineOf,
   rowsOf,
@@ -23,7 +29,6 @@ import {
 import { RESET_RUNS } from './ConfigDeleteResetRuns';
 import {
   baselineOf,
-  stepsFor,
   type DeleteStep,
   type Deployment,
 } from './ConfigDeleteSteps';
@@ -41,8 +46,14 @@ import {
  * says what would be written and writes nothing.
  */
 
-/** The reset of a settings type that a delete step resets as a part of its work, for a run that runs only that. */
-export type StepReset = (dryRun: boolean) => Promise<IdmFilterOutcome>;
+/**
+ * The reset of a settings type that a delete step resets as a part of its work, for a run that runs only that. `keep`
+ * holds the key paths whose values a preset keeps.
+ */
+export type StepReset = (
+  dryRun: boolean,
+  keep: string[][]
+) => Promise<IdmFilterOutcome>;
 
 /** Those resets by step name: the step `cors` returns the IDM CORS filter, as `frodo service cors reset` does. */
 export const STEP_RESETS: Readonly<Record<string, StepReset>> = Object.freeze(
@@ -74,7 +85,8 @@ export type ResetRunOutcome = {
  */
 function resettingSteps(request: DeleteRequest): DeleteStep[] {
   const { include } = resetFactsOf(request);
-  return stepsFor(request.deployment, request.scope, include).filter(
+  // the planned steps leave out what a preset leaves alone
+  return plannedSteps(request).filter(
     (step) =>
       typeResetByStep(request.deployment, step.name, include) !== undefined
   );
@@ -115,6 +127,13 @@ export function resetConfirmationOf(
       shippedRows
     ),
   ];
+  const preset = presetOf(request);
+  if (preset !== undefined) {
+    const absent = request.preset?.resolution.notFound.length ?? 0;
+    lines.push(
+      `The preset ${presetName(preset)} is applied, as the plan above says.${absent > 0 ? ` ${absent} ${absent === 1 ? 'entry' : 'entries'} of it ${absent === 1 ? 'was' : 'were'} not found here: see the plan above.` : ''}`
+    );
+  }
   return { what: `the settings of ${request.host}`, warning: lines.join('\n') };
 }
 
@@ -171,6 +190,14 @@ export async function runConfigReset(
   )) {
     printMessage(line);
   }
+  for (const line of presetHeadLines(
+    request,
+    steps,
+    allResetItems(facts, rows),
+    true
+  )) {
+    printMessage(line);
+  }
 
   const run = new OperationRun({ unit: 'settings type', allowFailures: false });
   let complete = true;
@@ -212,7 +239,10 @@ export async function runConfigReset(
         run.recordFailure(`settings ${step.name}`, 'no reset');
         continue;
       }
-      const outcome = await resets[step.name](request.dryRun);
+      const outcome = await resets[step.name](
+        request.dryRun,
+        filterKeepsOf(request)
+      );
       if (outcome !== 'failed') {
         run.recordSuccess();
         continue;

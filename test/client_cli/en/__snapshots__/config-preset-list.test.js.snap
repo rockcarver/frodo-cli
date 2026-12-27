@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config preset list' should be expected english 1`] = `
 "Usage: frodo config preset list [options]
 
-[Experimental] List the built-in presets of config delete.
+[Experimental] List the built-in presets of config delete and config reset.
 
 Options:
   --json            Output in JSON format.

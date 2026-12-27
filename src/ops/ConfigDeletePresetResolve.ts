@@ -192,6 +192,8 @@ export type PresetRunFacts = {
   include: ReadonlySet<string>;
   /** `--reset` was given. */
   reset: boolean;
+  /** False for a run that deletes nothing (`config reset`): no object is kept, and only `require` is looked up. */
+  deletes?: boolean;
 };
 
 /** The types of the preset that name objects, under `keep.objects` or `require`, anywhere. */
@@ -373,12 +375,13 @@ export async function resolvePreset(
   const wanted: Wanted[] = [];
   const outside: string[] = [];
   const checked = new Set<string>();
+  const deletes = facts.deletes !== false;
   const runs = (name: string): boolean =>
     !preset.exclude.has(name) && planned.some((one) => one.name === name);
   for (const type of typesWithObjects(preset)) {
-    // a type of another deployment has its own line; a type that is left alone keeps all its objects, so only what
-    // `require` asks of it is looked for
-    const excluded = preset.exclude.has(type);
+    // a type of another deployment has its own line; a type that is left alone, and every type of a run that deletes
+    // nothing, keeps all its objects, so only what `require` asks of it is looked for
+    const excluded = !deletes || preset.exclude.has(type);
     if (!offered.has(type) || (excluded && !requiresType(preset, type))) {
       continue;
     }
@@ -520,14 +523,29 @@ export async function resolvePreset(
       group.ids.map((id) => JSON.stringify([group.type, group.realm, id]))
     )
   );
+  const keepsObjects =
+    !deletes &&
+    [preset.keep, ...preset.realms.values()].some((keeps) =>
+      [...keeps.objects.values()].some((list) => list.some(({ own }) => own))
+    );
   return {
     resolution: {
       kept,
-      derived: derived.filter(
-        (one) => !direct.has(JSON.stringify([one.type, one.realm, one.id]))
-      ),
+      // what a required object holds is of no concern to a run that deletes nothing
+      derived: deletes
+        ? derived.filter(
+            (one) => !direct.has(JSON.stringify([one.type, one.realm, one.id]))
+          )
+        : [],
       notFound,
-      notes: notesOf(preset, facts, outside, checked),
+      notes: [
+        ...(keepsObjects
+          ? [
+              'Preset: nothing is deleted, so what it says about keeping objects has no effect.',
+            ]
+          : []),
+        ...notesOf(preset, facts, outside, checked),
+      ],
     },
   };
 }

@@ -6,14 +6,21 @@ import {
   parseResetInclude,
   RESET_INCLUDE_NAMES,
 } from '../../ops/ConfigDeleteInclude';
-import { rerunCommand } from '../../ops/ConfigDeleteOps';
+import { preparePreset, rerunCommand } from '../../ops/ConfigDeleteOps';
 import type { DeleteRequest } from '../../ops/ConfigDeleteOps';
+import {
+  BUILT_IN_PRESETS,
+  commandPreset,
+  type ConfigDeletePreset,
+} from '../../ops/ConfigDeletePreset';
+import type { PresetResolution } from '../../ops/ConfigDeletePresetResolve';
 import { deploymentMapReset } from '../../ops/ConfigDeleteReset';
 import {
   isRootRealm,
   realmsToVisit,
   scopeOf,
 } from '../../ops/ConfigDeleteScope';
+import { PRESET_CHECKS } from '../../ops/ConfigDeleteStepRuns';
 import type { Deployment } from '../../ops/ConfigDeleteSteps';
 import { resetConfirmationOf, runConfigReset } from '../../ops/ConfigResetOps';
 import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
@@ -94,6 +101,15 @@ export default function setup() {
           .default([])
       )
     )
+    // never saved as a default: a saved preset would change what every later run keeps
+    .addOption(
+      markNeverSaved(
+        new Option(
+          '--preset <built-in|file>',
+          `Use a preset, as frodo config delete --preset takes it: a settings type that it leaves alone is not reset, the values that it keeps stay as the tenant holds them, and a guarded type that it includes is reset. What it says about keeping named objects has no effect, as nothing is deleted. The built-in presets are ${BUILT_IN_PRESETS.join(', ')} (a file called sandbox is ./sandbox). A preset that cannot be used refuses the run before the login, and what its require names and the tenant lacks refuses it before anything is written. Never saved as a default.`
+        )
+      )
+    )
     .addOption(
       new Option(
         '-d, --dry-run',
@@ -113,7 +129,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `It is the reset of frodo config delete --all --reset without the delete: the same settings types, the same defaults (they ship with this version and are read from a new Identity Cloud tenant) and the same lines. --all alone resets the safe types (${safeTypes}); the other types are guarded, because a reset of one can change who may sign in or can leave the tenant less protected, and are reset only when --include names them. A type that no default is verified for (${typesWithoutDefault}) is kept as it is. A reset overwrites the whole object, so anything added to it is gone: run with -d first and export what you want to keep. It writes only if something differs, reads back what it wrote, and never makes an object that the tenant does not have. A default that names a stock object (the sign-in journey of the authentication settings, the admin client of the UI configuration) is written only if that object is verified to exist, and the journey to be enabled; else the type is refused, nothing is written for it and the exit code is 1, which --allow-failures does not forgive. It never touches custom domains, admin federation, certificates, service accounts or log keys. Every type is tried even after one failed, and one summary names what failed. A realm type is reset once for each realm of the run.\n` +
-        `To return one type alone, use the reset command of its group (frodo idm kba reset).\n` +
+        `To return one type alone, use the reset command of its group (frodo idm kba reset). frodo config preset helps to write a preset.\n` +
         `Exit code 0: every settings object of the run is at its default (reset, or already there; with -d, would be), or was left alone on purpose. Exit code 1: one is not: it cannot be read or written, or a stock object that its default names is missing or disabled.\n\n` +
         `Usage Examples:\n` +
         `  Show what would change in every realm and for the tenant, and change nothing:\n` +
@@ -125,6 +141,10 @@ export default function setup() {
         `  Show what would change for the tenant only:\n` +
         c.command(
           `  $ frodo config reset --all --global-only -d ${s.connId}\n`
+        ) +
+        `  Show what would change with the built-in preset sandbox, which leaves what ties a tenant to its surroundings:\n` +
+        c.command(
+          `  $ frodo config reset --all --preset sandbox -d ${s.connId}\n`
         ) +
         `  Show what would change when the guarded type audit is reset as well:\n` +
         c.command(
@@ -176,6 +196,22 @@ export default function setup() {
         }
         const include = (parsedInclude as { include: ReadonlySet<string> })
           .include;
+        // the preset is read and checked once, before the login; nothing falls back to another one
+        let preset: ConfigDeletePreset | undefined;
+        if (Object.hasOwn(options, 'preset') && options.preset !== undefined) {
+          const loaded = commandPreset(options.preset, include, (path) =>
+            frodo.utils.getFilePath(path, false)
+          );
+          if (Object.hasOwn(loaded, 'refusal')) {
+            printMessage(
+              `${(loaded as { refusal: string }).refusal} Nothing was changed.`,
+              'error'
+            );
+            process.exitCode = 1;
+            return;
+          }
+          preset = (loaded as { preset: ConfigDeletePreset }).preset;
+        }
         // nothing is asked of a person who cannot be asked, and the refusal comes
         // before the login, which a refused run does not need
         // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
@@ -248,6 +284,33 @@ export default function setup() {
           setRealm: (name: string) => state.setRealm(name),
           getRealm: () => state.getRealm(),
         };
+        // what the preset asks of the tenant is checked before anything is written, also with -y and -d
+        if (preset !== undefined) {
+          const prepared = await preparePreset(
+            request,
+            preset,
+            available,
+            {
+              ...deps,
+              listers: PRESET_CHECKS.listers,
+              unknownFilterKeeps: PRESET_CHECKS.unknownFilterKeeps,
+            },
+            { deletes: false }
+          );
+          if (Object.hasOwn(prepared, 'refusal')) {
+            printMessage(
+              `${(prepared as { refusal: string }).refusal} Nothing was changed.`,
+              'error'
+            );
+            process.exitCode = 1;
+            return;
+          }
+          request.preset = {
+            preset,
+            resolution: (prepared as { resolution: PresetResolution })
+              .resolution,
+          };
+        }
         const { what, warning } = resetConfirmationOf(request);
         if (
           !(await confirmProceed({
@@ -264,6 +327,14 @@ export default function setup() {
                 host: host ?? hostName,
                 realm: named,
                 ...options,
+                // a file of a working directory is named by its whole path, so that the copy reads the same file
+                ...(preset !== undefined &&
+                !preset.builtIn &&
+                state.getDirectory()
+                  ? {
+                      preset: frodo.utils.getFilePath(preset.argument, false),
+                    }
+                  : {}),
               }),
               refused: {
                 aborted: 'Reset aborted',
