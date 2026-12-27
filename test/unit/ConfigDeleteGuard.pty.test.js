@@ -343,7 +343,7 @@ suite(
           'The guarded types that were included: authn, audit.'
         );
         expect(question).toContain(
-          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors, authn, password-policy, csp, kba, ui-config, audit.'
+          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors, authn, kba, ui-config, audit.'
         );
         expect(question).toMatch(
           /frodo config delete --all --reset --include secrets --include audit --include authn --yes http:\/\/127\.0\.0\.1:\d+\/am/
@@ -400,7 +400,7 @@ suite(
     );
 
     test(
-      'the plan says in the line of what is never touched that the ESV secrets are left, and what adds them',
+      'the plan says in the line of what is never touched that the ESV secrets and the log exporters are left, and what adds them',
       async () => {
         const result = await run([...typeText('n'), ...finish]);
         const plan = result.plainOutput.slice(
@@ -411,8 +411,11 @@ suite(
         expect(plan).toContain(
           'the values of ESV secrets (--include secrets adds them)'
         );
+        expect(plan).toContain(
+          'the log exporters (--include telemetry adds them)'
+        );
         expect(plan).not.toContain('environment secrets');
-        expect(plan).toContain('Step 28/28 environment variables');
+        expect(plan).toContain('Step 27/27 environment variables');
       },
       TIMEOUT
     );

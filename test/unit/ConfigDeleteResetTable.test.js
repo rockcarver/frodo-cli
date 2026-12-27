@@ -23,9 +23,7 @@ const byName = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 
 const SAFE = [
   ['cors', 'global'],
-  ['csp', 'global'],
   ['kba', 'global'],
-  ['password-policy', 'realm'],
   ['ui-config', 'global'],
 ];
 const GUARDED = [
@@ -33,14 +31,16 @@ const GUARDED = [
   ['audit', 'global'],
   ['authn', 'realm'],
   ['cookie-domains', 'global'],
+  ['csp', 'global'],
   ['email-provider', 'global'],
   ['idm-authentication', 'global'],
   ['org-privileges', 'realm'],
+  ['password-policy', 'realm'],
 ];
 const WITHOUT_DEFAULT = [['config-metadata', 'global']];
 
 describe('the table classifies the 13 settings types, and the classification is pinned', () => {
-  test('exactly 5 are safe, 7 are guarded and 1 has no default, by name and scope', () => {
+  test('exactly 3 are safe, 9 are guarded and 1 has no default, by name and scope', () => {
     const safe = cloud.filter((e) => !e.guarded && e.source !== 'none');
     const guarded = cloud.filter((e) => e.guarded);
     const none = cloud.filter((e) => e.source === 'none');

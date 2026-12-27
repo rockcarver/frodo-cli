@@ -130,17 +130,28 @@ const GUARDED = [
   'audit',
   'authn',
   'cookie-domains',
+  'csp',
   'email-provider',
   'idm-authentication',
   'org-privileges',
+  'password-policy',
 ];
 /** The safe types that are written from a row; the CORS filter is written by its step. */
-const SAFE = ['csp', 'kba', 'password-policy', 'ui-config'];
+const SAFE = ['kba', 'ui-config'];
 
 describe('--reset on a Cloud tenant whose CORS filter is not at its default', () => {
   const tenant = useTenant(
     filterWith({ allowedOrigins: 'https://synthetic.example.test' })
   );
+  /** The paths of the settings objects that the run wrote, in the order of the alphabet. */
+  const settingsWrites = () =>
+    tenant
+      .writes()
+      .filter((write) =>
+        SETTINGS_ADDRESSES.some((address) => address.test(write.url))
+      )
+      .map((write) => write.url.replace(/^.*?\/(?=openidm|environment)/, ''))
+      .sort();
 
   test('-y writes the filter once with the defaults and keeps its class, writes the safe types once each, spares the guarded ones; exit 0', () => {
     const result = tenant.run('config delete --all -y --reset');
@@ -160,21 +171,27 @@ describe('--reset on a Cloud tenant whose CORS filter is not at its default', ()
     expect(typesOfLine(result.output, 'no verified default')).toEqual([
       'config-metadata',
     ]);
-    // one write for each safe object of the realm alpha and of the tenant, and two policies of the CSP
-    const settings = tenant
-      .writes()
-      .filter((write) =>
-        SETTINGS_ADDRESSES.some((address) => address.test(write.url))
-      )
-      .map((write) => write.url.replace(/^.*?\/(?=openidm|environment)/, ''));
-    expect(settings.sort()).toEqual([
+    // one write for each safe object of the tenant: the CSP and the password policy are guarded
+    expect(settingsWrites()).toEqual([
+      'openidm/config/selfservice.kba',
+      'openidm/config/ui/configuration',
+    ]);
+    expect(result.output).toContain('Reset IDM CORS filter');
+  });
+
+  test('--include csp and --include password-policy write those too: two policies of the CSP, and the policy of the realm', () => {
+    const result = tenant.run(
+      'config delete --all -y --reset --include csp --include password-policy'
+    );
+
+    expect(result.status).toBe(0);
+    expect(settingsWrites()).toEqual([
       'environment/content-security-policy/enforced',
       'environment/content-security-policy/report-only',
       'openidm/config/fieldPolicy/alpha_user',
       'openidm/config/selfservice.kba',
       'openidm/config/ui/configuration',
     ]);
-    expect(result.output).toContain('Reset IDM CORS filter');
   });
 
   test('-d reads the filter, says what would be reset, and sends no request that changes the tenant', () => {
@@ -296,8 +313,13 @@ describe('--include is refused before the login: zero requests', () => {
     ['an unknown name', '--reset --include bogus', 'does not take that name'],
     [
       'the name of a safe type',
-      '--reset --include csp',
+      '--reset --include ui-config',
       '--reset alone resets it',
+    ],
+    [
+      'the content security policy without --reset',
+      '--include csp',
+      '--include csp needs --reset',
     ],
     [
       'the name of a safe type without --reset',

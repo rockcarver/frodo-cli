@@ -9,8 +9,8 @@ import type { DeleteScope } from './ConfigDeleteScope';
  * The steps of `frodo config delete`, in the order they run: what names an
  * object is deleted before that object (holders before targets), the realms
  * first and then the configuration of the tenant, and the environment variables
- * and secrets last (the secrets only when they are included). The table says
- * nothing about HOW a step deletes: that is
+ * and secrets last (the secrets, like the log exporters, only when they are
+ * included). The table says nothing about HOW a step deletes: that is
  * `ConfigDeleteStepRuns.ts`, which composes the regular delete command of the
  * type. This file imports no library code, so a test can read the whole table.
  */
@@ -401,12 +401,12 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   authn: SETTINGS_GUARDED,
   'config-metadata': SETTINGS_WITHOUT_DEFAULT,
   'cookie-domains': SETTINGS_GUARDED,
-  csp: SETTINGS_SAFE,
+  csp: SETTINGS_GUARDED,
   'email-provider': SETTINGS_GUARDED,
   'idm-authentication': SETTINGS_GUARDED,
   kba: SETTINGS_SAFE,
   'org-privileges': SETTINGS_GUARDED,
-  'password-policy': SETTINGS_SAFE,
+  'password-policy': SETTINGS_GUARDED,
   'ui-config': SETTINGS_SAFE,
   'service-objects': 'data, not configuration',
   raw: 'any API path as it is: data and paths, not a type',
