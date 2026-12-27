@@ -6,6 +6,7 @@ import { applyDirectConfigurationSession } from '../../ops/cloud/EnvDirectConfig
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { changeNote } from './DccHelp';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -27,6 +28,7 @@ export default function setup() {
       )
     )
     .addOption(new Option('--json', 'Output in JSON format.'))
+    .addHelpText('after', changeNote)
     .addHelpText(
       'after',
       `Usage Examples:\n` +

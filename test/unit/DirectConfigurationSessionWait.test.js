@@ -12,8 +12,12 @@ import { jest } from '@jest/globals';
  *   is not the state of the session), 10 000 ms each;
  * - `Status:` lines are progress: they never go to the data stream, so
  *   `--json` leaves one document on stdout, the final state;
- * - an answer that says the session is still editable means that the apply did
- *   not start: there is nothing to wait for and the command fails at once.
+ * - an answer that says the session is not being applied (still initialised)
+ *   means that the apply did not start: there is nothing to wait for and the
+ *   command fails at once.
+ *
+ * The answers have the shape of the tenant, `{ percentComplete, status }`. What
+ * every status means to each command is DccSessionStatus.test.js.
  *
  * The library and the helpers are mocked, so the test sees every call, in order,
  * and takes no time.
@@ -64,15 +68,22 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({ sleep }));
+// the check of whether DCC applies is DccAvailability.test.js and DccSessionGate.test.js
+jest.unstable_mockModule('../../src/ops/cloud/DccAvailabilityOps', () => ({
+  FEATURE_READ_SCOPE: 'fr:idc:feature:read',
+  isMissingScope: () => false,
+  readDccAvailability: jest.fn(async () => ({ verdict: 'applies' })),
+}));
 
 const { applyDirectConfigurationSession: apply } =
   await import('../../src/ops/cloud/EnvDirectConfigurationControlOps');
 
-const APPLYING = { editable: false, status: 'APPLYING' };
-const PENDING = { editable: false, status: 'PENDING' };
-const APPLIED = { editable: false, status: 'SESSION_APPLIED' };
-const FAILED = { editable: false, status: 'ERROR' };
-const STILL_EDITABLE = { editable: true, status: 'SESSION_ACTIVE' };
+const APPLYING = { percentComplete: 10, status: 'SESSION_APPLYING' };
+// a status that the tenant was not seen to use: a step of the apply for all Frodo knows
+const PENDING = { percentComplete: 50, status: 'PENDING' };
+const APPLIED = { percentComplete: 100, status: 'SESSION_APPLIED' };
+const FAILED = { percentComplete: 50, status: 'ERROR' };
+const STILL_EDITABLE = { percentComplete: 100, status: 'SESSION_INITIALISED' };
 
 /** What went to stdout (the `data` type), in order. */
 const dataOut = () =>
@@ -104,7 +115,7 @@ beforeEach(() => {
 });
 
 describe('apply without wait', () => {
-  test('asks once, reads nothing, sleeps never, and succeeds when the session has ended', async () => {
+  test('asks once, reads nothing, sleeps never, and succeeds while the tenant applies', async () => {
     applyAnswers = [APPLYING];
 
     expect(await apply(false, false)).toBe(true);
@@ -113,10 +124,9 @@ describe('apply without wait', () => {
     expect(readDirectConfigurationSessionState).not.toHaveBeenCalled();
     expect(sleep).not.toHaveBeenCalled();
     expect(printMessage).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /^Configuration applied and direct configuration session ended/
-      )
+      "Direct configuration session is being applied (Status: SESSION_APPLYING). Use 'frodo dcc session state' to see when the configuration is applied."
     );
+    expect(successSentences()).toBe(0);
   });
 
   test('is the default: both parameters are optional', async () => {
@@ -147,10 +157,10 @@ describe('apply without wait', () => {
     expect(statusLines()).toEqual([]);
   });
 
-  test('--json prints the document of a session that is still editable and, as before, succeeds', async () => {
+  test('--json prints the document of a session that is still editable and fails, as the text form does', async () => {
     applyAnswers = [STILL_EDITABLE];
 
-    expect(await apply(true, false)).toBe(true);
+    expect(await apply(true, false)).toBe(false);
 
     expect(dataOut()).toEqual([STILL_EDITABLE]);
   });
@@ -319,6 +329,9 @@ describe('apply with wait', () => {
     expect(await apply(true, true)).toBe(false);
 
     expect(dataOut()).toEqual([]);
-    expect(printError).toHaveBeenCalledWith({ error: 'apply was refused' });
+    expect(printMessage).toHaveBeenCalledWith(
+      JSON.stringify({ error: 'apply was refused' }),
+      'error'
+    );
   });
 });
