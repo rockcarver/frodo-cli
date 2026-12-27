@@ -6,7 +6,8 @@
  * A place uses an ESV when one of its texts (a value or a member name, at any depth, also base64) holds the id of the
  * ESV (`esv-a-b`, as a secret store mapping and a header do) or its placeholder name (`esv.a.b`, as `&{esv.a.b}` and
  * `systemEnv.getProperty('esv.a.b')` do). A name that a script builds at run time from a literal start
- * (`'esv.a.' + suffix`) counts for every ESV that starts so. A name that is built without such a start cannot be seen.
+ * (`'esv.a.' + suffix`, a literal `'esv.a.'` that is joined later, `'esv.%s.key'`) counts for every ESV that starts so.
+ * A name that is built without such a start cannot be seen.
  */
 
 /** What deletes an object: a step of the delete, for a realm step in a realm. */
@@ -133,6 +134,12 @@ const TOKEN = /(?<![a-z0-9_])esv[.-][a-z0-9_.-]*/gi;
 /** What follows the start of a name that a script completes at run time: a closing quote and a join, or a `$`. */
 const COMPLETED_AT_RUN_TIME = /^(?:["'`]\s{0,8}(?:\+|\.concat\()|\$)/;
 
+/**
+ * What follows a literal that ends in a separator and is completed somewhere else: its closing quote (it is held in a
+ * variable and joined later), or the place of a format (`%s`, `{0}`).
+ */
+const COMPLETED_ELSEWHERE = /^["'`%{]/;
+
 /** A text that can be base64, and is long enough to hold a name. */
 const BASE64 = /^[A-Za-z0-9+/\r\n]+={0,2}$/;
 
@@ -143,7 +150,11 @@ function scanText(text: string, names: EsvNames, decode: boolean): void {
   for (const match of text.matchAll(TOKEN)) {
     const id = match[0].toLowerCase().replaceAll('.', '-');
     const end = (match.index as number) + match[0].length;
-    if (COMPLETED_AT_RUN_TIME.test(text.slice(end, end + 24))) {
+    const after = text.slice(end, end + 24);
+    if (
+      COMPLETED_AT_RUN_TIME.test(after) ||
+      (id.endsWith('-') && COMPLETED_ELSEWHERE.test(after))
+    ) {
       names.prefixes.add(id);
     }
     // a name at the end of a sentence has a `.` behind it that is not part of it

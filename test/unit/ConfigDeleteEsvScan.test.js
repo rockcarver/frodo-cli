@@ -15,6 +15,8 @@ let answers = {};
 let failures = {};
 let calls = [];
 let realm = 'alpha';
+/** What the library calls to log in with another credential of the connection. */
+let escalation;
 
 const readOf = (path, empty) =>
   jest.fn(async (...args) => {
@@ -123,12 +125,21 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     setRealm: (name) => {
       realm = name;
     },
+    getPrivilegeEscalationHandler: () => escalation,
+    setPrivilegeEscalationHandler: (handler) => {
+      escalation = handler;
+    },
   },
 }));
 
-const { nothingThere, notPermitted, readEsvPlaces, scanEsvUses } = await import(
-  '../../src/ops/ConfigDeleteEsvScan.ts'
-);
+const {
+  ADMIN_FEDERATION_NOTE,
+  esvNotesBeforeDelete,
+  nothingThere,
+  notPermitted,
+  readEsvPlaces,
+  scanEsvUses,
+} = await import('../../src/ops/ConfigDeleteEsvScan.ts');
 
 const base64 = (text) => Buffer.from(text, 'utf8').toString('base64');
 const variable = (id, value = 'plain') => ({
@@ -159,6 +170,7 @@ beforeEach(() => {
   failures = {};
   calls = [];
   realm = 'alpha';
+  escalation = undefined;
 });
 
 /**
@@ -579,6 +591,151 @@ describe('a place that cannot be read', () => {
     const report = await scan();
 
     expect(report.keeps.get('esv-x').doubt).toBe(true);
+  });
+
+  /** What the library throws for a request that needs a scope that the token lacks, as a read wraps it: it has no HTTP status. */
+  const lacksScope = () =>
+    Object.assign(new Error('Error reading admin federation providers.'), {
+      name: 'FrodoError',
+      httpStatus: null,
+      originalErrors: [
+        Object.assign(new Error('requires scope(s) [fr:idc:federation:*]'), {
+          name: 'FrodoError',
+          code: 'INSUFFICIENT_SCOPE',
+          originalErrors: [],
+        }),
+      ],
+    });
+
+  test('a scope that the token lacks, which the library refuses before it sends, is a refusal of the identity', async () => {
+    failures.adminFed = lacksScope;
+
+    const report = await scan();
+
+    expect(notPermitted(lacksScope())).toBe(true);
+    expect(report.unread).toEqual([]);
+    expect(report.keeps.size).toBe(0);
+    expect(report.notes).toEqual([ADMIN_FEDERATION_NOTE]);
+    expect(await esvNotesBeforeDelete()).toEqual([ADMIN_FEDERATION_NOTE]);
+  });
+
+  test.each([
+    ['the look-up', () => scan()],
+    ['what is asked before anything is deleted', () => esvNotesBeforeDelete()],
+  ])(
+    'no other credential of the connection is logged in for admin federation by %s, and the handler is put back',
+    async (_what, read) => {
+      const handler = async () => true;
+      escalation = handler;
+      const during = [];
+      answers.adminFed = () => {
+        during.push(escalation);
+        return [];
+      };
+
+      await read();
+
+      expect(during).toEqual([undefined]);
+      expect(escalation).toBe(handler);
+    }
+  );
+
+  test('the handler is put back also when the read fails', async () => {
+    const handler = async () => true;
+    escalation = handler;
+    failures.adminFed = lacksScope;
+
+    await esvNotesBeforeDelete();
+
+    expect(escalation).toBe(handler);
+  });
+
+  test.each([
+    ['can be read', undefined],
+    ['is not offered', () => httpError(403, NOT_AVAILABLE)],
+    ['fails in another way, which the look-up reports', () => httpError(500)],
+  ])(
+    'nothing is said before the delete when admin federation %s',
+    async (_what, error) => {
+      failures.adminFed = error;
+
+      expect(await esvNotesBeforeDelete()).toEqual([]);
+    }
+  );
+
+  describe('one SAML provider or one secret store of several', () => {
+    const providers = (error) => {
+      answers.samlStubs = () =>
+        realm === 'alpha'
+          ? [{ entityId: 'urn:gone' }, { entityId: 'urn:sp' }]
+          : [];
+      answers.samlProvider = (entityId) => {
+        if (entityId === 'urn:gone') throw error;
+        return { url: '&{esv.x}' };
+      };
+    };
+    const stores = (error) => {
+      answers.secrets = [{ _id: 'esv-s' }, { _id: 'esv-other' }];
+      answers.secretStores = () =>
+        realm === 'alpha'
+          ? [
+              { _id: 'gone', _type: { _id: 't' } },
+              { _id: 'ESV', _type: { _id: 't' } },
+            ]
+          : [];
+      answers.mappings = (storeId) => {
+        if (storeId === 'gone') throw error;
+        return [{ _id: 'm', secretId: 'am.a', aliases: ['esv-s'] }];
+      };
+    };
+
+    test('a provider that is gone holds nothing, and the others are still counted', async () => {
+      providers(httpError(404));
+
+      const report = await scan();
+
+      expect([...report.keeps.keys()]).toEqual(['esv-x']);
+      expect(report.keeps.get('esv-x').doubt).toBe(false);
+      expect(report.unread).toEqual([]);
+    });
+
+    test('a provider that cannot be read is an unread place, and the others are still counted', async () => {
+      providers(httpError(500));
+      answers.variables = [variable('esv-x'), variable('esv-y')];
+
+      const report = await scan();
+
+      expect(report.unread.map((place) => place.label)).toEqual([
+        "SAML provider 'urn:gone' in realm 'alpha'",
+      ]);
+      expect(report.keeps.get('esv-x').doubt).toBe(false);
+      expect(report.keeps.get('esv-y').doubt).toBe(true);
+    });
+
+    test('mappings that are gone hold nothing, and the mappings of the other stores are still counted', async () => {
+      stores(httpError(404));
+
+      const report = await scan({ secrets: true });
+
+      expect([...report.keeps.keys()]).toEqual(['esv-s']);
+      expect(report.keeps.get('esv-s').doubt).toBe(false);
+    });
+
+    test('mappings that cannot be read keep the other secrets on doubt, no variable, and the rest is still counted', async () => {
+      stores(httpError(500));
+
+      const report = await scan({ secrets: true });
+
+      expect(report.unread).toEqual([
+        expect.objectContaining({
+          label: "the mappings of secret store 'gone' in realm 'alpha'",
+          secretsOnly: true,
+        }),
+      ]);
+      expect(report.keeps.get('esv-s').doubt).toBe(false);
+      expect(report.keeps.get('esv-other').doubt).toBe(true);
+      expect(report.keeps.has('esv-x')).toBe(false);
+    });
   });
 
   test('a list of variables that cannot be read is an error', async () => {
