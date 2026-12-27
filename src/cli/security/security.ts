@@ -2,7 +2,9 @@ import { FrodoStubCommand, isFullHelpRequested } from '../FrodoCommand';
 import BaselineCmd from './security-baseline.js';
 import CheckCmd from './security-check.js';
 import DescribeCmd from './security-describe.js';
+import MitigateCmd from './security-mitigate.js';
 import ProfileCmd from './security-profile.js';
+import RevertCmd from './security-revert.js';
 import ScanCmd from './security-scan.js';
 import {
   SECURITY_WORKFLOW_HELP,
@@ -27,6 +29,8 @@ export default function setup() {
     .addHelpText('after', workflowHelp);
   program.addCommand(ScanCmd().name('scan'));
   program.addCommand(DescribeCmd().name('describe'));
+  program.addCommand(MitigateCmd().name('mitigate'));
+  program.addCommand(RevertCmd().name('revert'));
   program.addCommand(BaselineCmd().name('baseline'));
   program.addCommand(CheckCmd().name('check'));
   program.addCommand(ProfileCmd().name('profile'));

@@ -102,13 +102,13 @@ export interface SecurityOptions extends SecurityCatalogueOptions {
 }
 
 /** The realm that the command was told to look at, or undefined when it was not told one: every realm then. */
-function namedRealm(options: SecurityOptions): string | undefined {
+export function namedRealm(options: SecurityOptions): string | undefined {
   return options.realm && options.realm !== DEFAULT_REALM_KEY
     ? options.realm
     : undefined;
 }
 
-function scanArguments(
+export function scanArguments(
   local: LocalOptions,
   options: SecurityOptions,
   realm: string
@@ -135,7 +135,10 @@ function scanArguments(
  * @param host the host of the connection
  * @returns the name, without the extension
  */
-function baselineName(alias: string | undefined, host: string | undefined) {
+export function baselineName(
+  alias: string | undefined,
+  host: string | undefined
+) {
   let fromHost: string | undefined;
   if (host) {
     try {
@@ -155,7 +158,7 @@ function baselineName(alias: string | undefined, host: string | undefined) {
  * part of its host, and the library loads it without telling the alias, so the saved profiles are asked.
  * @returns the alias, or undefined when the run has none (a host that is no saved profile, or a profile without alias)
  */
-function connectionAlias(): string | undefined {
+export function connectionAlias(): string | undefined {
   const alias = state.getAlias();
   if (alias) return alias;
   const host = state.getHost();
@@ -170,7 +173,7 @@ function baselineFile(options: SecurityOptions): string {
   return `${SecurityDirectory}/${baselineName(connectionAlias(), state.getHost())}.baseline.json`;
 }
 
-interface LoadedBaseline {
+export interface LoadedBaseline {
   file: string;
   data: SecurityBaseline;
 }
@@ -236,7 +239,9 @@ function readBaseline(options: SecurityOptions): LoadedBaseline | null {
  * @param options the options of the command
  * @returns the baseline, or null when there is none
  */
-function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
+export function readBaselineIfAny(
+  options: SecurityOptions
+): LoadedBaseline | null {
   const loaded = readBaseline(options);
   if (!loaded && options.baseline)
     printMessage(
@@ -256,7 +261,7 @@ function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
  * @param options the options of the command
  * @returns false after it printed why the run must not go on
  */
-function belongsToThisEnvironment(
+export function belongsToThisEnvironment(
   loaded: LoadedBaseline,
   options: SecurityOptions
 ): boolean {
@@ -1026,6 +1031,9 @@ function realmPathOf(realm: {
 /** What a run over the realms needs of the answer of a realm: a scan report holds it, and so does what `describe` asks. */
 type RealmAnswer = Pick<SecurityScanReport, 'findings' | 'exitCode'>;
 
+/** The answer of a search by id: `complete` is false when a part of what the search needed could not be read. */
+export type FoundInRealm = RealmAnswer & { complete: boolean };
+
 /** What a run over the realms did. */
 interface RealmRun<Answer extends RealmAnswer = SecurityScanReport> {
   /** The answer of every realm that was looked at, in the order of the realms. */
@@ -1107,7 +1115,7 @@ function errorTexts(error: unknown, seen = new Set<unknown>()): string[] {
  * Prints an error of a scan as every error is printed, with each text that it is made of written out as `describe`
  * writes text, so that what a server answered keeps to its own line of the block.
  */
-function printScanError(error: Error, message?: string): void {
+export function printScanError(error: Error, message?: string): void {
   // the longer texts first: one can hold another
   const texts = errorTexts(error).sort((one, two) => two.length - one.length);
   printError(error, message, (block) =>
@@ -1175,7 +1183,7 @@ async function scanRealms(
  * @param question what is asked of each realm
  * @returns what the run did, or the exit code of a run that could not start
  */
-async function overRealms<Answer extends RealmAnswer>(
+export async function overRealms<Answer extends RealmAnswer>(
   options: SecurityOptions,
   local: LocalOptions,
   question: RealmQuestion<Answer>
@@ -1356,7 +1364,7 @@ function unknownSelection(
  * @param reports the reports of the realms that were scanned
  * @param local the local files of the run
  */
-function printRunNotes(
+export function printRunNotes(
   reports: SecurityScanReport[],
   local: LocalOptions
 ): void {
@@ -1546,7 +1554,7 @@ function predicateText(
 }
 
 /** What a mitigation step does, in the words of the parts it has: its target, its change, its assertion. */
-function stepText(step: SecurityResolvedWrite): string {
+export function stepText(step: SecurityResolvedWrite): string {
   const parts: string[] = [];
   const target = step.path ?? step.list;
   if (target) parts.push(target);
@@ -1575,7 +1583,7 @@ function subjectText(subject: { type: string; id: string }): string {
 type Rows = Array<[string, unknown]>;
 
 /** The line of a step or a precondition: what it is, and its text when it has one. */
-function labelledLine(label: string, text: string): string {
+export function labelledLine(label: string, text: string): string {
   return text ? `${label}: ${text}` : label;
 }
 
@@ -1681,7 +1689,7 @@ function filledRoute(route: string, finding: SecurityFinding): string {
  * checks that come with Frodo give no console route (menus change); a layer of a customer may, and for a finding its
  * placeholders are filled in.
  */
-function routeRows(
+export function routeRows(
   manual: SecurityMitigation['manual'],
   finding?: SecurityFinding
 ): Rows {
@@ -2264,12 +2272,12 @@ function mayTakeThePlaceOfARecord(
  * that finding needs, not the whole realm. The finding is the one that a scan makes, with its status against the
  * baseline; a finding that may take the place of a record of another journey check is taken from a scan instead.
  */
-async function findInRealm(
+export async function findInRealm(
   options: SecurityOptions,
   local: LocalOptions,
   realm: string,
   baseline: SecurityBaseline | null
-): Promise<RealmAnswer> {
+): Promise<FoundInRealm> {
   const found = await frodo.security.find(options.findingId, {
     realm,
     baseline,
@@ -2293,13 +2301,19 @@ async function findInRealm(
     (!findings.length &&
       local.layers.length > 0 &&
       found.located.unsearched?.length)
-  )
-    return frodo.security.scan({
+  ) {
+    const report = await frodo.security.scan({
       ...scanArguments(local, options, realm),
       baseline,
       findingIds: [options.findingId],
     });
-  return { findings, exitCode: 0 };
+    return {
+      findings: report.findings,
+      exitCode: report.exitCode,
+      complete: !report.coverage.sourcesUnreadable.length,
+    };
+  }
+  return { findings, exitCode: 0, complete: found.coverage.complete };
 }
 
 /**

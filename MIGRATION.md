@@ -13,6 +13,10 @@ listed here, is decided by
 
 ### From 4.x
 
+**Added: `frodo security mitigate` and `frodo security revert`** change the tenant: `mitigate` makes findings go away, after you approve each change, and records it in a journal file; `revert` puts back what that journal records. `frodo security` is an experimental feature. Frodo makes one change today, the HttpOnly flag of the sign-in cookie of a realm on a Cloud tenant; every other change is shown and refused. The guide is [the security workflow](docs/SECURITY_WORKFLOW.md#fix-a-finding-with-mitigate-and-revert-it).
+
+- **What changed**: a saved default no longer sets `--allow-custom-automatic`: it is decided on the command line of each run.
+
 **Breaking change: an export encrypts the secrets it holds (frodo-lib 5.0.0-98)** ([exports encrypt secrets](https://github.com/rockcarver/frodo-lib/pull/1493), [secrets are never exported in the clear, exports encrypt them](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0033-secrets-are-never-exported-in-the-clear-exports-encrypt-them.md)). An `export` command wrote what a tenant answers in the clear.
 
 - **What changed**: in the place of such a secret the file holds an entry `{ "$frodoSecret": { "version": 1, "algorithm": "scrypt-aes-256-gcm", "keyId": "...", "value": "..." } }`, and an `import` command opens it. Every `export` command does it, `agent export -A`, `service export -A` and the exports of `idm schema object`, `property` and `relationship` included. The export says how many secrets it encrypted and with which key.

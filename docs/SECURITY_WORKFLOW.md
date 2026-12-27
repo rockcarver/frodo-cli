@@ -14,7 +14,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` looks the finding up again by its id, reading only what that finding needs instead of the whole realm (the lists, its subject and, for a journey, what else of the journeys it depends on), and shows it in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` looks the finding up again by its id, reading only what that finding needs instead of the whole realm (the lists, its subject and, for a journey, what else of the journeys it depends on), and shows it in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans. Then either fix the finding in the tenant (by hand, or with [`mitigate`](#fix-a-finding-with-mitigate-and-revert-it) for the findings that frodo can change), or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
@@ -192,7 +192,7 @@ If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a
 
 ## Fix a finding, or accept it
 
-- **Fix it** in the tenant. The next scan no longer finds it, and counts it as `resolved`: the baseline still holds it. `baseline update --prune` removes resolved and superseded records from the file, and keeps the withdrawn ones: the acceptance of a withdrawn finding counts again when a later version reports it.
+- **Fix it** in the tenant, by hand or with [`mitigate`](#fix-a-finding-with-mitigate-and-revert-it). The next scan no longer finds it, and counts it as `resolved`: the baseline still holds it. `baseline update --prune` removes resolved and superseded records from the file, and keeps the withdrawn ones: the acceptance of a withdrawn finding counts again when a later version reports it.
 - **Accept it** when you know the risk and keep it. `baseline accept` works only on a finding that the baseline already holds; otherwise it says `Unknown finding id`. For the first baseline, run `baseline create` first. For a finding that appeared after the baseline was made, or for a realm that the file does not hold yet, run `baseline update` first (`create` refuses to replace a file). It needs `-b`, `--reason` and `--owner`. The finding becomes `acknowledged`, and reports show it as `[HIGH/acknowledged]`.
 
   ```console
@@ -204,6 +204,37 @@ If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a
 An acceptance does not last for ever: the finding is `reopened` the day after `--expires` (90 days after you accepted it, if you gave no date), and also as soon as its risk rises (a day of [a schedule](#profiles-and-dates) included) or its journey has a new way (see [What changed since the baseline](#what-changed-since-the-baseline); where the baseline records no ways, as soon as its evidence changes), because then you decided about something else. To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the finding was reopened for something that changed, and the update drops it.
 
 `baseline accept` says how long the acceptance holds: until its expiry, or, when the risk of the finding rises on an earlier day, until that day, for example `The acceptance holds until 2031-01-01, when the risk rises to medium`. It refuses a record whose day has already passed: run `baseline update` first.
+
+## Fix a finding with mitigate, and revert it
+
+`frodo security mitigate` changes the tenant so that a finding goes away, and `frodo security revert` puts back what it changed.
+
+**Frodo can make one change today:** it makes the sign-in cookie of a realm HttpOnly (check `authn.tree-cookie-not-httponly`), on a Cloud tenant that says that it accepts direct changes. A journey check lists its mitigation in levels, the last of which is its hard stop; `mitigate` shows them and refuses them, as it refuses every other change, which you make by hand. On a ForgeOps or Classic deployment no change is made.
+
+```console
+$ frodo security mitigate -a -d matrix
+$ frodo security mitigate -i SEC-ATH-012ABCDE matrix
+$ frodo security mitigate -a -y matrix /alpha
+```
+
+- **What is changed.** `-i, --finding-id` names a finding, once for each finding. `-a, --all` takes every finding of the checks that frodo can change, and only those checks are run; a finding that the baseline holds as accepted is left as it is. Without a realm every realm is looked at.
+- **What you approve.** For each finding the change is shown (what the property holds and what it gets, and the consequences of it), then you are asked; the default is no. `-y, --yes` answers every question, and without a terminal it is required. A tenant of another type than Cloud, which does not say whether it accepts direct changes, is named as such among the consequences. The changes are made after the last question is answered, so a run that you stop with Ctrl+C at a question has changed nothing. A change is written only when the tenant still holds what was shown.
+- **Dry run.** `-d, --dry-run` reads what a run reads, says for each finding whether frodo would change it, and changes nothing and writes no file. It ends with the exit code of the run that it previews, except for a write that the platform would refuse.
+- **Levels and parameters.** `--level` chooses the level, 1 by default; the hard stop is chosen with `--level hard-stop`, never with its number. `--param <check>.<name>=<value>` sets a parameter of a mitigation.
+- **Exit codes.** 0: every selected change was made, or there was none to make. 1: something was not made, was refused or was not approved (a no is never forgiven by `--allow-failures`). When a part of what the plan needs cannot be read, a run that would ask asks nothing and changes nothing.
+
+### The journal
+
+Each change is recorded in a journal file before it is made and again after it, `.frodo/security-scan/<connection alias or host>.journal.json` unless `-f, --file` names another one. The file holds the host and the deployment type that it was made for, and is refused for another one. It holds the values that were changed, as they are: keep it as you keep the configuration. It is not signed: who can write the file can change what `revert` offers to put back, and `revert` shows it and asks before it writes anything.
+
+### Revert
+
+```console
+$ frodo security revert -i SEC-ATH-012ABCDE -d matrix
+$ frodo security revert --run-id 7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35 matrix
+```
+
+`mitigate` prints the `revert` command of each run that it makes. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. The entries of one realm are put back in a run: the realm that you name, else the default realm of the deployment. The finding comes back with the change.
 
 ## The baseline file
 
@@ -351,6 +382,8 @@ A check reads one source. When a source cannot be read, the scan is incomplete (
 | ------- | ----- | ------ |
 | `frodo security scan` | the tenant, and the baseline file if there is one | no result and no file in your project |
 | `frodo security describe` | the tenant (the lists and the subject of the finding), and the baseline file if there is one | no result and no file in your project |
+| `frodo security mitigate` | the tenant, and the baseline file if there is one | the tenant (only what you approve), and the journal file |
+| `frodo security revert` | the tenant, and the journal file | the tenant (only what you approve), and the journal file |
 | `frodo security baseline create` | the tenant (it makes its own scan) | the baseline file (a new one: it never replaces a file that exists) |
 | `frodo security baseline update` | the tenant (it makes its own scan), and the baseline file | the baseline file (the records of the realm it scans; the other realms stay as they are) |
 | `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | no result and no file in your project |

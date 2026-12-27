@@ -298,6 +298,8 @@ gets its own row.
 | `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines — see [The security workflow](../docs/SECURITY_WORKFLOW.md). |
 | &emsp;`scan`        | 5.0.0  | Scan every realm, or the one named, against the security checks and a baseline.                                                                                    |
 | &emsp;`describe`    | 5.0.0  | Describe one current finding and its mitigation plan.                                                                                                              |
+| &emsp;`mitigate`    | 5.0.0  | Change the tenant so that findings go away, after you approve each change. Today it makes one change, the HttpOnly flag of the sign-in cookie.                  |
+| &emsp;`revert`      | 5.0.0  | Put back what `security mitigate` changed, from its journal.                                                                                                       |
 | &emsp;`check`       | 5.0.0  | Inspect and validate security check definitions.                                                                                                                   |
 | &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security checks.                                                                                                                       |
 | &emsp;&emsp;`describe` | 5.0.0  | Describe a security check and its inline tests.                                                                                                                 |

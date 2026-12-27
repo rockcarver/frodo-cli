@@ -14,7 +14,8 @@ file in your project.
 Where this fits: run it after frodo security scan, for one finding at a time, to
 decide whether to fix the finding in the tenant or to accept the risk with frodo
 security baseline accept, once the baseline holds the finding (frodo security
-baseline create the first time, frodo security baseline update later). Do not
+baseline create the first time, frodo security baseline update later). frodo
+security mitigate makes the change for the findings that it can fix. Do not
 confuse it with frodo security check describe, which describes a check.
 
 Arguments:

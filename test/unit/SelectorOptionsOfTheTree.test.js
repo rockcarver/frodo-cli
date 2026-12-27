@@ -61,6 +61,7 @@ const SIGNATURES = [
   'id --client-id -> clientId',
   'id --login-client-id -> loginClientId',
   'id --registered-client-id -> registeredClientId',
+  'id --run-id -> runId',
   'id --sa-id -> saId',
   'id --script-id -> scriptId',
   'id --set-id -> setId',
@@ -202,6 +203,8 @@ const NOT_AN_OBJECT = {
   '--on-retrieve-script <file>': 'a file',
   '--on-store-script <file>': 'a file',
   '--owner <who>': 'the free-text owner of a baseline acknowledgement',
+  '--param <assignment>':
+    'a parameter of a mitigation as <check>.<name>=<value>: it is checked against the loaded checks and put into no request',
   '--passphrase <passphrase>': 'a credential',
   '--password [password]': 'a credential',
   '--policy <file>': 'a local security policy override file',
