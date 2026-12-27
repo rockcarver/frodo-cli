@@ -254,10 +254,13 @@ function useTenant() {
   return tenant;
 }
 
-describe('every settings type has a command', () => {
-  test('one case for every type of the table of the reset, the ones without a default apart', () => {
-    expect([...CASES.map((c) => c.type), 'config-metadata'].sort()).toEqual(
-      deploymentMapReset.cloud.map((entry) => entry.type).sort()
+describe('every settings type with a default has a command', () => {
+  test('one case for every type of the table of the reset but the ones that no default is known for', () => {
+    expect(CASES.map((c) => c.type).sort()).toEqual(
+      deploymentMapReset.cloud
+        .filter((entry) => entry.source !== 'none')
+        .map((entry) => entry.type)
+        .sort()
     );
   });
 });
@@ -331,27 +334,6 @@ describe('the reset of one settings type', () => {
     expect(tenant.writes()[0]).toMatch(
       /\/environment\/content-security-policy\/report-only$/
     );
-  });
-
-  test('config-metadata has no verified default: it says so, sends nothing that changes the tenant and exits 1', async () => {
-    const data = atTheDefaults();
-    data.idmEntities['custom-config.metadata'] = {
-      _id: 'custom-config.metadata',
-      zzAdded: SECRET_VALUE,
-    };
-    await tenant.start(data);
-
-    for (const words of [
-      'idm config-metadata reset -d',
-      'idm config-metadata reset',
-    ]) {
-      const result = tenant.run(words);
-      expect(result.output).toContain(
-        'Settings config-metadata: no verified default: kept. Nothing was changed.'
-      );
-      expect(result.status).toBe(1);
-    }
-    expect(tenant.writes()).toEqual([]);
   });
 
   test('an object that the tenant does not hold is not made: exit 1, also in a plan', async () => {

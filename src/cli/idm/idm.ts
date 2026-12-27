@@ -2,7 +2,6 @@ import { FrodoStubCommand } from '../FrodoCommand';
 import AccessConfigCmd from './idm-access-config.js';
 import AuditCmd from './idm-audit.js';
 import AuthenticationCmd from './idm-authentication.js';
-import ConfigMetadataCmd from './idm-config-metadata.js';
 import CountCmd from './idm-count.js';
 import DeleteCmd from './idm-delete.js';
 import EndpointCmd from './idm-endpoint.js';
@@ -50,8 +49,6 @@ export default function setup() {
   program.addCommand(AuditCmd().name('audit'));
 
   program.addCommand(AuthenticationCmd().name('authentication'));
-
-  program.addCommand(ConfigMetadataCmd().name('config-metadata'));
 
   program.addCommand(KbaCmd().name('kba'));
 

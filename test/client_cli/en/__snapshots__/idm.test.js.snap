@@ -20,7 +20,6 @@ Commands:
   audit                 [Cloud-only] Manage the IDM audit configuration.
   authentication        [Cloud-only] Manage the IDM authentication
                         configuration.
-  config-metadata       [Cloud-only] Manage the configuration metadata.
   count                 Count managed objects.
   delete                Delete an IDM configuration entity.
   endpoint              Manage custom IDM endpoints.
