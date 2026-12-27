@@ -1490,6 +1490,7 @@ describe('what the defaults that the run writes name is kept by the steps', () =
         return (
           answer ?? {
             lines: ['Kept: the line of the keeper.'],
+            namesOf: () => [],
             spareOf: (step, realm) =>
               (step === 'journeys' && realm === 'alpha') ||
               step === 'email-templates'
