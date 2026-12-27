@@ -9,6 +9,7 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS="https://openam-mtc-feb16-st
 /*
 The check of whether Direct Configuration Changes (DCC) applies, which runs before the session call. These cases are
 skipped until they are recorded (then remove `.skip`). DEV is the origin of a development tenant, which takes direct changes.
+Record the DEV case of dcc-session-state.e2e.test.js first: it only reads, and shows that DEV takes direct changes.
 Record with a saved connection profile whose service account holds fr:idc:feature:read (or fr:idc:feature:*):
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS="$DEV" FRODO_HOST="$DEV/am" FRODO_TEST_NAME=directChanges frodo dcc session init
 */

@@ -10,6 +10,12 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 export const DCC_FEATURE_ID = 'customer-controlled-config';
 /** The scope that reading the environment features needs (`fr:idc:feature:*` holds it too). */
 export const FEATURE_READ_SCOPE = 'fr:idc:feature:read';
+/**
+ * What the second login asks for. A login reads the server version with its
+ * token, which needs `fr:am:*`, so the read scope alone would not get through;
+ * the library drops what the account lacks and asks again.
+ */
+const SECOND_LOGIN_SCOPE = `fr:am:* ${FEATURE_READ_SCOPE}`;
 
 /**
  * - `applies`: the environment is immutable and DCC is installed
@@ -58,15 +64,15 @@ export function isMissingScope(error: unknown, depth = 0): boolean {
 
 /**
  * Read the environment features with a token of their own that asks for the
- * read scope only. A login asks a service account for `fr:idc:feature:*`, and
- * an account that was granted `fr:idc:feature:read` alone gets neither.
+ * read scope. A login asks a service account for `fr:idc:feature:*`, and an
+ * account that was granted `fr:idc:feature:read` alone gets neither.
  */
 async function readFeaturesWithReadScope() {
   const reader = frodo.createInstance({
     host: state.getHost(),
     serviceAccountId: state.getServiceAccountId(),
     serviceAccountJwk: state.getServiceAccountJwk(),
-    serviceAccountScope: FEATURE_READ_SCOPE,
+    serviceAccountScope: SECOND_LOGIN_SCOPE,
     deploymentType: frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY,
     allowInsecureConnection: state.getAllowInsecureConnection(),
     authenticationHeaderOverrides: state.getAuthenticationHeaderOverrides(),

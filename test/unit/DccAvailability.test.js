@@ -3,8 +3,8 @@ import { jest } from '@jest/globals';
 /**
  * Whether Direct Configuration Changes (DCC) applies to the tenant of the
  * session: what `readDccAvailability` answers for every shape of the two reads,
- * the second login that asks for `fr:idc:feature:read` alone, and what it leaves
- * as it was. The library is mocked, so the test sees every call.
+ * the second login that asks for `fr:idc:feature:read` (with `fr:am:*`, which a
+ * login needs), and what it leaves as it was. The library is mocked, so the test sees every call.
  *
  * `frodo dcc session` against a fake tenant, with the real library, is
  * DccSessionFakeAm.test.js.
@@ -210,7 +210,7 @@ describe('a service account that the login gave no feature scope', () => {
     features = scopeError();
   });
 
-  test('is asked for the read scope alone, with a login of its own that no token cache sees', async () => {
+  test('is asked for the read scope and fr:am:*, with a login of its own that no token cache sees', async () => {
     readerFeatures = installed;
 
     expect(await readDccAvailability()).toEqual({ verdict: 'applies' });
@@ -225,7 +225,7 @@ describe('a service account that the login gave no feature scope', () => {
       host: 'https://openam-tenant.example.com/am',
       serviceAccountId: 'sa-id',
       serviceAccountJwk: { kid: 'sa-key' },
-      serviceAccountScope: 'fr:idc:feature:read',
+      serviceAccountScope: 'fr:am:* fr:idc:feature:read',
       deploymentType: 'cloud',
       allowInsecureConnection: false,
       authenticationHeaderOverrides: { 'x-proxy': 'yes' },

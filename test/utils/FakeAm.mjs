@@ -343,8 +343,9 @@
  * them answers 404). `accountScopes` is the list of scopes of the service account: the token
  * request of a service account is then answered as the platform answers it, `400 invalid_scope`
  * with the scopes that the account lacks, or the token with the scopes that were asked for (a
- * token for `fr:idc:feature:read` alone ends with `.feature-read`, so a test sees which request
- * used which). The request log holds every call. Without the option the whole
+ * token that was asked for with `fr:idc:feature:read` ends with `.feature-read`, so a test sees
+ * which request used which; one without `fr:am:*` ends with `.no-am`, and the server version,
+ * which needs a session, is refused to it with `403`). The request log holds every call. Without the option the whole
  * session API answers 404.
  * FAKE_AM_PROMOTION_FILE=<path> names a JSON object that makes the fake serve the environment promotion API of
  * a Cloud tenant (`/environment/promotion/...`, and the service account scopes that a service account login
@@ -1947,10 +1948,11 @@ const server = http.createServer((req, res) => {
           });
         }
         return send(200, {
-          access_token:
-            asked.join(' ') === 'fr:idc:feature:read'
-              ? `${accessToken}.feature-read`
-              : accessToken,
+          access_token: [
+            accessToken,
+            ...(asked.includes('fr:idc:feature:read') ? ['feature-read'] : []),
+            ...(asked.includes('fr:am:*') ? [] : ['no-am']),
+          ].join('.'),
           token_type: 'Bearer',
           expires_in: 3600,
           scope: asked.join(' '),
@@ -3092,6 +3094,17 @@ const server = http.createServer((req, res) => {
       });
     }
     if (req.url.includes('/json/serverinfo')) {
+      if (
+        directConfiguration?.accountScopes &&
+        req.url.includes('/serverinfo/version') &&
+        req.headers.authorization?.endsWith('.no-am')
+      ) {
+        return send(403, {
+          code: 403,
+          reason: 'Forbidden',
+          message: 'No session for request',
+        });
+      }
       return send(200, {
         cookieName: 'iPlanetDirectoryPro',
         realm: '/',

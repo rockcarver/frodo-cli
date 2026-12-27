@@ -28,6 +28,7 @@ const env = {
 };
 const printMessage = jest.fn();
 const printError = jest.fn();
+const verboseMessage = jest.fn();
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { cloud: { env } },
@@ -35,7 +36,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError,
-  verboseMessage: jest.fn(),
+  verboseMessage,
 }));
 jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   sleep: jest.fn(),
@@ -152,6 +153,40 @@ describe.each(['applies', 'unknown'])('a tenant where the answer is %s', (answer
       expect(printed('info')).toEqual([]);
     }
   );
+});
+
+describe('a login that cannot read the environment features', () => {
+  beforeEach(() => {
+    verdict = { verdict: 'unknown', featureScopeMissing: true };
+  });
+
+  test.each(['init', 'apply', 'abort', 'state'])(
+    '%s that works says so with --verbose, before it is sent, and nothing else',
+    async (name) => {
+      verboseMessage.mockImplementation(() => sent.push('verbose'));
+
+      await commands[name](false, false);
+
+      expect(sent).toEqual(['verbose', name]);
+      expect(verboseMessage).toHaveBeenCalledWith(
+        'Could not read the environment features: the login lacks the scope fr:idc:feature:read (or fr:idc:feature:*). Sending the command without knowing whether Direct Configuration Changes is enabled.'
+      );
+      expect(printed('info')).toEqual([]);
+      expect(printed('error')).toEqual([]);
+    }
+  );
+
+  test.each([
+    { verdict: 'applies' },
+    { verdict: 'unknown' },
+    { verdict: 'unknown', featureScopeMissing: false },
+  ])('is not said for %j', async (answer) => {
+    verdict = answer;
+
+    await commands.init(false);
+
+    expect(verboseMessage).not.toHaveBeenCalled();
+  });
 });
 
 describe('a call that fails', () => {

@@ -3,7 +3,11 @@ import {
   type DirectConfigurationSessionState,
 } from '@rockcarver/frodo-lib';
 import { sleep } from '../../utils/configtree/FrConfig';
-import { printError, printMessage } from '../../utils/terminal/Console';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import {
   FEATURE_READ_SCOPE,
   isMissingScope,
@@ -25,6 +29,22 @@ const NOT_APPLICABLE = {
   'not-enabled':
     'Direct Configuration Changes (DCC) is not enabled for this environment.',
 };
+
+/**
+ * Ask whether DCC applies. A login that cannot read the environment features is
+ * told with `--verbose` before the command is sent, so that a command that then
+ * works has said it too.
+ * @returns {Promise<DccAvailability>} the answer
+ */
+async function checkDcc(): Promise<DccAvailability> {
+  const dcc = await readDccAvailability();
+  if (dcc.featureScopeMissing) {
+    verboseMessage(
+      `Could not read the environment features: the login lacks the scope ${FEATURE_READ_SCOPE} (or fr:idc:feature:*). Sending the command without knowing whether Direct Configuration Changes is enabled.`
+    );
+  }
+  return dcc;
+}
 
 /**
  * A command that changes the session ends here when DCC does not apply: say why.
@@ -76,7 +96,7 @@ function reportSessionError(
 export async function readDirectConfigurationSessionState(
   json: boolean = false
 ): Promise<boolean> {
-  const dcc = await readDccAvailability();
+  const dcc = await checkDcc();
   // state changes nothing: it says that DCC does not apply and is done
   if (dcc.verdict === 'direct-changes' || dcc.verdict === 'not-enabled') {
     const message = NOT_APPLICABLE[dcc.verdict];
@@ -119,7 +139,7 @@ export async function readDirectConfigurationSessionState(
 export async function initDirectConfigurationSession(
   json: boolean = false
 ): Promise<boolean> {
-  const dcc = await readDccAvailability();
+  const dcc = await checkDcc();
   if (refused(dcc, json)) return false;
   try {
     const response: DirectConfigurationSessionState =
@@ -155,7 +175,7 @@ export async function applyDirectConfigurationSession(
   json: boolean = false,
   wait: boolean = false
 ): Promise<boolean> {
-  const dcc = await readDccAvailability();
+  const dcc = await checkDcc();
   if (refused(dcc, json)) return false;
   try {
     let response: DirectConfigurationSessionState =
@@ -207,7 +227,7 @@ export async function applyDirectConfigurationSession(
 export async function abortDirectConfigurationSession(
   json: boolean = false
 ): Promise<boolean> {
-  const dcc = await readDccAvailability();
+  const dcc = await checkDcc();
   if (refused(dcc, json)) return false;
   try {
     const response: DirectConfigurationSessionState =

@@ -32,7 +32,7 @@ const {
  * before each of these calls, is proved here with the real library: the reads
  * of `/environment/info` and `/environment/feature`, a service account that
  * holds `fr:idc:feature:read` only and is asked for it, and the scopes that a
- * failure names. Every branch of the check is DccAvailability.test.js.
+ * failure, or `--verbose`, names. Every branch of the check is DccAvailability.test.js.
  *
  * Only two tests really wait, because the command polls every 10 seconds and
  * has no option to shorten it: the one with two reads (20 seconds) and the one
@@ -506,10 +506,10 @@ suite('dcc session apply through the CLI', () => {
           .authorization;
 
       it(
-        'is asked for fr:idc:feature:read alone when it holds that, and the session call keeps the token of the login',
+        'is asked for fr:idc:feature:read with fr:am:* when it holds that, and the session call keeps the token of the login',
         async () => {
           const server = await fake(
-            tenant(installed, [SESSION_SCOPE, 'fr:idc:feature:read']),
+            tenant(installed, ['fr:am:*', SESSION_SCOPE, 'fr:idc:feature:read']),
             { recordHeaders: ['authorization'] }
           );
 
@@ -518,7 +518,7 @@ suite('dcc session apply through the CLI', () => {
           expect(stderr).toContain('Direct configuration session initialized');
           expect(code).toBe(0);
           expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
-          expect(asked().at(-1)).toBe('fr:idc:feature:read');
+          expect(asked().at(-1)).toBe('fr:am:* fr:idc:feature:read');
           expect(bearerOf('/environment/feature')).toBe(
             'Bearer fake-service-account-token.feature-read'
           );
@@ -533,7 +533,11 @@ suite('dcc session apply through the CLI', () => {
         'and the read that it then makes says DCC is not enabled',
         async () => {
           const server = await fake(
-            tenant(uninstalled, [SESSION_SCOPE, 'fr:idc:feature:read'])
+            tenant(uninstalled, [
+              'fr:am:*',
+              SESSION_SCOPE,
+              'fr:idc:feature:read',
+            ])
           );
 
           const { code, stderr } = await session(server, ['abort']);
@@ -548,7 +552,9 @@ suite('dcc session apply through the CLI', () => {
       it(
         'and that holds none of it is tried anyway, without a word when the call works',
         async () => {
-          const server = await fake(tenant(uninstalled, [SESSION_SCOPE]));
+          const server = await fake(
+            tenant(uninstalled, ['fr:am:*', SESSION_SCOPE])
+          );
 
           const { code, stderr } = await session(server, ['init']);
 
@@ -561,11 +567,32 @@ suite('dcc session apply through the CLI', () => {
       );
 
       it(
+        'says with --verbose that the features could not be read, also when the call works',
+        async () => {
+          const server = await fake(
+            tenant(uninstalled, ['fr:am:*', SESSION_SCOPE])
+          );
+
+          const { code, stderr } = await session(server, ['init', '--verbose']);
+
+          expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
+          expect(stderr).toContain(
+            'Could not read the environment features: the login lacks the scope fr:idc:feature:read'
+          );
+          expect(code).toBe(0);
+        },
+        TIMEOUT
+      );
+
+      it(
         'names the scope that it could not check with when the call then fails',
         async () => {
-          const server = await fake(tenant(uninstalled, [SESSION_SCOPE]), {
-            failRequests: [{ method: 'PUT', path: `${SESSION}init` }],
-          });
+          const server = await fake(
+            tenant(uninstalled, ['fr:am:*', SESSION_SCOPE]),
+            {
+              failRequests: [{ method: 'PUT', path: `${SESSION}init` }],
+            }
+          );
 
           const { code, stderr } = await session(server, ['init']);
 
@@ -581,7 +608,9 @@ suite('dcc session apply through the CLI', () => {
       it(
         'names both scopes when the account lacks the scope of the session too, and sends no session call',
         async () => {
-          const server = await fake(tenant(installed, ['fr:idm:*']));
+          const server = await fake(
+            tenant(installed, ['fr:am:*', 'fr:idm:*'])
+          );
 
           const { code, stderr } = await session(server, ['apply']);
 
