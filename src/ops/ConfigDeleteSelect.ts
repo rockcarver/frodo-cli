@@ -76,6 +76,8 @@ export type StepOutcome = {
   kept: string[];
   left: number;
   spared: string[];
+  /** The ids of objects that are still there for another reason than the identity of the run. */
+  stays?: string[];
   /** True when what the step kept names no other object (a circle of trust): the step still counts as having deleted what it found. */
   keptNameNothing?: boolean;
 };

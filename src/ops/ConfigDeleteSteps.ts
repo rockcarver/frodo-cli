@@ -427,6 +427,12 @@ export const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The steps that delete environment variables and secrets (ESVs): they run after everything else, the reset of the
+ * settings types included, because they keep what is still used by then.
+ */
+export const ESV_STEPS: ReadonlySet<string> = new Set(['variables', 'secrets']);
+
+/**
  * The steps that a run covers, in the order they run.
  * @param {Deployment} deployment the deployment type
  * @param {DeleteScope} scope what the scope words select
