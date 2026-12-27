@@ -8,6 +8,7 @@ import { readRequests } from '../utils/FakeAmLog.js';
 import {
   APPLICATION,
   CLIENT,
+  NODE_LINKS,
   OWNER_MARKER,
   REALMS,
   TREES,
@@ -234,6 +235,11 @@ suite('a link in the tree of a push', () => {
     ['aiagents', 'realms/alpha', TREES.aiagents.links[0][1]],
     ['journeys', 'realms/alpha/journeys/j1', TREES.journeys.links[0][1]],
     ['telemetry', 'telemetry/otlp', TREES.telemetry.links[1][1]],
+    // the folder of the nodes inside a page node, with and without validation, and the scripts that a journey needs
+    ['journeys-nodes-without-validation', ...NODE_LINKS[0]],
+    ['journeys-nodes', ...NODE_LINKS[0]],
+    ['journeys-nodes', ...NODE_LINKS[1]],
+    ['journeys-nodes', ...NODE_LINKS[5]],
     ['raw', 'raw/openidm', []],
   ])(
     '%s: %s leads out of the tree and is not followed',

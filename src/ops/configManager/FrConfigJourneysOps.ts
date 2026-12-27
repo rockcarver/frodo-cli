@@ -2,6 +2,7 @@ import {
   frodo,
   FrodoError,
   state,
+  type FileSetReader,
   type JourneyReference,
   type NodeSkeleton,
   type PullFinding,
@@ -86,8 +87,15 @@ const REALM_UNREADABLE = 'the realm could not be read';
 /** The id of the `unreadable` finding of the list of realms that could not be read. */
 const REALM_LIST = 'realms';
 
-/** The folders of a push that are listed as folders when a link that cannot be followed is in their place, so that they fail. */
-const LINKED_FOLDERS = /^realms(\/[^/]+\/journeys)?$/;
+/**
+ * The folders of a push whose entries are listed as folders when they are links that cannot be followed, so that they fail: the
+ * realms, the journeys of a realm, and the nodes of a journey, where the nodes inside a page node have a folder.
+ */
+const LINKED_FOLDERS = /^realms(\/[^/]+\/journeys(\/[^/]+\/nodes)?)?$/;
+/** A path below the scripts of a realm; the first group is the folder of the realm. */
+const BELOW_SCRIPTS = /^realms\/([^/]+)\/scripts(\/|$)/;
+/** How the file-set reader starts what it says of a link that it does not follow. */
+const LINK_REFUSED = "The link '";
 /** The start of the message of the `notice` finding of a journey whose validation found something, or could not be run. */
 const VALIDATION_NOTICE = 'its validation ';
 /** The error of the outcome of a realm of a push that was given a journey and holds no file of it. */
@@ -97,6 +105,8 @@ const NO_FILE_HOLDS_THE_JOURNEY =
 const JOURNEY_REQUIRES = 'The journey requires the ';
 /** What a person can do about a journey that needs a file that is not in the folder. */
 const PULL_THE_DEPENDENCY = 'Pull the dependency too, or push with --no-deps.';
+/** The start of the message of a journey that needs a script that no usable file holds. */
+const JOURNEY_REQUIRES_A_SCRIPT = `${JOURNEY_REQUIRES}script `;
 /** Why the file of a realm that does not hold the journey that was named is no failure of the push, once another realm holds it. */
 const LEFT_ALONE_IN_ANOTHER_REALM =
   'the file cannot be used, and the journey that was named is in another realm, so this one is left alone';
@@ -391,13 +401,13 @@ const ADVICE_BREADTH = 20;
  * way are made again with the same message, the same code and the same causes; only members that the errors hold themselves are
  * read, and an error that cannot be read is no such cause.
  * @param {unknown} error the error of an outcome, or one that it wraps
- * @param {string} advice the line to add
+ * @param {(message: string) => string} advice gives the line to add after the message of the cause
  * @param {number} depth how deep the error is below the error of the outcome
  * @returns {FrodoError | undefined} the error with the advice, or undefined when no cause below it says that the journey needs a file
  */
 function adviseWhatTheJourneyNeeds(
   error: unknown,
-  advice: string,
+  advice: (message: string) => string,
   depth: number
 ): FrodoError | undefined {
   try {
@@ -409,7 +419,7 @@ function adviseWhatTheJourneyNeeds(
       typeof code === 'string' ? (code as FrodoError['code']) : undefined;
     if (message.startsWith(JOURNEY_REQUIRES)) {
       return new FrodoError(
-        `${message}\n${advice}`,
+        `${message}\n${advice(message)}`,
         // the library's own error holds an empty list when it wraps nothing, and its constructor refuses an empty list
         Array.isArray(originals) && originals.length > 0
           ? originals
@@ -507,20 +517,53 @@ function leavingAloneWhatIsNotTheJourney(
 }
 
 /**
+ * The reader of a push of journeys, which keeps what the reader says of a link below the scripts of a realm that it does not
+ * follow. The library reads those files for the scripts that the journeys need and drops what it could not read, so a journey
+ * that needs one says only that no usable file holds it.
+ * @param {FileSetReader} reader the reader of the file set
+ * @param {Map<string, Set<string>>} links where the words are kept, for each folder of a realm
+ * @returns {FileSetReader} the reader to hand to the library
+ */
+function keepingLinksOfScripts(
+  reader: FileSetReader,
+  links: Map<string, Set<string>>
+): FileSetReader {
+  const keeping = async <T>(setPath: string, read: Promise<T>): Promise<T> => {
+    try {
+      return await read;
+    } catch (error) {
+      const realm = BELOW_SCRIPTS.exec(setPath)?.[1];
+      const words = ownText(error, 'message');
+      if (realm !== undefined && words?.startsWith(LINK_REFUSED)) {
+        links.set(realm, (links.get(realm) ?? new Set()).add(words));
+      }
+      throw error;
+    }
+  };
+  return {
+    listDirectory: (setPath) => keeping(setPath, reader.listDirectory(setPath)),
+    readFile: (setPath) => keeping(setPath, reader.readFile(setPath)),
+  };
+}
+
+/**
  * What a push of the journeys gave, shaped for the command, as the command has always told it:
  * - a realm that holds no file of the journey that was named is no failure when another realm pushed it, and when none did the
  *   command says `No journey files found to import.` (the caller says it, for an answer without an outcome);
  * - a file that cannot be used in a realm that does not hold the journey that was named is left alone while another realm holds it;
- * - a journey that needs a script or a journey that no file holds says what to do about it.
+ * - a journey that needs a script or a journey that no file holds says what to do about it, and a journey that needs a script
+ *   names the links among the scripts of its realm that could not be followed instead, since its file may be behind one.
  * @param {PushOutcome[]} outcomes what the library gave
  * @param {boolean} dependencies true when the dependencies are pushed, which can be turned off
  * @param {string} name the id of the journey that was named, if one was
+ * @param {Map<string, Set<string>>} linksOfScripts what the reader said of the links below the scripts of each realm
  * @returns {PushOutcome[]} the outcomes to count and print
  */
 function shapedJourneyOutcomes(
   outcomes: unknown,
   dependencies: boolean,
-  name?: string
+  name: string | undefined,
+  linksOfScripts: Map<string, Set<string>>
 ): PushOutcome[] {
   if (!Array.isArray(outcomes)) {
     throw new Error('the library gave no list of outcomes');
@@ -546,8 +589,17 @@ function shapedJourneyOutcomes(
     if (ownText(error.value, 'message') === NO_FILE_HOLDS_THE_JOURNEY) continue;
     // the library wraps the error of a journey that fails (`Error processing <realm>/<id>`) and holds the cause in the errors that it
     // wraps, where it says what the journey needs: the advice goes after that cause
+    // the id of the outcome of a journey is `<realm folder>/<journey id>`
+    const links = linksOfScripts.get(id.split('/')[0]);
     const advised = dependencies
-      ? adviseWhatTheJourneyNeeds(error.value, PULL_THE_DEPENDENCY, 0)
+      ? adviseWhatTheJourneyNeeds(
+          error.value,
+          (message) =>
+            links && message.startsWith(JOURNEY_REQUIRES_A_SCRIPT)
+              ? [...links].join('\n')
+              : PULL_THE_DEPENDENCY,
+          0
+        )
       : undefined;
     if (advised !== undefined) {
       shaped.push({ id, error: advised });
@@ -583,18 +635,23 @@ export async function configManagerImportJourneys(
   });
   try {
     let nothingToImport = false;
+    const linksOfScripts = new Map<string, Set<string>>();
     const pushed = await pushIntoFolder(
       async (reader) => {
         const outcomes = shapedJourneyOutcomes(
           await frodo.authn.journey.pushJourneys(
-            namingLinkedFolders(reader, LINKED_FOLDERS),
+            keepingLinksOfScripts(
+              namingLinkedFolders(reader, LINKED_FOLDERS),
+              linksOfScripts
+            ),
             rootRealmNamedRoot(namedRealm(realm)),
             name ? { id: name } : undefined,
             dependenciesOf(dependencies),
             validate
           ),
           dependencies,
-          name
+          name,
+          linksOfScripts
         );
         nothingToImport = outcomes.length === 0;
         return outcomes;

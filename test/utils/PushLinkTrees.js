@@ -12,7 +12,106 @@ export const OWNER_MARKER = 'frodo-config-manager.json';
 export const CLIENT = (realm) =>
   `PUT /am/json/realms/root/realms/${realm}/realm-config/agents/OAuth2Client/client-${realm}`;
 
+/**
+ * A journey of realm alpha with a page node, whose inner node has a folder of its own, and a scripted node that needs a
+ * script of the tree; and a journey of realm bravo that needs neither.
+ */
+const PAGE = 'realms/alpha/journeys/j2/nodes/Page - n2';
+const SCRIPT =
+  'realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/s1.js';
+const SCRIPT_CONFIG = 'realms/alpha/scripts/scripts-config/s1.json';
+const node = (displayName, nodeType, connections = {}) => ({
+  displayName,
+  nodeType,
+  x: 0,
+  y: 0,
+  connections,
+});
+const NODE_JOURNEYS = {
+  'realms/alpha/journeys/j2/j2.json': {
+    _id: 'j2',
+    entryNodeId: 'n2',
+    nodes: {
+      n2: node('Page', 'PageNode', { outcome: 'n4' }),
+      n4: node('Script', 'ScriptedDecisionNode'),
+    },
+    staticNodes: {},
+  },
+  [`${PAGE}.json`]: {
+    _id: 'n2',
+    _type: { _id: 'PageNode' },
+    nodes: [
+      { _id: 'n3', displayName: 'User', nodeType: 'UsernameCollectorNode' },
+    ],
+  },
+  [`${PAGE}/User - n3.json`]: {
+    _id: 'n3',
+    _type: { _id: 'UsernameCollectorNode' },
+  },
+  'realms/alpha/journeys/j2/nodes/Script - n4.json': {
+    _id: 'n4',
+    _type: { _id: 'ScriptedDecisionNode' },
+    script: 's1',
+    outcomes: ['true'],
+    inputs: ['*'],
+    outputs: ['*'],
+  },
+  [SCRIPT_CONFIG]: {
+    _id: 's1',
+    name: 's1',
+    context: 'AUTHENTICATION_TREE_DECISION_NODE',
+    language: 'JAVASCRIPT',
+    script: { file: 'scripts-content/AUTHENTICATION_TREE_DECISION_NODE/s1.js' },
+  },
+  [SCRIPT]: 'outcome = "true";',
+  'realms/bravo/journeys/j3/j3.json': {
+    _id: 'j3',
+    entryNodeId: 'n5',
+    nodes: { n5: node('User', 'UsernameCollectorNode') },
+    staticNodes: {},
+  },
+  'realms/bravo/journeys/j3/nodes/User - n5.json': {
+    _id: 'n5',
+    _type: { _id: 'UsernameCollectorNode' },
+  },
+};
+const journeys = (realm) =>
+  `/am/json/realms/root/realms/${realm}/realm-config/authentication/authenticationtrees`;
+const BRAVO_JOURNEY = [
+  `PUT ${journeys('bravo')}/nodes/UsernameCollectorNode/n5`,
+  `PUT ${journeys('bravo')}/trees/j3`,
+];
+const NODE_JOURNEY_WRITES = [
+  `PUT ${journeys('alpha')}/nodes/PageNode/n2`,
+  `PUT ${journeys('alpha')}/nodes/ScriptedDecisionNode/n4`,
+  `PUT ${journeys('alpha')}/nodes/UsernameCollectorNode/n3`,
+  'PUT /am/json/realms/root/realms/alpha/scripts/s1',
+  `PUT ${journeys('alpha')}/trees/j2`,
+  ...BRAVO_JOURNEY,
+];
+/** The links that the push of those journeys meets, each with the writes of the rest. */
+export const NODE_LINKS = [
+  PAGE,
+  'realms/alpha/scripts',
+  'realms/alpha/scripts/scripts-config',
+  SCRIPT_CONFIG,
+  'realms/alpha/scripts/scripts-content',
+  SCRIPT,
+].map((relative) => [relative, BRAVO_JOURNEY]);
+
 export const TREES = {
+  'journeys-nodes': {
+    args: ['journeys'],
+    files: NODE_JOURNEYS,
+    writes: NODE_JOURNEY_WRITES,
+    links: NODE_LINKS,
+  },
+  'journeys-nodes-without-validation': {
+    args: ['journeys', '--no-validate'],
+    files: NODE_JOURNEYS,
+    writes: NODE_JOURNEY_WRITES,
+    links: NODE_LINKS.slice(0, 1),
+  },
   'access-config': {
     args: ['access-config'],
     files: {
