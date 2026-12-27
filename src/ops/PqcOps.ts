@@ -3,7 +3,12 @@
  * itself, and what it refuses, are the library's (`state.setRequirePqc`, which holds every request of the library). Here
  * it is put in force before the first connection, and the requests that the command line makes itself are held to it.
  */
-import { frodo, state, type TlsInfo } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  state,
+  type FrodoError,
+  type TlsInfo,
+} from '@rockcarver/frodo-lib';
 import { printError, verboseMessage } from '../utils/terminal/Console';
 
 /** The option that requires post-quantum TLS. */
@@ -52,12 +57,20 @@ function isLoopback(hostname: string): boolean {
   );
 }
 
-/** Whether `fetch` sends a plain HTTP request through a proxy: Node.js does so only when it is told to. */
-function usesProxyForHttp(): boolean {
-  return (
-    !!process.env.NODE_USE_ENV_PROXY &&
-    !!(process.env.HTTP_PROXY || process.env.http_proxy)
-  );
+/**
+ * Whether the environment names a proxy for a plain HTTP request to the address. `fetch` uses that proxy when Node.js is
+ * told to (NODE_USE_ENV_PROXY, or --use-env-proxy in NODE_OPTIONS or on its command line) and the library uses it
+ * always, so a named proxy counts however Node.js was started, unless NO_PROXY names the address.
+ */
+function usesProxyForHttp(url: URL): boolean {
+  if (!(process.env.http_proxy || process.env.HTTP_PROXY)) return false;
+  // an empty no_proxy counts before NO_PROXY, as it does for fetch
+  const exempt = process.env.no_proxy ?? process.env.NO_PROXY ?? '';
+  return !exempt
+    .split(/[,\s]+/)
+    .some((entry) =>
+      ['*', url.hostname, url.host].includes(entry.toLowerCase())
+    );
 }
 
 /**
@@ -72,15 +85,13 @@ function assertAllowed(url: URL): void {
     );
   }
   if (url.protocol === 'https:') return;
-  if (
-    url.protocol === 'http:' &&
-    isLoopback(url.hostname) &&
-    !usesProxyForHttp()
-  ) {
-    return;
+  let advice = '';
+  if (url.protocol === 'http:' && isLoopback(url.hostname)) {
+    if (!usesProxyForHttp(url)) return;
+    advice = ` HTTP_PROXY names a proxy: name ${url.hostname} in NO_PROXY to reach it without one.`;
   }
   throw new Error(
-    `Post-quantum TLS is required, and ${url.protocol}//${url.host} is not encrypted. Only an address of this computer that no proxy is used for is accepted over plain HTTP. Nothing was sent to it.`
+    `Post-quantum TLS is required, and ${url.protocol}//${url.host} is not encrypted. Only an address of this computer that no proxy is used for is accepted over plain HTTP. Nothing was sent to it.${advice}`
   );
 }
 
@@ -153,7 +164,10 @@ export async function readNegotiatedTls(): Promise<TlsInfo | undefined> {
     return (await frodo.info.getTlsInfo()) ?? undefined;
   } catch (error) {
     if (state.getRequirePqc()) printError(error);
-    else verboseMessage(`Cannot read the TLS settings: ${error.message}`);
+    else {
+      const why = (error as FrodoError).getCombinedMessage?.() ?? error.message;
+      verboseMessage(`Cannot read the TLS settings: ${why}`);
+    }
     return undefined;
   }
 }

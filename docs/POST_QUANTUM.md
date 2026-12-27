@@ -19,7 +19,7 @@ While it is required:
 
 - only TLS 1.3 with `X25519MLKEM768` is offered, to the tenant, inside a proxy tunnel, to an `https:` proxy, by the update check on GitHub and npm, by the download of the application template catalog, and by the requests that the MCP server makes to an external identity provider;
 - a connection that does not check the certificate (`-k`, a connection profile saved with it, or `NODE_TLS_REJECT_UNAUTHORIZED=0`) is refused;
-- plain HTTP is refused, except to this computer with no proxy;
+- plain HTTP is refused, except to this computer with no proxy: with `HTTP_PROXY` set, `NO_PROXY` has to name the address (`localhost`, `127.0.0.1`);
 - a runtime without the group is refused.
 
 A refused connection ends the command with an error that says why. Nothing is sent to the server.
@@ -55,6 +55,7 @@ The binaries, the Homebrew formula and the npm package run on Node.js 26, which 
 
 - **Browser login.** The browser makes its own TLS connections.
 - **The local servers.** The MCP HTTP server (`frodo mcp server start`) and the web console (`frodo shell --web`) speak plain HTTP and are meant for this computer. An MCP server that listens on another address needs a TLS terminator in front of it that enforces the key exchange you require.
+- **The web console page.** It loads its editor from cdnjs: the browser fetches it over its own TLS connection.
 - **Scripts of `frodo shell`.** The requests of frodo-lib are held to the requirement. A script that calls `fetch` itself gets the TLS settings, but plain HTTP is not refused for it.
 - **Tools that download frodo.** curl, npm, Homebrew and the browser use their own TLS.
 
@@ -64,7 +65,7 @@ The signing algorithm follows from the key that `--sa-jwk-file` gives: RS256 for
 
 ## Releases without the option
 
-A release that has no `--require-pqc` can be held to the same TLS settings with an OpenSSL configuration file (measured with frodo 5.0.0-44, the binary and the npm package):
+A release that has no `--require-pqc` can be held to the same TLS settings with an OpenSSL configuration file (measured with frodo 5.0.0-45 on macOS arm64, the standalone binary and the npm package, against local servers):
 
 ```ini
 nodejs_conf = openssl_init
@@ -75,10 +76,11 @@ system_default = sd
 [sd]
 Groups = X25519MLKEM768
 MinProtocol = TLSv1.3
+Protocol = -ALL, TLSv1.3
 ```
 
 ```console
 OPENSSL_CONF=/path/to/this-file frodo info <host>
 ```
 
-This changes the TLS defaults only: it does not refuse plain HTTP, and `-k` still connects without checking the certificate.
+`Protocol` is the line that keeps TLS 1.2 out. Node.js sets a minimum version of its own after it has read the file, so with `MinProtocol` alone a TLS 1.2 server is still used when it offers a `DHE` key exchange, which is classical. The standalone binary reads the file named in `OPENSSL_CONF` as the npm package does (it ignores `NODE_OPTIONS`). This changes the TLS defaults only: it does not refuse plain HTTP, and `-k` still connects without checking the certificate.

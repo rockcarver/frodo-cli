@@ -12,7 +12,9 @@
 import cp from 'child_process';
 import { generateKeyPairSync, verify } from 'crypto';
 import fs from 'fs';
+import http from 'http';
 import https from 'https';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 import {
@@ -34,6 +36,10 @@ const CERTIFICATE =
     ? undefined
     : selfSignedCertificate(DIR, { verifiable: true });
 const suite = CERTIFICATE ? describe : describe.skip;
+// outside the suite: the directory is made also where the suite is skipped
+afterAll(() => {
+  fs.rmSync(DIR, { recursive: true, force: true });
+});
 
 const { publicKey, privateKey } = generateKeyPairSync('ec', {
   namedCurve: 'P-256',
@@ -99,6 +105,8 @@ function frodo(args, env = {}) {
     const child = cp.spawn('frodo', args, {
       cwd: home,
       stdio: ['ignore', 'pipe', 'pipe'],
+      // a command that starts a server and was expected to refuse is ended
+      timeout: TIMEOUT / 2,
       env: {
         ...clean,
         PATH: getTestBinaryPath(),
@@ -154,10 +162,6 @@ suite('frodo and post-quantum TLS', () => {
     await Promise.all(tenants.splice(0).map((started) => started.stop()));
   });
 
-  afterAll(() => {
-    fs.rmSync(DIR, { recursive: true, force: true });
-  });
-
   test(
     'an EC key of --sa-jwk-file logs in with ES256, and info says what TLS negotiated',
     async () => {
@@ -178,9 +182,9 @@ suite('frodo and post-quantum TLS', () => {
       const [header, payload, signature] = new URLSearchParams(login.body)
         .get('assertion')
         .split('.');
-      expect(
-        JSON.parse(Buffer.from(header, 'base64url').toString()).alg
-      ).toBe('ES256');
+      expect(JSON.parse(Buffer.from(header, 'base64url').toString()).alg).toBe(
+        'ES256'
+      );
       expect(
         verify(
           'sha256',
@@ -207,7 +211,11 @@ suite('frodo and post-quantum TLS', () => {
   );
 
   test.each([
-    ['a server with classical groups only, by the option', ['--require-pqc'], {}],
+    [
+      'a server with classical groups only, by the option',
+      ['--require-pqc'],
+      {},
+    ],
     [
       'a server with classical groups only, by the variable',
       [],
@@ -280,6 +288,64 @@ suite('frodo and post-quantum TLS', () => {
     TIMEOUT
   );
 
+  test(
+    'does not start an MCP server that would read its identity provider over plain HTTP through a proxy',
+    async () => {
+      // the proxy keeps what reaches it and answers nothing of use
+      const reached = [];
+      const proxy = http.createServer((request, response) => {
+        reached.push(`${request.method} ${request.url}`);
+        response.writeHead(502);
+        response.end();
+      });
+      proxy.on('connect', (request, socket) => {
+        reached.push(`CONNECT ${request.url}`);
+        socket.destroy();
+      });
+      await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+      const free = await new Promise((resolve) => {
+        const server = net.createServer().listen(0, '127.0.0.1', () => {
+          const { port } = server.address();
+          server.close(() => resolve(port));
+        });
+      });
+      const claims = path.join(DIR, 'claims.json');
+      fs.writeFileSync(
+        claims,
+        JSON.stringify({
+          claimName: 'sub',
+          mappings: [{ claimValue: 'someone', serviceAccount: 'some-account' }],
+        })
+      );
+      try {
+        const run = await frodo(
+          [
+            ...['mcp', 'server', 'start', 'https://tenant.frodo.invalid/am'],
+            ...['--type', 'cloud', '--transport', 'http'],
+            ...['--port', String(free), '--oauth-resource-server'],
+            ...['--external-idp-issuer', 'http://127.0.0.1:9/idp'],
+            ...['--external-idp-audience', 'some-audience'],
+            ...['--claims-config', claims],
+            ...['--registered-client-id', 'some-client', '--require-pqc'],
+          ],
+          {
+            HTTP_PROXY: `http://127.0.0.1:${proxy.address().port}`,
+            // the native binary ignores it, and refuses all the same
+            NODE_OPTIONS: '--use-env-proxy',
+          }
+        );
+        expect(run.status).toBe(1);
+        expect(run.stderr).toContain('http://127.0.0.1:9 is not encrypted');
+        expect(run.stderr).toContain('name 127.0.0.1 in NO_PROXY');
+        expect(reached).toEqual([]);
+      } finally {
+        proxy.closeAllConnections();
+        await new Promise((resolve) => proxy.close(resolve));
+      }
+    },
+    TIMEOUT
+  );
+
   describe('the update check, which a start makes before the command line is parsed', () => {
     /** What the update check offers to the two hosts that it asks. */
     async function offeredByTheUpdateCheck(args, env = {}) {
@@ -306,9 +372,9 @@ suite('frodo and post-quantum TLS', () => {
       'offers only the hybrid group over TLS 1.3 with %s',
       async (_case, args, env) => {
         const hellos = await offeredByTheUpdateCheck(args, env);
-        expect([...new Set(hellos.map((hello) => hello.target))].sort()).toEqual(
-          ['api.github.com:443', 'registry.npmjs.org:443']
-        );
+        expect(
+          [...new Set(hellos.map((hello) => hello.target))].sort()
+        ).toEqual(['api.github.com:443', 'registry.npmjs.org:443']);
         for (const hello of hellos) {
           expect(hello.groups).toEqual([X25519MLKEM768]);
           expect(hello.versions).toEqual([TLS_1_3]);

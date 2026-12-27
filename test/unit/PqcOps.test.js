@@ -3,14 +3,22 @@
  * out with `fetch`, which the library does not see, among them the ones of the MCP server for an external identity
  * provider. Local servers and `fetch` itself stand for the outside world; nothing leaves the machine.
  */
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import http from 'http';
 import tls from 'tls';
-import { state } from '@rockcarver/frodo-lib';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from '@jest/globals';
+import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import { fetchExternalIdpMetadata } from '../../src/ops/McpServerOps.ts';
 import {
   applyPqcSwitchToState,
   fetchWithPqcRequirement,
+  readNegotiatedTls,
 } from '../../src/ops/PqcOps.ts';
 import {
   startHelloRecorder,
@@ -25,6 +33,8 @@ const VARIABLES = [
   'NODE_USE_ENV_PROXY',
   'HTTP_PROXY',
   'http_proxy',
+  'NO_PROXY',
+  'no_proxy',
 ];
 
 let saved;
@@ -101,9 +111,7 @@ describe('fetchWithPqcRequirement', () => {
 
   test('is fetch without the requirement, plain HTTP to another computer included', async () => {
     const answered = new Response('ok');
-    const spy = jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(answered);
+    const spy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(answered);
     const init = { method: 'POST', body: 'x' };
     await expect(
       fetchWithPqcRequirement('http://idp.frodo.invalid/token', init)
@@ -121,7 +129,10 @@ describe('fetchWithPqcRequirement', () => {
     [
       'plain HTTP to this computer through a proxy',
       'http://127.0.0.1:8080/token',
-      { NODE_USE_ENV_PROXY: '1', HTTP_PROXY: 'http://proxy.frodo.invalid:3128' },
+      {
+        NODE_USE_ENV_PROXY: '1',
+        HTTP_PROXY: 'http://proxy.frodo.invalid:3128',
+      },
     ],
   ])('under the requirement sends nothing for %s', async (_case, url, env) => {
     Object.assign(process.env, env);
@@ -153,9 +164,9 @@ describe('fetchWithPqcRequirement', () => {
       response.end();
     });
     state.setRequirePqc(true);
-    await expect(
-      fetchWithPqcRequirement(`${server.url}/from`)
-    ).rejects.toThrow('http://elsewhere.frodo.invalid is not encrypted');
+    await expect(fetchWithPqcRequirement(`${server.url}/from`)).rejects.toThrow(
+      'http://elsewhere.frodo.invalid is not encrypted'
+    );
   });
 
   test('does not repeat a write at the address of a redirect', async () => {
@@ -220,5 +231,148 @@ describe('the metadata of an external identity provider (mcp server start)', () 
     await expect(fetchExternalIdpMetadata(server.url)).resolves.toMatchObject({
       jwks: { keys: [] },
     });
+  });
+});
+
+describe('plain HTTP to this computer while the environment names a proxy', () => {
+  let sent;
+
+  beforeEach(() => {
+    sent = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('ok'));
+    state.setRequirePqc(true);
+  });
+
+  afterEach(() => sent.mockRestore());
+
+  // whether Node.js sends through it depends on how it was started, which the process cannot reliably tell
+  test.each([['HTTP_PROXY'], ['http_proxy']])(
+    'is not sent with %s, however Node.js was started',
+    async (name) => {
+      process.env[name] = 'http://proxy.frodo.invalid:3128';
+      await expect(
+        fetchWithPqcRequirement('http://127.0.0.1:8080/token')
+      ).rejects.toThrow('name 127.0.0.1 in NO_PROXY');
+      expect(sent).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each([['127.0.0.1'], ['tenant.example.com, 127.0.0.1:8080'], ['*']])(
+    'is sent when NO_PROXY is %s',
+    async (value) => {
+      process.env.HTTP_PROXY = 'http://proxy.frodo.invalid:3128';
+      process.env.NO_PROXY = value;
+      await fetchWithPqcRequirement('http://127.0.0.1:8080/token');
+      expect(sent).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  test.each([['localhost'], ['127.0.0.1:9090'], ['127.0.0.10']])(
+    'is not sent when NO_PROXY is %s, which does not name the address',
+    async (value) => {
+      process.env.HTTP_PROXY = 'http://proxy.frodo.invalid:3128';
+      process.env.NO_PROXY = value;
+      await expect(
+        fetchWithPqcRequirement('http://127.0.0.1:8080/token')
+      ).rejects.toThrow('is not encrypted');
+      expect(sent).not.toHaveBeenCalled();
+    }
+  );
+
+  // the two names are one variable on Windows
+  (process.platform === 'win32' ? test.skip : test)(
+    'is not sent when an empty no_proxy stands before NO_PROXY, as fetch reads them',
+    async () => {
+      process.env.HTTP_PROXY = 'http://proxy.frodo.invalid:3128';
+      process.env.no_proxy = '';
+      process.env.NO_PROXY = '127.0.0.1';
+      await expect(
+        fetchWithPqcRequirement('http://127.0.0.1:8080/token')
+      ).rejects.toThrow('is not encrypted');
+      expect(sent).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('which address is this computer, and where a redirect leads', () => {
+  let sent;
+
+  beforeEach(() => {
+    state.setRequirePqc(true);
+  });
+
+  afterEach(() => sent.mockRestore());
+
+  test.each([['127.0.0.1.frodo.invalid'], ['127.frodo.invalid']])(
+    'a name that only starts like a loopback address (%s) is another computer',
+    async (name) => {
+      sent = jest.spyOn(globalThis, 'fetch');
+      await expect(
+        fetchWithPqcRequirement(`http://${name}/token`)
+      ).rejects.toThrow(`http://${name} is not encrypted`);
+      expect(sent).not.toHaveBeenCalled();
+    }
+  );
+
+  test('a redirect from https to plain HTTP on another computer is not followed', async () => {
+    sent = jest.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'http://keys.frodo.invalid/jwks' },
+        })
+    );
+    await expect(
+      fetchWithPqcRequirement('https://idp.frodo.invalid/jwks')
+    ).rejects.toThrow('http://keys.frodo.invalid is not encrypted');
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(sent.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
+  });
+});
+
+describe('what TLS negotiated, when it cannot be read', () => {
+  let written;
+  let spies;
+
+  beforeEach(() => {
+    written = '';
+    const keep = (text) => {
+      written += String(text);
+      return true;
+    };
+    spies = [
+      jest.spyOn(console, 'error').mockImplementation(keep),
+      jest.spyOn(console, 'log').mockImplementation(keep),
+      jest.spyOn(process.stderr, 'write').mockImplementation(keep),
+      jest.spyOn(process.stdout, 'write').mockImplementation(keep),
+      jest
+        .spyOn(frodo.info, 'getTlsInfo')
+        .mockRejectedValue(
+          new FrodoError('Error reading TLS info', new Error('socket hang up'))
+        ),
+    ];
+  });
+
+  afterEach(() => {
+    state.setVerbose(false);
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  test('is said with its cause under the requirement', async () => {
+    state.setRequirePqc(true);
+    await expect(readNegotiatedTls()).resolves.toBeUndefined();
+    expect(written).toContain('Error reading TLS info');
+    expect(written).toContain('socket hang up');
+  });
+
+  test('is silent without the requirement, and --verbose says why', async () => {
+    await expect(readNegotiatedTls()).resolves.toBeUndefined();
+    expect(written).toBe('');
+
+    state.setVerbose(true);
+    await readNegotiatedTls();
+    expect(written).toContain('Cannot read the TLS settings');
+    expect(written).toContain('socket hang up');
   });
 });

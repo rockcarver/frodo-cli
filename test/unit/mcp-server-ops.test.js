@@ -42,6 +42,8 @@ let mockStateDeploymentType;
 let mockStateSecrets = {};
 // whether the person who started the server lets the results of its tools show secrets (`--show-secrets`)
 let mockShowSecrets = false;
+// Overridable per-test; the requirement for post-quantum TLS (PqcOps.test.js covers the rules of it).
+let mockRequirePqc = false;
 // Overridable per-test; the tests of what frodo_discover says about the credential set these. A mode of the
 // context of a request is chosen by what the state holds: a service account, else a user name and password,
 // else an interactive login, else the state itself.
@@ -132,8 +134,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getCookieValue: () => mockStateSecrets.cookie,
     getDeploymentType: () => mockStateDeploymentType,
     getAllowInsecureConnection: () => false,
-    // no requirement for post-quantum TLS: the requests of the server are plain fetch (PqcOps.test.js covers it)
-    getRequirePqc: () => false,
+    // without the requirement for post-quantum TLS the requests of the server are plain fetch
+    getRequirePqc: () => mockRequirePqc,
     getDebug: () => false,
     getCurlirize: () => false,
     getState: () => ({}),
@@ -2102,6 +2104,55 @@ describe('startHttpTransport', () => {
       } finally {
         upstream.server.close();
         elsewhere.server.close();
+      }
+    });
+
+    test('/oauth2/token under the requirement for post-quantum TLS is not relayed over plain HTTP while a proxy is named', async () => {
+      let received = 0;
+      const upstream = await startFakeUpstream((req, res) => {
+        received++;
+        req.resume();
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+      });
+      const port = await getFreePort();
+      const options = minimalOauthResourceServer(
+        port,
+        'frodo-mcp-preregistered'
+      );
+      options.oauthMetadata.token_endpoint = `http://127.0.0.1:${upstream.port}/token`;
+      currentDone = startServer('127.0.0.1', port, {
+        oauthResourceServer: options,
+      });
+      await waitForListening('127.0.0.1', port);
+
+      const names = ['HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy'];
+      const saved = names.map((name) => [name, process.env[name]]);
+      const relay = () =>
+        rawRequest(
+          port,
+          'POST',
+          '/oauth2/token',
+          { 'content-type': 'application/x-www-form-urlencoded' },
+          'grant_type=authorization_code&code=made-up-code'
+        );
+      try {
+        mockRequirePqc = true;
+        for (const name of names) delete process.env[name];
+        process.env.HTTP_PROXY = 'http://proxy.frodo.invalid:3128';
+        expect((await relay()).status).toBe(502);
+        expect(received).toBe(0);
+
+        // and without a proxy it is relayed to this computer as before
+        delete process.env.HTTP_PROXY;
+        expect((await relay()).status).toBe(200);
+        expect(received).toBe(1);
+      } finally {
+        mockRequirePqc = false;
+        for (const [name, value] of saved) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+        upstream.server.close();
       }
     });
 
