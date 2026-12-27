@@ -13,3 +13,10 @@ exports[`frodo idm org-privilege reset "frodo idm org-privilege reset": should r
 "Settings org-privileges (realm alpha): already at the default
 "
 `;
+
+exports[`frodo idm org-privilege reset "frodo idm org-privilege reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo idm org-privilege reset "frodo idm org-privilege reset": should write the default over a changed value 2`] = `
+"Settings org-privileges (realm alpha): reset: privileges.0.permissions
+"
+`;

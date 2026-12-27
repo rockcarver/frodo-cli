@@ -13,3 +13,10 @@ exports[`frodo idm ui-config reset "frodo idm ui-config reset": should return th
 "Settings ui-config: already at the default
 "
 `;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset": should write the default over a changed value 2`] = `
+"Settings ui-config: reset: configuration.defaultNotificationType
+"
+`;

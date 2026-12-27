@@ -13,3 +13,10 @@ exports[`frodo service cors reset "frodo service cors reset": should return the 
 "IDM CORS filter: already at the default values, nothing to write
 "
 `;
+
+exports[`frodo service cors reset "frodo service cors reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo service cors reset "frodo service cors reset": should write the default over a changed value 2`] = `
+"Reset IDM CORS filter: initParams and urlPatterns are at the default values.
+"
+`;

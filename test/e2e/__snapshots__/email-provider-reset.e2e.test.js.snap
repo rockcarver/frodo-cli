@@ -13,3 +13,10 @@ exports[`frodo email provider reset "frodo email provider reset": should return 
 "Settings email-provider: already at the default
 "
 `;
+
+exports[`frodo email provider reset "frodo email provider reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo email provider reset "frodo email provider reset": should write the default over a changed value 2`] = `
+"Settings email-provider: reset: threadPoolSize
+"
+`;

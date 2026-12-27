@@ -13,3 +13,10 @@ exports[`frodo authn reset "frodo authn reset": should return the authentication
 "Settings authn (realm alpha): already at the default
 "
 `;
+
+exports[`frodo authn reset "frodo authn reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo authn reset "frodo authn reset": should write the default over a changed value 2`] = `
+"Settings authn (realm alpha): reset: trees.suspendedAuthenticationTimeout
+"
+`;

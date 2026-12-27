@@ -13,3 +13,10 @@ exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": shou
 "Settings cookie-domains: already at the default
 "
 `;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": should write the default over a changed value 2`] = `
+"Settings cookie-domains: reset: domains
+"
+`;

@@ -13,3 +13,10 @@ exports[`frodo idm kba reset "frodo idm kba reset": should return the knowledge-
 "Settings kba: already at the default
 "
 `;
+
+exports[`frodo idm kba reset "frodo idm kba reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo idm kba reset "frodo idm kba reset": should write the default over a changed value 2`] = `
+"Settings kba: reset: questions.99
+"
+`;

@@ -13,3 +13,10 @@ exports[`frodo idm audit reset "frodo idm audit reset": should return the audit 
 "Settings audit: already at the default
 "
 `;
+
+exports[`frodo idm audit reset "frodo idm audit reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo idm audit reset "frodo idm audit reset": should write the default over a changed value 2`] = `
+"Settings audit: reset: eventTopics.activity.passwordFields
+"
+`;
