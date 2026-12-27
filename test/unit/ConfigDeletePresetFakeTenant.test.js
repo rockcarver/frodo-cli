@@ -452,3 +452,101 @@ describe('a sign-in journey that a kept value names', () => {
     expect(tenant.writes().join('\n')).toContain('/trees/Payment');
   });
 });
+
+/** A tenant without the journey `Login`, whose sign-in settings name `Checkout`, or `Payment` which is disabled. */
+const signInTenant = (journey) => () => {
+  const data = tenantData();
+  const names = ['Checkout', 'Payment'];
+  data.journeys = Object.fromEntries(
+    names.map((name) => [name, { [`n-${name}`]: 'ScriptedDecisionNode' }])
+  );
+  data.journeyStore = {
+    alpha: {
+      trees: names.map((name) => ({
+        _id: name,
+        enabled: name !== 'Payment',
+        entryNodeId: `n-${name}`,
+        nodes: {
+          [`n-${name}`]: {
+            nodeType: 'ScriptedDecisionNode',
+            displayName: name,
+            x: 0,
+            y: 0,
+            connections: {},
+          },
+        },
+      })),
+      nodes: names.map((name) => ({
+        _id: `n-${name}`,
+        _type: { _id: 'ScriptedDecisionNode', name: 'ScriptedDecisionNode' },
+        script: 'd-1',
+      })),
+    },
+  };
+  data.authnSettings.alpha = {
+    _id: '',
+    core: { adminAuthModule: journey, orgConfig: journey },
+  };
+  return data;
+};
+
+const RESET_AUTHN = 'config delete --all --reset --include authn';
+
+/** Whether the run wrote the authentication settings, and deleted the journey. */
+const signIn = (tenant, journey) => ({
+  written: tenant
+    .writes()
+    .some((write) => /\/realm-config\/authentication($|\?)/.test(write)),
+  journeyDeleted: tenant
+    .writes()
+    .some((write) => write.includes(`/trees/${journey}`)),
+});
+
+describe('a kept value where the stock sign-in journey is missing', () => {
+  const tenant = useTenant(signInTenant('Checkout'));
+
+  test('a kept parent path covers both names: the settings are written and the journey stays', () => {
+    const file = tenant.preset({ keep: { values: { authn: ['core'] } } });
+    const result = tenant.run(`${RESET_AUTHN} --preset ${file} -y`);
+
+    expect(result.output).not.toContain('refused, nothing was written');
+    expect(result.status).toBe(0);
+    expect(signIn(tenant, 'Checkout')).toEqual({
+      written: true,
+      journeyDeleted: false,
+    });
+  });
+
+  test('a path that the default still names refuses that type only, in the words of the reset', () => {
+    const file = tenant.preset({
+      keep: { values: { authn: ['core.adminAuthModule'] } },
+    });
+    const result = tenant.run(`${RESET_AUTHN} --preset ${file} -y`);
+
+    expect(result.status).toBe(1);
+    expect(result.output).not.toContain('cannot be read, so the values');
+    expect(result.output).toContain(
+      'refused, nothing was written: its default names the sign-in journey Login, which does not exist'
+    );
+    expect(signIn(tenant, 'Checkout').written).toBe(false);
+    expect(
+      tenant.writes().some((write) => write.includes('selfservice.kba'))
+    ).toBe(true);
+  });
+});
+
+describe('a disabled journey that a kept value names', () => {
+  const tenant = useTenant(signInTenant('Payment'));
+
+  test('stays, and is no reason to refuse the settings: it is the tenant’s own value', () => {
+    const file = tenant.preset({ keep: { values: { authn: ['core'] } } });
+    const result = tenant.run(`${RESET_AUTHN} --preset ${file} -y`);
+
+    expect(result.output).not.toContain('refused, nothing was written');
+    expect(result.status).toBe(0);
+    expect(signIn(tenant, 'Payment')).toEqual({
+      written: true,
+      journeyDeleted: false,
+    });
+  });
+});
