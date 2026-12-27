@@ -41,6 +41,9 @@ export type ResetContext = {
  *
  * `kept` of `reset` and `already` names the kept paths (`keep`) that made a difference, and `missing` the ones that
  * neither the tenant object nor the default holds, where there is nothing to keep.
+ * - `refused`: the default names a stock object that could not be verified to exist (see `ConfigDeleteResetStock.ts`), so
+ *   nothing was written and, in a dry run, nothing would be. It is never forgiven. `unread` says that it is not known whether
+ *   the object is there, not that it is missing: a plan that says so is incomplete.
  */
 export type ResetResult =
   | {
@@ -56,7 +59,8 @@ export type ResetResult =
     }
   | { outcome: 'not-applicable'; reason: string }
   | { outcome: 'not-found' }
-  | { outcome: 'failed'; message: string };
+  | { outcome: 'failed'; message: string }
+  | { outcome: 'refused'; message: string; unread: boolean };
 
 /** The writer of one settings type. */
 export type ResetRun = (context: ResetContext) => Promise<ResetResult>;

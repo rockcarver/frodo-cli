@@ -503,6 +503,7 @@ function idmPlace(
   } else if (type === 'endpoint' && !builtIn()) {
     place.removedBy = global('endpoints', name);
   } else if (type === 'emailTemplate' && !builtIn()) {
+    // named, so that a plan counts one that the run keeps as still there
     place.removedBy = global('email-templates', name);
   } else if (type === 'uilocale') {
     place.removedBy = global('locales', name);

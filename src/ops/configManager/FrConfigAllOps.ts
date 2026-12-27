@@ -669,6 +669,8 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
 
 /** The types of the library for which `pull all` has no step of their own, each with the reason. */
 export const NOT_IN_PULL_ALL: Record<string, string> = {
+  'oauth-clients':
+    'the `oauth2-agents` step, of the type `agents`, pulls the OAuth2 clients too',
   'saml-circles-of-trust':
     'the `saml` step, of the type `saml-providers`, pulls the circles of trust too',
   telemetry: 'only `config pull telemetry` pulls it',

@@ -143,7 +143,21 @@ Options:
                             a line for each type says what was done. A reset
                             overwrites the whole object, so anything added to it
                             is gone: run with -d first and export what you want
-                            to keep. To return one type alone, use the reset
+                            to keep. A default that names a stock object (the
+                            sign-in journey of the authentication settings, the
+                            admin client of the UI configuration) is written
+                            only if that object is verified to exist, and the
+                            journey to be enabled; else the type is refused,
+                            nothing is written for it and the exit code is 1.
+                            What such a default names is kept by the delete
+                            steps of the same run: the sign-in journey with what
+                            its export lists (inner journeys, scripts and their
+                            libraries, custom nodes, email templates, themes,
+                            social identity providers, SAML providers and
+                            circles of trust), and the admin client by its id;
+                            the plan and the run say what is kept, which is no
+                            error, and a run that cannot read it deletes
+                            nothing. To return one type alone, use the reset
                             command of its group (frodo idm kba reset). It never
                             touches custom domains, admin federation,
                             certificates, service accounts, log keys or the

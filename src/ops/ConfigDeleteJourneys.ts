@@ -183,7 +183,7 @@ async function deleteSparing(
  * @param {SelfIdentity[]} [run.self] the identities of the run: a journey that one of them names is kept also with `--force`
  * @param {ReadonlySet<string>} [run.leftAlone] the steps that a preset leaves alone: a journey that their objects name stays, which is expected
  * @param {ReadonlySet<string>} [run.presetHeld] the holders that a preset keeps by name, as `<step>:<id>`: a journey that they name stays, which is expected
- * @param {KeepRule} [run.keep] why a preset keeps a journey: it is named and not deleted
+ * @param {KeepRule} [run.keep] why a journey is kept by name (a preset, or a default that the run writes names it): it is said and not deleted, and that is no error
  * @returns {Promise<JourneysOutcome>} the outcome
  */
 export async function deleteJourneysOfRealm({
@@ -216,15 +216,15 @@ export async function deleteJourneysOfRealm({
     printError(error, `Error reading the journeys of realm '${realm}'`);
     return { ok: false, kept: [] };
   }
-  // what the preset keeps by name is left as it is, whatever names it
-  const presetKept: string[] = [];
+  // what is kept by name is left as it is, whatever names it
+  const keptByName: string[] = [];
   const others = journeys.filter((journey) => {
     const why = keep?.(journey._id as string);
     if (why === undefined) return true;
     printMessage(
       `Keeping journey '${printable(journey._id as string)}' in realm '${realm}': ${why}.`
     );
-    presetKept.push(journey._id as string);
+    keptByName.push(journey._id as string);
     return false;
   });
   const kept = await keptJourneys(
@@ -241,7 +241,7 @@ export async function deleteJourneysOfRealm({
   const unsafe = journeys.some(
     (journey) => typeof journey._id !== 'string' || !isPlainName(journey._id)
   );
-  if (kept.length === 0 && !unsafe && presetKept.length === 0) {
+  if (kept.length === 0 && !unsafe && keptByName.length === 0) {
     const ok = await configManagerDeleteJourneys(
       undefined,
       realm,
@@ -258,7 +258,7 @@ export async function deleteJourneysOfRealm({
     allowFailures
   );
   const stillKept: string[] = [];
-  const stays: string[] = [...presetKept];
+  const stays: string[] = [...keptByName];
   for (const journey of kept) {
     // what a preset keeps is never deleted and never cleared out of: its journey stays, and that is what was asked for
     if (Object.hasOwn(journey, 'preset') && !journey.unreadable) {

@@ -3,6 +3,7 @@ import {
   type FileSetReader,
   type FrodoError,
   type PullFinding,
+  type PullPage,
   type PullResult,
   type PushOutcome,
   type VirtualFileSet,
@@ -273,6 +274,53 @@ export async function pullIntoFolder(
     printError(error as Error, header);
     return undefined;
   }
+  return writePulled(pulled, what, header, run, objectFolder, writeOptions);
+}
+
+/**
+ * Runs a pull of the library that gives its files page by page, for a type with no bound on its objects, and writes each page
+ * below the working directory as it arrives, so that no more than one page is held. The findings of a page are printed and its
+ * files are written and counted as {@link pullIntoFolder} does it for a whole pull. The file set of a page owns no folder and
+ * nothing is removed.
+ * @param {() => AsyncIterable<PullPage>} pages the pull of the type, for example `() => frodo.oauth2oidc.client.pullOAuth2ClientsConfig(realm)`
+ * @param {string} what the type, as a message names it (`OAuth2 clients`)
+ * @param {string} header the first line of an error of the pull, which names what was being read
+ * @param {OperationRun} run the run to count in: a file that was written is one operation that succeeded, a failing finding and a file that failed are failures
+ * @returns {Promise<boolean | undefined>} `undefined` when a page could not be read or written at all (it is printed; the pages before it are written and the caller fails whatever the run says); otherwise true if every file was written and no finding fails the run
+ */
+export async function pullPagesIntoFolder(
+  pages: () => AsyncIterable<PullPage>,
+  what: string,
+  header: string,
+  run: OperationRun
+): Promise<boolean | undefined> {
+  let succeeded = true;
+  try {
+    for await (const page of pages()) {
+      const written = await writePulled(page, what, header, run);
+      if (written === undefined) return undefined;
+      succeeded &&= written;
+    }
+  } catch (error) {
+    printError(error as Error, header);
+    return undefined;
+  }
+  return succeeded;
+}
+
+/**
+ * Prints the findings of what a pull gave, writes its files below the working directory and counts in the run, for
+ * {@link pullIntoFolder} and {@link pullPagesIntoFolder}, which say what the parameters are.
+ * @returns {Promise<boolean | undefined>} `undefined` when the set could not be written at all (it is printed); otherwise true if every file was written and no finding fails the run
+ */
+async function writePulled(
+  pulled: PullResult,
+  what: string,
+  header: string,
+  run?: OperationRun,
+  objectFolder?: string | ObjectsOfPaths,
+  writeOptions: PullWriteOptions = {}
+): Promise<boolean | undefined> {
   const { fileSet, findings } = pulled;
   for (const finding of findings) {
     printFinding(finding, what);

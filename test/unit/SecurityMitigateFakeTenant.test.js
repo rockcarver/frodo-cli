@@ -72,6 +72,37 @@ const USERNAME_ONLY = {
   ],
 };
 
+const CALLER = '00000002-0000-4000-8000-000000000000';
+const FAILURE = 'e301438c-0bd0-429c-ab0c-66126501069a';
+
+/** The same journey, which another one evaluates as its inner journey: it can be made inner tree only (level 1). */
+const EVALUATED = {
+  trees: [
+    USERNAME_ONLY.trees[0],
+    {
+      _id: 'Caller',
+      enabled: true,
+      entryNodeId: CALLER,
+      nodes: {
+        [CALLER]: {
+          nodeType: 'InnerTreeEvaluatorNode',
+          displayName: 'Inner Tree Evaluator',
+          connections: { true: SUCCESS, false: FAILURE },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    ...USERNAME_ONLY.nodes,
+    {
+      _id: CALLER,
+      _type: { _id: 'InnerTreeEvaluatorNode' },
+      tree: 'Sample',
+    },
+  ],
+};
+
 suite('security mitigate and security revert against a fake tenant', () => {
   let home;
   let work;
@@ -127,6 +158,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
             ],
           }),
       ...(failRequests ? { failRequests } : {}),
+      // `-a` reads the journeys as well, as the library writes them too: a realm without journeys lists none
+      emptyCollections: true,
       ...options,
     });
     fakes.push(fake);
@@ -431,15 +464,87 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'the levels of a journey finding are shown and each is refused: the library writes no journey',
+      '-a without --level changes no journey: it names each journey finding and how to include it, in a dry run too, and the exit code follows the rest',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: EVALUATED } },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+        const left = `Left as it is: ${id} (journey.session-not-gated), realm /alpha: -a changes the journey 'Sample' only with --level: give --level 1, or -i ${id}.`;
+
+        const dry = await frodo('mitigate', fake, ['-a', '-d']);
+        expect(dry.stderr).toContain(left);
+        expect(dry.stdout).not.toContain('innerTreeOnly');
+        expect(dry.code).toBe(0);
+        expect(fake.writes()).toEqual([]);
+
+        const run = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(run.stderr).toContain(left);
+        expect(run.code).toBe(0);
+        // the one write is that of the cookie flag
+        expect(fake.writes().map((write) => write.url)).toEqual([
+          expect.stringContaining('/realm-config/authentication'),
+        ]);
+        expect(fake.writes()[0].url).not.toContain('authenticationtrees');
+      },
+      TIMEOUT
+    );
+
+    test(
+      '--level 1 with -a, and -i without a level, take the journey finding',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: EVALUATED } },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+
+        for (const selection of [
+          ['-a', '--level', '1'],
+          ['-i', id],
+        ]) {
+          const result = await frodo('mitigate', fake, [...selection, '-d']);
+          expect(result.stdout).toContain('innerTreeOnly: false -> true');
+          expect(result.stderr).not.toContain('only with --level');
+        }
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'journeys that cannot be read do not fail a run of -a that changes none; with a level they do',
+      async () => {
+        const fake = await tenant({
+          failRequests: [
+            { method: 'GET', path: '/authenticationtrees/trees?' },
+          ],
+        });
+
+        const without = await frodo('mitigate', fake, ['-a', '-d']);
+        expect(without.stderr).toContain(
+          'Could not read journeys of realm /alpha, so its findings are not listed'
+        );
+        expect(without.stdout).toContain(`trees.${FLAG}: false -> true`);
+        expect(without.code).toBe(0);
+
+        const withLevel = await frodo('mitigate', fake, [
+          '-a',
+          '--level',
+          '1',
+          '-d',
+        ]);
+        expect(withLevel.code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the levels of a journey finding are shown, and each is refused on a deployment that is not Cloud: the library writes a journey on a Cloud tenant only',
       async () => {
         // the library reads what names a journey before it plans a change of it; the fake answers that for Classic
         const fake = await tenant({
           classic: true,
-          options: {
-            journeyStore: { alpha: USERNAME_ONLY },
-            emptyCollections: true,
-          },
+          options: { journeyStore: { alpha: USERNAME_ONLY } },
         });
         const ids = await findingIds(fake);
         const id = ids['journey.session-not-gated'];
@@ -456,7 +561,9 @@ suite('security mitigate and security revert against a fake tenant', () => {
           ]);
           expect(result.code).toBe(1);
           expect(result.stdout).toContain(change);
-          expect(result.stderr).toContain(NOT_LISTED);
+          expect(result.stderr).toContain(
+            'The change has not been shown to work on this type of deployment'
+          );
         }
         // no journey calls this one, so it has no level 1, and no higher level is taken in its place
         const first = await frodo('mitigate', fake, ['-i', id, '-y']);
@@ -564,14 +671,15 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const changed = settings();
         changed.trees[FLAG] = true;
         changed.security.keyAlias = 'zion';
-        // the reads of alpha before its write: the scan, the plan, the rehearsal and the apply, then the read-back
+        // the reads of alpha before its write: the scan (twice, for the cookie check and for the default journey), the plan,
+        // the rehearsal and the apply, then the read-back
         const fake = await tenant({
           realms: ['alpha', 'bravo'],
           answerRequests: [
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 5,
+              nth: 6,
               body: changed,
             },
           ],
@@ -763,7 +871,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 5,
+              nth: 6,
               body: changed,
             },
           ],
@@ -786,7 +894,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 5,
+              nth: 6,
             },
           ],
         });
@@ -814,7 +922,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 4,
+              nth: 5,
               body: gone,
             },
           ],
@@ -1025,19 +1133,19 @@ suite('security mitigate and security revert against a fake tenant', () => {
     }
 
     test.each([
-      ['the object of the second entry', ['-y'], 'settings', 7],
-      ['the object of the second entry, in a dry run', ['-d'], 'settings', 7],
+      ['the object of the second entry', ['-y'], 'settings', 8],
+      ['the object of the second entry, in a dry run', ['-d'], 'settings', 8],
       [
         'the object of the second entry, with failures allowed',
         ['-y', '--allow-failures'],
         'settings',
-        7,
+        8,
       ],
       ['the environment for the second entry', ['-y'], 'environment', 4],
     ])(
       'when %s cannot be read, nothing is put back and the run fails',
       async (_what, args, what, nth) => {
-        // a mitigation reads the settings five times and the environment twice; then each entry reads each once
+        // a mitigation with -a reads the settings six times and the environment twice; then each entry reads each once
         const { fake, entry } = await mitigated({
           failRequests: [
             {
@@ -1229,13 +1337,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
     test.each([['-y'], ['-d']])(
       'when an entry of one realm cannot be read, nothing of any realm is put back (%s)',
       async (answer) => {
-        // bravo is read by the scan, the plan, the rehearsal, the apply and the read-back, then by the revert
+        // bravo is read by the scan (twice), the plan, the rehearsal, the apply and the read-back, then by the revert
         const { fake, both } = await mitigatedRealms({
           failRequests: [
             {
               method: 'GET',
               path: '/realms/bravo/realm-config/authentication',
-              nth: 6,
+              nth: 7,
             },
           ],
         });
