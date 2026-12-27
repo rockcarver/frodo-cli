@@ -72,6 +72,37 @@ const USERNAME_ONLY = {
   ],
 };
 
+const CALLER = '00000002-0000-4000-8000-000000000000';
+const FAILURE = 'e301438c-0bd0-429c-ab0c-66126501069a';
+
+/** The same journey, which another one evaluates as its inner journey: it can be made inner tree only (level 1). */
+const EVALUATED = {
+  trees: [
+    USERNAME_ONLY.trees[0],
+    {
+      _id: 'Caller',
+      enabled: true,
+      entryNodeId: CALLER,
+      nodes: {
+        [CALLER]: {
+          nodeType: 'InnerTreeEvaluatorNode',
+          displayName: 'Inner Tree Evaluator',
+          connections: { true: SUCCESS, false: FAILURE },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    ...USERNAME_ONLY.nodes,
+    {
+      _id: CALLER,
+      _type: { _id: 'InnerTreeEvaluatorNode' },
+      tree: 'Sample',
+    },
+  ],
+};
+
 suite('security mitigate and security revert against a fake tenant', () => {
   let home;
   let work;
@@ -428,6 +459,81 @@ suite('security mitigate and security revert against a fake tenant', () => {
         expect(named.code).toBe(1);
         expect(named.stderr).toContain('This check has no mitigation');
         expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-a without --level changes no journey: it names each journey finding and how to include it, in a dry run too, and the exit code follows the rest',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: EVALUATED } },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+        const left = `Left as it is: ${id} (journey.session-not-gated), realm /alpha: -a changes the journey 'Sample' only with --level: give --level 1, or -i ${id}.`;
+
+        const dry = await frodo('mitigate', fake, ['-a', '-d']);
+        expect(dry.stderr).toContain(left);
+        expect(dry.stdout).not.toContain('innerTreeOnly');
+        expect(dry.code).toBe(0);
+        expect(fake.writes()).toEqual([]);
+
+        const run = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(run.stderr).toContain(left);
+        expect(run.code).toBe(0);
+        // the one write is that of the cookie flag
+        expect(fake.writes().map((write) => write.url)).toEqual([
+          expect.stringContaining('/realm-config/authentication'),
+        ]);
+        expect(fake.writes()[0].url).not.toContain('authenticationtrees');
+      },
+      TIMEOUT
+    );
+
+    test(
+      '--level 1 with -a, and -i without a level, take the journey finding',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: EVALUATED } },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+
+        for (const selection of [
+          ['-a', '--level', '1'],
+          ['-i', id],
+        ]) {
+          const result = await frodo('mitigate', fake, [...selection, '-d']);
+          expect(result.stdout).toContain('innerTreeOnly: false -> true');
+          expect(result.stderr).not.toContain('only with --level');
+        }
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'journeys that cannot be read do not fail a run of -a that changes none; with a level they do',
+      async () => {
+        const fake = await tenant({
+          failRequests: [
+            { method: 'GET', path: '/authenticationtrees/trees?' },
+          ],
+        });
+
+        const without = await frodo('mitigate', fake, ['-a', '-d']);
+        expect(without.stderr).toContain(
+          'Could not read journeys of realm /alpha, so its findings are not listed'
+        );
+        expect(without.stdout).toContain(`trees.${FLAG}: false -> true`);
+        expect(without.code).toBe(0);
+
+        const withLevel = await frodo('mitigate', fake, [
+          '-a',
+          '--level',
+          '1',
+          '-d',
+        ]);
+        expect(withLevel.code).toBe(1);
       },
       TIMEOUT
     );

@@ -14,9 +14,8 @@ authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*),
 level 1 makes the journey inner tree only, so that it can no longer be started
 by its name, and the hard stop disables it. Level 2 of the journey checks (no
 session) is shown and refused, and so is every other change, which you make by
-hand. -a takes the findings of the journey checks too, at level 1 unless --level
-says otherwise: with -y their journeys are made inner tree only without a
-question.
+hand. With -a a journey is changed only when --level is given: without it the
+journey findings are listed and left as they are.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.
@@ -54,7 +53,8 @@ Arguments:
 
 Options:
   -a, --all                  Mitigate every finding of the checks that frodo can
-                             change, asking about each. A finding that the
+                             change, asking about each. A journey is changed
+                             only when --level is given. A finding that the
                              baseline holds as accepted is left as it is. Cannot
                              be used with -i.
   --allow-failures           Report operations that fail, but still exit with

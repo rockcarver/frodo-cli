@@ -21,7 +21,7 @@ const DESCRIPTION =
   'Change the tenant so that findings go away. Each change is shown and asked about before it is made, is written only when the tenant still holds what was shown, and is recorded in a journal. The changes are made after the last question is answered.';
 
 const WHAT_CAN_CHANGE =
-  'Frodo can change two things today, each on a Cloud tenant that accepts direct changes. It makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*), level 1 makes the journey inner tree only, so that it can no longer be started by its name, and the hard stop disables it. Level 2 of the journey checks (no session) is shown and refused, and so is every other change, which you make by hand. -a takes the findings of the journey checks too, at level 1 unless --level says otherwise: with -y their journeys are made inner tree only without a question.';
+  'Frodo can change two things today, each on a Cloud tenant that accepts direct changes. It makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*), level 1 makes the journey inner tree only, so that it can no longer be started by its name, and the hard stop disables it. Level 2 of the journey checks (no session) is shown and refused, and so is every other change, which you make by hand. With -a a journey is changed only when --level is given: without it the journey findings are listed and left as they are.';
 
 const EXIT_CODES =
   'Exit code 0: every selected change was made, or there was none to make. Exit code 1: something was not made, was refused or was not approved. With --allow-failures the failures that the run lists do not set the exit code. A dry run cannot foresee a write that the platform refuses.';
@@ -47,7 +47,7 @@ export default function setup() {
       markNeverSaved(
         new Option(
           '-a, --all',
-          'Mitigate every finding of the checks that frodo can change, asking about each. A finding that the baseline holds as accepted is left as it is. Cannot be used with -i.'
+          'Mitigate every finding of the checks that frodo can change, asking about each. A journey is changed only when --level is given. A finding that the baseline holds as accepted is left as it is. Cannot be used with -i.'
         ).conflicts(['findingId'])
       )
     )
@@ -116,6 +116,8 @@ export default function setup() {
         c.command(
           `  $ frodo security mitigate -a -y ${s.connId} ${s.realm}\n`
         ) +
+        `  Show what would be changed, the journeys that frodo can make inner tree only included:\n` +
+        c.command(`  $ frodo security mitigate -a --level 1 -d ${s.connId}\n`) +
         `  Show the hard stop of a journey finding:\n` +
         c.command(
           `  $ frodo security mitigate -i ${s.securityFindingId} --level hard-stop -d ${s.connId}\n`
@@ -153,7 +155,11 @@ export default function setup() {
         !(await mitigateSecurityFindings({
           ...options,
           findingIds: [options.findingId ?? []].flat(),
-          level: levelOfOption(options.level),
+          // the default level is not a choice of the person: -a changes a journey only when the level was given
+          level:
+            command.getOptionValueSource('level') === 'default'
+              ? undefined
+              : levelOfOption(options.level),
           realm: realmOfRun(command, realm),
           allowFailures: options.allowFailures,
           confirm: (question) => confirmProceed(question),
