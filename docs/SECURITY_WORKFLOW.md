@@ -225,7 +225,7 @@ $ frodo security mitigate -a -y matrix /alpha
 
 ### The journal
 
-Each change is recorded in a journal file before it is made and again after it, `.frodo/security-scan/<connection alias or host>.journal.json` unless `-f, --file` names another one. The file holds the host and the deployment type that it was made for, and is refused for another one. It holds the values that were changed, as they are: keep it as you keep the configuration. It is not signed: who can write the file can change what `revert` offers to put back, and `revert` shows it and asks before it writes anything.
+Each change is recorded in a journal file before it is made and again after it, `.frodo/security-scan/<connection alias or host>.journal.json` unless `-f, --file` names another one. The file holds the host and the deployment type that it was made for, and is refused for another one. It holds the values that were changed, as they are: keep it as you keep the configuration. It is not signed: who can write the file can change what `revert` offers to put back, and in which realm. `revert` shows each entry with its realm and asks before it writes, unless you give `-y`.
 
 ### Revert
 
@@ -234,7 +234,7 @@ $ frodo security revert -i SEC-ATH-012ABCDE -d matrix
 $ frodo security revert --run-id 7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35 matrix
 ```
 
-`mitigate` prints the `revert` command of each run in which a change was applied. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. The entries of one realm are put back in a run: the realm that you name, else the default realm of the deployment. The finding comes back with the change.
+`mitigate` prints the `revert` command of each run in which a change was applied. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. The finding comes back with the change.
 
 ## The baseline file
 
@@ -277,7 +277,7 @@ The job fails when the scan exits 1 or 2: for a new or reopened finding at or ab
 
 ## Realms
 
-`scan`, `describe`, `baseline create`, `baseline update` and `baseline diff` take a realm after the connection. Without one they work on every realm of the tenant: `describe` searches the realms in turn until one holds the finding, and a baseline of every realm holds the findings of each. With one, they work on that realm only; a baseline of several realms keeps the records of the others unchanged.
+`scan`, `describe`, `baseline create`, `baseline update` and `baseline diff` take a realm after the connection. Without one they work on every realm of the tenant: `describe` searches the realms in turn until one holds the finding, and a baseline of every realm holds the findings of each. With one, they work on that realm only; a baseline of several realms keeps the records of the others unchanged. `mitigate` and `revert` follow the same rule: without a realm, `mitigate` looks at every realm, and `revert` puts back the selected entries of every realm.
 
 ## One baseline file, many realms
 

@@ -15,7 +15,7 @@ const DESCRIPTION =
   'Put back what security mitigate changed, from its journal. The findings come back with it. Each change is shown and asked about, and is put back only while the tenant still holds what the mitigation gave it.';
 
 const WHICH_REALM =
-  'Only entries of one realm are put back in a run: the realm that is named, else the default realm of the deployment. Without --run-id, the last entry of each finding that -i names is the one that is put back.';
+  'Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. Without --run-id, the last entry of each finding that -i names is the one that is put back.';
 
 const ALL_OR_NOTHING =
   'Every entry is looked at before the first question. When something that one of them needs cannot be read, nothing is put back, also with -y.';
@@ -34,6 +34,7 @@ export default function setup() {
         'revert'
       )
     )
+    .usesRealm()
     .addOption(
       findingIdsOption(
         'Id of a finding whose change is put back. Give it once for each finding.'

@@ -275,6 +275,34 @@ suite('security mitigate and security revert ask before each change', () => {
   );
 
   test(
+    'a revert without a realm asks about the entries of every realm, and writes nothing before the last question',
+    async () => {
+      await tenant();
+      expect((await run('mitigate', ['-a', '-y'], [])).exitCode).toBe(0);
+      const file = path.join(home, '.frodo/security-scan', journals()[0]);
+      const before = fs.readFileSync(file, 'utf8');
+      const { entries } = JSON.parse(before).journal;
+      const ids = entries.flatMap((entry) => ['-i', entry.findingId]);
+
+      const stopped = await run('revert', ids, [
+        ...answer(`${PUT_BACK}[^?]*realm /alpha`, 'y'),
+        ...answer(`${PUT_BACK}[^?]*realm /bravo`, 'ctrl_c'),
+      ]);
+      expect(stopped.exitCode).toBe(130);
+      expect(writes()).toEqual(['alpha', 'bravo']);
+      expect(fs.readFileSync(file, 'utf8')).toBe(before);
+
+      const second = await run('revert', ids, [
+        ...answer(`${PUT_BACK}[^?]*realm /alpha`, 'n'),
+        ...answer(`${PUT_BACK}[^?]*realm /bravo`, 'y'),
+      ]);
+      expect(second.exitCode).toBe(1);
+      expect(writes()).toEqual(['alpha', 'bravo', 'bravo']);
+    },
+    TIMEOUT
+  );
+
+  test(
     'a revert asks nothing when the plan of a later entry cannot be read',
     async () => {
       // the mitigation reads the settings five times, then each entry once

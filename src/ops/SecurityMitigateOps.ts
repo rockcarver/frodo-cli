@@ -805,8 +805,9 @@ function selectedEntries(
 }
 
 /**
- * Puts back what mitigations changed, from the journal. The library decides what may be put back; a person is asked
- * about each entry, since the finding comes back with it.
+ * Puts back what mitigations changed, from the journal: the entries of every realm, or those of the realm that is
+ * named. The library decides what may be put back; a person is asked about each entry, since the finding comes back
+ * with it.
  * @returns false when anything that was asked for was not done
  */
 export async function revertSecurityFindings(
@@ -837,7 +838,10 @@ export async function revertSecurityFindings(
         printMessage('No entry of the journal matches', 'error');
       return false;
     }
-    const realm = namedRealm(options as SecurityOptions);
+    const named = namedRealm(options as SecurityOptions);
+    // the library puts back the entries of the realm of a call and no other: without a named realm each call is made
+    // for the realm of its entry, which the question names
+    const realmOf = (entry: SecurityJournalEntry) => named ?? entry.realm;
     // every entry is looked at before the first question: a question about a list that is known to be incomplete is
     // not asked, and nothing of such a list is put back
     const looked: { entry: SecurityJournalEntry; refusal?: string }[] = [];
@@ -848,7 +852,7 @@ export async function revertSecurityFindings(
         journal: structuredClone(journal.journal),
         run: entry.run,
         findingIds: [entry.findingId],
-        realm,
+        realm: realmOf(entry),
         saveJournal: rehearsal.save,
       });
       // the library selects by run and finding, so two entries of one finding in one run would be put back together,
@@ -873,9 +877,9 @@ export async function revertSecurityFindings(
       printDocument(entryParts(entry), { maxDepth: 0 });
       if (refusal !== undefined) {
         printMessage(`${id}: ${refusal}`, 'error');
-        if (realmLabel(entry.realm) !== realmLabel(realm ?? state.getRealm()))
+        if (named && realmLabel(entry.realm) !== realmLabel(named))
           printMessage(
-            `The entry is of realm ${realmLabel(entry.realm)}: name it after the connection to revert it.`,
+            `The entry is of realm ${realmLabel(entry.realm)}: name that realm after the connection, or none, to revert it.`,
             'info'
           );
         run.recordFailure(id, refusal);
@@ -906,8 +910,11 @@ export async function revertSecurityFindings(
       return false;
     }
     let stopped = false;
-    for (const runId of new Set(approved.map((entry) => entry.run))) {
-      const group = approved.filter((entry) => entry.run === runId);
+    // one call for each run and realm, as the library takes them
+    const callOf = (entry: SecurityJournalEntry) =>
+      `${entry.run}\n${entry.realm}`;
+    for (const call of new Set(approved.map(callOf))) {
+      const group = approved.filter((entry) => callOf(entry) === call);
       if (stopped) {
         for (const entry of group) {
           printMessage(`${printable(entry.findingId)}: not tried`, 'error');
@@ -917,9 +924,9 @@ export async function revertSecurityFindings(
       }
       const results = await frodo.security.mitigate.revert({
         journal: journal.journal,
-        run: runId,
+        run: group[0].run,
         findingIds: group.map((entry) => entry.findingId),
-        realm,
+        realm: realmOf(group[0]),
         saveJournal: journal.save,
       });
       for (const result of results) {

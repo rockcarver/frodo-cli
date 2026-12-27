@@ -986,12 +986,6 @@ suite('security mitigate and security revert against a fake tenant', () => {
         },
       ],
       [
-        'another realm than the one of the run',
-        (entry) => {
-          entry.realm = '/bravo';
-        },
-      ],
-      [
         'a member that no entry has',
         (entry) => {
           entry.host = 'x';
@@ -1134,31 +1128,126 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
+    /** A tenant whose two realms were mitigated, and the journal entry of each. */
+    async function mitigatedRealms(options = {}) {
+      const fake = await tenant({ realms: ['alpha', 'bravo'], ...options });
+      expect((await frodo('mitigate', fake, ['-a', '-y'])).code).toBe(0);
+      const [alpha, bravo] = ['/alpha', '/bravo'].map((realm) =>
+        journal().journal.entries.find((entry) => entry.realm === realm)
+      );
+      const both = ['-i', alpha.findingId, '-i', bravo.findingId];
+      return { fake, alpha, bravo, both };
+    }
+
+    /** The realm of each write, in order, with what it set the flag to. */
+    const written = (fake) =>
+      fake
+        .writes()
+        .map((write) => [
+          write.url.includes('/realms/alpha/') ? 'alpha' : 'bravo',
+          bodyOf(write).trees[FLAG],
+        ]);
+
     test(
-      'an entry of another realm is put back only when its realm is named',
+      'without a realm the entries of every realm are put back, each in its own realm',
       async () => {
-        const fake = await tenant({ realms: ['alpha', 'bravo'] });
-        expect((await frodo('mitigate', fake, ['-a', '-y'])).code).toBe(0);
-        const bravo = journal().journal.entries.find(
-          (entry) => entry.realm === '/bravo'
-        );
-        const writes = fake.writes().length;
-        const unnamed = await frodo('revert', fake, [
-          '-i',
-          bravo.findingId,
+        const { fake, both } = await mitigatedRealms();
+        const dry = await frodo('revert', fake, [...both, '-d']);
+        expect(dry.code).toBe(0);
+        expect(dry.stdout.match(/frodo would put this back/g)).toHaveLength(2);
+        expect(written(fake)).toEqual([
+          ['alpha', true],
+          ['bravo', true],
+        ]);
+        const result = await frodo('revert', fake, [...both, '-y']);
+        expect(result.code).toBe(0);
+        expect(written(fake).slice(2)).toEqual([
+          ['alpha', false],
+          ['bravo', false],
+        ]);
+        expect(journal().journal.entries.map((entry) => entry.status)).toEqual([
+          'reverted',
+          'reverted',
+        ]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the run of another realm than the default one is put back without naming it',
+      async () => {
+        const { fake, bravo } = await mitigatedRealms();
+        const result = await frodo('revert', fake, [
+          '--run-id',
+          bravo.run,
           '-y',
         ]);
-        expect(unnamed.code).toBe(1);
-        expect(unnamed.stderr).toContain('name it after the connection');
+        expect(result.code).toBe(0);
+        expect(written(fake).slice(2)).toEqual([['bravo', false]]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with a realm named only the entries of that realm are put back',
+      async () => {
+        const { fake, both } = await mitigatedRealms();
+        const result = await frodo('revert', fake, [...both, '-y'], {
+          realm: 'alpha',
+        });
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('The entry is of realm /bravo');
+        expect(written(fake).slice(2)).toEqual([['alpha', false]]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'an entry that was edited to another realm than the one that is named is refused',
+      async () => {
+        const { fake, entry } = await mitigated({
+          realms: ['alpha', 'bravo'],
+        });
+        forge((forged) => {
+          forged.realm = '/bravo';
+        });
+        const writes = fake.writes().length;
+        for (const args of [['-d'], ['-y']]) {
+          const result = await frodo(
+            'revert',
+            fake,
+            ['--run-id', entry.run, ...args],
+            { realm: 'alpha' }
+          );
+          expect(result.code).toBe(1);
+        }
         expect(fake.writes()).toHaveLength(writes);
-        const named = await frodo(
-          'revert',
-          fake,
-          ['-i', bravo.findingId, '-y'],
-          { realm: 'bravo' }
+      },
+      TIMEOUT
+    );
+
+    test.each([['-y'], ['-d']])(
+      'when an entry of one realm cannot be read, nothing of any realm is put back (%s)',
+      async (answer) => {
+        // bravo is read by the scan, the plan, the rehearsal, the apply and the read-back, then by the revert
+        const { fake, both } = await mitigatedRealms({
+          failRequests: [
+            {
+              method: 'GET',
+              path: '/realms/bravo/realm-config/authentication',
+              nth: 6,
+            },
+          ],
+        });
+        const writes = fake.writes().length;
+        const before = fs.readFileSync(journalPath(), 'utf8');
+        const result = await frodo('revert', fake, [...both, answer]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain(
+          'Nothing was asked and nothing was changed'
         );
-        expect(named.code).toBe(0);
-        expect(fake.writes().at(-1).url).toContain('/realms/bravo/');
+        expect(fake.writes()).toHaveLength(writes);
+        expect(fs.readFileSync(journalPath(), 'utf8')).toBe(before);
       },
       TIMEOUT
     );
