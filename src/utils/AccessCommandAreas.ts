@@ -94,6 +94,8 @@ export const COMMAND_AREAS: Record<string, CommandNeeds> = {
   'config push csp': ['content-security-policy'],
   'config pull telemetry': ['telemetry'],
   'config push telemetry': ['telemetry'],
+  // the other feature commands read what they can and name what they cannot
+  'feature uninstall': ['feature'],
   'log exporter delete': ['telemetry'],
   // the rest of the groups: Access Management, Identity Management and the
   // environment secrets and variables, or sections that name themselves when

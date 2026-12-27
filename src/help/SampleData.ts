@@ -28,6 +28,8 @@ export const reverseRelationshipPropertyName = 'hovercraftsPiloted';
 export const manyRelationshipPropertyName = 'crewMembers';
 export const relationshipQueryFields = 'userName,givenName,sn';
 export const featureId = 'groups';
+/** A feature of the environment (the platform side of a Cloud tenant). */
+export const cloudFeatureId = 'remote-mcp';
 /** A feature that the library can diagnose and repair. */
 export const repairableFeatureId = 'aiagent';
 export const featureBackupDirectory = './feature-backup';
