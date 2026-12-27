@@ -389,6 +389,42 @@ describe('a kept object protects what it names also when its own step is outside
   });
 });
 
+describe('applications that are left alone keep what they own', () => {
+  const tenant = usePresetTenant(withApplication);
+
+  test.each([
+    ['-y'],
+    ['-y --force'],
+    ['--static -y'],
+    ['--global-only -y'],
+    ['-d'],
+  ])('client, mappings, connector and journey stay (%s)', (flags) => {
+    const file = tenant.preset({ exclude: ['apps'] });
+    const result = tenant.run(`config delete --all ${flags} --preset ${file}`);
+
+    expect(result.status).toBe(0);
+    expect(wrote(tenant)).toEqual({
+      client: false,
+      journey: false,
+      connector: false,
+      mappings: false,
+    });
+    expect(tenant.writes().join('\n')).not.toContain('alpha_application');
+    expect(result.output).toContain(
+      "connector 'zion' (part of application 'My App', which the preset leaves alone)"
+    );
+    expect(result.output).not.toContain("delete journey 'Payment'");
+  });
+
+  test('a part type that is left alone too is not listed a second time', () => {
+    const file = tenant.preset({ exclude: ['apps', 'connectors'] });
+    const result = tenant.run(`config delete --all --preset ${file} -d`);
+
+    expect(result.status).toBe(0);
+    expect(result.output).not.toContain("connector 'zion' (part of");
+  });
+});
+
 describe('a near miss of blanks or slashes gets its hint', () => {
   const tenant = usePresetTenant(() => tenantData());
 

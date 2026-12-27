@@ -66,10 +66,11 @@ export type PresetLister = {
   one: string;
   many: string;
   list: (realm?: string) => Promise<PresetObject[]>;
-  /** The objects that are kept with a kept one; `all` is every object of the type, as listed. */
+  /** The objects that are kept with a kept one; `all` is every object of the type, as listed, and `how` says why the one stays. */
   derive?: (
     kept: PresetObject,
-    all: PresetObject[]
+    all: PresetObject[],
+    how?: string
   ) => Omit<PresetDerived, 'realm'>[];
 };
 
@@ -378,11 +379,27 @@ export async function resolvePreset(
   const deletes = facts.deletes !== false;
   const runs = (name: string): boolean =>
     !preset.exclude.has(name) && planned.some((one) => one.name === name);
-  for (const type of typesWithObjects(preset)) {
+  const types = [
+    ...new Set([
+      ...typesWithObjects(preset),
+      ...(deletes && preset.exclude.has('apps') ? ['apps'] : []),
+    ]),
+  ];
+  for (const type of types) {
     // a type of another deployment has its own line; a type that is left alone, and every type of a run that deletes
     // nothing, keeps all its objects, so only what `require` asks of it is looked for
     const excluded = !deletes || preset.exclude.has(type);
-    if (!offered.has(type) || (excluded && !requiresType(preset, type))) {
+    // applications own objects of other types, which stay also when the applications themselves are left alone
+    const owner = deletes && excluded && type === 'apps';
+    const reached =
+      (!excluded || owner) &&
+      Object.hasOwn(REACHED_BY, type) &&
+      REACHED_BY[type].some(runs);
+    const keepsEveryPart = owner && reached;
+    if (
+      !offered.has(type) ||
+      (excluded && !keepsEveryPart && !requiresType(preset, type))
+    ) {
       continue;
     }
     const step = DELETE_STEPS.find((one) => one.name === type) as DeleteStep;
@@ -395,7 +412,7 @@ export async function resolvePreset(
       ).map(({ pattern }) => pattern);
     // connectors and mappings belong to the tenant: the applications that own them are looked up in every realm
     const visited =
-      !excluded &&
+      (!excluded || owner) &&
       type === 'apps' &&
       ['connectors', 'connector-mappings'].some(runs)
         ? [
@@ -407,6 +424,7 @@ export async function resolvePreset(
         : [...facts.realms];
     // a list that holds no pattern keeps nothing
     if (
+      !keepsEveryPart &&
       patternsOf().length === 0 &&
       !visited.some((realm) => patternsOf(realm).length > 0)
     ) {
@@ -415,10 +433,6 @@ export async function resolvePreset(
     const realms: (string | undefined)[] =
       step.phase === 'realm' ? visited : [undefined];
     const inRun = planned.some((one) => one.name === type);
-    const reached =
-      !excluded &&
-      Object.hasOwn(REACHED_BY, type) &&
-      REACHED_BY[type].some(runs);
     if ((!inRun && !reached) || realms.length === 0) {
       if (preset.ownTypes.has(type)) outside.push(type);
       continue;
@@ -436,7 +450,7 @@ export async function resolvePreset(
     for (const realm of realms) {
       if (realm !== undefined) checked.add(`${type} ${realm}`);
       const patterns = patternsOf(realm);
-      if (patterns.length === 0) continue;
+      if (patterns.length === 0 && !keepsEveryPart) continue;
       let objects: PresetObject[];
       try {
         if (realm !== undefined) setRealm(realm);
@@ -448,7 +462,30 @@ export async function resolvePreset(
         };
       }
       const groups = new Map<string, PresetKeptGroup>();
+      /** What stays with an object that stays: `how` says why it does. */
+      const keepPartsOf = (object: PresetObject, how?: string) => {
+        for (const one of lister.derive?.(object, objects, how) ?? []) {
+          // what belongs to the tenant has no realm
+          const realmOfOne = PRESET_OBJECT_TYPES.realm.includes(one.type)
+            ? realm
+            : undefined;
+          if (
+            !preset.exclude.has(one.type) &&
+            !derived.some(
+              (other) =>
+                other.type === one.type &&
+                other.realm === realmOfOne &&
+                other.id === one.id
+            )
+          ) {
+            derived.push({ ...one, realm: realmOfOne });
+          }
+        }
+      };
       for (const object of objects) {
+        if (keepsEveryPart) {
+          keepPartsOf(object, 'which the preset leaves alone');
+        }
         const matching = patterns.filter((pattern) =>
           object.names.some((one) => matchesPattern(pattern, one))
         );
@@ -473,23 +510,7 @@ export async function resolvePreset(
             group.patterns.push(pattern);
           }
         }
-        for (const one of lister.derive?.(object, objects) ?? []) {
-          // what belongs to the tenant has no realm
-          const realmOfOne = PRESET_OBJECT_TYPES.realm.includes(one.type)
-            ? realm
-            : undefined;
-          if (
-            !preset.exclude.has(one.type) &&
-            !derived.some(
-              (other) =>
-                other.type === one.type &&
-                other.realm === realmOfOne &&
-                other.id === one.id
-            )
-          ) {
-            derived.push({ ...one, realm: realmOfOne });
-          }
-        }
+        if (!keepsEveryPart) keepPartsOf(object);
       }
       const everyName = objects.flatMap((object) => object.names);
       for (const entry of entries) {
