@@ -48,6 +48,11 @@ describe('the forms in which an ESV is named', () => {
     ['"esv.kyc.$env"', 'esv-kyc-'],
     ["'esv.kyc'.concat(suffix)", 'esv-kyc'],
     ["systemEnv.getProperty('esv.' + name)", 'esv-'],
+    ["var P = 'esv.myapp.';\nsystemEnv.getProperty(P + 'secret')", 'esv-myapp-'],
+    ['def PREFIX = "esv.myapp."', 'esv-myapp-'],
+    ["name.startsWith('esv.myapp-')", 'esv-myapp-'],
+    ['String.format("esv.%s.key", env)', 'esv-'],
+    ['MessageFormat.format("esv.kyc.{0}", env)', 'esv-kyc-'],
   ])(
     'a name that is completed at run time (%s) is a start of names',
     (text, prefix) => {
@@ -58,6 +63,11 @@ describe('the forms in which an ESV is named', () => {
   test('a name that is passed as it is starts nothing', () => {
     expect(prefixesIn("get('esv.a.b') + '/x'")).toEqual([]);
     expect(prefixesIn('&{esv.a.b}+1')).toEqual([]);
+    expect(prefixesIn("get('esv.a.b')")).toEqual([]);
+    expect(prefixesIn('%esv.a.b%')).toEqual([]);
+    // a sentence that ends, and a text that ends
+    expect(prefixesIn('set esv.smtp.host.')).toEqual([]);
+    expect(prefixesIn('set esv.smtp.host. Then go on.')).toEqual([]);
     expect(prefixesIn('esv.')).toEqual([]);
   });
 });

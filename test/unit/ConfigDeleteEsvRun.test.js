@@ -241,6 +241,50 @@ describe('when what uses the ESVs is asked', () => {
   });
 });
 
+describe('what the look-up will not see', () => {
+  const NOTE = 'Not looked at: something.';
+  const noted = (more = {}) => {
+    const made = world(more);
+    made.deps.esvNotesBeforeDelete = async () => {
+      made.calls.push('notes');
+      return [NOTE];
+    };
+    return made;
+  };
+
+  test.each([
+    ['a run', false],
+    ['a plan', true],
+  ])(
+    '%s says it before the first step, once, also when the look-up says it too',
+    async (_what, dryRun) => {
+      const { calls, deps } = noted({
+        scan: async () => report({ notes: [NOTE, 'Another note.'] }),
+      });
+
+      await runConfigDelete(request({ dryRun }), deps);
+
+      expect(calls[0]).toBe('notes');
+      const lines = printed.map((entry) => entry.msg);
+      expect(lines.filter((line) => line === NOTE)).toHaveLength(1);
+      expect(lines.indexOf(NOTE)).toBeLessThan(
+        lines.findIndex((line) => line.startsWith('Step 1/'))
+      );
+      expect(printed.find((entry) => entry.msg === NOTE).type).toBe('warn');
+      // what was not said before is still said by the look-up
+      expect(lines).toContain('Another note.');
+    }
+  );
+
+  test('a run that deletes no ESV does not ask', async () => {
+    const { calls, deps } = noted();
+
+    await runConfigDelete(request({ scope: scopeOf({ static: true }) }), deps);
+
+    expect(calls).not.toContain('notes');
+  });
+});
+
 describe('what the steps are told', () => {
   test('only the steps that delete ESVs are told why to keep one', async () => {
     const { spares, deps } = world();
