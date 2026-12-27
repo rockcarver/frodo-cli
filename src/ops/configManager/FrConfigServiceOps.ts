@@ -1,4 +1,3 @@
-import fs from 'fs';
 import {
   frodo,
   state,
@@ -10,6 +9,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { realmList } from '../../utils/configtree/FrConfig';
+import { isThere } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import {
@@ -323,7 +323,7 @@ export async function configManagerImportServices(
   );
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
-    if (!fs.existsSync(realmsDir)) {
+    if (!isThere(realmsDir)) {
       stopProgressIndicator(
         indicatorId,
         `Realms folder not found: ${realmsDir}`,

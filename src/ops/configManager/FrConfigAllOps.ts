@@ -1,9 +1,13 @@
-import fs from 'fs';
 import path from 'path';
 import { frodo, state, type ConfigTypeInfo } from '@rockcarver/frodo-lib';
 import { configManagerImportMetadata } from '../../configManagerOps/FrConfigMetadataOps';
 import { configManagerExportOAuth2Agents } from '../../configManagerOps/FrConfigOauth2AgentOps';
 import { configManagerExportRaw } from '../../configManagerOps/FrConfigRawOps';
+import {
+  folderNamesOf,
+  isThere,
+  isThereOrBrokenLink,
+} from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import {
@@ -803,7 +807,8 @@ export interface ConfigManagerAllOptions {
 
 /**
  * Whether a path of the tree is there. A `*` segment stands for any folder of its level, so that
- * `realms/*` is there when the tree has a realm folder with the rest of the path in it.
+ * `realms/*` is there when the tree has a realm folder with the rest of the path in it. A link on the
+ * way that cannot be followed is there: the step that reads the path runs, and fails on the link.
  * @param {string} base the folder to look in
  * @param {string[]} segments the segments of the path that are left
  * @returns {boolean} true if the path is there
@@ -813,20 +818,16 @@ function pathIsThere(base: string, segments: string[]): boolean {
   const [first, ...rest] = segments;
   if (first === '*') {
     try {
-      return fs
-        .readdirSync(base, { withFileTypes: true })
-        .some(
-          (entry) =>
-            entry.isDirectory() &&
-            pathIsThere(path.join(base, entry.name), rest)
-        );
+      return folderNamesOf(base).some((name) =>
+        pathIsThere(path.join(base, name), rest)
+      );
     } catch {
-      // what is there is a file, not a folder: no folder of this level
-      return false;
+      // what is there is a file, not a folder (no folder of this level), or a link that cannot be followed
+      return isThereOrBrokenLink(path.join(base, first));
     }
   }
   const next = path.join(base, first);
-  return fs.existsSync(next) && pathIsThere(next, rest);
+  return isThereOrBrokenLink(next) && pathIsThere(next, rest);
 }
 
 /**
@@ -843,6 +844,15 @@ function stepsToPush(
   options: ConfigManagerAllOptions
 ): AllStep[] | undefined {
   const directory = getWorkingDirectory();
+  try {
+    isThere(directory);
+  } catch (error) {
+    printMessage(
+      `${(error as Error).message} There is nothing to push.`,
+      'error'
+    );
+    return undefined;
+  }
   const problem = configFolderProblem(directory);
   if (problem) {
     printMessage(
