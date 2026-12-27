@@ -107,6 +107,8 @@ export function tenantData({
     realms,
     emptyCollections: true,
     enforceJourneyReferences: true,
+    // an export of a journey reads its nodes, which a reset of the authentication settings does for `Login`
+    journeyNodeReads: true,
     journeys: {
       Login: { n1: 'ScriptedDecisionNode' },
       Checkout: { n2: 'ScriptedDecisionNode' },

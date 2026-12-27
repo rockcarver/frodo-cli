@@ -65,6 +65,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {Record<string, Record<string, string>>} [options.journeys] journeys the fake serves, reads and deletes, as `{ <journey>: { <node id>: <node type> } }` (default: the routes answer 404)
  * @param {{ location: 'hosted' | 'remote', entityId: string, config: object }[]} [options.samlProviders] SAML entity providers served as AM serves them: stubs with the location, reads without a location, a PUT that replaces the config; a path with a wrong location answers 404 (default: the routes answer as they do without the option)
  * @param {boolean} [options.enforceJourneyReferences] makes the delete of a journey answer 400 while an OAuth2 client of `agents` or a SAML provider of `samlProviders` still names it, as Access Management refuses it (default: the delete goes through)
+ * @param {boolean} [options.journeyNodeReads] a `GET` of a node of `journeys` by id answers its type (a scripted node with no script), as an export of a journey reads it (default: 404, a tenant whose journeys name nodes that it does not have)
  * @param {Record<string, string>} [options.nodes] nodes that no journey holds (orphaned nodes), as `{ <node id>: <node type> }`, served by node type together with the nodes of `journeys`, and removed by a delete of the node (default: none)
  * @param {string} [options.accessToken] the `access_token` that the service-account journey answers a token request with (default: `fake-service-account-token`)
  * @param {string} [options.sessionToken] the `tokenId` that a plain login ends with (default: `fake-token`)
@@ -138,6 +139,7 @@ export async function startFakeAm({
   acceptWrites,
   journeys,
   enforceJourneyReferences,
+  journeyNodeReads,
   nodes,
   samlProviders,
   accessToken,
@@ -368,6 +370,7 @@ export async function startFakeAm({
       ...(enforceJourneyReferences
         ? { FAKE_AM_ENFORCE_JOURNEY_REFERENCES: '1' }
         : {}),
+      ...(journeyNodeReads ? { FAKE_AM_JOURNEY_NODE_READS: '1' } : {}),
       ...(accessToken ? { FAKE_AM_ACCESS_TOKEN: accessToken } : {}),
       ...(sessionToken ? { FAKE_AM_SESSION_TOKEN: sessionToken } : {}),
       ...(tokenScope ? { FAKE_AM_TOKEN_SCOPE: tokenScope } : {}),

@@ -209,8 +209,8 @@
  * the fake serves as journeys that can be read and deleted: a read of one
  * (`.../authenticationtrees/trees/<journey>`) answers it with its nodes (`404` once it was
  * deleted), `DELETE` of it removes it and answers it as AM does (`200`, with its nodes),
- * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`; a `GET` of a node by id answers its type (a
- * scripted node with no script). The journeys are
+ * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`; with FAKE_AM_JOURNEY_NODE_READS=1 a `GET` of
+ * a node by id answers its type (a scripted node with no script). The journeys are
  * listed too (`GET .../authenticationtrees/trees`, unless FAKE_AM_TREES answers the list).
  * FAKE_AM_NODES_FILE=<path> names a JSON object `{ "<node id>": "<node type>" }` of nodes that
  * no journey holds (orphaned nodes), served with the nodes of the journeys by node type
@@ -681,6 +681,8 @@ function wrapCimdProfile(profile) {
   }
   return wrapped;
 }
+// a GET of a node of FAKE_AM_JOURNEYS_FILE answers it, else it is a node that the tenant does not have
+const journeyNodeReads = process.env.FAKE_AM_JOURNEY_NODE_READS === '1';
 const enforceJourneyReferences =
   process.env.FAKE_AM_ENFORCE_JOURNEY_REFERENCES === '1';
 /** The value of a setting that is plain or wrapped as `{ inherited, value }`. */
@@ -2698,7 +2700,7 @@ const server = http.createServer((req, res) => {
         }
         return send(200, treeOf(id, nodes));
       }
-      if (nodeRoute && req.method === 'GET') {
+      if (journeyNodeReads && nodeRoute && req.method === 'GET') {
         const id = decodeURIComponent(nodeRoute[1]);
         const [, type] = allNodes().find(([nodeId]) => nodeId === id) ?? [];
         return type
