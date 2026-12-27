@@ -416,10 +416,15 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
 
 /**
  * The steps that run only when their name is included (`--include <name>`): the
- * values of the ESV secrets are deleted by the step `secrets`, and by it alone.
- * A step that is not named here runs whenever the scope covers it.
+ * values of the ESV secrets are deleted by the step `secrets`, and by it alone,
+ * because they cannot be restored; the log exporters by the step `telemetry`,
+ * because a tenant that is emptied to be used again stays connected to where its
+ * logs are kept. A step that is not named here runs whenever the scope covers it.
  */
-const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set(['secrets']);
+export const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set([
+  'secrets',
+  'telemetry',
+]);
 
 /**
  * The steps that a run covers, in the order they run.

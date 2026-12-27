@@ -24,6 +24,7 @@ import {
   baselineKeys,
   baselineOf,
   DELETE_STEPS,
+  STEPS_THAT_NEED_THEIR_NAME,
   stepsFor,
   type DeleteStep,
   type Deployment,
@@ -149,31 +150,46 @@ function leftOutForWantOfTheirName(
   ).filter((step) => !planned.has(step.name));
 }
 
+/** What the lines of a step that needs its name call its objects, one and many. */
+const NAMED_STEP_OBJECTS: Readonly<Record<string, [string, string]>> =
+  Object.freeze({
+    secrets: ['ESV secret', 'ESV secrets'],
+    telemetry: ['log exporter', 'log exporters'],
+  });
+
 /**
- * The line of a plan and of a run for `--include secrets` that reaches nothing:
- * the scope leaves the secrets out, or the deployment type has none. Nothing is
- * deleted for it and it is no failure. Undefined when the secrets were not
- * included, or are in the plan.
+ * The lines of a plan and of a run for an `--include` of a step that reaches
+ * nothing: the scope leaves the step out, or the deployment type has none.
+ * Nothing is deleted for it and it is no failure.
  * @param {DeleteRequest} request the request
  * @param {DeleteStep[]} steps the steps of the run
- * @returns {string | undefined} the line
+ * @returns {string[]} a line for each included step that is not in the plan
  */
-function secretsNotReachedLine(
+function notReachedLines(
   request: DeleteRequest,
   steps: DeleteStep[]
-): string | undefined {
-  if (!includedBy(request).has('secrets')) return undefined;
-  if (steps.some((step) => step.name === 'secrets')) return undefined;
-  const reasons =
-    request.deployment === 'cloud'
-      ? [
-          ...(request.scope.includeDynamic ? [] : ['the scope is static only']),
-          ...(request.scope.includeGlobal
-            ? []
-            : ['the scope leaves out the tenant configuration']),
-        ]
-      : [`a ${request.deployment} deployment has no ESV secrets`];
-  return `--include secrets was given, but ${reasons.join(' and ')}, so no ESV secret is deleted.`;
+): string[] {
+  return [...STEPS_THAT_NEED_THEIR_NAME]
+    .filter(
+      (name) =>
+        includedBy(request).has(name) &&
+        !steps.some((step) => step.name === name)
+    )
+    .map((name) => {
+      const [one, many] = NAMED_STEP_OBJECTS[name];
+      const reasons =
+        request.deployment === 'cloud'
+          ? [
+              ...(request.scope.includeDynamic
+                ? []
+                : ['the scope is static only']),
+              ...(request.scope.includeGlobal
+                ? []
+                : ['the scope leaves out the tenant configuration']),
+            ]
+          : [`a ${request.deployment} deployment has no ${many}`];
+      return `--include ${name} was given, but ${reasons.join(' and ')}, so no ${one} is deleted.`;
+    });
 }
 
 /** The steps of a deployment type that a scope leaves out, for the summary. */
@@ -314,11 +330,10 @@ export function neverTouchedLine(
         ? []
         : (step.neverUnlessReset ?? [])),
     ]),
-    ...(leftOutForWantOfTheirName(request, steps).some(
-      (step) => step.name === 'secrets'
-    )
-      ? ['the values of ESV secrets (--include secrets adds them)']
-      : []),
+    ...leftOutForWantOfTheirName(request, steps).map(
+      (step) =>
+        `${step.name === 'secrets' ? 'the values of ESV secrets' : `the ${step.label}`} (--include ${step.name} adds them)`
+    ),
   ];
   return `Never touched: ${[...new Set(parts)].join(', ')}.`;
 }
@@ -514,7 +529,11 @@ function resetHeadLines(
   }
   // a name that was included and that this run does not reach says so: it resets less than it was asked for, never more
   for (const name of INCLUDE_NAMES) {
-    if (name === 'secrets' || !facts.include.has(name) || reached.has(name)) {
+    if (
+      STEPS_THAT_NEED_THEIR_NAME.has(name) ||
+      !facts.include.has(name) ||
+      reached.has(name)
+    ) {
       continue;
     }
     lines.push(
@@ -582,10 +601,9 @@ export async function runConfigDelete(
   // first step: a run with -y has no plan and no question, so this line is the
   // only place that says it before something is deleted
   printMessage(neverTouchedLine(request, steps));
-  // `--include secrets` that reaches nothing says so: it deletes less than it
-  // was asked for, never more
-  const notReached = secretsNotReachedLine(request, steps);
-  if (notReached) printMessage(notReached);
+  // an `--include` of a step that reaches nothing says so: it deletes less than
+  // it was asked for, never more
+  for (const line of notReachedLines(request, steps)) printMessage(line);
   if (reset) {
     for (const line of resetHeadLines(
       request,

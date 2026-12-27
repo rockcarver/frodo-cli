@@ -1,13 +1,14 @@
 import { deploymentMapReset } from './ConfigDeleteReset';
+import { STEPS_THAT_NEED_THEIR_NAME } from './ConfigDeleteSteps';
 
 /**
  * What `--include <type>` of `frodo config delete` may name, and the check of
- * the values that were typed. The names are data: `secrets`, the values of the
- * ESV secrets, which a run leaves alone unless they are named, and the guarded
- * settings types of the table of the reset (`ConfigDeleteReset.ts`), which a
- * reset returns to their default only when they are named and `--reset` is
- * given. The guarded types are read from the table and are not listed a second
- * time here. The check is pure (no library call, no output, no state) and
+ * the values that were typed. The names are data: the steps that a run leaves
+ * out unless they are named (`secrets`, the values of the ESV secrets, and
+ * `telemetry`, the log exporters), and the guarded settings types of the table of
+ * the reset (`ConfigDeleteReset.ts`), which a reset returns to their default
+ * only when they are named and `--reset` is given. Both are read from their
+ * tables and are not listed a second time here. The check is pure (no library call, no output, no state) and
  * holds up against whatever the command line parser hands it, so a test pins
  * every sort of hostile value.
  */
@@ -39,11 +40,11 @@ const TYPES_WITHOUT_DEFAULT: ReadonlySet<string> = new Set(
 );
 
 /**
- * The names that `--include` takes, as data: `secrets` first, then the guarded settings types in the order of the
- * table. A name that is not in this list is refused before the login.
+ * The names that `--include` takes, as data: the steps that need their name (`secrets` first), then the guarded
+ * settings types in the order of the table. A name that is not in this list is refused before the login.
  */
 export const INCLUDE_NAMES: readonly string[] = Object.freeze([
-  'secrets',
+  ...STEPS_THAT_NEED_THEIR_NAME,
   ...GUARDED_TYPES,
 ]);
 
@@ -63,7 +64,7 @@ const takes = (): string => `The names it takes: ${INCLUDE_NAMES.join(', ')}.`;
  * and a Proxy that throws change nothing. A refusal is a fixed text that never
  * repeats what was typed.
  * @param {unknown} values what the option holds: undefined when it was not given, else the list of the values in the order they were typed
- * @param {boolean} [reset] whether `--reset` was given: a settings type is a name only with it (`secrets` needs nothing). Any value but `true` is no
+ * @param {boolean} [reset] whether `--reset` was given: a settings type is a name only with it (`secrets` and `telemetry` need nothing). Any value but `true` is no
  * @returns {{ include: ReadonlySet<string> } | { refusal: string }} the names that are included (a name typed twice counts once, and a set that is empty when nothing was given), or the sentence that says why the values are refused
  */
 export function parseInclude(
@@ -116,7 +117,7 @@ export function parseInclude(
           refusal: `--include does not take that name. ${takes()}`,
         };
       }
-      if (value !== 'secrets' && reset !== true) {
+      if (!STEPS_THAT_NEED_THEIR_NAME.has(value) && reset !== true) {
         return {
           refusal: `--include ${value} needs --reset: only --reset returns a settings type to its default, and without it nothing is reset.`,
         };
