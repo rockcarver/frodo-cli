@@ -1,11 +1,14 @@
-import fs from 'fs';
 import {
   frodo,
+  FrodoError,
+  type FileSetReader,
   type LogExporterSkeleton,
   type PushOutcome,
   type TelemetryExporterCategory,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
+import { isLinkThatCannotBeFollowed } from '../../utils/configtree/FsFileSetReader';
+import { isThere } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
@@ -17,7 +20,7 @@ import {
 } from '../../utils/terminal/Console';
 import { pullToFolder, pushIntoFolder } from '../FileSetRuns';
 
-const { getFilePath } = frodo.utils;
+const { getFilePath, getWorkingDirectory } = frodo.utils;
 const { readTelemetry, deleteTelemetry } = frodo.cloud.telemetry;
 
 /**
@@ -81,6 +84,40 @@ export async function configManagerExportTelemetry(
 }
 
 /**
+ * The categories of the folder `telemetry` that are links that cannot be followed, each as a failed result with the words of
+ * the file-set reader. The library takes a name that is not a folder for a file that is not its own and leaves it alone, so it
+ * would leave such a category out without a word; a category that is listed to it as a folder ends the push of every category.
+ * So the link is said here, and the library pushes the others.
+ * @param {FileSetReader} reader the reader of the tree
+ * @param {string} category the one category that is pushed, if one was named
+ * @returns {Promise<PushOutcome[]>} one failed result for each such category
+ */
+async function categoriesBehindLinks(
+  reader: FileSetReader,
+  category?: string
+): Promise<PushOutcome[]> {
+  const failed: PushOutcome[] = [];
+  // a folder `telemetry` that cannot be listed is left to the library, which lists it next and says why
+  const entries = await reader.listDirectory('telemetry').catch(() => []);
+  for (const entry of entries ?? []) {
+    if (entry.isDirectory || (category && entry.name !== category)) continue;
+    const setPath = `telemetry/${entry.name}`;
+    if (!(await isLinkThatCannotBeFollowed(getWorkingDirectory(), setPath))) {
+      continue;
+    }
+    try {
+      await reader.listDirectory(setPath);
+    } catch (error) {
+      failed.push({
+        id: entry.name,
+        error: new FrodoError(`Error listing the folder ${setPath}`, error),
+      });
+    }
+  }
+  return failed;
+}
+
+/**
  * Imports telemetry configuration in config manager format: the library's push of the log exporters
  * (`pushTelemetryConfig`) from the folders `telemetry/<category>`, run through `pushIntoFolder`. Every exporter is tried,
  * and the id of an exporter is the one that its file holds, never the name of the file.
@@ -102,7 +139,7 @@ export async function configManagerImportTelemetry(
   try {
     // the library takes a folder that is not there for nothing to push
     const telemetryDir = getFilePath('telemetry');
-    if (!fs.existsSync(telemetryDir)) {
+    if (!isThere(telemetryDir)) {
       stopProgressIndicator(
         indicatorId,
         `Telemetry folder not found: ${telemetryDir}`,
@@ -119,19 +156,27 @@ export async function configManagerImportTelemetry(
     let notFound = false;
     const pushed = await pushIntoFolder(
       async (reader) => {
+        const behindLinks = await categoriesBehindLinks(reader, category);
         const all = await frodo.cloud.telemetry.pushTelemetryConfig(
           reader,
           category || undefined,
           name ? { id: name } : undefined
         );
         const wanted = category ? `${category}/${name}` : name;
-        notFound =
-          Boolean(name) &&
-          all.some(
-            ({ id, error }) =>
-              id === wanted && error?.message === NOT_IN_THE_FILES
-          );
-        outcomes = notFound ? [] : all;
+        const missed = all.filter(
+          ({ id, error }) =>
+            Boolean(name) &&
+            id === wanted &&
+            error?.message === NOT_IN_THE_FILES
+        );
+        // an exporter that no file holds may be behind a link that cannot be followed: the link is said, not the exporter
+        notFound = missed.length > 0 && behindLinks.length === 0;
+        outcomes = notFound
+          ? []
+          : [
+              ...behindLinks,
+              ...all.filter((outcome) => !missed.includes(outcome)),
+            ];
         return outcomes;
       },
       'telemetry exporters',

@@ -11,6 +11,11 @@ import {
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { realmList, replaceAllInJson } from '../../utils/configtree/FrConfig';
 import {
+  folderNamesOf,
+  isThere,
+  isThereOrBrokenLink,
+} from '../../utils/configtree/TreeLinks';
+import {
   isOneSafeSegment,
   nameInFolder,
   pulledFilePath,
@@ -552,7 +557,7 @@ export async function configManagerImportSaml(
     if (named) {
       realmsToProcess = [realm];
     } else {
-      if (!fs.existsSync(realmsDir)) {
+      if (!isThere(realmsDir)) {
         stopProgressIndicator(
           indicatorId,
           `There is no 'realms' folder in '${getWorkingDirectory()}', so there is no SAML configuration to push.`,
@@ -560,10 +565,7 @@ export async function configManagerImportSaml(
         );
         return false;
       }
-      realmsToProcess = fs
-        .readdirSync(realmsDir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name);
+      realmsToProcess = folderNamesOf(realmsDir);
     }
 
     if (entityName && realmsToProcess.length !== 1) {
@@ -613,7 +615,8 @@ export async function configManagerImportSaml(
       const hostedDir = `${samlDir}/hosted`;
       const remoteDir = `${samlDir}/remote`;
 
-      if (named && !fs.existsSync(samlDir)) {
+      // a link that cannot be followed is there: the push below reads it and says why it cannot
+      if (named && !isThereOrBrokenLink(samlDir)) {
         printMessage(
           `There is no SAML config for realm '${currentRealm}': expected the folder '${samlDir}'.`,
           'error'
@@ -622,8 +625,10 @@ export async function configManagerImportSaml(
         continue;
       }
 
+      const holdsProviders =
+        isThereOrBrokenLink(hostedDir) || isThereOrBrokenLink(remoteDir);
       let ownershipKnown = true;
-      if (owned && (fs.existsSync(hostedDir) || fs.existsSync(remoteDir))) {
+      if (owned && holdsProviders) {
         try {
           owned.loadRealmOfTree(getWorkingDirectory(), realmName);
         } catch (error) {
@@ -639,10 +644,7 @@ export async function configManagerImportSaml(
         }
       }
 
-      if (
-        ownershipKnown &&
-        (fs.existsSync(hostedDir) || fs.existsSync(remoteDir))
-      ) {
+      if (ownershipKnown && holdsProviders) {
         const done = await pushIntoFolder(
           (reader) =>
             frodo.saml2.entityProvider.pushSaml2ProvidersConfig(
@@ -666,7 +668,7 @@ export async function configManagerImportSaml(
       // the circles of trust after the providers, which they take as their members
       if (
         (!entityName || namedIds.size > 0) &&
-        fs.existsSync(`${samlDir}/COT`)
+        isThereOrBrokenLink(`${samlDir}/COT`)
       ) {
         const done = await pushIntoFolder(
           (reader) => {

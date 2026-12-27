@@ -59554,7 +59554,12 @@ exports[`config pull and push of journeys against a fake tenant push: the folder
 exports[`config pull and push of journeys against a fake tenant push: the folder of a journey is a link to a folder outside the tree: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
-No journey files found to import.",
+Error importing journeys
+Error processing realms/alpha/journeys/amsterService/amsterService.json
+  Error reading file realms/alpha/journeys/amsterService/amsterService.json
+    The link 'realms/alpha/journeys/amsterService' leads out of the folder of the file set.
+1 of 1 journey failed:
+  - realms/alpha/journeys/amsterService/amsterService.json: The link 'realms/alpha/journeys/amsterService' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;

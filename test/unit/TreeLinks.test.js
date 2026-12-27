@@ -1,0 +1,168 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+import { frodo, state } from '@rockcarver/frodo-lib';
+import {
+  filesBelow,
+  folderNamesOf,
+  isThere,
+  isThereOrBrokenLink,
+  refuseBrokenLinksBelow,
+} from '../../src/utils/configtree/TreeLinks.ts';
+
+/**
+ * The questions that a push asks of its tree (src/utils/configtree/TreeLinks.ts): a link that leads nowhere or round in
+ * a loop is never taken for a name that is not there. What a command does with each answer is in
+ * ConfigPushLinksFakeTenant.test.js.
+ */
+const suite = process.platform === 'win32' ? describe.skip : describe;
+
+suite('the questions that a push asks of its tree', () => {
+  let base;
+  let tree;
+  let before;
+
+  const at = (relative) => path.join(tree, relative);
+  const link = (target, relative) => fs.symlinkSync(target, at(relative));
+
+  beforeAll(() => {
+    base = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'tree-links-'))
+    );
+    tree = path.join(base, 'tree');
+    fs.mkdirSync(at('folder/inner'), { recursive: true });
+    fs.mkdirSync(path.join(base, 'outside'));
+    fs.writeFileSync(path.join(base, 'outside/o.json'), '{}');
+    fs.writeFileSync(at('folder/a.json'), '{}');
+    fs.writeFileSync(at('folder/inner/b.json'), '{}');
+    fs.writeFileSync(at('file'), '');
+    link('nowhere', 'dangling');
+    link('loop', 'loop');
+    link('round-b', 'round-a');
+    link('round-a', 'round-b');
+    link('dangling', 'to-dangling');
+    link('file/below', 'through-a-file');
+    link('folder', 'to-folder');
+    link('file', 'to-file');
+    link(path.join(base, 'outside'), 'to-outside');
+    before = state.getDirectory();
+    state.setDirectory(tree);
+    // the words name a link by its path in the working directory
+    expect(frodo.utils.getWorkingDirectory()).toBe(tree);
+  });
+
+  afterAll(() => {
+    state.setDirectory(before);
+    fs.rmSync(base, { recursive: true, force: true });
+  });
+
+  test.each([
+    ['folder', true],
+    ['folder/a.json', true],
+    ['to-folder', true],
+    ['to-folder/inner/b.json', true],
+    ['to-file', true],
+    ['to-outside/o.json', true],
+    ['absent', false],
+    ['folder/absent/x.json', false],
+    ['file/x.json', false],
+    ['to-folder/absent', false],
+  ])('%s is there: %s', (relative, expected) => {
+    expect(isThere(at(relative))).toBe(expected);
+    expect(isThereOrBrokenLink(at(relative))).toBe(expected);
+  });
+
+  test.each([
+    ['dangling', "The link 'dangling' leads nowhere."],
+    // the link is a part of the path, not its end: the error under it is the error of a name that is not there
+    ['dangling/OAuth2Client', "The link 'dangling' leads nowhere."],
+    ['to-dangling/x', "The link 'to-dangling' leads nowhere."],
+    ['through-a-file', "The link 'through-a-file' leads nowhere."],
+    ['loop', "The link 'loop' leads round in a loop."],
+    ['loop/OAuth2Client', "The link 'loop' leads round in a loop."],
+    ['round-a/x.json', "The link 'round-a' leads round in a loop."],
+  ])('%s is not taken for absent', (relative, words) => {
+    expect(() => isThere(at(relative))).toThrow(words);
+    expect(isThereOrBrokenLink(at(relative))).toBe(true);
+  });
+
+  test('a link is named by its whole path outside the working directory, with no control character raw', () => {
+    const odd = path.join(base, 'odd\u001bname');
+    fs.symlinkSync('nowhere', odd);
+    expect(() => isThere(odd)).toThrow(
+      `The link '${path.join(base, 'odd')}\\u001bname' leads nowhere.`
+    );
+    fs.rmSync(odd);
+  });
+
+  test('the folders of a folder are the folders, the links to folders and the links that cannot be followed', () => {
+    expect(folderNamesOf(tree).sort()).toEqual([
+      'dangling',
+      'folder',
+      'loop',
+      'round-a',
+      'round-b',
+      'through-a-file',
+      'to-dangling',
+      'to-folder',
+      'to-outside',
+    ]);
+  });
+
+  test('a link below a folder that cannot be followed is refused, and a link to a folder is not walked', () => {
+    expect(() => refuseBrokenLinksBelow(at('folder'))).not.toThrow();
+    link('nowhere', 'folder/inner/gone');
+    try {
+      expect(() => refuseBrokenLinksBelow(at('folder'))).toThrow(
+        "The link 'folder/inner/gone' leads nowhere."
+      );
+    } finally {
+      fs.rmSync(at('folder/inner/gone'));
+    }
+  });
+
+  test('the files below a folder follow the links that stay in the tree and end at a link back', () => {
+    fs.mkdirSync(at('walk/sub'), { recursive: true });
+    fs.writeFileSync(at('walk/sub/c.json'), '{}');
+    fs.writeFileSync(at('walk/skipped.txt'), '');
+    link('../folder', 'walk/again');
+    link('../folder/a.json', 'walk/file.json');
+    link('nowhere', 'walk/gone');
+    link('..', 'walk/sub/up');
+    link(path.join(base, 'outside'), 'walk/away');
+    try {
+      const found = filesBelow(at('walk'), (name) => name.endsWith('.json'))
+        .map(({ path: file, refusal }) =>
+          [path.relative(tree, file), refusal].filter(Boolean).join(' | ')
+        )
+        .sort();
+      expect(found).toEqual([
+        'walk/again/a.json',
+        'walk/again/inner/b.json',
+        "walk/away | The link 'walk/away' leads out of the folder of the file set.",
+        'walk/file.json',
+        'walk/gone',
+        'walk/sub/c.json',
+        "walk/sub/up | The link 'walk/sub/up' leads round in a loop.",
+      ]);
+    } finally {
+      fs.rmSync(at('walk'), { recursive: true, force: true });
+    }
+  });
+
+  test('two folders that link to each other end', () => {
+    fs.mkdirSync(at('pair/a'), { recursive: true });
+    fs.mkdirSync(at('pair/b'));
+    link('../b', 'pair/a/to-b');
+    link('../a', 'pair/b/to-a');
+    try {
+      const refused = filesBelow(at('pair'), () => true)
+        .map(({ path: file }) => path.relative(tree, file))
+        .sort();
+      expect(refused).toEqual(['pair/a/to-b/to-a', 'pair/b/to-a/to-b']);
+    } finally {
+      fs.rmSync(at('pair'), { recursive: true, force: true });
+    }
+  });
+});

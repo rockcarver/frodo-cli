@@ -85,6 +85,9 @@ const NO_JOURNEY_IN_REALM = 'the realm has no object with this id';
 const REALM_UNREADABLE = 'the realm could not be read';
 /** The id of the `unreadable` finding of the list of realms that could not be read. */
 const REALM_LIST = 'realms';
+
+/** The folders of a push that are listed as folders when a link that cannot be followed is in their place, so that they fail. */
+const LINKED_FOLDERS = /^realms(\/[^/]+\/journeys)?$/;
 /** The start of the message of the `notice` finding of a journey whose validation found something, or could not be run. */
 const VALIDATION_NOTICE = 'its validation ';
 /** The error of the outcome of a realm of a push that was given a journey and holds no file of it. */
@@ -584,7 +587,7 @@ export async function configManagerImportJourneys(
       async (reader) => {
         const outcomes = shapedJourneyOutcomes(
           await frodo.authn.journey.pushJourneys(
-            namingLinkedFolders(reader, 'realms'),
+            namingLinkedFolders(reader, LINKED_FOLDERS),
             rootRealmNamedRoot(namedRealm(realm)),
             name ? { id: name } : undefined,
             dependenciesOf(dependencies),

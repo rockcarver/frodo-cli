@@ -1,4 +1,3 @@
-import fs from 'fs';
 import {
   frodo,
   state,
@@ -9,6 +8,7 @@ import {
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
 import { realmList } from '../../utils/configtree/FrConfig';
+import { isThere } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
@@ -374,7 +374,7 @@ export async function configManagerImportAuthzPolicies(
   );
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
-    if (!fs.existsSync(realmsDir)) {
+    if (!isThere(realmsDir)) {
       stopProgressIndicator(
         indicatorId,
         'Error importing policy sets.',

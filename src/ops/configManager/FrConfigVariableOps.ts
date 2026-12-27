@@ -11,6 +11,7 @@ import {
   esvToEnv,
   friendlyTimestamp,
 } from '../../utils/configtree/FrConfig';
+import { isThere } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
@@ -234,7 +235,7 @@ export async function configManagerImportVariables(
 
   try {
     const variablesDir = getFilePath(VARIABLES_FOLDER);
-    if (!fs.existsSync(variablesDir)) {
+    if (!isThere(variablesDir)) {
       stopProgressIndicator(
         indicatorId,
         `No variables directory found`,
