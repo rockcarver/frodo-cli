@@ -24,6 +24,7 @@ import { getCustomNodeExportFromFile } from '../ops/NodeOps';
 import { getScriptExportByScriptFile } from '../ops/ScriptOps';
 import { getThemeExportFromFile } from '../ops/ThemeOps';
 import { errorHandler } from '../ops/utils/OpsUtils';
+import { isThere, refuseBrokenLinksBelow } from './configtree/TreeLinks';
 import {
   assertInside,
   nameInStem,
@@ -33,6 +34,7 @@ import {
   type PulledPaths,
 } from './ConfigTreePath';
 import { printMessage } from './terminal/Console';
+import { readWithoutEncryptionNotice } from './terminal/ExportNotice';
 
 const {
   getFilePath,
@@ -130,6 +132,30 @@ export async function getFullExportConfig(
 }
 
 /**
+ * The full export that a "where used" search reads: the encrypted secrets are opened in memory, so that what stands in
+ * an encrypted script or value is found too. Nothing of it is written. Where they cannot be opened, the rest is searched
+ * and the person is told.
+ * @param {string} [file] the export file to search, else the `-D` directory, else the tenant
+ * @returns {Promise<FullExportInterface>} the export
+ */
+export async function getFullExportConfigForSearch(
+  file: string | null = null
+): Promise<FullExportInterface> {
+  const data = await readWithoutEncryptionNotice(() =>
+    getFullExportConfig(file)
+  );
+  try {
+    return frodo.utils.secrets.decryptSecrets(data);
+  } catch (error) {
+    printMessage(
+      `The search does not look into the encrypted secrets of the export, so a use inside one of them is not listed: ${error.message}. Set FRODO_EXPORT_KEY to the key that the export was encrypted with.`,
+      'warn'
+    );
+    return data;
+  }
+}
+
+/**
  * Reconstructs the full export config from files in the given directory
  * @param directory The directory
  * @return The full export config
@@ -138,7 +164,7 @@ export async function getFullExportConfigFromDirectory(
   directory: string
 ): Promise<FullExportInterface> {
   const realmDir = directory + '/realm';
-  const realms = fs.existsSync(realmDir) ? fs.readdirSync(realmDir) : [];
+  const realms = isThere(realmDir) ? fs.readdirSync(realmDir) : [];
   const fullExportConfig: FullExportInterface = {
     meta: {} as ExportMetaData,
     global: {} as unknown as FullGlobalExportInterface,
@@ -176,7 +202,9 @@ export async function getConfig(
   if (!directory && file) {
     directory = file.substring(0, file.lastIndexOf('/'));
   }
-  if (!fs.existsSync(directory)) return;
+  if (!isThere(directory)) return;
+  // a link that cannot be followed is named as that: the read below would say that there is no such file
+  refuseBrokenLinksBelow(directory);
   const fileName = file ? file.substring(file.lastIndexOf('/') + 1) : undefined;
   const files = (await readFiles(directory)).filter(
     (f) => !fileName || f.path.endsWith(fileName)
@@ -469,21 +497,24 @@ export function extractFrConfigDataToFile(
  */
 function extractedDataPath(reference: string, directory?: string): string {
   const folder = directory || '.';
-  try {
-    const filePath = referencedFilePath(
-      folder,
-      reference.replace('file://', '')
-    );
-    // a file that is not there is left for the read to say
-    if (fs.existsSync(filePath)) {
-      assertInside(fs.realpathSync(folder), fs.realpathSync(filePath));
-    }
-    return filePath;
-  } catch {
-    throw new Error(
+  const refused = () =>
+    new Error(
       `The file reference '${shownInMessage(reference)}' must stay inside the folder of the file that holds it.`
     );
+  let filePath: string;
+  try {
+    filePath = referencedFilePath(folder, reference.replace('file://', ''));
+  } catch {
+    throw refused();
   }
+  // a file that is not there is left for the read to say; a link that cannot be followed is said here
+  if (!isThere(filePath)) return filePath;
+  try {
+    assertInside(fs.realpathSync(folder), fs.realpathSync(filePath));
+  } catch {
+    throw refused();
+  }
+  return filePath;
 }
 
 /**

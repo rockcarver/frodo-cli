@@ -65,7 +65,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const FILE = 'src/ops/JourneyOps.ts';
 
 // every relative import of the module under test becomes spies, except the run
-// tracker, the module that reads causes and the rule of a plain name that refuses an id
+// tracker, the module that reads causes, the rule of a plain name that refuses an id and the
+// wrapper of a read
 const mocked = new Map();
 {
   const source = fs.readFileSync(path.resolve(root, FILE), 'utf8');
@@ -79,7 +80,9 @@ const mocked = new Map();
       target.endsWith('/utils/operation/DeletePreview') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ListedId') ||
-      target.endsWith('/utils/PlainName')
+      target.endsWith('/utils/PlainName') ||
+      // runs the read that it is given
+      target.endsWith('/utils/terminal/ExportNotice')
     )
       continue;
     const names = mocked.get(target) ?? new Set();

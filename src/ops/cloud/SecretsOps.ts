@@ -8,7 +8,10 @@ import {
   type VersionOfSecretSkeleton,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
-import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import {
+  getFullExportConfigForSearch,
+  getIdLocations,
+} from '../../utils/Config';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
@@ -111,7 +114,7 @@ export async function listSecrets(
     : [c.heading('Id')];
   if (usage) {
     try {
-      fullExport = await getFullExportConfig(file);
+      fullExport = await getFullExportConfigForSearch(file);
     } catch (error) {
       printError(error);
       return false;
@@ -456,7 +459,7 @@ export async function describeSecret(
     };
     if (usage) {
       try {
-        const fullExport = await getFullExportConfig(file);
+        const fullExport = await getFullExportConfigForSearch(file);
         //Delete secrets from full export so they aren't mistakenly used for determining usage
         delete fullExport.global.secret;
         secret.locations = getIdLocations(fullExport, secretId, true);

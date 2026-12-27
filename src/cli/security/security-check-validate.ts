@@ -6,7 +6,7 @@ import { FrodoCommand } from '../FrodoCommand';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
-  'Validate customer layers and run inline mitigation simulations.';
+  'Validate customer layers and profiles, and run inline mitigation simulations.';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -21,7 +21,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-f, --file <file...>',
-        'Customer check or layer JSON files.'
+        'Customer check, layer or profile JSON files.'
       ).makeOptionMandatory()
     )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
@@ -32,6 +32,10 @@ export default function setup() {
         `  Validate a customer layer:\n` +
         c.command(
           `  $ frodo security check validate -f ${s.securityCatalogueFile}\n`
+        ) +
+        `  Validate a profile file:\n` +
+        c.command(
+          `  $ frodo security check validate -f ${s.securityProfileFile}\n`
         ) +
         `  Validate it with a policy override and JSON output:\n` +
         c.command(

@@ -287,9 +287,10 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
   });
 
   /** Runs `frodo <args...>` with no terminal; `input` is what a pipe holds. */
-  function run(args, { input = '', env } = {}) {
+  function run(args, { input = '', env, stdin } = {}) {
     const result = cp.spawnSync(process.execPath, [launch, ...args], {
-      input,
+      // `stdin: 'ignore'` is `< /dev/null`
+      ...(stdin ? { stdio: [stdin, 'pipe', 'pipe'] } : { input }),
       encoding: 'utf8',
       env: environment(env),
     });
@@ -468,6 +469,8 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
       ['a no is not done: exit code 1', 'n\n', 1, false],
       ['the default, no, is not done: exit code 1', '\n', 1, false],
       ['a yes applies: exit code 0', 'y\n', 0, true],
+      ['a pipe that holds nothing is not a yes: exit code 1', '', 1, false],
+      ['a yes that the input ends on is not given: exit code 1', 'y', 1, false],
     ])(
       '%s',
       async (_name, input, expected, restarts) => {
@@ -490,6 +493,32 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
         );
         expect(requests.includes('_action=restart')).toBe(restarts);
         expect(status).toBe(expected);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'with /dev/null for input nothing is applied, it says how to apply, and the exit code is 1',
+      async () => {
+        await startTenant({
+          ...tenant,
+          recordPath: path.join(home, 'requests.jsonl'),
+        });
+
+        const { status, output } = run(
+          ['esv', 'apply', '--no-wait', ...cloud],
+          { stdin: 'ignore' }
+        );
+
+        expect(output).toContain('Apply updates?');
+        expect(output).toContain(
+          'The input ended before the question was answered. -y, --yes applies without the question.'
+        );
+        expect(output).toContain('Nothing was applied.');
+        expect(
+          fs.readFileSync(path.join(home, 'requests.jsonl'), 'utf8')
+        ).not.toContain('_action=restart');
+        expect(status).toBe(1);
       },
       TIMEOUT
     );

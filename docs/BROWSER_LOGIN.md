@@ -123,6 +123,8 @@ On a PingOne Advanced Identity Cloud tenant, `--browser` and `--device` use the 
 | Telemetry | no | no | yes |
 | PingFederate administration | no | no | yes |
 
+`frodo security scan` and the baseline commands of `frodo security` read the certificates of a Cloud Environment. With a browser or device login that source cannot be read, so the scan is incomplete (exit code 2); use a service account that has the scope, or `--realm-only`, which leaves what belongs to no realm out ([the security workflow](SECURITY_WORKFLOW.md#what-belongs-to-no-realm)).
+
 Notes that apply to both flows:
 
 - **The session lasts about 30 minutes and cannot be refreshed.** There is no refresh token: when it ends, log in again.

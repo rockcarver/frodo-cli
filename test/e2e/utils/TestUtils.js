@@ -18,6 +18,28 @@ const EXEC_MAX_BUFFER = 50 * 1024 * 1024;
 export const exec = (command, options = {}) =>
   execRaw(command, { maxBuffer: EXEC_MAX_BUFFER, ...options });
 
+// An export encrypts the secrets it holds anew each time, with the key of the test run (global-jest-setup.js). A
+// snapshot holds that a value is encrypted, and not what the cipher made of it.
+expect.addSnapshotSerializer({
+  test: (value) =>
+    typeof value?.$frodoSecret?.value === 'string' &&
+    value.$frodoSecret.value !== '<encrypted>',
+  serialize: (value, config, indentation, depth, refs, printer) =>
+    printer(
+      {
+        $frodoSecret: {
+          ...value.$frodoSecret,
+          keyId: '<key id>',
+          value: '<encrypted>',
+        },
+      },
+      config,
+      indentation,
+      depth,
+      refs
+    ),
+});
+
 /**
  * Mask random ForgeRock transaction IDs that make snapshots non-deterministic.
  * @param {string} text

@@ -302,7 +302,10 @@ gets its own row.
 | &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security checks.                                                                                                                       |
 | &emsp;&emsp;`describe` | 5.0.0  | Describe a security check and its inline tests.                                                                                                                 |
 | &emsp;&emsp;`status` | 5.0.0  | Show catalogue versions, hashes, and coverage.                                                                                                                    |
-| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and run inline mitigation simulations.                                                                                                 |
+| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and profiles, and run inline mitigation simulations.                                                                                   |
+| &emsp;`profile`     | 5.0.0  | List and describe security profiles.                                                                                                                               |
+| &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security profiles.                                                                                                                     |
+| &emsp;&emsp;`describe` | 5.0.0  | Describe a security profile: its dates and what it changes.                                                                                                     |
 | &emsp;`baseline`    | 5.0.0  | Create, compare, update, and accept security baselines.                                                                                                            |
 | &emsp;&emsp;`create` | 5.0.0  | Create a baseline from a current security scan.                                                                                                                   |
 | &emsp;&emsp;`update` | 5.0.0  | Update an existing baseline from a current security scan.                                                                                                         |
@@ -417,11 +420,17 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 
 ## Considerations
 
+### Post-Quantum TLS
+
+`--require-pqc`, or `FRODO_REQUIRE_PQC=1`, makes frodo connect only with TLS 1.3 and the hybrid key exchange group X25519MLKEM768, and `frodo info` shows what was negotiated. See [Post-quantum TLS](../docs/POST_QUANTUM.md) for what is covered and what is not.
+
 ### Platform Passwords And Secrets
 
 Platform passwords and secrets are configuration values that are stored encrypted as part of platform configuration. Examples are oauth2 client secrets or service account passwords.
 
 Frodo generally doesn't export platform passwords and secrets. The platform supports configuration placeholders and environment secrets and variables allowing administrators to separate the functional configuration from sensitive secrets and variable configuration values. `frodo` assumes administrators take full advantage of these capabilities so that there is no need or expectation that exports include passwords and secrets. However, where the APIs support it, administrators can seed import data with raw secrets and `frodo` will import them.
+
+Some secrets are answered in the clear by the tenant. `frodo` never writes them in the clear: `export` encrypts them in the file (`{ "$frodoSecret": ... }`) and `import` opens them, with the key in `FRODO_EXPORT_KEY` when it is set, else with frodo's master key. Set the same `FRODO_EXPORT_KEY` on every machine that has to read the files. An import without the key writes everything else and leaves the secrets of the tenant as they are. `config pull` writes a variable in the place of such a secret instead.
 
 ### Advanced Identity Cloud Environment Secrets And Variables (ESVs)
 

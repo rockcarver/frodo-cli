@@ -3379,9 +3379,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the OAuth2Client folder is a link to a folder that is not there: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
-✖ OAuth2 clients import failed.
-OAuth2 clients import failed
-ENOENT: no such file or directory, scandir 'realms/alpha/realm-config/agents/OAuth2Client'"
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents/OAuth2Client' leads nowhere.
+✖ OAuth2 clients import completed with errors.
+1 of 1 OAuth2 client failed:
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents/OAuth2Client' leads nowhere."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the OAuth2Client folder is a link to a folder that is not there: what the tenant and the tree saw 1`] = `
@@ -3399,9 +3401,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the OAuth2Client folder is a link to itself: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
-✖ OAuth2 clients import failed.
-OAuth2 clients import failed
-ELOOP: too many symbolic links encountered, scandir 'realms/alpha/realm-config/agents/OAuth2Client'"
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents/OAuth2Client' leads round in a loop.
+✖ OAuth2 clients import completed with errors.
+1 of 1 OAuth2 client failed:
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents/OAuth2Client' leads round in a loop."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the OAuth2Client folder is a link to itself: what the tenant and the tree saw 1`] = `
@@ -3419,12 +3423,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to itself: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
-✔ OAuth2 clients import completed."
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents' leads round in a loop.
+✖ OAuth2 clients import completed with errors.
+1 of 1 OAuth2 client failed:
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents' leads round in a loop."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to itself: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -3437,12 +3445,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to nowhere: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
-✔ OAuth2 clients import completed."
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents' leads nowhere.
+✖ OAuth2 clients import completed with errors.
+1 of 1 OAuth2 client failed:
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents' leads nowhere."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to nowhere: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -6666,9 +6678,11 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the OAuth2Client folder is a link to a folder that is not there: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
-✖ Oauth2 Agents import failed.
-Oauth2 Agents import failed
-ENOENT: no such file or directory, scandir 'realms/alpha/realm-config/agents/OAuth2Client'"
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents/OAuth2Client' leads nowhere.
+✖ Oauth2 Agents import completed with errors.
+1 of 1 agent failed:
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents/OAuth2Client' leads nowhere."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the OAuth2Client folder is a link to a folder that is not there: what the tenant and the tree saw 1`] = `
@@ -6686,9 +6700,11 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the OAuth2Client folder is a link to itself: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
-✖ Oauth2 Agents import failed.
-Oauth2 Agents import failed
-ELOOP: too many symbolic links encountered, scandir 'realms/alpha/realm-config/agents/OAuth2Client'"
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents/OAuth2Client' leads round in a loop.
+✖ Oauth2 Agents import completed with errors.
+1 of 1 agent failed:
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents/OAuth2Client' leads round in a loop."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the OAuth2Client folder is a link to itself: what the tenant and the tree saw 1`] = `
@@ -6709,9 +6725,12 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 Error importing agents
 Error reading the files of the realm alpha
   The link 'realms/alpha/realm-config/agents' leads round in a loop.
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents' leads round in a loop.
 ✖ Oauth2 Agents import completed with errors.
-1 of 1 agent failed:
-  - alpha: The link 'realms/alpha/realm-config/agents' leads round in a loop."
+2 of 2 agents failed:
+  - alpha: The link 'realms/alpha/realm-config/agents' leads round in a loop.
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents' leads round in a loop."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the agents folder is a link to itself: what the tenant and the tree saw 1`] = `
@@ -6732,9 +6751,12 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 Error importing agents
 Error reading the files of the realm alpha
   The link 'realms/alpha/realm-config/agents' leads nowhere.
+Error importing the OAuth2 clients of realm 'alpha'
+The link 'realms/alpha/realm-config/agents' leads nowhere.
 ✖ Oauth2 Agents import completed with errors.
-1 of 1 agent failed:
-  - alpha: The link 'realms/alpha/realm-config/agents' leads nowhere."
+2 of 2 agents failed:
+  - alpha: The link 'realms/alpha/realm-config/agents' leads nowhere.
+  - alpha/OAuth2Client: The link 'realms/alpha/realm-config/agents' leads nowhere."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the agents folder is a link to nowhere: what the tenant and the tree saw 1`] = `

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'fs';
-import { state, type JwkRsa } from '@rockcarver/frodo-lib';
+import { state, type JwkPrivate } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { generateRfc7523AuthZGrantArtefacts } from '../../ops/AdminOps.js';
@@ -95,7 +95,7 @@ export default function setup() {
           if (options.clientId) {
             clientId = options.clientId;
           }
-          let jwk: JwkRsa = undefined;
+          let jwk: JwkPrivate = undefined;
           if (options.jwkFile) {
             try {
               const data = fs.readFileSync(options.jwkFile);

@@ -5,7 +5,7 @@ import {
   state,
   type AccessTokenMetaType,
   type AccessTokenResponseType,
-  type JwkRsa,
+  type JwkPrivate,
   type JwksInterface,
   type OAuth2ClientSkeleton,
   type OAuth2TrustedJwtIssuerSkeleton,
@@ -1223,7 +1223,7 @@ function getJwksFilePath(clientId: string): string {
  * private key that cannot be written does not keep the public key from being written.
  * @param {string} clientId id of the oauth2 client
  * @param {string} iss trusted issuer
- * @param {JwkRsa} [jwk] private key to use instead of generating one
+ * @param {JwkPrivate} [jwk] private key to use instead of generating one
  * @param {string} [sub] subject the trusted issuer is restricted to
  * @param {string[]} [scope] scopes of the oauth2 client
  * @param {{ save: boolean }} [options] `save`: create the client and issuer and save the keys to files
@@ -1234,7 +1234,7 @@ function getJwksFilePath(clientId: string): string {
 export async function generateRfc7523AuthZGrantArtefacts(
   clientId: string,
   iss: string,
-  jwk?: JwkRsa,
+  jwk?: JwkPrivate,
   sub?: string,
   scope?: string[],
   options?: { save: boolean },
@@ -1243,7 +1243,7 @@ export async function generateRfc7523AuthZGrantArtefacts(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'step', allowFailures });
   let artefacts: {
-    jwk: JwkRsa;
+    jwk: JwkPrivate;
     jwks: JwksInterface;
     client: OAuth2ClientSkeleton;
     issuer: OAuth2TrustedJwtIssuerSkeleton;
@@ -1417,7 +1417,7 @@ export async function generateRfc7523AuthZGrantArtefacts(
 export async function executeRfc7523AuthZGrantFlow(
   clientId: string,
   iss?: string,
-  jwk?: JwkRsa,
+  jwk?: JwkPrivate,
   sub?: string,
   scope?: string[],
   json?: boolean

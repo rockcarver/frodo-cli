@@ -18,7 +18,7 @@ import {
   updateSecurityBaseline,
 } from '../../src/ops/SecurityOps.ts';
 
-const RUNTIME_LIB = '5.0.0-72';
+const RUNTIME_LIB = '5.0.0-98';
 
 /** Every journey check: a record of one of them is judged gone only when all of them ran. */
 const JOURNEY_CHECKS = frodo.security.checks

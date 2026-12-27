@@ -13,6 +13,7 @@ import {
   isPushApiVersion,
   type PushApiVersion,
 } from '../utils/configtree/PushApiVersion';
+import { filesBelow, isThere } from '../utils/configtree/TreeLinks';
 import { pulledFilePath, PulledPaths } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import { readStdinToEndSync } from '../utils/StdinSync';
@@ -221,7 +222,7 @@ export async function configManagerImportRaw(
     }
 
     const rawDir = `${getWorkingDirectory()}/raw`;
-    if (!fs.existsSync(rawDir)) {
+    if (!isThere(rawDir)) {
       stopProgressIndicator(
         indicatorId,
         `There is no 'raw' folder in '${getWorkingDirectory()}', so there is no raw config to push.`,
@@ -234,22 +235,30 @@ export async function configManagerImportRaw(
         .slice(rawDir.length)
         .replace(/\.json$/, '')
         .replace(/\\/g, '/');
-    const files = getJsonFiles(rawDir);
+    const files = filesBelow(rawDir, (name) => name.endsWith('.json'));
     // a path that is the path of a file names that object, which is not forgiven; a part of a path selects files, as a filter does
-    const named = files.some((filePath) => rawPathOf(filePath) === path);
+    const named = files.some((file) => rawPathOf(file.path) === path);
     const run = new OperationRun({
       unit: 'raw config',
       allowFailures: allowFailures && !named,
     });
     let matched = false;
-    for (const filePath of files) {
+    for (const { path: filePath, refusal } of files) {
       const rawPath = rawPathOf(filePath);
-      if (path && !rawPath.startsWith(path)) {
+      // a link to a folder that cannot be followed holds the path that was asked for when the path goes below it
+      if (
+        path &&
+        !rawPath.startsWith(path) &&
+        !(!filePath.endsWith('.json') && path.startsWith(`${rawPath}/`))
+      ) {
         continue;
       }
       matched = true;
 
       try {
+        if (refusal) throw new Error(refusal);
+        // a link that cannot be followed is named as that: the read would say that there is no such file
+        isThere(filePath);
         const data = readJsonFile(filePath) as IdObjectSkeletonInterface;
 
         clearForPush(data);
@@ -283,22 +292,4 @@ export async function configManagerImportRaw(
     printError(error, 'Raw import failed');
     return false;
   }
-}
-
-/**
- * Recursively walks a directory tree and returns the full paths of all .json files found.
- * @param {string} dir root directory to search
- * @returns {string[]} full paths of all .json files found
- */
-function getJsonFiles(dir: string): string[] {
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) {
-      results.push(...getJsonFiles(full));
-    } else if (entry.name.endsWith('.json')) {
-      results.push(full);
-    }
-  }
-  return results;
 }

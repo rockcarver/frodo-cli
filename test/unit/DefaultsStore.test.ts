@@ -402,6 +402,7 @@ const TENANT_EFFECT = [
   'reUuidJourneys',
   'reUuidScripts',
   'repair',
+  'requirePqc',
   'rotateSecret',
   'showSecrets',
   'validate',

@@ -205,6 +205,7 @@ for (const file of new Set(CASES.map((c) => c.file))) {
       target.endsWith('/utils/OperationRun') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ConfigTreePath') ||
+      target.endsWith('/utils/configtree/TreeLinks') ||
       target.endsWith('/utils/PlainName') ||
       target.endsWith('/ops/AgentFamilies') ||
       target.endsWith('/ops/AgentFileShape') ||

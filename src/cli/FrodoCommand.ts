@@ -20,6 +20,7 @@ import {
   setOpenBrowser,
   setUseDeviceFlow,
 } from '../ops/AuthenticateOps.js';
+import { REQUIRE_PQC_FLAG, requirePqc } from '../ops/PqcOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
 import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
 import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo.js';
@@ -1124,6 +1125,15 @@ const insecureOption = withHelpGroup(
   OptionCategory.Connection
 );
 
+export const requirePqcOption = withHelpGroup(
+  new Option(
+    REQUIRE_PQC_FLAG,
+    'Require post-quantum TLS: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. An insecure connection (-k) is refused. Same as the environment variable FRODO_REQUIRE_PQC.'
+  ),
+  CONNECTION_OPTIONS_HEADING,
+  OptionCategory.Connection
+);
+
 const verboseOption = withHelpGroup(
   new Option(
     '--verbose',
@@ -1256,6 +1266,7 @@ const defaultOpts = [
   deploymentOption,
   directoryOption,
   insecureOption,
+  requirePqcOption,
   verboseOption,
   debugOption,
   curlirizeOption,
@@ -1356,6 +1367,9 @@ const stateMap = {
     state.setDirectory(directory.replaceAll('\\', '/').replaceAll('C:', '')),
   [insecureOption.attributeName()]: (insecure: boolean) =>
     state.setAllowInsecureConnection(insecure),
+  [requirePqcOption.attributeName()]: (required: boolean) => {
+    if (required) requirePqc();
+  },
   [verboseOption.attributeName()]: (verbose: boolean) =>
     state.setVerbose(verbose),
   [debugOption.attributeName()]: (debug: boolean) => state.setDebug(debug),
@@ -1441,6 +1455,24 @@ export function replayEditorOptionStates(command: Command): void {
       handler(value, command.opts());
     }
   }
+}
+
+/**
+ * Whether a command writes or reads export files, whose secrets are encrypted: the export and import commands, and the
+ * commands that search an export file. Of the ESV commands only those with a search (`-u, --usage`) are among them:
+ * the values of ESV secrets are encrypted with the keys of the tenant.
+ * @param command Command whose help is rendered.
+ * @returns True if the key of export files means something to the command.
+ */
+function usesExportFiles(command: Command): boolean {
+  const path = getCommandPath(command);
+  if (path.startsWith('frodo esv '))
+    return command.options.some((option) => option.long === '--usage');
+  return (
+    / (export|import)$/.test(path) ||
+    path === 'frodo script list' ||
+    path === 'frodo script describe'
+  );
 }
 
 /**
@@ -1663,6 +1695,19 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
     name: 'FRODO_MASTER_KEY',
     description:
       "Use this master key instead of what's in '~/.frodo/masterkey.key'. Takes precedence over FRODO_MASTER_KEY_PATH.",
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+  },
+  {
+    name: 'FRODO_EXPORT_KEY',
+    description:
+      'Key for the secrets of export files, used instead of the master key: an export encrypts them with it, and an import opens them with it. Set the same value on every machine that has to read the files. Saved connection profiles keep using the master key.',
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+    include: (command) => usesExportFiles(command),
+  },
+  {
+    name: 'FRODO_REQUIRE_PQC',
+    description:
+      "Set to require post-quantum TLS for every connection: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. The values 0, false, no, off and the empty value leave it off. Same as '--require-pqc'.",
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
