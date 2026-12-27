@@ -9,8 +9,8 @@ import type { DeleteScope } from './ConfigDeleteScope';
  * The steps of `frodo config delete`, in the order they run: what names an
  * object is deleted before that object (holders before targets), the realms
  * first and then the configuration of the tenant, and the environment variables
- * and secrets last (the secrets only when they are included). The table says
- * nothing about HOW a step deletes: that is
+ * and secrets last (the secrets, like the log exporters, only when they are
+ * included). The table says nothing about HOW a step deletes: that is
  * `ConfigDeleteStepRuns.ts`, which composes the regular delete command of the
  * type. This file imports no library code, so a test can read the whole table.
  */
@@ -401,12 +401,12 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   authn: SETTINGS_GUARDED,
   'config-metadata': SETTINGS_WITHOUT_DEFAULT,
   'cookie-domains': SETTINGS_GUARDED,
-  csp: SETTINGS_SAFE,
+  csp: SETTINGS_GUARDED,
   'email-provider': SETTINGS_GUARDED,
   'idm-authentication': SETTINGS_GUARDED,
   kba: SETTINGS_SAFE,
   'org-privileges': SETTINGS_GUARDED,
-  'password-policy': SETTINGS_SAFE,
+  'password-policy': SETTINGS_GUARDED,
   'ui-config': SETTINGS_SAFE,
   'service-objects': 'data, not configuration',
   raw: 'any API path as it is: data and paths, not a type',
@@ -416,10 +416,15 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
 
 /**
  * The steps that run only when their name is included (`--include <name>`): the
- * values of the ESV secrets are deleted by the step `secrets`, and by it alone.
- * A step that is not named here runs whenever the scope covers it.
+ * values of the ESV secrets are deleted by the step `secrets`, and by it alone,
+ * because they cannot be restored; the log exporters by the step `telemetry`,
+ * because a tenant that is emptied to be used again stays connected to where its
+ * logs are kept. A step that is not named here runs whenever the scope covers it.
  */
-const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set(['secrets']);
+export const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set([
+  'secrets',
+  'telemetry',
+]);
 
 /**
  * The steps that a run covers, in the order they run.

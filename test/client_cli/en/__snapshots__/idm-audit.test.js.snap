@@ -1,0 +1,29 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'idm audit' should be expected english 1`] = `
+"Usage: frodo idm audit [options] [command]
+
+[Cloud-only] Manage the IDM audit configuration.
+
+Deployment: Cloud-only
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  reset             [Cloud-only] Reset the IDM audit configuration to its
+                    default.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

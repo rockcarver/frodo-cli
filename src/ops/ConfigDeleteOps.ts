@@ -7,8 +7,10 @@ import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
 import {
   allResetItems,
   resetItemsAt,
+  rowsBaselineOf,
   rowsOf,
   runResetItems,
+  SHIPPED_BASELINES,
   typeResetByStep,
   type ResetFacts,
   type ResetPhaseDeps,
@@ -22,6 +24,7 @@ import {
   baselineKeys,
   baselineOf,
   DELETE_STEPS,
+  STEPS_THAT_NEED_THEIR_NAME,
   stepsFor,
   type DeleteStep,
   type Deployment,
@@ -74,6 +77,8 @@ export type DeleteDeps = {
   baselines?: Partial<Record<Deployment, Baseline>>;
   /** The writers of the settings types, by type, for `--reset`. Default: the ones that exist (`RESET_RUNS`). */
   resets?: Readonly<Record<string, ResetRun>>;
+  /** The rows that ship, by deployment type, used by `--reset` where the baseline holds none. Default: the ones of this version. */
+  shippedRows?: Partial<Record<Deployment, Baseline>>;
   /** The keys of the objects of a step that exist now, to count what the baseline does not know. Without it the plan says that such objects are deleted. */
   listKeys?: (step: DeleteStep, realm?: string) => Promise<string[]>;
   /** The time, for the age of the baseline. */
@@ -145,31 +150,46 @@ function leftOutForWantOfTheirName(
   ).filter((step) => !planned.has(step.name));
 }
 
+/** What the lines of a step that needs its name call its objects, one and many. */
+const NAMED_STEP_OBJECTS: Readonly<Record<string, [string, string]>> =
+  Object.freeze({
+    secrets: ['ESV secret', 'ESV secrets'],
+    telemetry: ['log exporter', 'log exporters'],
+  });
+
 /**
- * The line of a plan and of a run for `--include secrets` that reaches nothing:
- * the scope leaves the secrets out, or the deployment type has none. Nothing is
- * deleted for it and it is no failure. Undefined when the secrets were not
- * included, or are in the plan.
+ * The lines of a plan and of a run for an `--include` of a step that reaches
+ * nothing: the scope leaves the step out, or the deployment type has none.
+ * Nothing is deleted for it and it is no failure.
  * @param {DeleteRequest} request the request
  * @param {DeleteStep[]} steps the steps of the run
- * @returns {string | undefined} the line
+ * @returns {string[]} a line for each included step that is not in the plan
  */
-function secretsNotReachedLine(
+function notReachedLines(
   request: DeleteRequest,
   steps: DeleteStep[]
-): string | undefined {
-  if (!includedBy(request).has('secrets')) return undefined;
-  if (steps.some((step) => step.name === 'secrets')) return undefined;
-  const reasons =
-    request.deployment === 'cloud'
-      ? [
-          ...(request.scope.includeDynamic ? [] : ['the scope is static only']),
-          ...(request.scope.includeGlobal
-            ? []
-            : ['the scope leaves out the tenant configuration']),
-        ]
-      : [`a ${request.deployment} deployment has no ESV secrets`];
-  return `--include secrets was given, but ${reasons.join(' and ')}, so no ESV secret is deleted.`;
+): string[] {
+  return [...STEPS_THAT_NEED_THEIR_NAME]
+    .filter(
+      (name) =>
+        includedBy(request).has(name) &&
+        !steps.some((step) => step.name === name)
+    )
+    .map((name) => {
+      const [one, many] = NAMED_STEP_OBJECTS[name];
+      const reasons =
+        request.deployment === 'cloud'
+          ? [
+              ...(request.scope.includeDynamic
+                ? []
+                : ['the scope is static only']),
+              ...(request.scope.includeGlobal
+                ? []
+                : ['the scope leaves out the tenant configuration']),
+            ]
+          : [`a ${request.deployment} deployment has no ${many}`];
+      return `--include ${name} was given, but ${reasons.join(' and ')}, so no ${one} is deleted.`;
+    });
 }
 
 /** The steps of a deployment type that a scope leaves out, for the summary. */
@@ -310,11 +330,10 @@ export function neverTouchedLine(
         ? []
         : (step.neverUnlessReset ?? [])),
     ]),
-    ...(leftOutForWantOfTheirName(request, steps).some(
-      (step) => step.name === 'secrets'
-    )
-      ? ['the values of ESV secrets (--include secrets adds them)']
-      : []),
+    ...leftOutForWantOfTheirName(request, steps).map(
+      (step) =>
+        `${step.name === 'secrets' ? 'the values of ESV secrets' : `the ${step.label}`} (--include ${step.name} adds them)`
+    ),
   ];
   return `Never touched: ${[...new Set(parts)].join(', ')}.`;
 }
@@ -374,13 +393,15 @@ function resultOf(result: StepResult): {
  * @param {DeleteStep[]} steps the steps of the scope
  * @param {Baseline | undefined} baseline the baseline of the deployment type
  * @param {Date} [now] now, for the age of the rows of the baseline
+ * @param {Partial<Record<Deployment, Baseline>>} [shippedRows] the rows that ship. Default: the ones of this version
  * @returns {{ what: string; warning: string }} the noun phrase of the guard and the warning above the question
  */
 export function confirmationOf(
   request: DeleteRequest,
   steps: DeleteStep[],
   baseline: Baseline | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  shippedRows: Partial<Record<Deployment, Baseline>> = SHIPPED_BASELINES
 ): { what: string; warning: string } {
   const lines = [
     `This permanently deletes the configuration in the plan above from ${request.host} (${request.deployment}).`,
@@ -406,7 +427,13 @@ export function confirmationOf(
     // the types that this run writes: the ones that a step resets with its own lines, and the ones that have a row
     // (a guarded type is among them only when its name was included); a type without a verified default is not
     const facts = resetFactsOf(request);
-    const items = allResetItems(facts, rowsOf(baseline, dayOf(now)));
+    const items = allResetItems(
+      facts,
+      rowsOf(
+        rowsBaselineOf(request.deployment, baseline, dayOf(now), shippedRows),
+        dayOf(now)
+      )
+    );
     const stepped = steps.flatMap((step) => {
       const type = typeResetByStep(
         request.deployment,
@@ -451,20 +478,22 @@ export function confirmationOf(
 
 /**
  * The lines of a plan and of a run that say what `--reset` will do, before the first step: the head of the block (the
- * date and age of the baseline, or nothing more than the framed warning when there is none), the one line of a scope
- * that reaches no settings type, and a line for each included name that the run does not reach. The lines of the
+ * date and age of the baseline or of the shipped defaults, and a warning when the shipped ones are old), the one line of
+ * a scope that reaches no settings type, and a line for each included name that the run does not reach. The lines of the
  * settings types come at their places in the order of the run.
  * @param {DeleteRequest} request the request
  * @param {DeleteStep[]} steps the steps of the scope
- * @param {Baseline | undefined} baseline the baseline of the deployment type
- * @param {ResetRows} rows the rows of the baseline
+ * @param {Baseline | undefined} rowsBaseline what the rows come from
+ * @param {boolean} shipped true if the rows are the shipped ones and not those of the baseline of the objects
+ * @param {ResetRows} rows the rows
  * @param {Date} now now
  * @returns {string[]} the lines
  */
 function resetHeadLines(
   request: DeleteRequest,
   steps: DeleteStep[],
-  baseline: Baseline | undefined,
+  rowsBaseline: Baseline | undefined,
+  shipped: boolean,
   rows: ResetRows,
   now: Date
 ): string[] {
@@ -485,14 +514,26 @@ function resetHeadLines(
     lines.push(
       'Reset: no settings type is in the scope of this run, so none is reset.'
     );
-  } else if (baseline) {
+  } else if (rowsBaseline) {
+    const day = rowsBaseline.manifest.harvestedOn;
+    const days = baselineAgeDays(day, now);
     lines.push(
-      `Reset (baseline ${baseline.manifest.harvestedOn}, ${baselineAgeDays(baseline.manifest.harvestedOn, now)} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.`
+      `Reset (${shipped ? 'defaults of' : 'baseline'} ${day}, ${days} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.`
     );
+    // the age of the baseline of the objects is said at the head of the run
+    if (shipped && days > BASELINE_OLD_AFTER_DAYS) {
+      lines.push(
+        `The defaults are more than ${BASELINE_OLD_AFTER_DAYS} days old: a setting that the platform has changed since goes back to the old value. Run with -d first and read the lines.`
+      );
+    }
   }
   // a name that was included and that this run does not reach says so: it resets less than it was asked for, never more
   for (const name of INCLUDE_NAMES) {
-    if (name === 'secrets' || !facts.include.has(name) || reached.has(name)) {
+    if (
+      STEPS_THAT_NEED_THEIR_NAME.has(name) ||
+      !facts.include.has(name) ||
+      reached.has(name)
+    ) {
       continue;
     }
     lines.push(
@@ -525,7 +566,18 @@ export async function runConfigDelete(
   const reset = resetOn(request);
   const facts = resetFactsOf(request);
   // the rows are looked at only for a reset: a run without it never reads them
-  const rows = rowsOf(reset ? baseline : undefined, dayOf(now));
+  const rowsBaseline = reset
+    ? rowsBaselineOf(
+        request.deployment,
+        baseline,
+        dayOf(now),
+        ownMember<NonNullable<DeleteDeps['shippedRows']>>(
+          deps,
+          'shippedRows'
+        ) ?? SHIPPED_BASELINES
+      )
+    : undefined;
+  const rows = rowsOf(rowsBaseline, dayOf(now));
   // rows that cannot be trusted are refused before anything is written: a reset must not run on half of a baseline
   if (reset && rows.problems.length > 0) {
     printMessage(
@@ -549,12 +601,18 @@ export async function runConfigDelete(
   // first step: a run with -y has no plan and no question, so this line is the
   // only place that says it before something is deleted
   printMessage(neverTouchedLine(request, steps));
-  // `--include secrets` that reaches nothing says so: it deletes less than it
-  // was asked for, never more
-  const notReached = secretsNotReachedLine(request, steps);
-  if (notReached) printMessage(notReached);
+  // an `--include` of a step that reaches nothing says so: it deletes less than
+  // it was asked for, never more
+  for (const line of notReachedLines(request, steps)) printMessage(line);
   if (reset) {
-    for (const line of resetHeadLines(request, steps, baseline, rows, now)) {
+    for (const line of resetHeadLines(
+      request,
+      steps,
+      rowsBaseline,
+      rowsBaseline !== baseline,
+      rows,
+      now
+    )) {
       printMessage(line);
     }
   }

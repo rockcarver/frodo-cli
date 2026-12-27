@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset -d": should say what a reset of the UI configuration would change 1`] = `""`;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset -d": should say what a reset of the UI configuration would change 2`] = `
+"Settings ui-config: already at the default
+"
+`;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset": should return the UI configuration to the default 1`] = `""`;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset": should return the UI configuration to the default 2`] = `
+"Settings ui-config: already at the default
+"
+`;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo idm ui-config reset "frodo idm ui-config reset": should write the default over a changed value 2`] = `
+"Settings ui-config: reset: configuration.defaultNotificationType
+"
+`;

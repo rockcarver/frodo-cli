@@ -16,6 +16,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  provider          [Cloud-only] Manage the email provider configuration.
   template          Manage email templates.
 
 Utilities:

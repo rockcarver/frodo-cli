@@ -36,6 +36,7 @@ jest.unstable_mockModule(
 const leafCors = jest.fn();
 jest.unstable_mockModule('../../src/ops/configManager/FrConfigCorsOps', () => ({
   configManagerDeleteCors: leafCors,
+  configManagerResetCorsFilter: jest.fn(),
 }));
 
 const leafTelemetry = jest.fn();

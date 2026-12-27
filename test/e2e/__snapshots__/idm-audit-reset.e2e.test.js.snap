@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm audit reset "frodo idm audit reset -d": should say what a reset of the audit configuration would change 1`] = `""`;
+
+exports[`frodo idm audit reset "frodo idm audit reset -d": should say what a reset of the audit configuration would change 2`] = `
+"Settings audit: already at the default
+"
+`;
+
+exports[`frodo idm audit reset "frodo idm audit reset": should return the audit configuration to the default 1`] = `""`;
+
+exports[`frodo idm audit reset "frodo idm audit reset": should return the audit configuration to the default 2`] = `
+"Settings audit: already at the default
+"
+`;
+
+exports[`frodo idm audit reset "frodo idm audit reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo idm audit reset "frodo idm audit reset": should write the default over a changed value 2`] = `
+"Settings audit: reset: eventTopics.activity.passwordFields
+"
+`;

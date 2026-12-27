@@ -244,6 +244,20 @@ const IDM_CLOSING: Record<IdmFilterOutcome, string> = {
 };
 
 /**
+ * The IDM CORS filter alone returned to its default values, for `frodo service cors reset`: the part that
+ * `delete cors --deep` runs, without a delete. A filter that the tenant does not have is not made.
+ * @param {boolean} dryRun true to only read and say what would be reset. Default: false
+ * @returns {Promise<boolean>} true if the filter is at the default values (reset, or already there; in a dry run, would be), false if it is not there or cannot be read or written
+ */
+export async function configManagerResetCorsFilter(
+  dryRun: boolean = false
+): Promise<boolean> {
+  const run = new OperationRun({ unit: 'CORS operation' });
+  const outcome = await resetIdmCorsFilter(run, dryRun, false);
+  return outcome === 'reset' || outcome === 'already';
+}
+
+/**
  * Delete the named configurations of the global CORS service: one, or all of them. The service
  * entry itself is never changed, and neither is the IDM CORS filter,
  * unless `deep` is true, which also resets the filter to its defaults and deletes nothing more.

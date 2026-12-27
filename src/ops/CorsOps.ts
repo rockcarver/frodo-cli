@@ -1,4 +1,7 @@
-import { configManagerDeleteCors } from './configManager/FrConfigCorsOps';
+import {
+  configManagerDeleteCors,
+  configManagerResetCorsFilter,
+} from './configManager/FrConfigCorsOps';
 
 /**
  * Delete the named CORS configurations of the global CORS service: the one with
@@ -23,4 +26,14 @@ export async function deleteCors(
   options: { deep?: boolean; plan?: boolean } = {}
 ): Promise<boolean> {
   return configManagerDeleteCors(corsId, dryRun, allowFailures, options);
+}
+
+/**
+ * Return the IDM CORS filter to its default values. Its `initParams` and `urlPatterns` are written, every other key
+ * stays, and nothing is deleted. It writes only if something differs, and it never makes a filter that is not there.
+ * @param {boolean} dryRun true to show what would be reset and change nothing. Default: false
+ * @returns {Promise<boolean>} true if the filter is at its default values or, in a dry run, would be, false otherwise
+ */
+export async function resetCors(dryRun = false): Promise<boolean> {
+  return configManagerResetCorsFilter(dryRun);
 }

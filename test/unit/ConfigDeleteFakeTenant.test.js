@@ -129,7 +129,7 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
   test('-d plans every step in the order of the table, sends nothing that changes the tenant and exits 0', async () => {
     const { deploymentMapDelete } =
       await import('../../src/ops/ConfigDeleteSteps.ts');
-    const result = tenant.run('config delete --all --include secrets -d');
+    const result = tenant.run('config delete --all --include secrets --include telemetry -d');
 
     expect(result.status).toBe(0);
     expect(tenant.writes()).toEqual([]);
@@ -212,7 +212,7 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
   });
 
   test('a full run deletes every object before the objects it names, and leaves only what the command never deletes', () => {
-    const result = tenant.run('config delete --all --include secrets -y');
+    const result = tenant.run('config delete --all --include secrets --include telemetry -y');
 
     expect(result.status).toBe(0);
     const writes = tenant.writes();
@@ -415,16 +415,16 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
     return result.output;
   };
 
-  test('a plan without the name has 28 steps, the variables last, no step for the secrets, and no request that touches a secret', () => {
+  test('a plan without the name has 27 steps, the variables last, no step for the secrets, and no request that touches a secret', () => {
     const result = tenant.run('config delete --all -d');
 
     expect(result.status).toBe(0);
     expect(tenant.writes()).toEqual([]);
     expect(touchingSecrets()).toEqual([]);
     expect(stepLines(result.output).at(-1)).toBe(
-      'Step 28/28 environment variables'
+      'Step 27/27 environment variables'
     );
-    expect(result.output).toContain('Summary: 28 steps planned');
+    expect(result.output).toContain('Summary: 27 steps planned');
     expect(result.output).not.toContain('environment secrets');
     expect(result.output).not.toContain('Dry run: Deleting secret: ');
     // said once, in the line of what is never touched
@@ -443,7 +443,7 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
     const steps = tenant.writes().map(stepOfWrite);
     expect(steps).not.toContain('secrets');
     expect(steps.at(-1)).toBe('variables');
-    expect(result.output).toContain('Summary: 28 steps run');
+    expect(result.output).toContain('Summary: 27 steps run');
     expect(result.output).toContain(
       'the values of ESV secrets (--include secrets adds them)'
     );
@@ -470,7 +470,7 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
         )
       ).toBe(true);
     }
-    expect(result.output).toContain('Summary: 29 steps run');
+    expect(result.output).toContain('Summary: 28 steps run');
     expect(result.output).not.toContain('--include secrets adds them');
     const output = listed();
     expect(output).not.toContain('esv-a');
@@ -487,12 +487,12 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
     expect(result.output).toContain('Dry run: Deleting secret: esv-a');
     expect(result.output).toContain('Dry run: Deleting secret: esv-b');
     expect(
-      result.output.match(/^Step 29\/29 environment secrets$/gm)
+      result.output.match(/^Step 28\/28 environment secrets$/gm)
     ).toHaveLength(1);
-    expect(result.output).toContain('Summary: 29 steps planned');
+    expect(result.output).toContain('Summary: 28 steps planned');
     // the secrets are the last of the steps, and the plan sends only reads
     expect(stepLines(result.output).at(-1)).toBe(
-      'Step 29/29 environment secrets'
+      'Step 28/28 environment secrets'
     );
     expect(
       tenant
@@ -514,7 +514,7 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
       const plan = tenant.run(line);
 
       expect(plan.status).toBe(0);
-      expect(plan.output).toContain('Step 29/29 environment secrets');
+      expect(plan.output).toContain('Step 28/28 environment secrets');
       expect(tenant.requests().length).toBeGreaterThan(0);
     }
   );
@@ -608,6 +608,42 @@ describe('a ForgeOps or classic deployment has no ESV secrets: --include secrets
   });
 });
 
+describe('the log exporters of a tenant: kept unless --include telemetry names them', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    telemetry: { otlp: [{ id: 'o1' }], splunk: [] },
+  }));
+  const touchingExporters = () =>
+    tenant.urls().filter((url) => url.includes('/telemetry/'));
+
+  test.each([['-y'], ['-d']])(
+    'without the name a run with %s sends no request for them and says once, in the line of what is never touched, what adds them',
+    (word) => {
+      const result = tenant.run(`config delete --all ${word}`);
+
+      expect(result.status).toBe(0);
+      expect(touchingExporters()).toEqual([]);
+      expect(
+        result.output.match(
+          /the log exporters \(--include telemetry adds them\)/g
+        )
+      ).toHaveLength(1);
+    }
+  );
+
+  test('with the name the run deletes them and exits 0', () => {
+    const result = tenant.run('config delete --all --include telemetry -y');
+
+    expect(result.status).toBe(0);
+    expect(
+      tenant
+        .writes()
+        .filter((write) => /^DELETE .*\/telemetry\/.*o1$/.test(write))
+    ).toHaveLength(1);
+    expect(result.output).not.toContain('--include telemetry adds them');
+  });
+});
+
 describe('a delete of a secret that fails', () => {
   const tenant = useTenant(() => ({
     ...tenantData(),
@@ -628,7 +664,7 @@ describe('a delete of a secret that fails', () => {
 
     expect(result.status).toBe(1);
     expect(result.output).toMatch(/1 of 2 secrets? failed/);
-    expect(result.output).toMatch(/1 of 29 steps failed/);
+    expect(result.output).toMatch(/1 of 28 steps failed/);
     expect(
       tenant
         .writes()
@@ -985,7 +1021,8 @@ describe('a journey with an id that is not a plain name, which an OAuth2 client 
  * items with the name of the id and the count of one.
  */
 /** The ESV secrets are in a plan only when they are named: the words of the command for the step that deletes them. */
-const include = (step) => (step === 'secrets' ? ' --include secrets' : '');
+const include = (step) =>
+  step === 'secrets' || step === 'telemetry' ? ` --include ${step}` : '';
 
 describe.each([
   [
@@ -3357,7 +3394,7 @@ describe('a step that cannot read what it deletes', () => {
       expect(result.status).toBe(1);
       expect(result.output).toContain(message);
       // the journeys step fails too when what it reads to find what names a journey cannot be read: it keeps them
-      expect(result.output).toMatch(/\d of 28 steps failed/);
+      expect(result.output).toMatch(/\d of 27 steps failed/);
       expect(result.output).toContain(`  - ${label}`);
       const steps = tenant.writes().map(stepOfWrite);
       const writes = tenant.writes();
@@ -3415,7 +3452,7 @@ describe('a delete of an OAuth2 client, an agent, a circle of trust or a remote 
 
       expect(result.status).toBe(1);
       expect(result.output).toContain(`1 of 1 ${noun} failed`);
-      expect(result.output).toMatch(/1 of 28 steps failed/);
+      expect(result.output).toMatch(/1 of 27 steps failed/);
       expect(tenant.writes().map(stepOfWrite)).toEqual(
         expect.arrayContaining(['variables'])
       );
@@ -3745,7 +3782,16 @@ describe('what is refused before the login', () => {
     }
   );
 
-  test.each([['csp'], ['kba'], ['cors'], ['password-policy'], ['ui-config']])(
+  test.each([['csp'], ['password-policy']])(
+    'the guarded type %s is refused without --reset before the login, and the refusal says that it needs it',
+    (type) => {
+      expect(refused(`config delete --all -y --include ${type}`)).toContain(
+        `--include ${type} needs --reset`
+      );
+    }
+  );
+
+  test.each([['kba'], ['cors'], ['ui-config']])(
     'the safe type %s is refused as a name before the login, with and without --reset: --reset alone resets it',
     (type) => {
       for (const reset of ['', '--reset']) {
@@ -3825,7 +3871,9 @@ describe('every step is the regular delete of its type', () => {
       regular.run(command, { realm: 'alpha' });
     }
 
-    const result = whole.run('config delete --all --include secrets -y');
+    const result = whole.run(
+      'config delete --all --include secrets --include telemetry -y'
+    );
 
     expect(result.status).toBe(0);
     expect(regular.writes().length).toBeGreaterThan(25);

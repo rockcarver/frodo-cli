@@ -1,6 +1,8 @@
 import { FrodoStubCommand } from '../FrodoCommand';
 import AddAutoidStaticUserMappingCmd from './admin-add-autoid-static-user-mapping.js';
+import CookieDomainCmd from './admin-cookie-domain.js';
 import CreateOAuth2ClientWithAdminPrivilegesCmd from './admin-create-oauth2-client-with-admin-privileges.js';
+import CspCmd from './admin-csp.js';
 import ExecuteRfc7523AuthzGrantFlowCmd from './admin-execute-rfc7523-authz-grant-flow.js';
 import FederationCmd from './admin-federation.js';
 import GenerateRfc7523AuthzGrantArtefactsCmd from './admin-generate-rfc7523-authz-grant-artefacts.js';
@@ -23,6 +25,10 @@ export default function setup() {
   );
 
   program.addCommand(FederationCmd().name('federation'));
+
+  program.addCommand(CookieDomainCmd().name('cookie-domain'));
+
+  program.addCommand(CspCmd().name('csp'));
 
   program.addCommand(
     CreateOAuth2ClientWithAdminPrivilegesCmd().name(

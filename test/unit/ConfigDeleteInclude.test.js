@@ -43,16 +43,19 @@ function polluted(properties, body) {
 }
 
 describe('the names that --include takes are one list of data', () => {
-  test('it holds the ESV secrets and the seven guarded settings types of the table, in the order of the table, and nobody can change it', () => {
+  test('it holds the ESV secrets, the log exporters and the nine guarded settings types of the table, in the order of the table, and nobody can change it', () => {
     expect(INCLUDE_NAMES).toEqual([
       'secrets',
+      'telemetry',
       'access-config',
       'audit',
       'authn',
       'cookie-domains',
+      'csp',
       'email-provider',
       'idm-authentication',
       'org-privileges',
+      'password-policy',
     ]);
     expect(Object.isFrozen(INCLUDE_NAMES)).toBe(true);
   });
@@ -62,19 +65,12 @@ describe('the names that --include takes are one list of data', () => {
       .filter((entry) => entry.guarded && entry.source !== 'none')
       .map((entry) => entry.type);
 
-    expect(INCLUDE_NAMES.slice(1)).toEqual(guarded);
-    expect(guarded).toHaveLength(7);
+    expect(INCLUDE_NAMES.slice(2)).toEqual(guarded);
+    expect(guarded).toHaveLength(9);
   });
 
   test('no safe type and no type without a default is a name', () => {
-    for (const type of [
-      'cors',
-      'csp',
-      'kba',
-      'password-policy',
-      'ui-config',
-      'config-metadata',
-    ]) {
+    for (const type of ['cors', 'kba', 'ui-config', 'config-metadata']) {
       expect(INCLUDE_NAMES).not.toContain(type);
     }
   });
@@ -85,6 +81,7 @@ describe('parseInclude: what was typed', () => {
     ['the option was not given', undefined, []],
     ['it was given no value', [], []],
     ['secrets', ['secrets'], ['secrets']],
+    ['telemetry', ['telemetry'], ['telemetry']],
     ['secrets twice counts once', ['secrets', 'secrets'], ['secrets']],
     [
       'secrets three times counts once',
@@ -413,51 +410,68 @@ describe('parseInclude: a list that is not what an option holds', () => {
   });
 });
 
-describe('stepsFor: the secrets are in the plan only when they are included', () => {
+describe('stepsFor: the secrets and the log exporters are in the plan only when they are included', () => {
   const everything = scopeOf({});
   const withSecrets = new Set(['secrets']);
+  const withBoth = new Set(['secrets', 'telemetry']);
+  const NAMED = ['secrets', 'telemetry'];
 
-  test('without the name a Cloud run plans 28 steps, and the variables are the last', () => {
+  test('without a name a Cloud run plans 27 steps, and the variables are the last', () => {
     const steps = names(stepsFor('cloud', everything));
 
-    expect(steps).toHaveLength(28);
-    expect(steps).not.toContain('secrets');
+    expect(steps).toHaveLength(27);
+    for (const name of NAMED) expect(steps).not.toContain(name);
     expect(steps.at(-1)).toBe('variables');
     // an empty set says the same as no set
     expect(names(stepsFor('cloud', everything, new Set()))).toEqual(steps);
   });
 
-  test('with the name it plans 29, the secrets are the last, and the other 28 are the same, in the same order', () => {
+  test('with both names it plans 29, the secrets are the last, and the other 27 are the same, in the same order', () => {
     const without = names(stepsFor('cloud', everything));
-    const included = names(stepsFor('cloud', everything, withSecrets));
+    const included = names(stepsFor('cloud', everything, withBoth));
 
     expect(included).toHaveLength(29);
     expect(included.at(-1)).toBe('secrets');
-    expect(included.slice(0, -1)).toEqual(without);
+    expect(included.filter((name) => !NAMED.includes(name))).toEqual(without);
     expect(included).toEqual(names(deploymentMapDelete.cloud));
   });
+
+  test.each(NAMED.map((name) => [name]))(
+    'the name %s adds its own step and no other',
+    (name) => {
+      const included = names(stepsFor('cloud', everything, new Set([name])));
+
+      expect(included).toHaveLength(28);
+      expect(included.filter((step) => step !== name)).toEqual(
+        names(stepsFor('cloud', everything))
+      );
+    }
+  );
 
   test.each([
     ['--static', { static: true }],
     ['--realm-only', { realmOnly: true }],
     ['--static --global-only', { static: true, globalOnly: true }],
-  ])('%s does not reach the secrets, included or not', (_scope, options) => {
-    const scope = scopeOf(options);
+  ])(
+    '%s does not reach the secrets or the log exporters, included or not',
+    (_scope, options) => {
+      const scope = scopeOf(options);
 
-    expect(names(stepsFor('cloud', scope, withSecrets))).not.toContain(
-      'secrets'
-    );
-    expect(names(stepsFor('cloud', scope, withSecrets))).toEqual(
-      names(stepsFor('cloud', scope))
-    );
-  });
+      for (const name of NAMED) {
+        expect(names(stepsFor('cloud', scope, withBoth))).not.toContain(name);
+      }
+      expect(names(stepsFor('cloud', scope, withBoth))).toEqual(
+        names(stepsFor('cloud', scope))
+      );
+    }
+  );
 
   test.each([
     ['--dynamic'],
     ['--global-only'],
     ['--dynamic --global-only'],
     ['--realm-only --global-only'],
-  ])('%s reaches the secrets when they are included', (words) => {
+  ])('%s reaches both when they are included', (words) => {
     const options = Object.fromEntries(
       words
         .split(' ')
@@ -467,21 +481,25 @@ describe('stepsFor: the secrets are in the plan only when they are included', ()
         ])
     );
 
-    expect(names(stepsFor('cloud', scopeOf(options), withSecrets))).toContain(
-      'secrets'
-    );
-    expect(names(stepsFor('cloud', scopeOf(options)))).not.toContain('secrets');
+    for (const name of NAMED) {
+      expect(names(stepsFor('cloud', scopeOf(options), withBoth))).toContain(
+        name
+      );
+      expect(names(stepsFor('cloud', scopeOf(options)))).not.toContain(name);
+    }
   });
 
   test.each([['forgeops'], ['classic']])(
-    '%s has no secrets to include: the plan is the same with the name',
+    '%s has no secrets and no log exporters to include: the plan is the same with the names',
     (deployment) => {
-      expect(names(stepsFor(deployment, everything, withSecrets))).toEqual(
+      expect(names(stepsFor(deployment, everything, withBoth))).toEqual(
         names(stepsFor(deployment, everything))
       );
-      expect(
-        names(stepsFor(deployment, everything, withSecrets))
-      ).not.toContain('secrets');
+      for (const name of NAMED) {
+        expect(
+          names(stepsFor(deployment, everything, withBoth))
+        ).not.toContain(name);
+      }
     }
   );
 
@@ -515,16 +533,16 @@ describe('stepsFor: the secrets are in the plan only when they are included', ()
       })
     );
 
-    expect(answers.byDefault).not.toContain('secrets');
-    expect(answers.byDefault).toHaveLength(28);
-    expect(answers.empty).toHaveLength(28);
+    for (const name of NAMED) expect(answers.byDefault).not.toContain(name);
+    expect(answers.byDefault).toHaveLength(27);
+    expect(answers.empty).toHaveLength(27);
     expect(answers.unknown).toEqual([]);
   });
 });
 
 describe('parseInclude: the guarded settings types need --reset', () => {
-  const GUARDED = INCLUDE_NAMES.slice(1);
-  const SAFE = ['cors', 'csp', 'kba', 'password-policy', 'ui-config'];
+  const GUARDED = INCLUDE_NAMES.slice(2);
+  const SAFE = ['cors', 'kba', 'ui-config'];
 
   test.each(GUARDED.map((name) => [name]))(
     '%s is a name with --reset, and is included',
@@ -550,16 +568,20 @@ describe('parseInclude: the guarded settings types need --reset', () => {
     }
   );
 
-  test('secrets needs nothing: with and without --reset', () => {
-    expect([...parseInclude(['secrets'], true).include]).toEqual(['secrets']);
-    expect([...parseInclude(['secrets'], false).include]).toEqual(['secrets']);
-    expect([...parseInclude(['secrets']).include]).toEqual(['secrets']);
-  });
+  test.each([['secrets'], ['telemetry']])(
+    '%s needs nothing: with and without --reset',
+    (name) => {
+      expect([...parseInclude([name], true).include]).toEqual([name]);
+      expect([...parseInclude([name], false).include]).toEqual([name]);
+      expect([...parseInclude([name]).include]).toEqual([name]);
+    }
+  );
 
   test('the names are kept in the order of the list, whatever order they were typed in, and a name that is typed twice counts once', () => {
     const typed = [
       'org-privileges',
       'audit',
+      'telemetry',
       'secrets',
       'audit',
       'access-config',
@@ -568,6 +590,7 @@ describe('parseInclude: the guarded settings types need --reset', () => {
 
     expect([...parseInclude(typed, true).include]).toEqual([
       'secrets',
+      'telemetry',
       'access-config',
       'audit',
       'authn',
@@ -578,7 +601,7 @@ describe('parseInclude: the guarded settings types need --reset', () => {
     ]);
   });
 
-  test('all seven and the secrets together are one answer', () => {
+  test('all nine, the secrets and the log exporters together are one answer', () => {
     expect([...parseInclude(INCLUDE_NAMES, true).include]).toEqual([
       ...INCLUDE_NAMES,
     ]);
@@ -610,8 +633,8 @@ describe('parseInclude: the guarded settings types need --reset', () => {
   });
 
   test('a good name and a safe one, in either order, is refused as a whole', () => {
-    expect(refused(parseInclude(['audit', 'csp'], true))).toBe(true);
-    expect(refused(parseInclude(['csp', 'audit'], true))).toBe(true);
+    expect(refused(parseInclude(['audit', 'kba'], true))).toBe(true);
+    expect(refused(parseInclude(['kba', 'audit'], true))).toBe(true);
   });
 
   test.each([

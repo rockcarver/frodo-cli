@@ -10,8 +10,8 @@ import {
 /**
  * The reset phase inside the runner of `frodo config delete --all --reset` (src/ops/ConfigDeleteOps.ts): the order of the
  * delete steps and the resets, which types the scope words reach, what a plan and a run say, the exit codes, the
- * question and the footer. The rows are made up and the writers are injected through the deps: the shipped baseline is
- * empty, and nothing here can reach a tenant. What the real command sends is in ConfigDeleteFakeTenant.test.js and in
+ * question and the footer. The rows are made up and the writers are injected through the deps, the rows that ship are
+ * left out (one block says what they do), and nothing here can reach a tenant. What the real command sends is in ConfigDeleteFakeTenant.test.js and in
  * ConfigDeleteResetFakeTenant.test.js.
  */
 const printed = [];
@@ -54,10 +54,14 @@ const ALL_GUARDED = new Set([
   'audit',
   'authn',
   'cookie-domains',
+  'csp',
   'email-provider',
   'idm-authentication',
   'org-privileges',
+  'password-policy',
 ]);
+/** The two guarded types that a reset can loosen the tenant with: a test that wants their writers to run names them. */
+const LOOSENING = new Set(['csp', 'password-policy']);
 
 const request = (overrides = {}) => ({
   deployment: 'cloud',
@@ -112,6 +116,7 @@ function world({ answers = {}, steps = {}, baselines } = {}) {
       runs,
       resets,
       baselines: baselines ?? { cloud: baselineOf() },
+      shippedRows: {},
       setRealm: (name) => {
         realm = name;
       },
@@ -132,7 +137,7 @@ beforeEach(() => {
 });
 
 describe('the order: authn first, the other types after the steps of their place, the safe ones before the guarded ones', () => {
-  test('every realm: authn, the 13 steps, then password-policy and org-privileges; then the tenant: its steps, then the tenant types', async () => {
+  test('every realm: authn, the 13 steps, then org-privileges and password-policy; then the tenant: its steps, then the tenant types', async () => {
     const { calls, deps } = world();
 
     const outcome = await runConfigDelete(
@@ -145,19 +150,19 @@ describe('the order: authn first, the other types after the steps of their place
     const perRealm = (realm) => [
       `reset authn@${realm}`,
       ...realmSteps.map((name) => `${name}@${realm}`),
-      `reset password-policy@${realm}`,
       `reset org-privileges@${realm}`,
+      `reset password-policy@${realm}`,
     ];
     expect(calls).toEqual([
       ...perRealm('alpha'),
       ...perRealm('bravo'),
       ...stepNames('global').map((name) => `${name}@bravo`),
-      'reset csp@-',
       'reset kba@-',
       'reset ui-config@-',
       'reset access-config@-',
       'reset audit@-',
       'reset cookie-domains@-',
+      'reset csp@-',
       'reset email-provider@-',
       'reset idm-authentication@-',
     ]);
@@ -243,8 +248,8 @@ describe('which types the scope words reach', () => {
 
       expect(settingsOf(other.calls)).toEqual(settingsOf(reference.calls));
     }
-    // password-policy once for each of the two realms, then csp, kba and ui-config: the guarded types are spared
-    expect(settingsOf(reference.calls)).toHaveLength(2 + 3);
+    // kba and ui-config: the guarded types, the two realm types among them, are spared
+    expect(settingsOf(reference.calls)).toHaveLength(2);
   });
 
   test('--dynamic alone resets none: one line says that the settings types are static and nothing is reset', async () => {
@@ -285,7 +290,10 @@ describe('which types the scope words reach', () => {
     const { written, deps } = world();
 
     await runConfigDelete(
-      request({ realms: ['alpha', 'bravo', 'charlie'] }),
+      request({
+        realms: ['alpha', 'bravo', 'charlie'],
+        include: new Set(['password-policy']),
+      }),
       deps
     );
 
@@ -305,23 +313,18 @@ describe('what is done with a type, and what the line says', () => {
 
     await runConfigDelete(request({ realms: ['alpha'] }), deps);
 
-    expect(written.map((entry) => entry.type)).toEqual([
-      'password-policy',
-      'csp',
-      'kba',
-      'ui-config',
-    ]);
+    expect(written.map((entry) => entry.type)).toEqual(['kba', 'ui-config']);
     expect(settingsLines()).toEqual([
       'Settings authn (realm alpha): spared: guarded, add --include authn',
-      'Settings password-policy (realm alpha): reset: password-policy.key',
       'Settings org-privileges (realm alpha): spared: guarded, add --include org-privileges',
-      'Settings csp: reset: csp.key',
+      'Settings password-policy (realm alpha): spared: guarded, add --include password-policy',
       'Settings kba: reset: kba.key',
       'Settings ui-config: reset: ui-config.key',
       'Settings config-metadata: no verified default: kept',
       'Settings access-config: spared: guarded, add --include access-config',
       'Settings audit: spared: guarded, add --include audit',
       'Settings cookie-domains: spared: guarded, add --include cookie-domains',
+      'Settings csp: spared: guarded, add --include csp',
       'Settings email-provider: spared: guarded, add --include email-provider',
       'Settings idm-authentication: spared: guarded, add --include idm-authentication',
     ]);
@@ -424,10 +427,13 @@ describe('what is done with a type, and what the line says', () => {
     const plan = world();
     const run = world();
 
-    await runConfigDelete(request({ dryRun: true }), plan.deps);
+    await runConfigDelete(
+      request({ dryRun: true, include: LOOSENING }),
+      plan.deps
+    );
     const planned = settingsLines();
     printed.length = 0;
-    await runConfigDelete(request(), run.deps);
+    await runConfigDelete(request({ include: LOOSENING }), run.deps);
     const done = settingsLines();
 
     expect(
@@ -451,7 +457,10 @@ describe('what is done with a type, and what the line says', () => {
       },
     });
 
-    const outcome = await runConfigDelete(request({ realms: [] }), deps);
+    const outcome = await runConfigDelete(
+      request({ realms: [], include: new Set(['csp']) }),
+      deps
+    );
 
     expect(outcome.ok).toBe(true);
     expect(lines()).toEqual(
@@ -489,10 +498,10 @@ describe('what is done with a type, and what the line says', () => {
       };
     }
 
-    await runConfigDelete(request(), deps);
+    await runConfigDelete(request({ include: LOOSENING }), deps);
     const first = writes.length;
     printed.length = 0;
-    await runConfigDelete(request(), deps);
+    await runConfigDelete(request({ include: LOOSENING }), deps);
 
     expect(first).toBe(2 * 1 + 3);
     expect(writes).toHaveLength(first);
@@ -603,7 +612,10 @@ describe('the exit code', () => {
       const { deps } = world();
       delete deps.resets.csp;
 
-      const outcome = await runConfigDelete(request({ allowFailures }), deps);
+      const outcome = await runConfigDelete(
+        request({ allowFailures, include: new Set(['csp']) }),
+        deps
+      );
 
       expect(outcome.ok).toBe(false);
       expect(lines()).toContain(
@@ -614,16 +626,22 @@ describe('the exit code', () => {
     }
   });
 
-  test('the shipped writers are the default: a baseline with rows and no injected writer fails every type that has a row, never silently', async () => {
+  test('the shipped writers are the default: with no injected writer each type with a row that the run reaches is handed to its own, which fails here because there is no tenant', async () => {
     const { deps } = world();
     delete deps.resets;
 
-    const outcome = await runConfigDelete(request({ realms: ['alpha'] }), deps);
+    const outcome = await runConfigDelete(
+      request({ realms: ['alpha'], include: LOOSENING }),
+      deps
+    );
 
     expect(outcome.ok).toBe(false);
     expect(
-      lines().filter((line) => line.includes('failed: no writer for this type'))
+      lines().filter((line) =>
+        line.includes('failed: the current settings cannot be read')
+      )
     ).toHaveLength(4);
+    expect(text()).not.toContain('no writer for this type');
   });
 
   test('a plan has the exit code of the run it previews: the same answers, the same ok', async () => {
@@ -653,7 +671,10 @@ describe('the exit code', () => {
       },
     });
 
-    const outcome = await runConfigDelete(request({ realms: ['alpha'] }), deps);
+    const outcome = await runConfigDelete(
+      request({ realms: ['alpha'], include: new Set(['csp']) }),
+      deps
+    );
 
     expect(outcome.ok).toBe(true);
     expect(text()).not.toMatch(/steps failed/);
@@ -906,7 +927,6 @@ describe('what a run says that it leaves alone', () => {
       lines().filter((line) => line.includes('--include audit was given'))
     ).toEqual([]);
     expect(written.map((entry) => entry.type)).toEqual([
-      'csp',
       'kba',
       'ui-config',
       'audit',
@@ -986,7 +1006,7 @@ describe('the question', () => {
     const warning = ask({});
 
     expect(warning).toContain(
-      '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors, password-policy, csp, kba, ui-config.'
+      '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors, kba, ui-config.'
     );
     expect(warning).not.toContain('The guarded types that were included');
     expect(warning).not.toMatch(/audit|authn|access-config/);
@@ -1112,13 +1132,13 @@ describe('the footer is what the plan shows: eight combinations', () => {
       { realmOnly: true, reset: true, allowFailures: true },
     ],
     [
-      '--global-only --reset --force --allow-failures --include secrets --include org-privileges',
+      '--global-only --reset --force --allow-failures --include secrets --include telemetry --include csp',
       {
         globalOnly: true,
         reset: true,
         force: true,
         allowFailures: true,
-        include: ['org-privileges', 'secrets'],
+        include: ['csp', 'telemetry', 'secrets'],
       },
     ],
   ];
@@ -1255,11 +1275,17 @@ describe('what comes from outside is data', () => {
 
     const outcome = await withPollution(
       { resets: { value: { csp: planted }, writable: true } },
-      () => runConfigDelete(request({ realms: [] }), deps)
+      () =>
+        runConfigDelete(
+          request({ realms: [], include: new Set(['csp']) }),
+          deps
+        )
     );
 
     expect(outcome.ok).toBe(false);
-    expect(text()).toContain('Settings csp: failed: no writer for this type');
+    expect(text()).toContain(
+      'Settings csp: failed: the current settings cannot be read'
+    );
     expect(text()).not.toContain('PLANTED');
   });
 
@@ -1299,12 +1325,14 @@ describe('what comes from outside is data', () => {
         listKeys: { value: listed, writable: true },
         resets: { value: { csp: planted }, writable: true },
       },
-      () => runConfigDelete(request(), deps)
+      () => runConfigDelete(request({ include: new Set(['csp']) }), deps)
     );
 
-    // the real clock: a baseline of 2026 is not a date in the future; the shipped writers: none, so every row fails
+    // the real clock: a baseline of 2026 is not a date in the future; the shipped writers, which have no tenant here
     expect(text()).not.toContain('cannot be used for --reset');
-    expect(text()).toContain('Settings csp: failed: no writer for this type');
+    expect(text()).toContain(
+      'Settings csp: failed: the current settings cannot be read'
+    );
     expect(text()).not.toContain('PLANTED');
     expect(outcome.ok).toBe(false);
     expect(listed).not.toHaveBeenCalled();
@@ -1350,5 +1378,90 @@ describe('what comes from outside is data', () => {
     expect([
       ...baselineKeys('cloud', 'journeys', 'realm', { cloud: baseline }),
     ]).toEqual(['Login']);
+  });
+});
+
+describe('the rows that ship', () => {
+  const shipped = () =>
+    baselineOf({ harvestedOn: '2026-11-25', settings: [rowOf('csp')] });
+  const settingsWritten = (written) => written.map((entry) => entry.type);
+
+  test('are used where the baseline of the objects holds none, and the head says that they are the defaults', async () => {
+    const { written, deps } = world({ baselines: {} });
+    deps.shippedRows = { cloud: shipped() };
+
+    const outcome = await runConfigDelete(
+      request({ realms: [], include: new Set(['csp']) }),
+      deps
+    );
+
+    expect(outcome.ok).toBe(true);
+    expect(settingsWritten(written)).toEqual(['csp']);
+    expect(lines().filter((line) => line.startsWith('Reset ('))).toEqual([
+      'Reset (defaults of 2026-11-25, 6 days old, cloud): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.',
+    ]);
+    // there is still no baseline of the objects, and the run says so
+    expect(text()).toContain('There is no baseline of platform defaults');
+  });
+
+  test('are passed over where the baseline of the objects holds rows of its own, also none', async () => {
+    for (const settings of [[rowOf('kba')], []]) {
+      printed.length = 0;
+      const { written, deps } = world({
+        baselines: { cloud: baselineOf({ settings }) },
+      });
+      deps.shippedRows = { cloud: shipped() };
+
+      await runConfigDelete(request({ realms: [] }), deps);
+
+      expect(settingsWritten(written)).toEqual(settings.map((r) => r.type));
+      expect(text()).toContain('Reset (baseline ');
+    }
+  });
+
+  test('are said to be old after 180 days, and the run goes on', async () => {
+    const { written, deps } = world({ baselines: {} });
+    deps.shippedRows = {
+      cloud: baselineOf({
+        harvestedOn: '2026-06-03',
+        settings: [rowOf('csp')],
+      }),
+    };
+
+    const outcome = await runConfigDelete(
+      request({ realms: [], include: new Set(['csp']) }),
+      deps
+    );
+
+    expect(outcome.ok).toBe(true);
+    expect(settingsWritten(written)).toEqual(['csp']);
+    expect(text()).toContain('The defaults are more than 180 days old');
+  });
+
+  test('are the ones of this version where the deps name none, and the question names what they overwrite', () => {
+    const warning = confirmationOf(
+      request({ include: new Set(['audit']) }),
+      stepsFor('cloud', scopeOf({})),
+      undefined,
+      new Date('2026-12-26T00:00:00Z')
+    ).warning;
+
+    expect(warning).toContain(
+      'what they hold now cannot be recovered from the tenant: cors, kba, ui-config, audit.'
+    );
+  });
+
+  test('a polluted Object.prototype supplies no rows: the run takes its own', async () => {
+    const { written, deps } = world({ baselines: {} });
+    delete deps.shippedRows;
+
+    await withPollution(
+      { shippedRows: { value: { cloud: shipped() }, writable: true } },
+      () => runConfigDelete(request({ realms: [] }), deps)
+    );
+
+    // the rows that ship are dated after the clock of this test, so they are refused, and the planted ones are not read
+    expect(written).toEqual([]);
+    expect(text()).toContain('the date of the harvest is in the future');
   });
 });
