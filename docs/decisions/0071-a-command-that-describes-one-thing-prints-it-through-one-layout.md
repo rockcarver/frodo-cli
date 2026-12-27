@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-18
+status: accepted
+date: 2026-12-25
 decision-makers:
   - maintainers
 applies-to:
@@ -8,6 +8,7 @@ applies-to:
   - test/unit/PropertyLayoutGuard.test.js
 issues:
   - rockcarver/frodo-cli#1737
+seal: sha256-g1:4bc265aaf337a4843af14db2343a74a8b4fe277916848acdea3aefba6121326f
 ---
 
 # A command that describes one thing prints it through one layout
@@ -20,7 +21,7 @@ The output of a `describe` was laid out by hand or by table helpers that wrap no
 
 - **A command that describes one thing prints a heading line, a block of label and value rows, then one headed section for each list or nested part, through `printDocument` of `src/utils/terminal/Console.ts`.** The parts are those of `src/utils/terminal/PropertyLayout.ts`. `renderDocument` returns the same text for code that does not print it.
 - **The layout does the wrapping.** A command never builds `Label: value` lines with a hanging indent and never wraps a value by hand. The layout wraps a value to the terminal width without loss and prints it whole when stdout is not a terminal or goes to a file. It never cuts a URL or an id: such a word that does not fit runs past the edge of the terminal, so that it can be copied.
-- **A value that a tenant gives is shown as text.** Control characters, escape sequences and invisible format characters are printed as `\xNN` or `\u{...}`, so that a value cannot move the cursor or colour the terminal.
+- **A value that a tenant gives is shown as text.** Control characters, escape sequences and invisible format characters are printed as `\xNN` or `\u{...}`, so that a value cannot move the cursor or colour the terminal. A tab is printed as a space, and a zero-width joiner between two emoji is kept, because it joins them into one picture.
 - **`createKeyValueTable`, `createObjectTable` and `getTableRowsFromArray` are deprecated and stay as they are** until the last command that calls them has moved. `test/unit/PropertyLayoutGuard.test.js` fails for a new use, and its list of the files that still call them only shrinks. `createTable`, for lists with columns, is not covered.
 - **`--json` prints the library's object and is not laid out.** A command that lays out its output another way says why in a comment.
 - Only `src/utils/terminal/` imports `cli-table3`, as `test/unit/UtilsLayout.test.js` checks.
