@@ -9,10 +9,12 @@ import { inspectRow, ownItems, ownMembers } from '../ConfigDeleteResetCore';
  * customer's and is deleted. It also holds the rows of the settings types: the
  * default that a reset returns a settings object to.
  *
- * There is no baseline yet. A deployment type that has no entry here has no
- * baseline, and the run says so loudly: the list of what is protected is then
+ * There is no baseline of keys yet. A deployment type that has no entry here has
+ * no baseline, and the run says so loudly: the list of what is protected is then
  * incomplete. A harvest adds one entry per deployment type, with the data files
- * next to this one.
+ * next to this one. The rows of the settings types of Identity Cloud are shipped
+ * already, in `cloud.ts`: they are not an entry here until the keys exist, so
+ * that no run says that it spares objects it cannot tell from yours.
  */
 
 /** The deployment types a baseline can be harvested for. */
@@ -56,7 +58,7 @@ export type Baseline = {
   settings?: SettingsRow[];
 };
 
-/** The baselines that exist, by deployment type. Empty until a harvest adds one. */
+/** The baselines of the objects that exist, by deployment type. Empty until a harvest adds their keys. */
 export const BASELINES: Partial<Record<BaselineDeployment, Baseline>> = {};
 
 /** The most rows a baseline may hold: the 13 settings types, in a shared row or a row per realm. */
