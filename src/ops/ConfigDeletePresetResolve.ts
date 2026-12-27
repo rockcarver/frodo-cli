@@ -596,6 +596,9 @@ export async function checkKeptValues(
         notFound.push(valueLine(missing, where));
       }
     } else if (
+      // a default that names a stock object which cannot be used is the reset's to say: it writes nothing for that
+      // type, says why, and goes on with the others
+      answer.outcome !== 'refused' &&
       answer.outcome !== 'not-found' &&
       answer.outcome !== 'not-applicable'
     ) {

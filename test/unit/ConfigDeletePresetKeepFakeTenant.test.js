@@ -225,6 +225,16 @@ describe('what a kept object needs that is deleted', () => {
     );
   });
 
+  test('not of the journey that a kept client names, which the run keeps with it', () => {
+    const file = tenant.preset({
+      keep: { objects: { 'oauth-clients': ['rp'] } },
+    });
+    const result = tenant.run(`config delete --all --preset ${file} -d`);
+
+    expect(result.output).not.toContain("names journey 'Payment'");
+    expect(result.output).not.toContain("delete journey 'Payment'");
+  });
+
   test('nothing is said when what it needs stays too', () => {
     const file = tenant.preset({
       keep: {
@@ -255,7 +265,10 @@ const withApplication = () => {
       _id: 'app-1',
       _rev: '1',
       name: 'My App',
-      ssoEntities: { oidcId: 'rp' },
+      ssoEntities: {
+        oidcId: 'rp',
+        idpPrivateId: Buffer.from('urn:example:sp-a').toString('base64'),
+      },
       connectorId: 'zion',
       mappingNames: [MAPPING],
     },
@@ -414,6 +427,14 @@ describe('applications that are left alone keep what they own', () => {
       "connector 'zion' (part of application 'My App', which the preset leaves alone)"
     );
     expect(result.output).not.toContain("delete journey 'Payment'");
+  });
+
+  test('a SAML provider of an application stays too', () => {
+    const file = tenant.preset({ exclude: ['apps'] });
+    const result = tenant.run(`config delete --all --preset ${file} -y`);
+
+    expect(result.status).toBe(0);
+    expect(tenant.writes().join('\n')).not.toContain('/saml2/');
   });
 
   test('a part type that is left alone too is not listed a second time', () => {

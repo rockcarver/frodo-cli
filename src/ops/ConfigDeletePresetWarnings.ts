@@ -113,6 +113,12 @@ const byName =
   (object: PresetObject): boolean =>
     object.names.includes(name);
 
+/** The kept objects whose own journey the journeys step keeps with them: there is nothing to warn about. */
+const KEEPS_ITS_JOURNEY: ReadonlySet<string> = new Set([
+  'oauth-clients',
+  'saml',
+]);
+
 /** What one kept object needs. */
 function needsOf(holder: Holder, apps: PresetObject[]): Need[] {
   const needs: Need[] = [];
@@ -131,7 +137,10 @@ function needsOf(holder: Holder, apps: PresetObject[]): Need[] {
     );
   }
   for (const [key, value] of texts) {
-    if (/tree|journey/i.test(key)) {
+    // the members that the library reads as a reference of a client or provider to its journey keep that journey
+    const staysWithIt =
+      KEEPS_ITS_JOURNEY.has(holder.type) && /^(redirectT|t)reeName$/.test(key);
+    if (/tree|journey/i.test(key) && !staysWithIt) {
       add('journeys', 'journey', 'names', byName(value));
     }
     const theme = /themeId=([^\s;&]+)/.exec(value);

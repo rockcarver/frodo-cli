@@ -6,6 +6,7 @@ import { readDirectConfigurationSessionState } from '../../ops/cloud/EnvDirectCo
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { stateNote } from './DccHelp';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -21,6 +22,7 @@ export default function setup() {
   program
     .description('Retrieve the state of the direct configuration session.')
     .addOption(new Option('--json', 'Output in JSON format.'))
+    .addHelpText('after', stateNote)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
