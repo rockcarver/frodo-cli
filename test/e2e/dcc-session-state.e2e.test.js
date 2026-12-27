@@ -35,7 +35,7 @@ describe('frodo dcc session state', () => {
 });
 
 describe('frodo dcc session state and whether DCC applies', () => {
-    test.skip('"frodo dcc session state": should say that DCC is not needed on a tenant that takes direct changes', async () => {
+    test('"frodo dcc session state": should say that DCC is not needed on a tenant that takes direct changes', async () => {
         const CMD = `frodo dcc session state`;
         const { stderr } = await exec(CMD, {
             env: { ...env.env, FRODO_TEST_NAME: 'directChanges' },

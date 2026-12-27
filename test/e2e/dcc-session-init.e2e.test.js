@@ -35,7 +35,7 @@ describe('frodo dcc session init', () => {
 });
 
 describe('frodo dcc session init where DCC does not apply', () => {
-    test.skip('"frodo dcc session init": should send nothing to the session and exit 1 on a tenant that takes direct changes', async () => {
+    test('"frodo dcc session init": should send nothing to the session and exit 1 on a tenant that takes direct changes', async () => {
         const CMD = `frodo dcc session init`;
         const error = await exec(CMD, {
             env: { ...env.env, FRODO_TEST_NAME: 'directChanges' },
