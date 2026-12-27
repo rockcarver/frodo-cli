@@ -248,6 +248,7 @@ function depsOf({ calls = [], baseline = rows(), steps = {} } = {}) {
       runs,
       resets: writers(calls),
       baselines: { cloud: baseline },
+      shippedRows: {},
       setRealm: (name) => {
         realm = name;
       },
@@ -447,7 +448,6 @@ describe('(e) one failing writer', () => {
 });
 
 describe('(f) a type without a row', () => {
-
   test('a baseline with no row at all, and no baseline: every type says so, no request is sent, and the exit code is 0', async () => {
     await tenantWith();
     for (const baseline of [baselineOf({ settings: [] }), undefined]) {

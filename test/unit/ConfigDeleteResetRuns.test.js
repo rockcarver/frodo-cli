@@ -37,9 +37,8 @@ describe('the registry of the writers has a writer or a pending entry for every 
   };
   const runsByScope = { global: globalFamily.RUNS, realm: realmFamily.RUNS };
 
-  test('RESET_RUNS is empty today, and PENDING lists the 8 global and the 3 realm types with a row', () => {
-    expect(Object.keys(RESET_RUNS)).toEqual([]);
-    expect([...globalFamily.PENDING].sort()).toEqual([
+  test('each of the 8 global and the 3 realm types with a row has a writer, and nothing is pending', () => {
+    expect(Object.keys(globalFamily.RUNS).sort()).toEqual([
       'access-config',
       'audit',
       'cookie-domains',
@@ -49,11 +48,14 @@ describe('the registry of the writers has a writer or a pending entry for every 
       'kba',
       'ui-config',
     ]);
-    expect([...realmFamily.PENDING].sort()).toEqual([
+    expect(Object.keys(realmFamily.RUNS).sort()).toEqual([
       'authn',
       'org-privileges',
       'password-policy',
     ]);
+    expect(Object.keys(RESET_RUNS)).toHaveLength(11);
+    expect(globalFamily.PENDING).toEqual([]);
+    expect(realmFamily.PENDING).toEqual([]);
   });
 
   test('every type with a row is in RESET_RUNS or in the PENDING list of its family, and in no other', () => {
@@ -78,25 +80,22 @@ describe('the registry of the writers has a writer or a pending entry for every 
   });
 
   test('the check itself fails for a type that is in neither list, for one that is in both, and for a writer in the wrong family', () => {
-    const missing = {
-      global: globalFamily.PENDING.filter((type) => type !== 'kba'),
-      realm: realmFamily.PENDING,
-    };
-    expect(registryProblems(cloud, RESET_RUNS, missing, runsByScope)).toEqual([
-      'kba: neither',
-    ]);
-    const writer = async () => ({ outcome: 'already' });
+    const withoutKba = Object.fromEntries(
+      Object.entries(RESET_RUNS).filter(([type]) => type !== 'kba')
+    );
     expect(
-      registryProblems(cloud, { kba: writer }, pendingByScope, runsByScope)
-    ).toEqual(['kba: both', 'kba: writer of the wrong family']);
+      registryProblems(cloud, withoutKba, pendingByScope, runsByScope)
+    ).toEqual(['kba: neither']);
+    const pendingKba = { ...pendingByScope, global: ['kba'] };
     expect(
-      registryProblems(
-        cloud,
-        { kba: writer },
-        { ...pendingByScope, global: missing.global },
-        { global: { kba: writer }, realm: {} }
-      )
-    ).toEqual([]);
+      registryProblems(cloud, RESET_RUNS, pendingKba, runsByScope)
+    ).toEqual(['kba: both']);
+    expect(
+      registryProblems(cloud, RESET_RUNS, pendingByScope, {
+        global: {},
+        realm: runsByScope.realm,
+      }).filter((problem) => problem.startsWith('kba'))
+    ).toEqual(['kba: writer of the wrong family']);
   });
 
   test('the registry and the family lists have no prototype and are frozen: a type name such as __proto__ finds no writer', () => {
@@ -117,12 +116,12 @@ describe('the registry of the writers has a writer or a pending entry for every 
   });
 
   test('a polluted Object.prototype adds no writer', () => {
-    Object.prototype.kba = async () => ({ outcome: 'already' });
+    Object.prototype['config-metadata'] = async () => ({ outcome: 'already' });
     try {
-      expect(RESET_RUNS.kba).toBeUndefined();
-      expect(globalFamily.RUNS.kba).toBeUndefined();
+      expect(RESET_RUNS['config-metadata']).toBeUndefined();
+      expect(globalFamily.RUNS['config-metadata']).toBeUndefined();
     } finally {
-      delete Object.prototype.kba;
+      delete Object.prototype['config-metadata'];
     }
   });
 });

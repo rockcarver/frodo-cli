@@ -6,6 +6,7 @@ import {
   type Baseline,
   type SettingsRow,
 } from './configDeleteBaseline';
+import { SHIPPED_ROWS } from './configDeleteBaseline/cloud';
 import { deploymentMapReset, type ResetStep } from './ConfigDeleteReset';
 import { inspectRow, ownItems, ownMembers } from './ConfigDeleteResetCore';
 import type { ResetRun } from './ConfigDeleteResetRuns';
@@ -23,6 +24,42 @@ import type { Deployment } from './ConfigDeleteSteps';
  * A type whose default is the filter of the CORS step (source `step`) is not reset here: its step resets it, with its
  * own lines, when `--reset` is on (see {@link typeResetByStep}).
  */
+
+/** The rows that ship with this version, by deployment type: verified defaults of Identity Cloud only. */
+export const SHIPPED_BASELINES: Readonly<
+  Partial<Record<Deployment, Baseline>>
+> = Object.freeze({ cloud: SHIPPED_ROWS });
+
+/**
+ * The baseline that the rows of a reset come from. A sound baseline of the objects that holds no rows of its own takes
+ * the rows that ship. One that holds rows, and one that cannot be trusted, stays: the check of its rows refuses it, and
+ * no other rows take its place.
+ * @param {string} deployment the deployment type
+ * @param {Baseline | undefined} baseline the baseline of the objects, if there is one
+ * @param {string} today the day that counts as today, `YYYY-MM-DD`
+ * @param {Partial<Record<Deployment, Baseline>>} [shipped] the rows that ship. Default: the ones of this version
+ * @returns {Baseline | undefined} the baseline with the rows, or undefined if there is none
+ */
+export function rowsBaselineOf(
+  deployment: string,
+  baseline: Baseline | undefined,
+  today: string,
+  shipped: Readonly<Partial<Record<Deployment, Baseline>>> = SHIPPED_BASELINES
+): Baseline | undefined {
+  if (
+    baseline !== undefined &&
+    // the check first: it refuses what `Object.hasOwn` could not read (a revoked Proxy)
+    !(
+      validateBaseline(baseline, today).length === 0 &&
+      !Object.hasOwn(baseline, 'settings')
+    )
+  ) {
+    return baseline;
+  }
+  return Object.hasOwn(shipped, deployment)
+    ? shipped[deployment as Deployment]
+    : undefined;
+}
 
 /** What decides which settings types a run reaches. */
 export type ResetFacts = {
@@ -340,8 +377,110 @@ export type ResetPhaseDeps = {
 };
 
 /** The words before a line of one type, and the realm for a realm type. */
-function placeOf(item: ResetItem): string {
+export function placeOf(item: Pick<ResetItem, 'entry' | 'realm'>): string {
   return `Settings ${item.entry.type}${item.realm !== undefined ? ` (realm ${shown(item.realm)})` : ''}`;
+}
+
+/** What one settings object came to: the answer of its writer, or why there is none. */
+export type ResetAnswer =
+  Answer | { outcome: 'no-writer' } | { outcome: 'stopped' };
+
+/**
+ * Calls the writer of one item and reads its answer. Nothing is thrown: a type without a writer and a writer that
+ * throws are answers of their own.
+ * @param {ResetItem} item an item of the action `call`
+ * @param {object} deps the writers, whether it is a plan, and how to make a realm the active one
+ * @returns {Promise<ResetAnswer>} the answer
+ */
+export async function answerOf(
+  item: ResetItem,
+  deps: Pick<ResetPhaseDeps, 'writers' | 'dryRun' | 'setRealm'>
+): Promise<ResetAnswer> {
+  const writer = writerOf(deps.writers, item.entry.type);
+  if (writer === undefined) return { outcome: 'no-writer' };
+  try {
+    if (item.realm !== undefined) deps.setRealm(item.realm);
+    return readAnswer(
+      await writer({
+        step: item.entry,
+        ...(item.realm !== undefined ? { realm: item.realm } : {}),
+        row: item.row as SettingsRow,
+        dryRun: deps.dryRun,
+      })
+    );
+  } catch (error) {
+    // what the error says is not shown (it may hold what the tenant answered); its class is, under --debug, so that a bug
+    // of a writer has a place to start from
+    debugMessage(`${placeOf(item)}: the writer stopped with ${classOf(error)}`);
+    return { outcome: 'stopped' };
+  }
+}
+
+/** The line that a person reads for one answer, and, for a failure, what the summary names it with. */
+export type ResetLine = {
+  text: string;
+  /** Said as an error. */
+  error: boolean;
+  /** Set for a failed item. */
+  failure?: string;
+};
+
+/**
+ * The line of an answer. Key paths only, never a value.
+ * @param {string} where the words before the line (`placeOf`)
+ * @param {ResetAnswer} answer the answer
+ * @param {boolean} dryRun true for a plan
+ * @param {boolean} forgiven true if a failed answer of a writer is forgiven (`--allow-failures`)
+ * @returns {ResetLine} the line
+ */
+export function lineOf(
+  where: string,
+  answer: ResetAnswer,
+  dryRun: boolean,
+  forgiven: boolean
+): ResetLine {
+  const failure = (text: string, reason: string): ResetLine => ({
+    text: `${where}: ${text}`,
+    error: true,
+    failure: reason,
+  });
+  const line = (text: string): ResetLine => ({
+    text: `${where}: ${text}`,
+    error: false,
+  });
+  switch (answer.outcome) {
+    case 'reset':
+      return line(
+        `${dryRun ? 'would reset' : 'reset'}: ${shownPaths(answer.paths)}`
+      );
+    case 'already':
+      return line('already at the default');
+    case 'not-applicable':
+      return line(`not applicable: ${shown(answer.reason, MOST_TEXT_SHOWN)}`);
+    case 'not-found':
+      return line('not found, nothing to reset');
+    case 'failed': {
+      const text = `failed${forgiven ? ' (forgiven by --allow-failures)' : ''}: ${shown(answer.message, MOST_TEXT_SHOWN)}`;
+      return forgiven
+        ? { text: `${where}: ${text}`, error: true }
+        : failure(text, 'see the line above');
+    }
+    case 'no-writer':
+      return failure(
+        'failed: no writer for this type, so it was not reset',
+        'no writer'
+      );
+    case 'stopped':
+      return failure(
+        'failed: the writer stopped with an error',
+        'the writer stopped with an error'
+      );
+    default:
+      return failure(
+        'failed: the writer answered something that is no result',
+        'the writer gave no result'
+      );
+  }
 }
 
 /**
@@ -372,72 +511,15 @@ export async function runResetItems(
       deps.run.recordSuccess();
       continue;
     }
-    const writer = writerOf(deps.writers, item.entry.type);
-    if (writer === undefined) {
-      printMessage(
-        `${where}: failed: no writer for this type, so it was not reset`,
-        'error'
-      );
-      deps.run.recordFailure(name, 'no writer');
-      continue;
-    }
-    let answer: Answer;
-    try {
-      if (item.realm !== undefined) deps.setRealm(item.realm);
-      answer = readAnswer(
-        await writer({
-          step: item.entry,
-          ...(item.realm !== undefined ? { realm: item.realm } : {}),
-          row: item.row as SettingsRow,
-          dryRun: deps.dryRun,
-        })
-      );
-    } catch (error) {
-      // what the error says is not shown (it may hold what the tenant answered); its class is, under --debug, so that a bug
-      // of a writer has a place to start from
-      debugMessage(`${where}: the writer stopped with ${classOf(error)}`);
-      printMessage(
-        `${where}: failed: the writer stopped with an error`,
-        'error'
-      );
-      deps.run.recordFailure(name, 'the writer stopped with an error');
-      continue;
-    }
-    switch (answer.outcome) {
-      case 'reset':
-        printMessage(
-          `${where}: ${deps.dryRun ? 'would reset' : 'reset'}: ${shownPaths(answer.paths)}`
-        );
-        deps.run.recordSuccess();
-        break;
-      case 'already':
-        printMessage(`${where}: already at the default`);
-        deps.run.recordSuccess();
-        break;
-      case 'not-applicable':
-        printMessage(
-          `${where}: not applicable: ${shown(answer.reason, MOST_TEXT_SHOWN)}`
-        );
-        deps.run.recordSuccess();
-        break;
-      case 'not-found':
-        printMessage(`${where}: not found, nothing to reset`);
-        deps.run.recordSuccess();
-        break;
-      case 'failed':
-        printMessage(
-          `${where}: failed${deps.allowFailures ? ' (forgiven by --allow-failures)' : ''}: ${shown(answer.message, MOST_TEXT_SHOWN)}`,
-          'error'
-        );
-        if (deps.allowFailures) deps.run.recordSuccess();
-        else deps.run.recordFailure(name, 'see the line above');
-        break;
-      default:
-        printMessage(
-          `${where}: failed: the writer answered something that is no result`,
-          'error'
-        );
-        deps.run.recordFailure(name, 'the writer gave no result');
-    }
+    const line = lineOf(
+      where,
+      await answerOf(item, deps),
+      deps.dryRun,
+      deps.allowFailures
+    );
+    if (line.error) printMessage(line.text, 'error');
+    else printMessage(line.text);
+    if (line.failure === undefined) deps.run.recordSuccess();
+    else deps.run.recordFailure(name, line.failure);
   }
 }

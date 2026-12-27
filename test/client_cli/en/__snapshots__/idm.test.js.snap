@@ -16,18 +16,29 @@ Runtime Options:
                         FRODO_NO_PROMPT).
 
 Commands:
+  access-config         [Cloud-only] Manage the IDM REST access rules.
+  audit                 [Cloud-only] Manage the IDM audit configuration.
+  authentication        [Cloud-only] Manage the IDM authentication
+                        configuration.
+  config-metadata       [Cloud-only] Manage the configuration metadata.
   count                 Count managed objects.
   delete                Delete an IDM configuration entity.
   endpoint              Manage custom IDM endpoints.
   export                Export IDM configuration objects.
   import                Import IDM configuration objects.
+  kba                   [Cloud-only] Manage the knowledge-based authentication
+                        settings.
   list                  List IDM configuration objects.
   locale                Manage IDM UI locales.
+  org-privilege         [Cloud-only] Manage the organization privileges of a
+                        realm.
+  password-policy       [Cloud-only] Manage the password policy of a realm.
   remote-proxy          [Cloud-only] Manage IDM remote proxies: the connections
                         from this tenant to the IDM of another tenant.
   schedule              Manage IDM schedules.
   schema                Manage IDM schema.
   terms-and-conditions  Manage the versions of the IDM terms and conditions.
+  ui-config             [Cloud-only] Manage the configuration of the hosted UI.
 
 Utilities:
   help                  display help for command

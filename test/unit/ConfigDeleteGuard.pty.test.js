@@ -324,7 +324,7 @@ suite(
     );
 
     test(
-      'with --reset the question names the guarded types that were included and says that no default is verified for them, and its footer has --reset and every --include, so that a copy does what the plan shows',
+      'with --reset the question names what the run overwrites and the guarded types that were included, and its footer has --reset and every --include, so that a copy does what the plan shows',
       async () => {
         const result = await run([...typeText('n'), ...finish], {
           extra: [
@@ -340,22 +340,23 @@ suite(
         const question = questionOf(result.plainOutput);
 
         expect(question).toContain(
-          'The guarded types that were included: authn (no verified default: kept), audit (no verified default: kept).'
+          'The guarded types that were included: authn, audit.'
         );
         expect(question).toContain(
-          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors.'
+          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors, authn, password-policy, csp, kba, ui-config, audit.'
         );
         expect(question).toMatch(
           /frodo config delete --all --reset --include secrets --include audit --include authn --yes http:\/\/127\.0\.0\.1:\d+\/am/
         );
-        // the plan above the question: every type has its line, none is called, and what no reset touches is named
+        // the plan above the question: every type has its line, nothing is written, and what no reset touches is named
         const plan = result.plainOutput.slice(
           0,
           result.plainOutput.indexOf('Type the host name')
         );
-        expect(plan).toContain('Settings audit: no verified default: kept');
+        expect(plan).toContain('Settings audit: would reset: ');
+        expect(plan).toContain('Settings authn (realm alpha): would reset: ');
         expect(plan).toContain(
-          'Settings authn (realm alpha): no verified default: kept'
+          'Settings config-metadata: no verified default: kept'
         );
         expect(plan).toContain('custom domains');
         expect(writes()).toEqual([]);

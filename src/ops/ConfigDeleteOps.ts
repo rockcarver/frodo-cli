@@ -7,8 +7,10 @@ import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
 import {
   allResetItems,
   resetItemsAt,
+  rowsBaselineOf,
   rowsOf,
   runResetItems,
+  SHIPPED_BASELINES,
   typeResetByStep,
   type ResetFacts,
   type ResetPhaseDeps,
@@ -74,6 +76,8 @@ export type DeleteDeps = {
   baselines?: Partial<Record<Deployment, Baseline>>;
   /** The writers of the settings types, by type, for `--reset`. Default: the ones that exist (`RESET_RUNS`). */
   resets?: Readonly<Record<string, ResetRun>>;
+  /** The rows that ship, by deployment type, used by `--reset` where the baseline holds none. Default: the ones of this version. */
+  shippedRows?: Partial<Record<Deployment, Baseline>>;
   /** The keys of the objects of a step that exist now, to count what the baseline does not know. Without it the plan says that such objects are deleted. */
   listKeys?: (step: DeleteStep, realm?: string) => Promise<string[]>;
   /** The time, for the age of the baseline. */
@@ -374,13 +378,15 @@ function resultOf(result: StepResult): {
  * @param {DeleteStep[]} steps the steps of the scope
  * @param {Baseline | undefined} baseline the baseline of the deployment type
  * @param {Date} [now] now, for the age of the rows of the baseline
+ * @param {Partial<Record<Deployment, Baseline>>} [shippedRows] the rows that ship. Default: the ones of this version
  * @returns {{ what: string; warning: string }} the noun phrase of the guard and the warning above the question
  */
 export function confirmationOf(
   request: DeleteRequest,
   steps: DeleteStep[],
   baseline: Baseline | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  shippedRows: Partial<Record<Deployment, Baseline>> = SHIPPED_BASELINES
 ): { what: string; warning: string } {
   const lines = [
     `This permanently deletes the configuration in the plan above from ${request.host} (${request.deployment}).`,
@@ -406,7 +412,13 @@ export function confirmationOf(
     // the types that this run writes: the ones that a step resets with its own lines, and the ones that have a row
     // (a guarded type is among them only when its name was included); a type without a verified default is not
     const facts = resetFactsOf(request);
-    const items = allResetItems(facts, rowsOf(baseline, dayOf(now)));
+    const items = allResetItems(
+      facts,
+      rowsOf(
+        rowsBaselineOf(request.deployment, baseline, dayOf(now), shippedRows),
+        dayOf(now)
+      )
+    );
     const stepped = steps.flatMap((step) => {
       const type = typeResetByStep(
         request.deployment,
@@ -451,20 +463,22 @@ export function confirmationOf(
 
 /**
  * The lines of a plan and of a run that say what `--reset` will do, before the first step: the head of the block (the
- * date and age of the baseline, or nothing more than the framed warning when there is none), the one line of a scope
- * that reaches no settings type, and a line for each included name that the run does not reach. The lines of the
+ * date and age of the baseline or of the shipped defaults, and a warning when the shipped ones are old), the one line of
+ * a scope that reaches no settings type, and a line for each included name that the run does not reach. The lines of the
  * settings types come at their places in the order of the run.
  * @param {DeleteRequest} request the request
  * @param {DeleteStep[]} steps the steps of the scope
- * @param {Baseline | undefined} baseline the baseline of the deployment type
- * @param {ResetRows} rows the rows of the baseline
+ * @param {Baseline | undefined} rowsBaseline what the rows come from
+ * @param {boolean} shipped true if the rows are the shipped ones and not those of the baseline of the objects
+ * @param {ResetRows} rows the rows
  * @param {Date} now now
  * @returns {string[]} the lines
  */
 function resetHeadLines(
   request: DeleteRequest,
   steps: DeleteStep[],
-  baseline: Baseline | undefined,
+  rowsBaseline: Baseline | undefined,
+  shipped: boolean,
   rows: ResetRows,
   now: Date
 ): string[] {
@@ -485,10 +499,18 @@ function resetHeadLines(
     lines.push(
       'Reset: no settings type is in the scope of this run, so none is reset.'
     );
-  } else if (baseline) {
+  } else if (rowsBaseline) {
+    const day = rowsBaseline.manifest.harvestedOn;
+    const days = baselineAgeDays(day, now);
     lines.push(
-      `Reset (baseline ${baseline.manifest.harvestedOn}, ${baselineAgeDays(baseline.manifest.harvestedOn, now)} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.`
+      `Reset (${shipped ? 'defaults of' : 'baseline'} ${day}, ${days} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.`
     );
+    // the age of the baseline of the objects is said at the head of the run
+    if (shipped && days > BASELINE_OLD_AFTER_DAYS) {
+      lines.push(
+        `The defaults are more than ${BASELINE_OLD_AFTER_DAYS} days old: a setting that the platform has changed since goes back to the old value. Run with -d first and read the lines.`
+      );
+    }
   }
   // a name that was included and that this run does not reach says so: it resets less than it was asked for, never more
   for (const name of INCLUDE_NAMES) {
@@ -525,7 +547,18 @@ export async function runConfigDelete(
   const reset = resetOn(request);
   const facts = resetFactsOf(request);
   // the rows are looked at only for a reset: a run without it never reads them
-  const rows = rowsOf(reset ? baseline : undefined, dayOf(now));
+  const rowsBaseline = reset
+    ? rowsBaselineOf(
+        request.deployment,
+        baseline,
+        dayOf(now),
+        ownMember<NonNullable<DeleteDeps['shippedRows']>>(
+          deps,
+          'shippedRows'
+        ) ?? SHIPPED_BASELINES
+      )
+    : undefined;
+  const rows = rowsOf(rowsBaseline, dayOf(now));
   // rows that cannot be trusted are refused before anything is written: a reset must not run on half of a baseline
   if (reset && rows.problems.length > 0) {
     printMessage(
@@ -554,7 +587,14 @@ export async function runConfigDelete(
   const notReached = secretsNotReachedLine(request, steps);
   if (notReached) printMessage(notReached);
   if (reset) {
-    for (const line of resetHeadLines(request, steps, baseline, rows, now)) {
+    for (const line of resetHeadLines(
+      request,
+      steps,
+      rowsBaseline,
+      rowsBaseline !== baseline,
+      rows,
+      now
+    )) {
       printMessage(line);
     }
   }

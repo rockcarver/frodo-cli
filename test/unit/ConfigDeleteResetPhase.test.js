@@ -10,8 +10,8 @@ import {
 /**
  * The reset phase inside the runner of `frodo config delete --all --reset` (src/ops/ConfigDeleteOps.ts): the order of the
  * delete steps and the resets, which types the scope words reach, what a plan and a run say, the exit codes, the
- * question and the footer. The rows are made up and the writers are injected through the deps: the shipped baseline is
- * empty, and nothing here can reach a tenant. What the real command sends is in ConfigDeleteFakeTenant.test.js and in
+ * question and the footer. The rows are made up and the writers are injected through the deps, the rows that ship are
+ * left out (one block says what they do), and nothing here can reach a tenant. What the real command sends is in ConfigDeleteFakeTenant.test.js and in
  * ConfigDeleteResetFakeTenant.test.js.
  */
 const printed = [];
@@ -112,6 +112,7 @@ function world({ answers = {}, steps = {}, baselines } = {}) {
       runs,
       resets,
       baselines: baselines ?? { cloud: baselineOf() },
+      shippedRows: {},
       setRealm: (name) => {
         realm = name;
       },
@@ -614,7 +615,7 @@ describe('the exit code', () => {
     }
   });
 
-  test('the shipped writers are the default: a baseline with rows and no injected writer fails every type that has a row, never silently', async () => {
+  test('the shipped writers are the default: with no injected writer each safe type with a row is handed to its own, which fails here because there is no tenant', async () => {
     const { deps } = world();
     delete deps.resets;
 
@@ -622,8 +623,11 @@ describe('the exit code', () => {
 
     expect(outcome.ok).toBe(false);
     expect(
-      lines().filter((line) => line.includes('failed: no writer for this type'))
+      lines().filter((line) =>
+        line.includes('failed: the current settings cannot be read')
+      )
     ).toHaveLength(4);
+    expect(text()).not.toContain('no writer for this type');
   });
 
   test('a plan has the exit code of the run it previews: the same answers, the same ok', async () => {
@@ -1259,7 +1263,9 @@ describe('what comes from outside is data', () => {
     );
 
     expect(outcome.ok).toBe(false);
-    expect(text()).toContain('Settings csp: failed: no writer for this type');
+    expect(text()).toContain(
+      'Settings csp: failed: the current settings cannot be read'
+    );
     expect(text()).not.toContain('PLANTED');
   });
 
@@ -1302,9 +1308,11 @@ describe('what comes from outside is data', () => {
       () => runConfigDelete(request(), deps)
     );
 
-    // the real clock: a baseline of 2026 is not a date in the future; the shipped writers: none, so every row fails
+    // the real clock: a baseline of 2026 is not a date in the future; the shipped writers, which have no tenant here
     expect(text()).not.toContain('cannot be used for --reset');
-    expect(text()).toContain('Settings csp: failed: no writer for this type');
+    expect(text()).toContain(
+      'Settings csp: failed: the current settings cannot be read'
+    );
     expect(text()).not.toContain('PLANTED');
     expect(outcome.ok).toBe(false);
     expect(listed).not.toHaveBeenCalled();
@@ -1350,5 +1358,84 @@ describe('what comes from outside is data', () => {
     expect([
       ...baselineKeys('cloud', 'journeys', 'realm', { cloud: baseline }),
     ]).toEqual(['Login']);
+  });
+});
+
+describe('the rows that ship', () => {
+  const shipped = () =>
+    baselineOf({ harvestedOn: '2026-11-25', settings: [rowOf('csp')] });
+  const settingsWritten = (written) => written.map((entry) => entry.type);
+
+  test('are used where the baseline of the objects holds none, and the head says that they are the defaults', async () => {
+    const { written, deps } = world({ baselines: {} });
+    deps.shippedRows = { cloud: shipped() };
+
+    const outcome = await runConfigDelete(request({ realms: [] }), deps);
+
+    expect(outcome.ok).toBe(true);
+    expect(settingsWritten(written)).toEqual(['csp']);
+    expect(lines().filter((line) => line.startsWith('Reset ('))).toEqual([
+      'Reset (defaults of 2026-11-25, 6 days old, cloud): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.',
+    ]);
+    // there is still no baseline of the objects, and the run says so
+    expect(text()).toContain('There is no baseline of platform defaults');
+  });
+
+  test('are passed over where the baseline of the objects holds rows of its own, also none', async () => {
+    for (const settings of [[rowOf('kba')], []]) {
+      printed.length = 0;
+      const { written, deps } = world({
+        baselines: { cloud: baselineOf({ settings }) },
+      });
+      deps.shippedRows = { cloud: shipped() };
+
+      await runConfigDelete(request({ realms: [] }), deps);
+
+      expect(settingsWritten(written)).toEqual(settings.map((r) => r.type));
+      expect(text()).toContain('Reset (baseline ');
+    }
+  });
+
+  test('are said to be old after 180 days, and the run goes on', async () => {
+    const { written, deps } = world({ baselines: {} });
+    deps.shippedRows = {
+      cloud: baselineOf({
+        harvestedOn: '2026-06-03',
+        settings: [rowOf('csp')],
+      }),
+    };
+
+    const outcome = await runConfigDelete(request({ realms: [] }), deps);
+
+    expect(outcome.ok).toBe(true);
+    expect(settingsWritten(written)).toEqual(['csp']);
+    expect(text()).toContain('The defaults are more than 180 days old');
+  });
+
+  test('are the ones of this version where the deps name none, and the question names what they overwrite', () => {
+    const warning = confirmationOf(
+      request({ include: new Set(['audit']) }),
+      stepsFor('cloud', scopeOf({})),
+      undefined,
+      new Date('2026-12-26T00:00:00Z')
+    ).warning;
+
+    expect(warning).toContain(
+      'what they hold now cannot be recovered from the tenant: cors, password-policy, csp, kba, ui-config, audit.'
+    );
+  });
+
+  test('a polluted Object.prototype supplies no rows: the run takes its own', async () => {
+    const { written, deps } = world({ baselines: {} });
+    delete deps.shippedRows;
+
+    await withPollution(
+      { shippedRows: { value: { cloud: shipped() }, writable: true } },
+      () => runConfigDelete(request({ realms: [] }), deps)
+    );
+
+    // the rows that ship are dated after the clock of this test, so they are refused, and the planted ones are not read
+    expect(written).toEqual([]);
+    expect(text()).toContain('the date of the harvest is in the future');
   });
 });

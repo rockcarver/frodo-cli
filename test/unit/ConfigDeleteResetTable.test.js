@@ -196,8 +196,11 @@ describe('the core of a reset is pure', () => {
       './ConfigDeleteResetRealm',
       './configDeleteBaseline',
     ],
-    'ConfigDeleteResetGlobal.ts': ['./ConfigDeleteResetRuns'],
-    'ConfigDeleteResetRealm.ts': ['./ConfigDeleteResetRuns'],
+    'ConfigDeleteResetWriter.ts': [
+      '../utils/advice/ErrorCause',
+      './ConfigDeleteResetCore',
+      './ConfigDeleteResetRuns',
+    ],
     'configDeleteBaseline/index.ts': [
       '../ConfigDeleteReset',
       '../ConfigDeleteResetCore',
@@ -216,6 +219,32 @@ describe('the core of a reset is pure', () => {
       expect(source).not.toMatch(/\bconsole\./);
       expect(source).not.toMatch(/\bprocess\./);
       expect(source).not.toMatch(/node:fs|@rockcarver|\bstate\b\./);
+    }
+  );
+
+  // the writers read and write the tenant: through the facade and the state of the library, and nothing else
+  test.each(['ConfigDeleteResetGlobal.ts', 'ConfigDeleteResetRealm.ts'])(
+    '%s, the writers, take from the library only the facade and the state, and never the file system, the console or the process',
+    (file) => {
+      const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+      const library = [
+        ...source.matchAll(
+          /^import\s*\{([^}]*)\}\s*from '@rockcarver\/frodo-lib'/gms
+        ),
+      ].flatMap((match) =>
+        match[1]
+          .split(',')
+          .map((name) => name.trim())
+          .filter(Boolean)
+      );
+      for (const name of library) {
+        expect(['frodo', 'state', 'type IdObjectSkeletonInterface']).toContain(
+          name
+        );
+      }
+      expect(source).not.toMatch(/\brequire\(|\bimport\(/);
+      expect(source).not.toMatch(/\bconsole\.|\bprocess\.|node:fs/);
+      expect(source).not.toMatch(/printMessage|printError/);
     }
   );
 });
