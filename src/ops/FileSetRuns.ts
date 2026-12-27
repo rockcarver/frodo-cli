@@ -118,8 +118,7 @@ export function printFailedFile(error: FrodoError): void {
 /**
  * What the narrowing of a push needs from the library and the working directory: the fill of the text of a file as the push of
  * a file set fills it (the values of `-E` and `--env-file`), and the test for a link of the working directory that cannot be
- * followed. The fill is the library's own, so that what the narrowing reads is what the push will parse. None of the types that
- * are narrowed has key sets, so `keySets` is not set (only agents, CIMD profiles and trusted JWT issuers have it).
+ * followed. The fill is the library's own, so that what the narrowing reads is what the push will parse.
  * @returns {PushSurroundings} the fill and the test
  */
 export function pushSurroundings(): PushSurroundings {

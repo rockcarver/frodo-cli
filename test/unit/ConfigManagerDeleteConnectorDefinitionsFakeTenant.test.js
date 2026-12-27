@@ -420,7 +420,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     test(
-      'a failed DELETE exits 1 and names the connector definition in the summary; --allow-failures keeps it at 0',
+      'a failed DELETE exits 1 and names the connector definition in the summary, also with --allow-failures: it names one object',
       async () => {
         const failing = [
           {
@@ -438,10 +438,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
         const allowed = await deleteConnectors(['-i', 'Azure', '--allow-failures'], {
           tenant: { failRequests: failing },
         });
-        expect(allowed.code).toBe(0);
-        expect(allowed.output).toContain(
-          'The exit code stays 0 because --allow-failures was given.'
-        );
+        // a named delete that is not done is not done (record 0074)
+        expect(allowed.code).toBe(1);
+        expect(allowed.output).not.toContain('--allow-failures was given');
       },
       TIMEOUT
     );

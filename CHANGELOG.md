@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-45] - 2026-12-27
+
+### Added
+- Introduced a server feature that displays secrets as stored by the tenant, enhancing transparency in data handling. (commit a4add73ad)
+- Implemented a unified set of command line conventions to standardize command behavior and improve user experience. (commit 5c36c03c9)
+
+### Changed
+- Updated `frodo-lib` to version 5.0.0-97, which includes enhancements to keep secrets out of results, history, and pulled files. (commit cdd6aea9c)
+- Standardized exit codes across commands: 0 for successful completion, 1 for failure or cancellation, and 130 for interruption via Ctrl+C. (commit 686b59a7c)
+- Commands now adhere to a single set of command line conventions, ensuring consistency across the CLI. (commit 5c36c03c9)
+
+### Fixed
+- Resolved an issue where passwords passed as arguments to typed commands were not masked, ensuring sensitive information is protected. (commit 31f626f47)
+- Addressed inconsistencies in data handling for `push`, `export`, and `delete` commands, improving reliability and accuracy. (commit 9694cf0f8)
+- Corrected behavior to ensure that the `--allow-failures` flag is retained during delete operations involving multiple actions. (commit 25738831b)
+
 ## [v5.0.0-44] - 2026-12-26
 
 ### Added
@@ -3577,6 +3593,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-45]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-44...v5.0.0-45
 [v5.0.0-44]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-43...v5.0.0-44
 [v5.0.0-43]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-42...v5.0.0-43
 [v5.0.0-42]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-41...v5.0.0-42

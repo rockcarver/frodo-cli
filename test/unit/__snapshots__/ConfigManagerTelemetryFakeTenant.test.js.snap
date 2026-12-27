@@ -3,9 +3,9 @@
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason and fail although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
+telemetry exporters 'splunk/matrix-splunk': No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.
 1 of 1 telemetry exporter failed:
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
+  - splunk/matrix-splunk: No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.",
   "stdout": "",
 }
 `;
@@ -101,9 +101,9 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written fails although --allow-failures is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
+telemetry exporters 'splunk/matrix-splunk': No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.
 1 of 1 telemetry exporter failed:
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
+  - splunk/matrix-splunk: No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.",
   "stdout": "",
 }
 `;
@@ -596,28 +596,46 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets no file: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets a variable in its place: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp/zion-otlp': it holds a secret that is in the clear, which is never written to a file
-telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
-2 of 2 telemetry exporters failed:
-  - otlp/zion-otlp: it holds a secret that is in the clear, which is never written to a file
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
+telemetry exporters 'otlp/zion-otlp': The value of basicAuth.password is not written: the file has \${TELEMETRY_OTLP_ZION_OTLP_BASICAUTH_PASSWORD_791834BD} in its place, and a push fills it from the variable of that name.
+telemetry exporters 'splunk/matrix-splunk': The value of token is not written: the file has \${TELEMETRY_SPLUNK_MATRIX_SPLUNK_TOKEN_B275AFFC} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets no file: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets a variable in its place: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /environment/telemetry",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "telemetry/otlp/zion-otlp.json": "{
+  "basicAuth": {
+    "password": "\${TELEMETRY_OTLP_ZION_OTLP_BASICAUTH_PASSWORD_791834BD}",
+    "username": "zion"
+  },
+  "endpoint": "https://siem.zion.example.com:4317",
+  "headers": {
+    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY}"
+  },
+  "id": "zion-otlp",
+  "type": "HTTP"
+}
+",
+    "telemetry/splunk/matrix-splunk.json": "{
+  "endpoint": "https://splunk.matrix.example.com:8088",
+  "id": "matrix-splunk",
+  "index": "main",
+  "token": "\${TELEMETRY_SPLUNK_MATRIX_SPLUNK_TOKEN_B275AFFC}"
+}
+",
+  },
 }
 `;
 

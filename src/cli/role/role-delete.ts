@@ -67,7 +67,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `The internal system roles are never deleted by this command: they are the built-in roles that IDM defines when it first starts (openidm-admin, openidm-authorized, openidm-cert, openidm-prometheus, openidm-reg, openidm-tasks-manager and platform-provisioning), told apart by their id and not by what they grant. -a keeps them and says so, one "Keeping internal system role" line for each that the tenant has, and -i or -n that names one exits with code 1 (also with --dry-run and --allow-failures) and deletes nothing. A role that is named like a system role but has an id of its own can be deleted with -i.\n` +
-        `An internal role that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
+        `An internal role that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them in a delete of all (-a), never with -i.\n\n` +
         `Usage Examples:\n` +
         `  Delete the internal role '${s.internalRoleName}' by name, and log in with AM base URL, realm, username and password:\n` +
         c.command(

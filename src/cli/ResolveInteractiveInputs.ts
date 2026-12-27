@@ -523,9 +523,9 @@ export async function resolveInteractiveInputs(
  * asked for anything. It shows the command as it will run (the usual footer)
  * and offers Run (the default), Edit options (the invocation editor, then back
  * here) and Cancel. Escape cancels as well: nothing runs, nothing is printed,
- * and the session ends quietly through the exit-all signal. The pickers that
- * need a login ran before it; Edit options can ask for more or change the
- * connection, and they are settled before the step is shown again.
+ * and the session ends quietly through the exit-all signal, exit code 1. The
+ * pickers that need a login ran before it; Edit options can ask for more or
+ * change the connection, and they are settled before the step is shown again.
  */
 async function confirmReady(command: Command): Promise<void> {
   for (;;) {
@@ -1628,7 +1628,7 @@ function writeRowsToCommand(command: Command, rows: ConnectionPageRow[]): void {
  * - an edit to the host or a credential after the login drops the session and
  *   the realm choice (the page does that on its own), and the next Done logs in
  *   again;
- * - Escape cancels the command: nothing runs, nothing is printed, exit code 0.
+ * - Escape cancels the command: nothing runs, nothing is printed, exit code 1.
  *
  * A page that does not log in (no realm picker can follow, or it is not
  * complete) concludes on Done as it always did.

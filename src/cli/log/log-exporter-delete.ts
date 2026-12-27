@@ -63,7 +63,7 @@ export default function setup() {
     .multiOp()
     .addHelpText(
       'after',
-      `An exporter that is not there exits with code 1, also with --dry-run and --allow-failures. The command prints the category and the id of each exporter, never what is configured in it. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them. It works on Cloud only.\n\n` +
+      `An exporter that is not there exits with code 1, also with --dry-run and --allow-failures. The command prints the category and the id of each exporter, never what is configured in it. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them in a delete of all (-a), never with -i. It works on Cloud only.\n\n` +
         `Usage Examples:\n` +
         `  Delete the OTLP exporter test-otlp, and log in with AM base URL, realm, username and password:\n` +
         c.command(

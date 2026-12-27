@@ -263,8 +263,12 @@ const TENANT_EFFECT = [
   {
     attribute: 'showSecrets',
     spellings: ['--show-secrets'],
-    why: 'prints passwords, secrets and private keys',
-    commands: ['frodo conn describe', 'frodo conn service-account describe'],
+    why: 'prints passwords, secrets and private keys, or hands them to an AI client',
+    commands: [
+      'frodo conn describe',
+      'frodo conn service-account describe',
+      'frodo mcp server start',
+    ],
   },
   {
     attribute: 'allowedHosts',

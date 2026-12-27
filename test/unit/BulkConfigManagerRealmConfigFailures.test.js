@@ -65,6 +65,8 @@ class FrodoError extends Error {
         : [];
   }
 }
+// the mask of the key sets is the library's own: a pull writes what it gives
+const realSecrets = (await import('@rockcarver/frodo-lib')).frodo.utils.secrets;
 const frodo = deepStub();
 const state = deepStub();
 // the modules read these constants when they are loaded
@@ -74,6 +76,7 @@ frodo.utils.constants = {
   CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud',
   FORGEOPS_DEPLOYMENT_TYPE_KEY: 'forgeops',
 };
+frodo.utils.secrets = realSecrets;
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo,
   state,

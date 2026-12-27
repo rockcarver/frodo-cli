@@ -185,7 +185,6 @@ export const COMMANDS_WITHOUT_A_HELP_SNAPSHOT = [
   'frodo mcp server info',
   'frodo mcp server policies',
   'frodo mcp server profiles',
-  'frodo mcp server start',
   'frodo mcp server stop',
   'frodo mcp server tools',
   'frodo script type list',

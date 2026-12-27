@@ -44,6 +44,7 @@ import {
   wrapLine,
   type PanelRow,
 } from './NavigationMenu';
+import { forgetPromptInterrupt } from './PromptInterrupt';
 import { terminalFrameWidth, useTerminalWidth } from './TerminalWidth';
 
 /** The ring-buffer capacity: a busy tenant's ~15s `am-everything` backlog can exceed 200 events, but the cap means the panel always shows the LATEST 200 -- correct tail semantics. */
@@ -374,7 +375,8 @@ const debugTailPromptImpl = createPrompt<
  * Runs the interactive debug tail until the user exits (ESC, 400ms grace)
  * or exits all the way out (fast double-ESC). Ctrl+C rejects with
  * ExitPromptError and resolves to a clean, silent exit (erase-on-conclude
- * has already restored the screen).
+ * has already restored the screen). All three quit a live view, which is its
+ * normal end: exit code 0 (record 0074).
  */
 export async function runDebugTailPrompt(
   config: DebugTailPromptConfig
@@ -383,9 +385,15 @@ export async function runDebugTailPrompt(
     const result = await debugTailPromptImpl(config, {
       clearPromptOnDone: true,
     });
-    if (result === EXIT_ALL) throw EXIT_ALL_SIGNAL;
+    if (result === EXIT_ALL) {
+      process.exitCode ??= 0;
+      throw EXIT_ALL_SIGNAL;
+    }
   } catch (error) {
-    if (error instanceof ExitPromptError) return;
+    if (error instanceof ExitPromptError) {
+      forgetPromptInterrupt();
+      return;
+    }
     throw error;
   }
 }

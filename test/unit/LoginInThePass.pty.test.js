@@ -286,7 +286,7 @@ suite('the login in the resolution pass, on a real terminal', () => {
     );
 
     test(
-      'Escape on the Ready step after the login runs nothing, prints nothing and exits 0',
+      'Escape on the Ready step after the login runs nothing, prints nothing and exits 1',
       async () => {
         const tenant = await startTenant();
         const result = run(
@@ -302,7 +302,7 @@ suite('the login in the resolution pass, on a real terminal', () => {
             { type: 'capture', label: 'after' },
           ]
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         // nothing is left on the screen: no frame, no printed command, no result
         expect(replayScreen(result.captures.after.raw).join('\n')).toBe('');
         const log = requests();
@@ -433,7 +433,7 @@ suite('the login in the resolution pass, on a real terminal', () => {
         expect(footer(lastFrame(result.captures.ready.plain))).toContain(
           '--target'
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         // the loader reads this machine: the pass made no login
         expect(requests()).toEqual([]);
       },
@@ -529,7 +529,7 @@ suite('the login in the resolution pass, on a real terminal', () => {
           ],
           named
         );
-        expect(cancelled.exitCode).toBe(0);
+        expect(cancelled.exitCode).toBe(1);
         expect(cancelled.captures.ready.plain).toContain('Ready to run?');
         // no login happened before the step: nothing was requested at all
         expect(requests()).toEqual([]);

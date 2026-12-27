@@ -74,6 +74,7 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   CONNECTOR_SERVER_CONFIG_CHANGED: `Nothing was deleted. Read the connector servers and their clusters again, and repeat the delete if it is still what you want.`,
   CONNECTOR_SERVER_CONFIG_RESTORED: `Nothing was deleted. Check that nobody else is changing the connector servers, then repeat the delete.`,
   CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN: `Check the connector servers and the server clusters before you change anything else: 'frodo config pull connector-servers' writes them to a file.`,
+  MASKED_VALUE_NOT_KEPT: `Nothing was sent. Give the secret itself in the place of <frodo:masked>. To read secrets with the tools, the person who runs the MCP server starts it with 'frodo mcp server start --show-secrets'.`,
 };
 
 /** How deep to look through the errors that wrap errors. */

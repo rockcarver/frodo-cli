@@ -62,7 +62,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `The versions of the terms and conditions are kept in one IDM configuration, selfservice.terms, and a version is deleted by writing that configuration again without it, one write for each version. Only the versions are removed: the configuration itself and its other fields stay, the field active among them, so after the active version is deleted active names a version that does not exist any more. A concurrent change of the configuration while the command runs can be lost. To remove the whole configuration, use frodo idm delete -i selfservice.terms.\n` +
-        `A version that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
+        `A version that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them in a delete of all (-a), never with -i.\n\n` +
         `Usage Examples:\n` +
         `  Delete version 0.1 of the terms and conditions, and log in with AM base URL, realm, username and password:\n` +
         c.command(

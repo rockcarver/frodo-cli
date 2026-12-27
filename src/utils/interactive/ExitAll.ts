@@ -64,6 +64,10 @@ export const EXIT_ALL = Symbol('interactive:exitAll');
  * pickers called INSIDE nested loops (realm/entity pickers inside the
  * action body, editors inside routing loops): each of those would
  * otherwise need its own EXIT_ALL branch.
+ *
+ * The handler ends the run with exit code 1: the command was not done
+ * (record 0074). A thrower whose run was done all the same (a live view
+ * that is quit) sets process.exitCode to 0 before it throws.
  */
 export const EXIT_ALL_SIGNAL = Symbol('interactive:exitAllSignal');
 

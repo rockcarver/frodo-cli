@@ -13,6 +13,8 @@ import { Command, Option } from 'commander';
  * One row per command. `named` is the delete of one object (`options` select
  * it, `real` is the function that deletes it, `preview` what a dry run calls
  * with). `all` is the delete of everything (`plan` is what the question shows).
+ * `dryRunFollowsAt` is the argument of a preview that takes `--allow-failures`,
+ * of a command whose dry run can meet a failure that the option lists.
  */
 const ROWS = [
   {
@@ -22,15 +24,16 @@ const ROWS = [
     named: {
       options: { serviceId: 'baseurl' },
       real: ['deleteRealmServices', ['baseurl', undefined]],
-      preview: ['previewServiceDelete', ['baseurl', false]],
+      preview: ['previewServiceDelete', ['baseurl', false, undefined]],
     },
     all: {
       options: { all: true },
       real: ['deleteRealmServices', [undefined, false]],
-      preview: ['previewServiceDelete', [undefined, false]],
+      preview: ['previewServiceDelete', [undefined, false, undefined]],
       plan: ['previewServiceDelete', [undefined, false]],
       allowFailuresAt: 1,
     },
+    dryRunFollowsAt: 2,
   },
   {
     command: 'service/service-delete',
@@ -40,15 +43,16 @@ const ROWS = [
     named: {
       options: { serviceId: 'audit', global: true },
       real: ['deleteService', ['audit', true]],
-      preview: ['previewServiceDelete', ['audit', true]],
+      preview: ['previewServiceDelete', ['audit', true, undefined]],
     },
     all: {
       options: { all: true, global: true },
       real: ['deleteServices', [true, false]],
-      preview: ['previewServiceDelete', [undefined, true]],
+      preview: ['previewServiceDelete', [undefined, true, undefined]],
       plan: ['previewServiceDelete', [undefined, true]],
       allowFailuresAt: 1,
     },
+    dryRunFollowsAt: 2,
   },
   {
     command: 'secretstore/secretstore-mapping-delete',
@@ -413,7 +417,12 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
       expect(called(row)).toEqual([]);
     });
 
-    it('--allow-failures goes to the real delete of everything and never to a preview', async () => {
+    it('--allow-failures goes to the real delete of everything, and to a preview only where the dry run follows it', async () => {
+      // a dry run ends as the run it previews would (record 0069); that the framework turns the option
+      // off for a named delete is in NamedDelete.test.js
+      const previewed = (args) =>
+        args.map((value, i) => (i === row.dryRunFollowsAt ? true : value));
+
       await run(row.command, {
         ...row.all.options,
         yes: true,
@@ -429,14 +438,18 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
         allowFailures: true,
       });
       // the preview gets what it is for and nothing else, so the flag cannot reach it
-      expect(ops(row)[previewAll].mock.calls[0]).toEqual(previewAllArgs);
+      expect(ops(row)[previewAll].mock.calls[0]).toEqual(
+        previewed(previewAllArgs)
+      );
       jest.clearAllMocks();
       await run(row.command, {
         ...row.named.options,
         dryRun: true,
         allowFailures: true,
       });
-      expect(ops(row)[previewNamed].mock.calls[0]).toEqual(previewNamedArgs);
+      expect(ops(row)[previewNamed].mock.calls[0]).toEqual(
+        previewed(previewNamedArgs)
+      );
     });
   }
 );

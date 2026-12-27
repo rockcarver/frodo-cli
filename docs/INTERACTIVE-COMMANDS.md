@@ -106,7 +106,8 @@ FRODO_USERNAME`). The page is the only prompt for them: it opens on the
    **Edit options** (the invocation editor, then back to this step; left out
    when there is nothing to edit) and **Cancel**. `<esc>` cancels as well:
    nothing runs, nothing is printed, and the session ends quietly with exit
-   code 0 (the exit-all signal), also when the pass has logged in already. A
+   code 1 (the exit-all signal; see "Exit codes" under "Key language"), also
+   when the pass has logged in already. A
    pass that rendered nothing never asks it: a complete command line, a
    script, `--no-prompt`, `FRODO_NO_PROMPT` and a run without a terminal behave
    as without interactive mode (records 0014 and 0047) and never log in in the
@@ -268,7 +269,7 @@ frodo journey list https://openam-matrix.example.com/am someone ********
 - **Editing the connection after the login** (the host, the username or the
   password) drops the session and the realm choice: the row goes, Done says
   `connect` again and logs in again. Escape on the page cancels the command,
-  also after the login (exit code 0, nothing printed).
+  also after the login (exit code 1, nothing printed).
 - **No page, and a realm to choose.** A saved connection or the environment can
   answer the connection, so no page is asked for. If a connection prompt was
   shown anyway (the profile picker, a host typed) and a realm picker may follow,
@@ -548,7 +549,8 @@ prompts poll on a 5-second interval (`useEffect`, inFlight/cancelled
 guards — a failed poll degrades to a transient warning line inside the
 panel, never a crash), erase on conclude, and exit through the shared
 key language (single ESC backs out through the 400ms grace; fast
-double-ESC exits the whole session; Ctrl+C is a silent clean exit).
+double-ESC exits the whole session; Ctrl+C is a silent clean exit). All
+three quit a live view, which is its normal end: exit code 0.
 
 ![The journey debugger](./images/debug-journey.gif)
 
@@ -802,6 +804,17 @@ unsatisfied groups, failed auth) print nothing.
   how many pickers or editors are stacked.
   A single Esc at the ROOT picker still prints help and exits, as
   always.
+
+**Exit codes** ([record 0074](decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)).
+A session that is left before the command is done ends with exit code 1: a
+no at a question, Cancel or `<esc>` at the Ready step, `<esc>` on the
+Connection page, at a picker that the command needs or at the root picker, and
+`<esc>` `<esc>` anywhere. Ctrl+C at any prompt ends with 130, as a run with no
+prompt that Ctrl+C interrupts does: the shim in
+`src/utils/interactive/EscapeSequenceTimeout.ts` notes the key for every
+prompt (`PromptInterrupt.ts`), so a new prompt needs nothing, and a catch
+that reads a rejected prompt as "no value" asks `promptInterrupted()` first.
+Quitting a live view is its normal end, 0.
 
   Supporting machinery: readline's escape-sequence horizon (the time a
   lone ESC byte is held as a potential escape-sequence prefix before

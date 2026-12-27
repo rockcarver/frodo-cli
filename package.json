@@ -1,6 +1,6 @@
 {
   "name": "@rockcarver/frodo-cli",
-  "version": "5.0.0-44",
+  "version": "5.0.0-45",
   "type": "module",
   "description": "A command line interface to manage ForgeRock Identity Cloud tenants, ForgeOps deployments, and classic deployments.",
   "keywords": [
@@ -125,13 +125,13 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@ianvs/prettier-plugin-sort-imports": "4.7.1",
-    "@inquirer/confirm": "7.0.0",
-    "@inquirer/core": "^13.0.0",
+    "@inquirer/confirm": "8.0.1",
+    "@inquirer/core": "^14.0.1",
     "@jest/test-sequencer": "30.5.2",
     "@modelcontextprotocol/client": "^2.0.0",
     "@modelcontextprotocol/node": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
-    "@rockcarver/frodo-lib": "5.0.0-96",
+    "@rockcarver/frodo-lib": "5.0.0-97",
     "@types/fs-extra": "^11.0.1",
     "@types/jest": "30.0.0",
     "@types/node": "^26.6.4",

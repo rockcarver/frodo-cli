@@ -1877,9 +1877,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn pull: the shared secret of the defaults is in the clear: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authn'. This feature may change without notice.
-authentication settings 'alpha': The member \`defaults.security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.
-1 of 1 realm failed:
-  - alpha: The member \`defaults.security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.",
+authentication settings 'alpha': The value of defaults.security.sharedSecret is not written: the file has \${AUTHN_ALPHA_DEFAULTS_SECURITY_SHAREDSECRET} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
@@ -1887,13 +1885,42 @@ authentication settings 'alpha': The member \`defaults.security.sharedSecret\` h
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn pull: the shared secret of the defaults is in the clear: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/authentication",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "EMPTY",
+    "collection": false,
+    "name": "Core"
+  },
+  "core": {
+    "adminAuthModule": "ldapService",
+    "orgConfig": "alphaLogin"
+  },
+  "defaults": {
+    "security": {
+      "sharedSecret": "\${AUTHN_ALPHA_DEFAULTS_SECURITY_SHAREDSECRET}"
+    }
+  },
+  "postauthprocess": {
+    "loginSuccessUrl": [
+      "/console"
+    ]
+  },
+  "security": {
+    "addClearSiteDataHeader": true,
+    "moduleBasedAuthEnabled": false
+  }
+}
+",
+  },
 }
 `;
 
@@ -1943,9 +1970,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn pull: the shared secret of the realm is in the clear: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authn'. This feature may change without notice.
-authentication settings 'alpha': The member \`security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.
-1 of 1 realm failed:
-  - alpha: The member \`security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.",
+authentication settings 'alpha': The value of security.sharedSecret is not written: the file has \${AUTHN_ALPHA_SECURITY_SHAREDSECRET} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
@@ -1953,13 +1978,36 @@ authentication settings 'alpha': The member \`security.sharedSecret\` holds a va
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn pull: the shared secret of the realm is in the clear: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/authentication",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/realm-config/authentication.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "EMPTY",
+    "collection": false,
+    "name": "Core"
+  },
+  "core": {
+    "adminAuthModule": "ldapService",
+    "orgConfig": "alphaLogin"
+  },
+  "postauthprocess": {
+    "loginSuccessUrl": [
+      "/console"
+    ]
+  },
+  "security": {
+    "sharedSecret": "\${AUTHN_ALPHA_SECURITY_SHAREDSECRET}"
+  }
+}
+",
+  },
 }
 `;
 
@@ -4121,9 +4169,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
 Error importing authentication settings
-The file realms/alpha/realm-config/authentication.json is refused: The member \`defaults.security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.
+The file realms/alpha/realm-config/authentication.json is refused: The member \`defaults.security.sharedSecret\` of the file holds a value that is neither null, a reference to a secret (&{name}) nor the placeholder of a variable (\${NAME}): a secret is never taken from a file in the clear.
 1 of 1 realm failed:
-  - realms/alpha/realm-config/authentication.json: The file realms/alpha/realm-config/authentication.json is refused: The member \`defaults.security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.",
+  - realms/alpha/realm-config/authentication.json: The file realms/alpha/realm-config/authentication.json is refused: The member \`defaults.security.sharedSecret\` of the file holds a value that is neither null, a reference to a secret (&{name}) nor the placeholder of a variable (\${NAME}): a secret is never taken from a file in the clear.",
   "stdout": "",
 }
 `;
@@ -4299,9 +4347,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
 Error importing authentication settings
-The file realms/alpha/realm-config/authentication.json is refused: The member \`security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.
+The file realms/alpha/realm-config/authentication.json is refused: The member \`security.sharedSecret\` of the file holds a value that is neither null, a reference to a secret (&{name}) nor the placeholder of a variable (\${NAME}): a secret is never taken from a file in the clear.
 1 of 1 realm failed:
-  - realms/alpha/realm-config/authentication.json: The file realms/alpha/realm-config/authentication.json is refused: The member \`security.sharedSecret\` holds a value that is neither null nor a reference to a secret (&{name} or { "$string": "&{name}" }): a secret is never written in the clear.",
+  - realms/alpha/realm-config/authentication.json: The file realms/alpha/realm-config/authentication.json is refused: The member \`security.sharedSecret\` of the file holds a value that is neither null, a reference to a secret (&{name}) nor the placeholder of a variable (\${NAME}): a secret is never taken from a file in the clear.",
   "stdout": "",
 }
 `;
