@@ -13,6 +13,8 @@ listed here, is decided by
 
 ### From 4.x
 
+**Added: `frodo security mitigate` and `frodo security revert`** change the tenant: `mitigate` makes findings go away, after you approve each change, and records it in a journal file; `revert` puts back what that journal records. `frodo security` is an experimental feature. Frodo makes one change today, the HttpOnly flag of the sign-in cookie of a realm on a Cloud tenant; every other change is shown and refused. The guide is [the security workflow](docs/SECURITY_WORKFLOW.md#fix-a-finding-with-mitigate-and-revert-it).
+
 **Breaking change: a push fails on a link that leads nowhere or round in a loop** ([a link is not a missing folder](https://github.com/rockcarver/frodo-cli/issues/1646)): `config push`, `config push all-static` and `config import -A` left such a folder or file out with exit code 0, or said that it was not there. They now name the link (`The link 'realms/alpha/realm-config/agents' leads nowhere.`), do the rest of the run, and exit with 1 (`--allow-failures` acts as for any failed item). A tree without links is pushed as before. What else changes for a tree with links:
 
 - A realm folder that is a link to a folder inside the tree is pushed by every push; `push oauth-clients`, the OAuth2 clients of `push oauth2-agents` and `push saml` of every realm left it out without a word. One that leads out of the tree is a failure (`leads out of the folder of the file set`) of those and of `push agents`, `push aiagents`, `push oauth-cimd-profiles`, `push oauth-issuers` and `push oauth-software-publishers`, which all left it out with exit code 0. So is a journey folder or a telemetry category folder that leads out of the tree.

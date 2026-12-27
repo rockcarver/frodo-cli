@@ -1,0 +1,1312 @@
+import cp from 'child_process';
+import { generateKeyPairSync } from 'crypto';
+import fs from 'fs';
+import { createRequire } from 'module';
+import os from 'os';
+import path from 'path';
+import { readRequests } from '../utils/FakeAmLog.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+/**
+ * `frodo security mitigate` and `frodo security revert`, the REAL CLI of this checkout against a fake tenant
+ * (test/utils/FakeAm.mjs) through the real library. The request log of the tenant says what the commands write: nothing
+ * without an approval, nothing in a dry run, one property of one object when a change is made, and nothing for a journal
+ * that does not say what the tenant holds. The commands run `dist/`: build with `npx tsdown` first.
+ *
+ * No tenant and no secrets: a temporary HOME and working directory keep the runs away from real profiles. Skipped on
+ * Windows: the CLI binary shim is a shell script.
+ */
+const require = createRequire(import.meta.url);
+const {
+  binaryPath,
+  ensureFrodoArtifact,
+} = require('../e2e/utils/FrodoBinary.cjs');
+const suite = process.platform === 'win32' ? describe.skip : describe;
+const TIMEOUT = 180000;
+
+const COOKIE_CHECK = 'authn.tree-cookie-not-httponly';
+const FLAG = 'authenticationTreeCookieHttpOnly';
+const NOT_LISTED =
+  'The check is not on the list of checks that the library may write';
+
+/** The authentication settings of a realm: the cookie flag off, and members that a write must send back as they are. */
+const settings = ({ lockout = true } = {}) => ({
+  _id: '',
+  core: { adminAuthModule: 'ldapService' },
+  security: { moduleBasedAuthEnabled: false, keyAlias: 'matrix' },
+  trees: { [FLAG]: false },
+  ...(lockout ? {} : { accountlockout: { loginFailureLockoutMode: false } }),
+});
+
+const serviceAccountJwk = JSON.stringify(
+  generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+    format: 'jwk',
+  })
+);
+
+const SUCCESS = '70e691a5-1e33-4ac3-a356-e7b6d60d92e0';
+const COLLECTOR = '00000001-0000-4000-8000-000000000000';
+
+/** A journey that takes a username and ends in success: a session for whoever typed the name. */
+const USERNAME_ONLY = {
+  trees: [
+    {
+      _id: 'Sample',
+      enabled: true,
+      entryNodeId: COLLECTOR,
+      nodes: {
+        [COLLECTOR]: {
+          nodeType: 'ValidatedUsernameNode',
+          displayName: 'Platform Username',
+          connections: { outcome: SUCCESS },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    {
+      _id: COLLECTOR,
+      _type: { _id: 'ValidatedUsernameNode' },
+    },
+  ],
+};
+
+suite('security mitigate and security revert against a fake tenant', () => {
+  let home;
+  let work;
+  let fakes;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+  });
+
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-mitigate-home-'));
+    work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-mitigate-work-'));
+    fakes = [];
+  });
+
+  afterEach(() => {
+    for (const fake of fakes) fake.stop();
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  /** A fake tenant that holds the authentication settings of its realms, a Cloud tenant unless `forgeops` says not. */
+  async function tenant({
+    realms = ['alpha'],
+    lockout = true,
+    forgeops = false,
+    // a Classic deployment, which a user name and a password log in to as a ForgeOps one
+    classic = false,
+    environment = { immutable: false, locked: false },
+    answerRequests = [],
+    failRequests,
+    options = {},
+  } = {}) {
+    const record = path.join(home, `requests-${fakes.length}.jsonl`);
+    const fake = await startFakeAm({
+      recordPath: record,
+      journey: forgeops || classic ? 'password' : 'service-account',
+      ...(forgeops ? { logApiKeys: [] } : {}),
+      realms,
+      authnSettings: Object.fromEntries(
+        realms.map((realm) => [realm, settings({ lockout })])
+      ),
+      ...(forgeops || classic
+        ? {}
+        : {
+            answerRequests: [
+              {
+                method: 'GET',
+                path: '/environment/info',
+                body: environment,
+              },
+              ...answerRequests,
+            ],
+          }),
+      ...(failRequests ? { failRequests } : {}),
+      ...options,
+    });
+    fakes.push(fake);
+    const host = `http://127.0.0.1:${fake.port}/am`;
+    const requests = () => (fs.existsSync(record) ? readRequests(record) : []);
+    return {
+      host,
+      forgeops,
+      classic,
+      port: fake.port,
+      requests,
+      /** Every request that changes something, apart from those of the login. */
+      writes: () =>
+        requests().filter(
+          (request) =>
+            ['PUT', 'PATCH', 'DELETE'].includes(request.method) &&
+            !/\/sessions/.test(request.url)
+        ),
+    };
+  }
+
+  /**
+   * `frodo security <verb> <connection> [realm] ...`, without a terminal. A command that takes no connection is given
+   * `local`.
+   */
+  function frodo(
+    verb,
+    { host, forgeops, classic },
+    args = [],
+    { realm, local = false } = {}
+  ) {
+    const login =
+      forgeops || classic
+        ? [
+            host,
+            realm ?? 'alpha',
+            'admin',
+            'a-password',
+            '--type',
+            classic ? 'classic' : 'forgeops',
+          ]
+        : [host, ...(realm ? [realm] : []), '--type', 'cloud'];
+    return new Promise((resolve, reject) => {
+      const child = cp.spawn(
+        binaryPath,
+        ['security', ...verb.split(' '), ...(local ? [] : login), ...args],
+        {
+          cwd: work,
+          env: {
+            ...process.env,
+            HOME: home,
+            USERPROFILE: home,
+            FRODO_CONNECTION_PROFILES_PATH: path.join(home, 'Connections.json'),
+            FRODO_NO_CACHE: 'true',
+            FRODO_NO_PROMPT: '1',
+            FRODO_NO_UPDATE_CHECK: '1',
+            FRODO_HOST: '',
+            FRODO_REALM: '',
+            FRODO_USERNAME: '',
+            FRODO_PASSWORD: '',
+            FRODO_SA_ID: forgeops || classic ? '' : 'test-account',
+            FRODO_SA_JWK: forgeops || classic ? '' : serviceAccountJwk,
+            NODE_OPTIONS: '',
+            NO_COLOR: '1',
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }
+      );
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk) => (stdout += chunk));
+      child.stderr.on('data', (chunk) => (stderr += chunk));
+      child.once('error', reject);
+      child.once('close', (code) => resolve({ code, stdout, stderr }));
+    });
+  }
+
+  const journalDirectory = () => path.join(work, '.frodo/security-scan');
+  const journalPath = () => {
+    const name = fs.existsSync(journalDirectory())
+      ? fs
+          .readdirSync(journalDirectory())
+          .find((file) => file.endsWith('.journal.json'))
+      : undefined;
+    return name ? path.join(journalDirectory(), name) : undefined;
+  };
+  const journal = () => JSON.parse(fs.readFileSync(journalPath(), 'utf8'));
+
+  /** The ids of the findings of a scan of a realm, by their check. */
+  async function findingIds(fake, realm = 'alpha') {
+    const scan = await frodo('scan', fake, ['--json'], { realm });
+    const report = JSON.parse(scan.stdout);
+    return Object.fromEntries(
+      report.findings.map((finding) => [finding.check, finding.id])
+    );
+  }
+
+  const bodyOf = (write) => JSON.parse(write.body);
+
+  describe('mitigate', () => {
+    test(
+      'a dry run shows the change, reads, writes nothing and no journal',
+      async () => {
+        const fake = await tenant();
+        const result = await frodo('mitigate', fake, ['-a', '-d']);
+        expect(result.code).toBe(0);
+        expect(result.stdout).toContain(`trees.${FLAG}: false -> true`);
+        expect(result.stdout).toContain(
+          'Dry run: frodo would make this change'
+        );
+        expect(result.stdout).toContain('confirm:');
+        expect(fake.writes()).toEqual([]);
+        expect(journalPath()).toBeUndefined();
+      },
+      TIMEOUT
+    );
+
+    test(
+      'without a terminal and without -y it is refused before the login, for mitigate and for revert',
+      async () => {
+        const fake = await tenant();
+        for (const [verb, args] of [
+          ['mitigate', ['-a']],
+          ['revert', ['--run-id', 'a-run']],
+        ]) {
+          const result = await frodo(verb, fake, args);
+          expect(result.code).toBe(1);
+          expect(result.stderr).toContain('Pass -y/--yes');
+        }
+        expect(fake.requests()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-a -y changes one property of one object and records it in the journal, and the next run finds nothing',
+      async () => {
+        const fake = await tenant();
+        const result = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(result.code).toBe(0);
+        const writes = fake.writes();
+        expect(writes.map((write) => write.method)).toEqual(['PUT']);
+        const expected = settings();
+        expected.trees[FLAG] = true;
+        expect(bodyOf(writes[0])).toEqual(expected);
+        const saved = journal();
+        expect(saved).toEqual({
+          schema: 1,
+          host: fake.host,
+          deployment: 'cloud',
+          journal: { schema: 1, entries: [expect.any(Object)] },
+        });
+        const [entry] = saved.journal.entries;
+        expect(entry).toMatchObject({
+          check: COOKIE_CHECK,
+          status: 'applied',
+          changes: [{ path: `trees.${FLAG}`, from: false, to: true }],
+        });
+        expect(result.stderr).toContain(
+          `frodo security revert --run-id ${entry.run} <connection> /alpha`
+        );
+
+        const again = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(again.code).toBe(0);
+        expect(again.stderr).toContain('There is no finding to change.');
+        expect(fake.writes()).toHaveLength(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-i mitigates the finding it names; an id that names nothing is a failure and writes nothing for it',
+      async () => {
+        const fake = await tenant();
+        const ids = await findingIds(fake);
+        const unknown = await frodo('mitigate', fake, [
+          '-i',
+          'SEC-ATH-00000000',
+          '-y',
+        ]);
+        expect(unknown.code).toBe(1);
+        expect(unknown.stderr).toContain('Finding not found');
+        expect(fake.writes()).toEqual([]);
+
+        const both = await frodo('mitigate', fake, [
+          '-i',
+          'SEC-ATH-00000000',
+          '-i',
+          ids[COOKIE_CHECK],
+          '-y',
+        ]);
+        expect(both.code).toBe(1);
+        expect(fake.writes()).toHaveLength(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a change that the library cannot make is shown, refused with its reason, and fails like a run of it would, in a dry run too',
+      async () => {
+        const fake = await tenant({ lockout: false });
+        const ids = await findingIds(fake);
+        const lockout = ids['authn.lockout-disabled'];
+        for (const args of [['-d'], ['-y']]) {
+          const result = await frodo('mitigate', fake, [
+            '-i',
+            lockout,
+            ...args,
+          ]);
+          expect(result.code).toBe(1);
+          expect(result.stdout).toContain('accountlockout');
+          expect(result.stderr).toContain(NOT_LISTED);
+          const forgiven = await frodo('mitigate', fake, [
+            '-i',
+            lockout,
+            ...args,
+            '--allow-failures',
+          ]);
+          expect(forgiven.code).toBe(0);
+        }
+        expect(fake.writes()).toEqual([]);
+        expect(journalPath()).toBeUndefined();
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-a leaves out what frodo cannot change: the run succeeds and makes the one change',
+      async () => {
+        const fake = await tenant({ lockout: false });
+        const result = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(result.code).toBe(0);
+        expect(result.stderr).toContain(COOKIE_CHECK);
+        expect(result.stdout).not.toContain('accountlockout');
+        expect(fake.writes()).toHaveLength(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a tenant that does not accept direct changes is left alone, and a dry run ends as the run would',
+      async () => {
+        for (const environment of [
+          { immutable: true, locked: false },
+          { immutable: false, locked: true },
+          {},
+        ]) {
+          const fake = await tenant({ environment });
+          for (const args of [['-d'], ['-y']]) {
+            const result = await frodo('mitigate', fake, ['-a', ...args]);
+            expect(result.code).toBe(1);
+          }
+          expect(fake.writes()).toEqual([]);
+        }
+        expect(journalPath()).toBeUndefined();
+      },
+      TIMEOUT
+    );
+
+    test(
+      'on a ForgeOps deployment nothing can be changed, and a named finding says so',
+      async () => {
+        const fake = await tenant({ forgeops: true });
+        const all = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(all.code).toBe(0);
+        expect(all.stderr).toContain('Frodo can make no change');
+        const ids = await findingIds(fake);
+        const named = await frodo('mitigate', fake, [
+          '-i',
+          ids[COOKIE_CHECK],
+          '-y',
+        ]);
+        expect(named.code).toBe(1);
+        expect(named.stderr).toContain(
+          'The change has not been shown to work on this type of deployment'
+        );
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a level that no change of frodo has is said, and writes nothing',
+      async () => {
+        const fake = await tenant();
+        const all = await frodo('mitigate', fake, ['-a', '-y', '--level', '2']);
+        expect(all.code).toBe(0);
+        expect(all.stderr).toContain('Frodo can make no change of level 2');
+        const ids = await findingIds(fake);
+        const named = await frodo('mitigate', fake, [
+          '-i',
+          ids[COOKIE_CHECK],
+          '-y',
+          '--level',
+          'hard-stop',
+        ]);
+        expect(named.code).toBe(1);
+        expect(named.stderr).toContain('This check has no mitigation');
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the levels of a journey finding are shown and each is refused: the library writes no journey',
+      async () => {
+        // the library reads what names a journey before it plans a change of it; the fake answers that for Classic
+        const fake = await tenant({
+          classic: true,
+          options: {
+            journeyStore: { alpha: USERNAME_ONLY },
+            emptyCollections: true,
+          },
+        });
+        const ids = await findingIds(fake);
+        const id = ids['journey.session-not-gated'];
+        for (const [level, change] of [
+          ['2', 'noSession: false -> true'],
+          ['hard-stop', 'enabled: true -> false'],
+        ]) {
+          const result = await frodo('mitigate', fake, [
+            '-i',
+            id,
+            '-y',
+            '--level',
+            level,
+          ]);
+          expect(result.code).toBe(1);
+          expect(result.stdout).toContain(change);
+          expect(result.stderr).toContain(NOT_LISTED);
+        }
+        // no journey calls this one, so it has no level 1, and no higher level is taken in its place
+        const first = await frodo('mitigate', fake, ['-i', id, '-y']);
+        expect(first.code).toBe(1);
+        expect(first.stderr).toContain(
+          'This check has no mitigation at this level'
+        );
+        expect(first.stdout).toContain('2, hard stop');
+        expect(fake.writes()).toEqual([]);
+        expect(journalPath()).toBeUndefined();
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a --param that names no parameter is refused',
+      async () => {
+        const fake = await tenant();
+        const result = await frodo('mitigate', fake, [
+          '-a',
+          '-y',
+          '--param',
+          `${COOKIE_CHECK}.nothing=1`,
+        ]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('names no parameter');
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a journal that cannot be saved means that nothing is written',
+      async () => {
+        const fake = await tenant();
+        fs.writeFileSync(path.join(work, 'a-file'), 'not a folder');
+        const result = await frodo('mitigate', fake, [
+          '-a',
+          '-y',
+          '-f',
+          'a-file/journal.json',
+        ]);
+        expect(result.code).toBe(1);
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a file that is not a journal, or that the library refuses, is left as it is and nothing is written',
+      async () => {
+        const fake = await tenant();
+        for (const content of [
+          'not json',
+          '[]',
+          JSON.stringify({ schema: 1, entries: [] }),
+          JSON.stringify({
+            schema: 1,
+            host: fake.host,
+            deployment: 'cloud',
+            journal: { schema: 1, entries: [{}] },
+          }),
+          JSON.stringify({
+            schema: 1,
+            host: fake.host,
+            deployment: 'cloud',
+            journal: { schema: 1, entries: [] },
+            more: true,
+          }),
+          JSON.stringify({
+            schema: 1,
+            host: 'https://openam-matrix.example.com/am',
+            deployment: 'cloud',
+            journal: { schema: 1, entries: [] },
+          }),
+          JSON.stringify({
+            schema: 1,
+            host: fake.host,
+            deployment: 'classic',
+            journal: { schema: 1, entries: [] },
+          }),
+        ]) {
+          const file = path.join(work, 'matrix.journal.json');
+          fs.writeFileSync(file, content);
+          for (const args of [['-y'], ['-d']]) {
+            const result = await frodo('mitigate', fake, [
+              '-a',
+              ...args,
+              '-f',
+              file,
+            ]);
+            expect(result.code).toBe(1);
+            expect(result.stderr).toMatch(/journal/i);
+          }
+          expect(fs.readFileSync(file, 'utf8')).toBe(content);
+        }
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a write that is not read back as expected stops the run: the next realm is not written',
+      async () => {
+        const changed = settings();
+        changed.trees[FLAG] = true;
+        changed.security.keyAlias = 'zion';
+        // the reads of alpha before its write: the scan, the plan, the rehearsal and the apply, then the read-back
+        const fake = await tenant({
+          realms: ['alpha', 'bravo'],
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/realms/alpha/realm-config/authentication',
+              nth: 5,
+              body: changed,
+            },
+          ],
+        });
+        const result = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('unexpected');
+        expect(result.stderr).toContain('security.keyAlias');
+        expect(result.stderr).toContain('not tried');
+        expect(fake.writes().map((write) => write.url)).toEqual([
+          expect.stringContaining('/realms/alpha/'),
+        ]);
+        expect(journal().journal.entries).toEqual([
+          expect.objectContaining({ status: 'unexpected' }),
+        ]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a part that cannot be read: a dry run fails for it unless the failures are allowed, and -y changes what was read',
+      async () => {
+        const failRequests = [
+          {
+            method: 'GET',
+            path: '/realms/bravo/realm-config/authentication',
+          },
+        ];
+        const fake = await tenant({ realms: ['alpha', 'bravo'], failRequests });
+        const dry = await frodo('mitigate', fake, ['-a', '-d']);
+        expect(dry.code).toBe(1);
+        expect(dry.stderr).toContain('Could not read authn-settings');
+        const forgiven = await frodo('mitigate', fake, [
+          '-a',
+          '-d',
+          '--allow-failures',
+        ]);
+        expect(forgiven.code).toBe(0);
+        expect(fake.writes()).toEqual([]);
+        const run = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(run.code).toBe(1);
+        expect(fake.writes()).toHaveLength(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-a leaves a finding that the baseline holds as accepted, and -i mitigates it all the same',
+      async () => {
+        const fake = await tenant();
+        const scan = await frodo('scan', fake, ['--json'], { realm: 'alpha' });
+        const finding = JSON.parse(scan.stdout).findings.find(
+          (item) => item.check === COOKIE_CHECK
+        );
+        const { component, realm, check, subject, risk, fingerprint } = finding;
+        const day = '2026-01-01';
+        fs.writeFileSync(
+          path.join(work, 'matrix.baseline.json'),
+          JSON.stringify({
+            schema: 1,
+            findings: {
+              [finding.id]: {
+                component,
+                realm,
+                check,
+                subject,
+                risk,
+                fingerprint,
+                status: 'acknowledged',
+                firstSeen: day,
+                lastSeen: day,
+                acknowledgement: {
+                  reason: 'a client reads the cookie',
+                  owner: 'security-owner',
+                  created: day,
+                  expires: '2999-12-31',
+                  fingerprint,
+                },
+              },
+            },
+          })
+        );
+        const result = await frodo('mitigate', fake, [
+          '-a',
+          '-y',
+          '-b',
+          'matrix.baseline.json',
+        ]);
+        expect(result.code).toBe(0);
+        expect(result.stderr).toContain('accepted in the baseline');
+        expect(fake.writes()).toEqual([]);
+        // a finding that is named is mitigated all the same: the person asks for it
+        const named = await frodo('mitigate', fake, [
+          '-i',
+          finding.id,
+          '-y',
+          '-b',
+          'matrix.baseline.json',
+        ]);
+        expect(named.code).toBe(0);
+        expect(named.stderr).toContain(
+          `Note: the baseline holds ${finding.id} as accepted`
+        );
+        expect(fake.writes()).toHaveLength(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a finding that is named and not accepted gets no note about the baseline',
+      async () => {
+        const fake = await tenant();
+        const ids = await findingIds(fake);
+        const named = await frodo('mitigate', fake, [
+          '-i',
+          ids[COOKIE_CHECK],
+          '-d',
+        ]);
+        expect(named.code).toBe(0);
+        expect(named.stderr).not.toContain('as accepted');
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the hard stop is refused with -a before the login, whatever else is given',
+      async () => {
+        const fake = await tenant();
+        for (const extra of [['-y'], ['-d']]) {
+          const result = await frodo('mitigate', fake, [
+            '-a',
+            '--level',
+            'hard-stop',
+            ...extra,
+          ]);
+          expect(result.code).toBe(1);
+          expect(result.stderr).toContain(
+            'The hard stop is not applied with -a'
+          );
+        }
+        expect(fake.requests()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the option of custom automatic mitigations is not one of mitigate',
+      async () => {
+        const fake = await tenant();
+        const result = await frodo('mitigate', fake, [
+          '-a',
+          '-y',
+          '--allow-custom-automatic',
+        ]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('unknown option');
+        expect(fake.requests()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'no usage example of mitigate or revert opens the question: each carries -y or -d',
+      async () => {
+        for (const verb of ['mitigate', 'revert']) {
+          const help = await frodo(verb, { host: '' }, ['-hhh'], {
+            local: true,
+          });
+          const examples = help.stdout
+            .split('\n')
+            .filter((line) => line.includes(`$ frodo security ${verb} `));
+          expect(examples.length).toBeGreaterThan(2);
+          expect(examples.filter((line) => !/ -(y|d)( |$)/.test(line))).toEqual(
+            []
+          );
+        }
+      },
+      TIMEOUT
+    );
+
+    test(
+      'one realm whose write is not read back as expected fails the run, and no undo is offered for it',
+      async () => {
+        const changed = settings();
+        changed.trees[FLAG] = true;
+        changed.security.keyAlias = 'zion';
+        const fake = await tenant({
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/realms/alpha/realm-config/authentication',
+              nth: 5,
+              body: changed,
+            },
+          ],
+        });
+        const result = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('security revert does not put back');
+        expect(result.stderr).not.toContain('To undo:');
+        expect(fake.writes()).toHaveLength(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a write that cannot be read back leaves its entry pending and stops the run: the next realm is not written',
+      async () => {
+        const fake = await tenant({
+          realms: ['alpha', 'bravo'],
+          failRequests: [
+            {
+              method: 'GET',
+              path: '/realms/alpha/realm-config/authentication',
+              nth: 5,
+            },
+          ],
+        });
+        const result = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('unreadable');
+        expect(result.stderr).toContain('not tried');
+        expect(result.stderr).not.toContain('To undo:');
+        expect(fake.writes()).toHaveLength(1);
+        expect(journal().journal.entries).toEqual([
+          expect.objectContaining({ status: 'pending' }),
+        ]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a finding that is gone when its change is applied is nothing to do, not an error',
+      async () => {
+        const gone = settings();
+        gone.trees[FLAG] = true;
+        // the reads before the write: the scan, the plan, the rehearsal, and then the apply, which finds it fixed
+        const fake = await tenant({
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/realms/alpha/realm-config/authentication',
+              nth: 4,
+              body: gone,
+            },
+          ],
+        });
+        const result = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(result.code).toBe(0);
+        expect(result.stderr).toContain('Nothing to do');
+        expect(result.stderr).not.toContain(': gone');
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a file that is not a journal is not quoted in the message about it',
+      async () => {
+        const fake = await tenant();
+        fs.writeFileSync(
+          path.join(work, 'notes.txt'),
+          'MATRIXNOTES0123456789 and the rest of a file'
+        );
+        for (const [verb, args] of [
+          ['mitigate', ['-a', '-d']],
+          ['revert', ['--run-id', 'a-run', '-d']],
+        ]) {
+          const result = await frodo(verb, fake, [...args, '-f', 'notes.txt']);
+          expect(result.code).toBe(1);
+          expect(result.stderr).toContain('it is not JSON');
+          expect(result.stdout + result.stderr).not.toContain('MATRIX');
+        }
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('revert', () => {
+    /** A tenant whose cookie flag was mitigated, and the journal entry of it. */
+    async function mitigated(options) {
+      const fake = await tenant(options);
+      expect((await frodo('mitigate', fake, ['-a', '-y'])).code).toBe(0);
+      const [entry] = journal().journal.entries;
+      return { fake, entry };
+    }
+
+    /** Puts back a journal that was changed by hand. */
+    function forge(change) {
+      const document = journal();
+      change(document.journal.entries[0]);
+      fs.writeFileSync(journalPath(), JSON.stringify(document));
+    }
+
+    test(
+      'a dry run writes nothing; -y puts back exactly the property and marks the entry; a second revert is refused',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const before = fs.readFileSync(journalPath(), 'utf8');
+        const dry = await frodo('revert', fake, ['--run-id', entry.run, '-d']);
+        expect(dry.code).toBe(0);
+        expect(dry.stdout).toContain('true -> false');
+        expect(dry.stdout).toContain('Dry run: frodo would put this back');
+        expect(fake.writes()).toHaveLength(1);
+        expect(fs.readFileSync(journalPath(), 'utf8')).toBe(before);
+
+        const reverted = await frodo('revert', fake, [
+          '-i',
+          entry.findingId,
+          '-y',
+        ]);
+        expect(reverted.code).toBe(0);
+        expect(fake.writes()).toHaveLength(2);
+        expect(bodyOf(fake.writes()[1])).toEqual(settings());
+        expect(journal().journal.entries).toEqual([
+          expect.objectContaining({ status: 'reverted' }),
+        ]);
+
+        for (const args of [
+          ['-i', entry.findingId, '-y'],
+          ['--run-id', entry.run, '-d'],
+        ]) {
+          const again = await frodo('revert', fake, args);
+          expect(again.code).toBe(1);
+          expect(again.stderr).toContain('reverted already');
+        }
+        expect(fake.writes()).toHaveLength(2);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'after a revert and another mitigation, -i puts back the last change of the finding',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const id = entry.findingId;
+        expect((await frodo('revert', fake, ['-i', id, '-y'])).code).toBe(0);
+        expect((await frodo('mitigate', fake, ['-a', '-y'])).code).toBe(0);
+        const last = await frodo('revert', fake, ['-i', id, '-y']);
+        expect(last.code).toBe(0);
+        expect(fake.writes()).toHaveLength(4);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a setting that was changed since is left alone',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const current = settings();
+        const answer = await fetch(
+          `${fake.host}/json/realms/root/realms/alpha/realm-config/authentication`,
+          { method: 'PUT', body: JSON.stringify(current) }
+        );
+        expect(answer.ok).toBe(true);
+        const writes = fake.writes().length;
+        for (const args of [['-d'], ['-y']]) {
+          const result = await frodo('revert', fake, [
+            '--run-id',
+            entry.run,
+            ...args,
+          ]);
+          expect(result.code).toBe(1);
+        }
+        expect(fake.writes()).toHaveLength(writes);
+      },
+      TIMEOUT
+    );
+
+    test.each([
+      [
+        'a change the other way round',
+        (entry) => {
+          entry.changes[0].from = true;
+          entry.changes[0].to = false;
+        },
+      ],
+      [
+        'another property',
+        (entry) => {
+          entry.changes[0].path = 'security.moduleBasedAuthEnabled';
+        },
+      ],
+      [
+        'another value to put back',
+        (entry) => {
+          entry.changes[0].from = 'a text';
+        },
+      ],
+      [
+        'another check',
+        (entry) => {
+          entry.check = 'authn.lockout-disabled';
+        },
+      ],
+      [
+        'a write whose result is not known',
+        (entry) => {
+          entry.status = 'pending';
+        },
+      ],
+      [
+        'a write that changed nothing',
+        (entry) => {
+          entry.status = 'failed';
+        },
+      ],
+      [
+        'a change that is not reversible',
+        (entry) => {
+          entry.reversible = false;
+        },
+      ],
+      [
+        'a member that no entry has',
+        (entry) => {
+          entry.host = 'x';
+        },
+      ],
+    ])(
+      'a journal that holds %s is refused, and nothing is written',
+      async (_what, change) => {
+        const { fake, entry } = await mitigated({
+          realms: ['alpha', 'bravo'],
+        });
+        forge(change);
+        const writes = fake.writes().length;
+        for (const args of [['-d'], ['-y']]) {
+          const result = await frodo('revert', fake, [
+            '--run-id',
+            entry.run,
+            ...args,
+          ]);
+          expect(result.code).toBe(1);
+        }
+        expect(fake.writes()).toHaveLength(writes);
+      },
+      TIMEOUT
+    );
+
+    /** A second entry that can be put back, of another run and finding, beside the one of the mitigation. */
+    function secondEntry(entry) {
+      const document = journal();
+      document.journal.entries.push({
+        ...entry,
+        id: 'second-entry',
+        run: 'second-run',
+        findingId: 'SEC-ATH-0000000B',
+      });
+      fs.writeFileSync(journalPath(), JSON.stringify(document));
+    }
+
+    test.each([
+      ['the object of the second entry', ['-y'], 'settings', 7],
+      ['the object of the second entry, in a dry run', ['-d'], 'settings', 7],
+      [
+        'the object of the second entry, with failures allowed',
+        ['-y', '--allow-failures'],
+        'settings',
+        7,
+      ],
+      ['the environment for the second entry', ['-y'], 'environment', 4],
+    ])(
+      'when %s cannot be read, nothing is put back and the run fails',
+      async (_what, args, what, nth) => {
+        // a mitigation reads the settings five times and the environment twice; then each entry reads each once
+        const { fake, entry } = await mitigated({
+          failRequests: [
+            {
+              method: 'GET',
+              path:
+                what === 'settings'
+                  ? '/realms/alpha/realm-config/authentication'
+                  : '/environment/info',
+              nth,
+            },
+          ],
+        });
+        secondEntry(entry);
+        const writes = fake.writes().length;
+        const before = fs.readFileSync(journalPath(), 'utf8');
+        const result = await frodo('revert', fake, [
+          '-i',
+          entry.findingId,
+          '-i',
+          'SEC-ATH-0000000B',
+          ...args,
+        ]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain(
+          'Nothing was asked and nothing was changed'
+        );
+        expect(result.stdout).not.toContain('would put this back');
+        expect(fake.writes()).toHaveLength(writes);
+        expect(fs.readFileSync(journalPath(), 'utf8')).toBe(before);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a finding that the journal does not hold fails the run, and the others are put back',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const result = await frodo('revert', fake, [
+          '-i',
+          entry.findingId,
+          '-i',
+          'SEC-ATH-00000000',
+          '-y',
+        ]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('no entry of the journal matches it');
+        expect(fake.writes()).toHaveLength(2);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a control character of a journal is shown as text, never sent to the terminal',
+      async () => {
+        const { fake, entry } = await mitigated();
+        forge((forged) => {
+          forged.findingId = 'SEC-\u001b[31mRED';
+        });
+        for (const args of [['-d'], ['-y']]) {
+          const result = await frodo('revert', fake, [
+            '--run-id',
+            entry.run,
+            ...args,
+          ]);
+          expect(result.stdout + result.stderr).not.toContain('\u001b[31m');
+        }
+      },
+      TIMEOUT
+    );
+
+    test(
+      'two entries of one run for one finding are refused',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const document = journal();
+        document.journal.entries.push({ ...entry, id: 'another' });
+        fs.writeFileSync(journalPath(), JSON.stringify(document));
+        const writes = fake.writes().length;
+        const result = await frodo('revert', fake, [
+          '--run-id',
+          entry.run,
+          '-y',
+        ]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('two entries of one run');
+        expect(fake.writes()).toHaveLength(writes);
+      },
+      TIMEOUT
+    );
+
+    /** A tenant whose two realms were mitigated, and the journal entry of each. */
+    async function mitigatedRealms(options = {}) {
+      const fake = await tenant({ realms: ['alpha', 'bravo'], ...options });
+      expect((await frodo('mitigate', fake, ['-a', '-y'])).code).toBe(0);
+      const [alpha, bravo] = ['/alpha', '/bravo'].map((realm) =>
+        journal().journal.entries.find((entry) => entry.realm === realm)
+      );
+      const both = ['-i', alpha.findingId, '-i', bravo.findingId];
+      return { fake, alpha, bravo, both };
+    }
+
+    /** The realm of each write, in order, with what it set the flag to. */
+    const written = (fake) =>
+      fake
+        .writes()
+        .map((write) => [
+          write.url.includes('/realms/alpha/') ? 'alpha' : 'bravo',
+          bodyOf(write).trees[FLAG],
+        ]);
+
+    test(
+      'without a realm the entries of every realm are put back, each in its own realm',
+      async () => {
+        const { fake, both } = await mitigatedRealms();
+        const dry = await frodo('revert', fake, [...both, '-d']);
+        expect(dry.code).toBe(0);
+        expect(dry.stdout.match(/frodo would put this back/g)).toHaveLength(2);
+        expect(written(fake)).toEqual([
+          ['alpha', true],
+          ['bravo', true],
+        ]);
+        const result = await frodo('revert', fake, [...both, '-y']);
+        expect(result.code).toBe(0);
+        expect(written(fake).slice(2)).toEqual([
+          ['alpha', false],
+          ['bravo', false],
+        ]);
+        expect(journal().journal.entries.map((entry) => entry.status)).toEqual([
+          'reverted',
+          'reverted',
+        ]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the run of another realm than the default one is put back without naming it',
+      async () => {
+        const { fake, bravo } = await mitigatedRealms();
+        const result = await frodo('revert', fake, [
+          '--run-id',
+          bravo.run,
+          '-y',
+        ]);
+        expect(result.code).toBe(0);
+        expect(written(fake).slice(2)).toEqual([['bravo', false]]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with a realm named only the entries of that realm are put back',
+      async () => {
+        const { fake, both } = await mitigatedRealms();
+        const result = await frodo('revert', fake, [...both, '-y'], {
+          realm: 'alpha',
+        });
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('The entry is of realm /bravo');
+        expect(written(fake).slice(2)).toEqual([['alpha', false]]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'an entry that was edited to another realm than the one that is named is refused',
+      async () => {
+        const { fake, entry } = await mitigated({
+          realms: ['alpha', 'bravo'],
+        });
+        forge((forged) => {
+          forged.realm = '/bravo';
+        });
+        const writes = fake.writes().length;
+        for (const args of [['-d'], ['-y']]) {
+          const result = await frodo(
+            'revert',
+            fake,
+            ['--run-id', entry.run, ...args],
+            { realm: 'alpha' }
+          );
+          expect(result.code).toBe(1);
+        }
+        expect(fake.writes()).toHaveLength(writes);
+      },
+      TIMEOUT
+    );
+
+    test.each([['-y'], ['-d']])(
+      'when an entry of one realm cannot be read, nothing of any realm is put back (%s)',
+      async (answer) => {
+        // bravo is read by the scan, the plan, the rehearsal, the apply and the read-back, then by the revert
+        const { fake, both } = await mitigatedRealms({
+          failRequests: [
+            {
+              method: 'GET',
+              path: '/realms/bravo/realm-config/authentication',
+              nth: 6,
+            },
+          ],
+        });
+        const writes = fake.writes().length;
+        const before = fs.readFileSync(journalPath(), 'utf8');
+        const result = await frodo('revert', fake, [...both, answer]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain(
+          'Nothing was asked and nothing was changed'
+        );
+        expect(fake.writes()).toHaveLength(writes);
+        expect(fs.readFileSync(journalPath(), 'utf8')).toBe(before);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the journal of another host is refused, and so is a revert with no journal or no entry',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const writes = fake.writes().length;
+        const document = journal();
+        fs.writeFileSync(
+          path.join(work, 'matrix.journal.json'),
+          JSON.stringify({
+            ...document,
+            host: 'https://openam-matrix.example.com/am',
+          })
+        );
+        const other = await frodo('revert', fake, [
+          '--run-id',
+          entry.run,
+          '-y',
+          '-f',
+          'matrix.journal.json',
+        ]);
+        expect(other.code).toBe(1);
+        expect(other.stderr).toContain('Refusing to use journal');
+        const none = await frodo('revert', fake, [
+          '--run-id',
+          'no-such-run',
+          '-y',
+        ]);
+        expect(none.code).toBe(1);
+        expect(none.stderr).toContain('No entry of the journal matches');
+        const missing = await frodo('revert', fake, [
+          '--run-id',
+          entry.run,
+          '-y',
+          '-f',
+          'zion.journal.json',
+        ]);
+        expect(missing.code).toBe(1);
+        expect(missing.stderr).toContain('No journal at zion.journal.json');
+        fs.symlinkSync('not-there', path.join(work, 'linked.journal.json'));
+        for (const [verb, args] of [
+          ['revert', ['--run-id', entry.run]],
+          ['mitigate', ['-a']],
+        ]) {
+          const linked = await frodo(verb, fake, [
+            ...args,
+            '-y',
+            '-f',
+            'linked.journal.json',
+          ]);
+          expect(linked.code).toBe(1);
+          expect(linked.stderr).toContain('leads nowhere');
+        }
+        expect(fake.writes()).toHaveLength(writes);
+      },
+      TIMEOUT
+    );
+  });
+});
