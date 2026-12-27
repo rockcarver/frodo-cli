@@ -26,6 +26,10 @@ import {
  *   feature prints what it printed before and sends the same requests;
  * The library and the terminal are spies: install is irreversible, so no test
  * reaches a tenant.
+ *
+ * These are the IDM features. Without `--source` the library is asked which
+ * source holds the id (`frodo.cloud.feature.readFeature`); the features of the
+ * environment are in FeatureSourcesOps.test.js.
  */
 
 const idmFeature = {
@@ -37,8 +41,9 @@ const idmFeature = {
   diagnoseIdmFeature: jest.fn(),
   canDiagnoseIdmFeature: jest.fn(),
 };
+const feature = { readFeature: jest.fn() };
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
-  frodo: { cloud: { idmFeature } },
+  frodo: { cloud: { idmFeature, feature } },
   state: {},
 }));
 
@@ -48,6 +53,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage,
   createTable: jest.fn(),
+  printDocument: jest.fn(),
 }));
 // The colour of a word shows in the text, so a swapped colour is noticed.
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
@@ -119,6 +125,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   originalTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
   idmFeature.hasIdmFeature.mockResolvedValue(false);
+  // the source of every id here is IDM: the environment lists none of them
+  feature.readFeature.mockImplementation(async (id, source) => {
+    if (source === 'cloud') throw new Error('the environment does not list it');
+    return { id, source: 'idm', availableVersions: ['1'] };
+  });
   // what the library answers today: it can diagnose aiagent and nothing else
   idmFeature.canDiagnoseIdmFeature.mockImplementation((id) => id === ID);
   // the library cannot diagnose this feature: the tests of the validation alone see no diagnosis
@@ -521,7 +532,7 @@ describe('installFeatureCli, definitions that are in the tenant but differ (frod
     expect(idmFeature.installIdmFeature).toHaveBeenCalledTimes(1);
   });
 
-  test('a feature the library cannot diagnose: the diagnosis is not asked, the requests are the ones it always sent', async () => {
+  test('a feature the library cannot diagnose: the diagnosis is not asked; after the lookup of the source the requests are the ones it always sent', async () => {
     idmFeature.diagnoseIdmFeature.mockResolvedValue(
       diagnosisOf(driftOf('definitions-cosmetic-drift', 'error'))
     );
@@ -530,8 +541,48 @@ describe('installFeatureCli, definitions that are in the tenant but differ (frod
 
     expect(idmFeature.canDiagnoseIdmFeature).toHaveBeenCalledWith('groups');
     expect(idmFeature.diagnoseIdmFeature).not.toHaveBeenCalled();
+    expect(feature.readFeature).toHaveBeenCalledTimes(1);
     expect(idmFeature.hasIdmFeature).toHaveBeenCalledTimes(1);
     expect(idmFeature.installIdmFeature).toHaveBeenCalledWith('groups');
+  });
+
+  test('--source idm asks nothing about the source: the requests are the ones it always sent', async () => {
+    idmFeature.installIdmFeature.mockResolvedValue(rawInstallOk);
+
+    await expect(
+      installFeatureCli('groups', true, { source: 'idm' })
+    ).resolves.toBe(true);
+
+    expect(feature.readFeature).not.toHaveBeenCalled();
+    expect(idmFeature.hasIdmFeature).toHaveBeenCalledTimes(1);
+    expect(idmFeature.installIdmFeature).toHaveBeenCalledWith('groups');
+  });
+
+  test('--wait on an IDM feature says that it applies to cloud features only, and installs', async () => {
+    idmFeature.installIdmFeature.mockResolvedValue(rawInstallOk);
+
+    await expect(
+      installFeatureCli('groups', true, { wait: true })
+    ).resolves.toBe(true);
+
+    expect(printedOfType('info')).toEqual([
+      '--wait applies to cloud features only: the install of an IDM feature ends with its answer.',
+    ]);
+    expect(idmFeature.installIdmFeature).toHaveBeenCalledWith('groups');
+  });
+
+  test('a lookup of the source that fails is reported, and nothing is installed', async () => {
+    const error = new Error('Error reading feature nosuch: no source lists it');
+    feature.readFeature.mockRejectedValue(error);
+
+    await expect(installFeatureCli('nosuch', true)).resolves.toBe(false);
+
+    expect(printError).toHaveBeenCalledWith(
+      error,
+      'Error installing feature "nosuch"'
+    );
+    expect(idmFeature.hasIdmFeature).not.toHaveBeenCalled();
+    expect(idmFeature.installIdmFeature).not.toHaveBeenCalled();
   });
 
   test('a feature that the library learns to diagnose is guarded without an edit of the CLI', async () => {

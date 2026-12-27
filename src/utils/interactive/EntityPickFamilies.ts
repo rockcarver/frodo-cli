@@ -50,6 +50,13 @@ import {
   isDeletableEndpoint,
 } from '../domain/EndpointSelection';
 import {
+  readRowsOfSource,
+  stateWordOf,
+  UNINSTALLED,
+  type FeatureRow,
+  type FeatureSource,
+} from '../domain/FeatureRows';
+import {
   bundledProfiles,
   loadSecurityChecks,
   localProfileFiles,
@@ -92,10 +99,6 @@ type OAuth2Client = Awaited<
 
 type AdminFederationProvider = Awaited<
   ReturnType<typeof frodo.cloud.adminFed.readAdminFederationProviders>
->[number];
-
-type IdmFeature = Awaited<
-  ReturnType<typeof frodo.cloud.idmFeature.readIdmFeatures>
 >[number];
 
 type ConfigEntity = Awaited<
@@ -175,6 +178,28 @@ const CONNECTOR_ID_PREFIX = 'provisioner.openicf/';
 /** The id of a connector: its configuration id without the type prefix. */
 function connectorId(connector: { _id?: string }): string {
   return (connector._id ?? '').slice(CONNECTOR_ID_PREFIX.length);
+}
+
+/**
+ * The features that a `feature` command offers, by id: those of both sources,
+ * or of the source that `--source` names. `validate` checks IDM features only,
+ * and `uninstall` takes installed cloud features only.
+ * @param {string} [verb] the verb of the command that runs the pick
+ * @param {FeatureSource} [source] the value of `--source`
+ * @returns {Promise<FeatureRow[]>} the rows to choose from
+ */
+async function featureRowsForPick(
+  verb?: string,
+  source?: FeatureSource
+): Promise<FeatureRow[]> {
+  const only: FeatureSource | undefined =
+    verb === 'validate' ? 'idm' : verb === 'uninstall' ? 'cloud' : source;
+  const rows = only
+    ? await readRowsOfSource(only)
+    : (await frodo.cloud.feature.readFeatures()).rows;
+  return rows
+    .filter((row) => verb !== 'uninstall' || row.status !== UNINSTALLED)
+    .sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /**
@@ -661,18 +686,15 @@ export function registerEntityPickFamilies(): void {
   registerEntityPickFamily({
     family: 'feature',
     picks: [
-      entityPick<IdmFeature>({
+      entityPick<FeatureRow>({
         name: 'featureId',
         kind: 'feature',
-        load: async () =>
-          (await frodo.cloud.idmFeature.readIdmFeatures()).sort((a, b) =>
-            (a._id ?? '').localeCompare(b._id ?? '')
-          ),
-        label: (feature) => feature._id ?? '',
+        load: () => featureRowsForPick(),
+        loadFor: (command) =>
+          featureRowsForPick(command.name(), command.opts().source),
+        label: (feature) => feature.id,
         description: (feature) =>
-          feature.installedVersion
-            ? `installed ${feature.installedVersion}`
-            : 'not installed',
+          `${feature.source}, ${stateWordOf(feature) ?? `installed ${feature.installedVersion ?? ''}`.trim()}`,
       }),
     ],
   });

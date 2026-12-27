@@ -13,10 +13,15 @@ every IDM tenant -- never `install`, which is irreversible on a shared
 session tenant (per this session's own design decision when the command
 was first built).
 
+`list` and `describe` name the source `idm`: their recordings hold the
+requests of IDM only. The list of both sources, a cloud feature and the install
+and uninstall of one are tested against the fake tenant
+(test/unit/FeatureSourcesFakeAm.test.js).
+
 The commands as recorded, each with the recording identity it is pinned to:
 
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0 frodo feature list
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0_i frodo feature describe -i groups
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0 frodo feature list --source idm
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0_i frodo feature describe -i groups --source idm
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0_i frodo feature validate -i groups
 */
 import {
@@ -43,15 +48,15 @@ describe('frodo feature (list/describe/validate)', () => {
     }
   });
 
-  test(`"frodo feature list": should list tenant-configuration features`, async () => {
-    const CMD = `frodo feature list`;
+  test(`"frodo feature list --source idm": should list tenant-configuration features`, async () => {
+    const CMD = `frodo feature list --source idm`;
     const { stdout, stderr } = await execWithRecordingProgress(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0' } }, isRecording);
     expect(assertNoPollyReplayError(stdout, CMD)).toMatchSnapshot();
     expect(assertNoPollyReplayError(stderr, CMD)).toMatchSnapshot();
   });
 
-  test(`"frodo feature describe -i groups": should describe the groups feature`, async () => {
-    const CMD = `frodo feature describe -i groups`;
+  test(`"frodo feature describe -i groups --source idm": should describe the groups feature`, async () => {
+    const CMD = `frodo feature describe -i groups --source idm`;
     const { stdout, stderr } = await execWithRecordingProgress(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_i' } }, isRecording);
     expect(assertNoPollyReplayError(stdout, CMD)).toMatchSnapshot();
     expect(assertNoPollyReplayError(stderr, CMD)).toMatchSnapshot();
