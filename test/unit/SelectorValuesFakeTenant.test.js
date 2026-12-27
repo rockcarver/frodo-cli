@@ -517,6 +517,8 @@ suite(
             'describe',
             '-i',
             'audit/activity/watchedFields/wildcard',
+            '--source',
+            'idm',
             host(),
             'alpha',
             '--type',

@@ -139,7 +139,9 @@ export const SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT: ReadonlySet<string> =
  *   `sync/<name>` and `mapping/<name>` ids of that route; the global service ids have no row, so this is the
  *   only layer that holds them to two names.
  * - `feature` ids: one to four names. The recorded list of the features holds `groups`, `request/access`,
- *   `am/2fa/profiles` and `audit/activity/watchedFields/wildcard`; the route has no row in the library.
+ *   `am/2fa/profiles` and `audit/activity/watchedFields/wildcard`; the route has no row in the library. A
+ *   cloud feature id is one name, and the library refuses a slash in one. `uninstall` takes the ids of the
+ *   same list, so that an IDM id reaches the refusal that says why it cannot be uninstalled.
  * - `saml` entity ids are URLs (`https://sts.windows.net/<uuid>/`): the library finds the provider by a query
  *   filter on its `entityId` and puts the base64 `_id` of the provider into the path, so the id typed is never a
  *   path segment, and a URL holds `?`, `#` and `;`.
@@ -155,6 +157,7 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
 > = {
   'frodo feature describe::featureId': 4,
   'frodo feature install::featureId': 4,
+  'frodo feature uninstall::featureId': 4,
   'frodo feature validate::featureId': 4,
   'frodo idm delete::entityId': 2,
   'frodo idm export::entityId': 2,

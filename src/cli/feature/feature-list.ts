@@ -6,14 +6,15 @@ import { listFeatures } from '../../ops/FeatureOps';
 import c from '../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { sourceOption } from './FeatureOptions';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
 const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
 
 export default function setup() {
-  // IDM tenant-configuration features are tenant-wide, not realm-scoped
-  // (confirmed via Ping's own docs), so realm is omitted here.
+  // Features are tenant-wide, not realm-scoped (confirmed via Ping's own
+  // docs), so realm is omitted here.
   const program = new FrodoCommand(
     'frodo feature list',
     ['realm'],
@@ -21,15 +22,38 @@ export default function setup() {
   );
 
   program
-    .description('List features.')
-    .addOption(new Option('-l, --long', 'Long with all fields.').default(false))
+    .description(
+      'List features: the tenant-configuration features of IDM and the features of the environment (cloud).'
+    )
+    .addOption(
+      new Option(
+        '-l, --long',
+        'Long with all fields: id, source, status, installed and available versions. Cannot be used with --json.'
+      )
+        .default(false)
+        .conflicts(['json'])
+    )
+    .addOption(
+      new Option(
+        '--json',
+        'Output in JSON format: the rows and, for each source, whether it was read. Cannot be used with -l, --long.'
+      ).conflicts(['long'])
+    )
+    .addOption(
+      sourceOption(
+        'List the features of one source only, and read no other: idm (IDM tenant-configuration features) or cloud (features of the environment).'
+      )
+    )
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
-        `  List features and their install status:\n` +
+      `Reading the cloud features needs the scope fr:idc:feature:read, which only a service account can carry. A login without it lists the IDM features and says so.\n\n` +
+        `Usage Examples:\n` +
+        `  List the features of both sources and whether they are installed:\n` +
         c.command(`  $ frodo feature list ${s.amBaseUrl}\n`) +
-        `  List features with their installed and available versions:\n` +
-        c.command(`  $ frodo feature list --long ${s.connId}\n`)
+        `  List them with their source, status and versions:\n` +
+        c.command(`  $ frodo feature list --long ${s.connId}\n`) +
+        `  List the features of the environment as JSON:\n` +
+        c.command(`  $ frodo feature list --source cloud --json ${s.connId}\n`)
     )
     .action(
       // implement command logic inside action handler
@@ -43,7 +67,11 @@ export default function setup() {
         );
         if (await getTokens(false, true, deploymentTypes)) {
           verboseMessage(`Listing features...`);
-          const outcome = await listFeatures(options.long);
+          const outcome = await listFeatures({
+            long: options.long,
+            json: options.json,
+            source: options.source,
+          });
           if (!outcome) process.exitCode = 1;
         } else {
           process.exitCode = 1;

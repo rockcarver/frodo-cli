@@ -108,7 +108,8 @@ const CASES = [
 ];
 
 // every relative import of the modules under test becomes spies, except the
-// run tracker, the rule for a plain name (pure) and the modules under test themselves
+// run tracker, the rule for a plain name, the filter of the items that a delete
+// keeps (both pure) and the modules under test themselves
 const modulesUnderTest = new Set(
   CASES.map((c) => path.resolve(root, c.file).replace(/\.ts$/, ''))
 );
@@ -123,7 +124,8 @@ for (const { file } of CASES) {
     if (
       modulesUnderTest.has(target) ||
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/PlainName')
+      target.endsWith('/utils/PlainName') ||
+      target.endsWith('/utils/operation/KeptItems')
     ) {
       continue;
     }

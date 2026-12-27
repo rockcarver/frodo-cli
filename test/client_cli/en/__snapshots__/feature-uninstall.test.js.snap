@@ -1,0 +1,42 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'feature uninstall' should be expected english 1`] = `
+"Usage: frodo feature uninstall [options] [host] [username] [password]
+
+[Cloud-only] Uninstall a cloud feature (a feature of the environment). The
+install of an IDM feature cannot be undone, so an IDM feature is refused.
+
+Arguments:
+  host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                         use a connection profile, just specify a unique
+                         substring or alias.
+  username               Username to login with. Must be an admin user with
+                         appropriate rights to manage authentication
+                         journeys/trees. If given without a password, and it
+                         matches the username already stored in the connection
+                         profile for the target host, frodo uses that profile's
+                         stored password instead of requiring it on the command
+                         line.
+  password               Password.
+
+Deployment: Cloud-only
+
+Options:
+  -i, --feature-id <id>  Feature id. (pick from feature) (prompts if missing)
+  --source <source>      Source of the feature: idm (IDM tenant-configuration
+                         features) or cloud (features of the environment).
+                         Without it the source is found by the id, which reads
+                         both lists. (choices: "idm", "cloud")
+  --timeout <seconds>    How long --wait waits, in seconds. Default: 1200 (20
+                         minutes). Requires --wait.
+  --wait                 Wait until the platform reports the feature
+                         uninstalled. Applies to cloud features only.
+  -y, --yes              Answer y/yes to all prompts.
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
+
+Not available with --browser or --device: needs a service account (Environment features). See https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md#what-a-browser-or-device-login-can-do
+"
+`;

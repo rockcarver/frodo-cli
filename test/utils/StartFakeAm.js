@@ -68,6 +68,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {Record<string, string>} [options.nodes] nodes that no journey holds (orphaned nodes), as `{ <node id>: <node type> }`, served by node type together with the nodes of `journeys`, and removed by a delete of the node (default: none)
  * @param {string} [options.accessToken] the `access_token` that the service-account journey answers a token request with (default: `fake-service-account-token`)
  * @param {string} [options.sessionToken] the `tokenId` that a plain login ends with (default: `fake-token`)
+ * @param {string} [options.tokenScope] the `scope` that the service-account journey answers a token request with, so that the library refuses a request that needs another, as it does with a real token (default: none, and every request is sent)
  * @param {boolean} [options.emptyCollections] answers every collection query the fake has no route for as an empty collection (`GET` with a `_queryFilter`, `POST` with `_action=nextdescendents`: `200` with no result), so a command that reads many kinds of configuration runs through on an empty tenant (default: they answer 404)
  * @param {{ init?: object, apply?: object, abort?: object, states?: object[], info?: object, features?: object[], accountScopes?: string[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `init`, `apply` and `abort` are what those calls answer (default the status `SESSION_INITIALISING`, `SESSION_APPLYING` and `SESSION_ABORTING`), `states` what the state reads answer one after the other, the last one again after that (default the status `NO_SESSION`), `info` what `GET /environment/info` answers and `features` the entries of `GET /environment/feature` (default: both answer 404), `accountScopes` the scopes of the service account, which makes the token request refuse what the account lacks as the platform does; the request log shows every call (default: the session API answers 404)
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
@@ -141,6 +142,7 @@ export async function startFakeAm({
   samlProviders,
   accessToken,
   sessionToken,
+  tokenScope,
   directConfiguration,
   promotion,
 } = {}) {
@@ -368,6 +370,7 @@ export async function startFakeAm({
         : {}),
       ...(accessToken ? { FAKE_AM_ACCESS_TOKEN: accessToken } : {}),
       ...(sessionToken ? { FAKE_AM_SESSION_TOKEN: sessionToken } : {}),
+      ...(tokenScope ? { FAKE_AM_TOKEN_SCOPE: tokenScope } : {}),
       ...(directConfiguration
         ? {
             FAKE_AM_DIRECT_CONFIGURATION_FILE: written(
