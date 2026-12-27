@@ -651,7 +651,7 @@ export async function deleteThemes(
         (theme) => ({ id: theme._id, name: theme.name }),
         ` in realm '${state.getRealm()}'`
       );
-      if (targets.length < themes.length) {
+      if (keep && (targets.length < themes.length || targets.length === 0)) {
         for (const theme of targets) await frodo.theme.deleteTheme(theme._id);
       } else {
         await _deleteThemes();
@@ -706,7 +706,7 @@ export async function previewThemeDelete(
     true,
     false,
     themeId,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }
 

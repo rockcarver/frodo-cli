@@ -70,6 +70,6 @@ export async function deleteLogExporters(
     exporterId,
     dryRun,
     allowFailures,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }

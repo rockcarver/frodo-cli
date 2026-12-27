@@ -864,13 +864,9 @@ export async function previewCustomNodeDelete(
 export async function printCustomNodesDeletePlan(
   keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteCustomNodes(
-    undefined,
-    true,
-    false,
-    undefined,
-    keep
-  );
+  return keep === undefined
+    ? configManagerDeleteCustomNodes(undefined, true, false)
+    : configManagerDeleteCustomNodes(undefined, true, false, undefined, keep);
 }
 
 /**

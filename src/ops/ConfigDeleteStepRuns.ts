@@ -391,7 +391,7 @@ export const STEP_RUNS: Record<string, StepRun> = {
       context.dryRun,
       context.allowFailures,
       true,
-      keepOf(context)
+      ...((context.spare ? [keepOf(context)] : []) as [KeepRule?])
     ),
   variables: (context) =>
     deleteEsvs('environment variables', context, (keep) =>

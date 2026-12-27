@@ -25,6 +25,6 @@ export async function deleteEndpoints(
     endpointName,
     dryRun,
     allowFailures,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }

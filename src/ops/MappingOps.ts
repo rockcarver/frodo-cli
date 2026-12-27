@@ -493,7 +493,8 @@ export async function deleteMappings(
       const targets = withoutKept(mappings, 'mapping', keep, (mapping) => ({
         id: mapping.name,
       }));
-      if (targets.length < mappings.length) {
+      // nothing left to delete also when there was nothing: the delete of all would write the store again
+      if (targets.length < mappings.length || targets.length === 0) {
         if (targets.length === 0) {
           printMessage('No mappings found to delete.');
         }

@@ -997,6 +997,35 @@ describe('one application by id', () => {
 });
 
 describe('what a preset keeps of an application', () => {
+  test('an application that it keeps is not deleted, and nothing that it owns', async () => {
+    world.apps.alpha = [
+      app('a1', 'Zion Portal', [ref('oauth2Client', 'zion-portal')]),
+      app('a2', 'Other', [ref('oauth2Client', 'other')]),
+    ];
+
+    const outcome = await configManagerDeleteApplications(
+      undefined,
+      'alpha',
+      false,
+      false,
+      undefined,
+      {
+        application: (record) =>
+          record.name === 'Zion Portal' ? 'kept by the preset' : undefined,
+      }
+    );
+
+    expect(outcome).toBe(true);
+    expect(order()).toEqual([
+      'deleteApplication a2 deep=false',
+      'deleteApplicationOwnedObjects Other',
+      '  delete oauth2Client other',
+    ]);
+    expect(output()).toContain(
+      "Keeping application 'Zion Portal' in realm 'alpha': kept by the preset."
+    );
+  });
+
   const portal = () =>
     app(
       'a1',
@@ -1024,7 +1053,7 @@ describe('what a preset keeps of an application', () => {
       false,
       false,
       undefined,
-      spare
+      { owned: spare }
     );
 
     expect(outcome).toBe(true);
@@ -1051,7 +1080,7 @@ describe('what a preset keeps of an application', () => {
       true,
       false,
       undefined,
-      spare
+      { owned: spare }
     );
 
     expect(outcome).toBe(true);

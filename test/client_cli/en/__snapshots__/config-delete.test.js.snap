@@ -102,7 +102,7 @@ Options:
                             nothing is deleted. Never saved as a default.
                             (default: [])
   --preset <built-in|file>  Use a preset, which says what the run leaves alone
-                            (types, named services and, with --reset, values of
+                            (types, named objects and, with --reset, values of
                             the settings) and what it includes: the name of a
                             built-in preset (standard, sandbox) or the file of
                             one (a file called sandbox is ./sandbox). standard,

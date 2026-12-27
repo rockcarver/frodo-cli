@@ -50,7 +50,7 @@ export async function deleteSoftwarePublishers(
     realm,
     dryRun,
     allowFailures,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }
 

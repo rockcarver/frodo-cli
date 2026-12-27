@@ -1,18 +1,12 @@
-import cp from 'child_process';
-import { generateKeyPairSync } from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import {
   clientNaming,
-  stepNameOfLine,
   stepOfWrite,
   tenantData,
 } from '../utils/ConfigDeleteTenant.js';
-import { readRequests } from '../utils/FakeAmLog.js';
-import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
-import { startFakeAm } from '../utils/StartFakeAm.js';
+import {
+  prepareCli,
+  usePresetTenant as useTenant,
+} from '../utils/PresetTenantCli.js';
 
 /**
  * `frodo config delete --preset`, the real CLI against a fake Cloud tenant, with no terminal: what a preset keeps gets
@@ -20,97 +14,7 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * refuses before the first write, and what a preset names that the tenant lacks is listed while the run goes on. The
  * commands run `dist/`: build with `npx tsdown` first.
  */
-const ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../..'
-);
-const launch = path.join(ROOT, 'dist/launch.cjs');
-
-let jwk;
-beforeAll(() => {
-  ensureFrodoArtifact();
-  jwk = JSON.stringify(
-    generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
-      format: 'jwk',
-    })
-  );
-});
-
-/** A fake tenant for one test, `run('--all -d')` for the real CLI, and `preset(members)` for a preset file. */
-function useTenant(data) {
-  const tenant = {};
-  beforeEach(async () => {
-    tenant.home = createShellTestHome();
-    tenant.record = path.join(tenant.home, 'requests.jsonl');
-    tenant.fake = await startFakeAm({
-      recordPath: tenant.record,
-      journey: 'service-account',
-      ...data(),
-    });
-  });
-  afterEach(() => {
-    tenant.fake?.stop();
-    removeShellTestHome(tenant.home);
-  });
-  tenant.preset = (members, name = 'my.preset.json') => {
-    fs.writeFileSync(
-      path.join(tenant.home, name),
-      typeof members === 'string'
-        ? members
-        : JSON.stringify({ kind: 'preset', schema: 1, ...members })
-    );
-    return `./${name}`;
-  };
-  tenant.run = (line) => {
-    const result = cp.spawnSync(
-      process.execPath,
-      [
-        launch,
-        ...line.split(' ').filter(Boolean),
-        `http://127.0.0.1:${tenant.fake.port}/am`,
-        '--type',
-        'cloud',
-      ],
-      {
-        cwd: tenant.home,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          HOME: tenant.home,
-          FRODO_CONNECTION_PROFILES_PATH: path.join(
-            tenant.home,
-            'Connections.json'
-          ),
-          FRODO_NO_CACHE: 'true',
-          FRODO_NO_PROMPT: '1',
-          NO_COLOR: '1',
-          FRODO_HOST: '',
-          FRODO_REALM: '',
-          FRODO_USERNAME: '',
-          FRODO_PASSWORD: '',
-          FRODO_SA_ID: 'test-account',
-          FRODO_SA_JWK: jwk,
-          FRODO_CREDENTIAL: '',
-        },
-      }
-    );
-    return { ...result, output: result.stdout + result.stderr };
-  };
-  tenant.requests = () => readRequests(tenant.record);
-  tenant.writes = () =>
-    tenant
-      .requests()
-      .filter((request) => ['DELETE', 'PUT', 'PATCH'].includes(request.method))
-      .map((request) => `${request.method} ${request.url}`);
-  /** The steps that a run or a plan announced. */
-  tenant.steps = (output) =>
-    new Set(
-      [...output.matchAll(/Step \d+\/\d+ [^\n]+/g)].map((match) =>
-        stepNameOfLine(match[0])
-      )
-    );
-  return tenant;
-}
+beforeAll(prepareCli);
 
 describe('the built-in preset sandbox', () => {
   const tenant = useTenant(() => tenantData());

@@ -615,7 +615,7 @@ export async function deleteEmailTemplates(
     templateId,
     false,
     allowFailures,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }
 
@@ -631,5 +631,10 @@ export async function previewEmailTemplateDelete(
   templateId?: string,
   keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteEmailTemplates(templateId, true, false, keep);
+  return configManagerDeleteEmailTemplates(
+    templateId,
+    true,
+    false,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }

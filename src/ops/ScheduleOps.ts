@@ -24,6 +24,6 @@ export async function deleteSchedules(
     scheduleName,
     dryRun,
     allowFailures,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }

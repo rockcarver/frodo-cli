@@ -24,6 +24,6 @@ export async function deleteTermsAndConditions(
     version,
     dryRun,
     allowFailures,
-    keep
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }

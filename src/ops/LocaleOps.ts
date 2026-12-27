@@ -19,5 +19,10 @@ export async function deleteLocales(
   allowFailures = false,
   keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteLocales(localeName, dryRun, allowFailures, keep);
+  return configManagerDeleteLocales(
+    localeName,
+    dryRun,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }
