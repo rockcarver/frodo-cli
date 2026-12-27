@@ -106,16 +106,21 @@ Options:
                     kept as it is, and a line for each type says what was done.
                     A reset overwrites the whole object, so anything added to it
                     is gone: run with -d first and export what you want to keep.
-                    To return one type alone, use the reset command of its group
-                    (frodo idm kba reset). It never touches custom domains,
-                    admin federation, certificates, service accounts, log keys
-                    or the identity of the run. The settings types are static
-                    configuration (--dynamic alone resets none) and a realm type
-                    is reset once for each realm of the run. Identity Cloud
-                    only: on another deployment it is refused after the login,
-                    also with -d, and nothing is deleted. It can be combined
-                    with --force and with --allow-failures, which forgives a
-                    failed write of a reset. Never saved as a default.
+                    A default that names a stock object (the sign-in journey of
+                    the authentication settings, the admin client of the UI
+                    configuration) is written only if that object is verified to
+                    exist; else the type is refused, nothing is written for it
+                    and the exit code is 1. To return one type alone, use the
+                    reset command of its group (frodo idm kba reset). It never
+                    touches custom domains, admin federation, certificates,
+                    service accounts, log keys or the identity of the run. The
+                    settings types are static configuration (--dynamic alone
+                    resets none) and a realm type is reset once for each realm
+                    of the run. Identity Cloud only: on another deployment it is
+                    refused after the login, also with -d, and nothing is
+                    deleted. It can be combined with --force and with
+                    --allow-failures, which forgives a failed write of a reset.
+                    Never saved as a default.
   --static          Delete only static configuration: what an environment
                     promotion carries (journeys, scripts, themes, services,
                     remote proxies, IDM files and the like). With --dynamic it

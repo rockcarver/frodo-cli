@@ -79,6 +79,9 @@ function atTheDefaults() {
     },
     cookieDomains: defaultOf('cookie-domains'),
     contentSecurityPolicy: defaultOf('csp'),
+    // the stock objects that the defaults name: the sign-in journey of a realm and the admin client of the root realm
+    journeys: { Login: { n1: 'ScriptedDecisionNode' } },
+    agents: { '/': { OAuth2Client: [{ _id: 'idmAdminClient' }] } },
   };
 }
 
@@ -468,4 +471,136 @@ describe('the reset of one settings type', () => {
       expect(tenant.writes()).toEqual([]);
     }
   );
+});
+
+describe('a default that names a stock object is written only when the object is there', () => {
+  const tenant = useTenant();
+  /** The settings that a reset would write, with their reference to the stock object. */
+  const changed = () => {
+    const data = atTheDefaults();
+    data.authnSettings.alpha.core = {
+      adminAuthModule: 'CustomLogin',
+      orgConfig: 'CustomLogin',
+    };
+    data.idmEntities['ui/configuration'].configuration.lang = SECRET_VALUE;
+    return data;
+  };
+  const clientRead = '/realms/root/realm-config/agents/OAuth2Client/idmAdminClient';
+
+  test.each([
+    ['authn reset -d', ' would be'],
+    ['authn reset', ' was'],
+  ])(
+    '%s: a realm without the sign-in journey Login is refused, naming it, and nothing is written',
+    async (words, verb) => {
+      await tenant.start({ ...changed(), journeys: { Other: { n1: 'x' } } });
+
+      const result = tenant.run(words, { realm: 'alpha' });
+
+      expect(result.output).toContain(
+        `Settings authn (realm alpha): refused, nothing${verb} written: its default names the sign-in journey Login, which does not exist`
+      );
+      expect(result.status).toBe(1);
+      expect(tenant.writes()).toEqual([]);
+    }
+  );
+
+  test('the journey is read in the realm that is reset, and the reset writes when it is there', async () => {
+    const data = changed();
+    data.authnSettings.bravo.core = data.authnSettings.alpha.core;
+    await tenant.start(data);
+
+    expect(tenant.run('authn reset', { realm: 'bravo' }).status).toBe(0);
+
+    expect(
+      tenant
+        .requests()
+        .filter((request) => request.url.includes('authenticationtrees/trees'))
+        .map((request) => `${request.method} ${request.url.split('?')[0]}`)
+    ).toEqual([
+      expect.stringMatching(
+        /^GET .*\/realms\/root\/realms\/bravo\/.*\/trees\/Login$/
+      ),
+    ]);
+    expect(tenant.writes()).toHaveLength(1);
+  });
+
+  test('the UI configuration is refused when the admin client of the root realm does not exist', async () => {
+    await tenant.start({ ...changed(), agents: { '/': { OAuth2Client: [] } } });
+
+    const result = tenant.run('idm ui-config reset');
+
+    expect(result.output).toContain(
+      'Settings ui-config: refused, nothing was written: its default names the OAuth2 client idmAdminClient of the root realm, which does not exist'
+    );
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('a root realm that this login cannot read is asked about through the sign-in, without a login', async () => {
+    await tenant.start({
+      ...changed(),
+      recordHeaders: ['authorization'],
+      answerRequests: [
+        {
+          method: 'GET',
+          path: clientRead,
+          status: 403,
+          body: { code: 403, message: 'not available' },
+        },
+        {
+          method: 'POST',
+          path: '/oauth2/authorize',
+          status: 302,
+          text: '',
+          headers: { location: 'https://tenant.example.com/am/UI/Login' },
+        },
+      ],
+    });
+
+    const result = tenant.run('idm ui-config reset');
+
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toHaveLength(1);
+    const probes = tenant
+      .requests()
+      .filter((request) => request.url.includes('/oauth2/authorize'));
+    expect(probes.map((request) => request.method)).toEqual(['POST', 'POST']);
+    expect(probes.map((request) => request.body).join()).toContain(
+      'client_id=idmAdminClient'
+    );
+    // the probe is anonymous: no token goes with it, while the reads of the run carry one
+    expect(probes.map((request) => request.headers.authorization)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(
+      tenant
+        .requests()
+        .find((request) => request.url.includes('/openidm/config/'))
+        .headers.authorization
+    ).toMatch(/^Bearer /);
+  });
+
+  test('a root realm that cannot be read and a sign-in that does not answer for the client refuse the type, with the status', async () => {
+    await tenant.start({
+      ...changed(),
+      answerRequests: [
+        {
+          method: 'GET',
+          path: clientRead,
+          status: 403,
+          body: { code: 403, message: 'not available' },
+        },
+      ],
+    });
+
+    const result = tenant.run('idm ui-config reset');
+
+    expect(result.output).toContain(
+      'its default names the OAuth2 client idmAdminClient of the root realm, and whether it exists cannot be verified (HTTP 403)'
+    );
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+  });
 });

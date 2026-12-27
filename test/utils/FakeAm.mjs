@@ -387,7 +387,7 @@
  * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
  * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
  * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
- * with no body at all). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
+ * with no body at all). `headers` adds response headers to a `text` answer (a redirect needs its `location`). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
  * before it. It is for the answers a real tenant should not give and that a command must still survive: an empty answer, one that
  * is not an object, a `403` with the text of the platform.
  * FAKE_AM_CSP_FILE=<path> names a JSON object `{ "enforced": { ... }, "report-only": { ... } }` (the content security policies of a Cloud
@@ -1878,6 +1878,7 @@ const server = http.createServer((req, res) => {
       if (answering.text !== undefined) {
         res.writeHead(answering.status ?? 200, {
           'content-type': 'application/json',
+          ...answering.headers,
         });
         return res.end(answering.text);
       }

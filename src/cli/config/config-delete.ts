@@ -27,6 +27,7 @@ import {
 import { realmList } from '../../utils/configtree/FrConfig';
 import { formerConfigDeleteReplacement } from '../../utils/domain/FormerConfigDeleteLeaves';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import { hostNameOf } from '../../utils/operation/HostName';
 import { planAfterHeading } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import {
@@ -66,15 +67,6 @@ const typesWithoutDefault = cloudTypes
   .filter((entry) => entry.source === 'none')
   .map((entry) => entry.type)
   .join(', ');
-
-/** The host name of the tenant: what the plan shows and what is typed to confirm. */
-function hostNameOf(host: string): string {
-  try {
-    return new URL(host).hostname || host;
-  } catch {
-    return host;
-  }
-}
 
 export default function setup() {
   const program = new FrodoCommand('frodo config delete', [], deploymentTypes);
@@ -156,7 +148,7 @@ export default function setup() {
       markNeverSaved(
         new Option(
           '--reset',
-          `Also return the settings types that have a verified default to it, after the delete steps; a settings type is never removed, and nothing that was deleted is recreated. --reset alone returns the safe types (${safeTypes}); the guarded types (${guardedTypes}) are returned only when they are named as well with --include <type>. The defaults ship with this version and are read from a new Identity Cloud tenant; a type that no default is verified for (${typesWithoutDefault}) is kept as it is, and a line for each type says what was done. A reset overwrites the whole object, so anything added to it is gone: run with -d first and export what you want to keep. To return one type alone, use the reset command of its group (frodo idm kba reset). It never touches custom domains, admin federation, certificates, service accounts, log keys or the identity of the run. The settings types are static configuration (--dynamic alone resets none) and a realm type is reset once for each realm of the run. Identity Cloud only: on another deployment it is refused after the login, also with -d, and nothing is deleted. It can be combined with --force and with --allow-failures, which forgives a failed write of a reset. Never saved as a default.`
+          `Also return the settings types that have a verified default to it, after the delete steps; a settings type is never removed, and nothing that was deleted is recreated. --reset alone returns the safe types (${safeTypes}); the guarded types (${guardedTypes}) are returned only when they are named as well with --include <type>. The defaults ship with this version and are read from a new Identity Cloud tenant; a type that no default is verified for (${typesWithoutDefault}) is kept as it is, and a line for each type says what was done. A reset overwrites the whole object, so anything added to it is gone: run with -d first and export what you want to keep. A default that names a stock object (the sign-in journey of the authentication settings, the admin client of the UI configuration) is written only if that object is verified to exist; else the type is refused, nothing is written for it and the exit code is 1. To return one type alone, use the reset command of its group (frodo idm kba reset). It never touches custom domains, admin federation, certificates, service accounts, log keys or the identity of the run. The settings types are static configuration (--dynamic alone resets none) and a realm type is reset once for each realm of the run. Identity Cloud only: on another deployment it is refused after the login, also with -d, and nothing is deleted. It can be combined with --force and with --allow-failures, which forgives a failed write of a reset. Never saved as a default.`
         )
       )
     )

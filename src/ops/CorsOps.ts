@@ -1,6 +1,8 @@
 import {
   configManagerDeleteCors,
   configManagerResetCorsFilter,
+  configManagerResetCorsFilterOutcome,
+  type IdmFilterOutcome,
 } from './configManager/FrConfigCorsOps';
 
 /**
@@ -36,4 +38,16 @@ export async function deleteCors(
  */
 export async function resetCors(dryRun = false): Promise<boolean> {
   return configManagerResetCorsFilter(dryRun);
+}
+
+/**
+ * The reset of {@link resetCors}, answering how it ended: for a run that resets every settings type, where a filter
+ * that the tenant does not have is not a failure.
+ * @param {boolean} dryRun true to show what would be reset and change nothing. Default: false
+ * @returns {Promise<IdmFilterOutcome>} how it ended
+ */
+export async function resetCorsOutcome(
+  dryRun = false
+): Promise<IdmFilterOutcome> {
+  return configManagerResetCorsFilterOutcome(dryRun);
 }

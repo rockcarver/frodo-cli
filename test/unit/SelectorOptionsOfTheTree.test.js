@@ -178,7 +178,7 @@ const NOT_AN_OBJECT = {
   '--icon <icon>': 'free text, written into a body',
   '--idm-host <idm-host>': 'a URL',
   '--include <type>':
-    'a name from a short list of what a whole-configuration delete adds to its default (the ESV secrets), checked against that list before the login, never an object that is looked up',
+    'a name from a short list of what a whole-configuration delete or reset adds to its default (the ESV secrets, a guarded settings type), checked against that list before the login, never an object that is looked up',
   '--include-domains <domain...>':
     'a filter on the capability domains of the server that is started',
   '--instance-url <url>': 'a URL',
@@ -878,11 +878,11 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
   it('checks what the commands that are not under config pull, push, promote and migrate have, and nothing under them', () => {
     const under = selectors.filter((s) => s.path.startsWith('frodo config '));
     expect(under.filter((s) => s.config).length).toBeGreaterThan(200);
-    // `config delete`, `config export` and `config import` are not left out
+    // `config delete`, `config export`, `config import` and `config reset` are not left out
     expect(
       under
         .filter((s) => !s.config)
-        .every((s) => /^frodo config (delete|export|import)/.test(s.path))
+        .every((s) => /^frodo config (delete|export|import|reset)/.test(s.path))
     ).toBe(true);
   });
 });

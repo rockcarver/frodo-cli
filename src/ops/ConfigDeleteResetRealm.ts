@@ -1,10 +1,7 @@
-import {
-  frodo,
-  state,
-  type IdObjectSkeletonInterface,
-} from '@rockcarver/frodo-lib';
+import { frodo, type IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
 import { isPlainName } from '../utils/PlainName';
 import type { ResetRun } from './ConfigDeleteResetRuns';
+import { inRealm } from './ConfigDeleteResetStock';
 import {
   settingsWriter,
   UnnamableRealmError,
@@ -46,17 +43,6 @@ function idmEntityOfRealm(
         ),
     };
   };
-}
-
-/** Runs `call` with the realm as the active one, and puts the active realm back. */
-async function inRealm<T>(realm: string, call: () => Promise<T>): Promise<T> {
-  const before = state.getRealm();
-  state.setRealm(realm);
-  try {
-    return await call();
-  } finally {
-    state.setRealm(before);
-  }
 }
 
 /** The authentication settings of a realm. */

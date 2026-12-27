@@ -200,6 +200,7 @@ describe('the core of a reset is pure', () => {
       '../utils/advice/ErrorCause',
       './ConfigDeleteResetCore',
       './ConfigDeleteResetRuns',
+      './ConfigDeleteResetStock',
     ],
     'configDeleteBaseline/index.ts': [
       '../ConfigDeleteReset',
@@ -223,7 +224,11 @@ describe('the core of a reset is pure', () => {
   );
 
   // the writers read and write the tenant: through the facade and the state of the library, and nothing else
-  test.each(['ConfigDeleteResetGlobal.ts', 'ConfigDeleteResetRealm.ts'])(
+  test.each([
+    'ConfigDeleteResetGlobal.ts',
+    'ConfigDeleteResetRealm.ts',
+    'ConfigDeleteResetStock.ts',
+  ])(
     '%s, the writers, take from the library only the facade and the state, and never the file system, the console or the process',
     (file) => {
       const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
