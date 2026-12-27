@@ -323,6 +323,28 @@ describe('the reset of one settings type', () => {
     expect(put.body).not.toContain('alpha');
   });
 
+  test('a content security policy whose second read fails is not written, also where the first one differs', async () => {
+    const data = atTheDefaults();
+    data.contentSecurityPolicy.enforced.active = true;
+    await tenant.start({
+      ...data,
+      failRequests: [
+        {
+          method: 'GET',
+          path: '/environment/content-security-policy/report-only',
+        },
+      ],
+    });
+
+    const result = tenant.run('admin csp reset');
+
+    expect(result.output).toContain(
+      'Settings csp: failed: the current settings cannot be read (HTTP 500)'
+    );
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+  });
+
   test('only the content security policy that differs is written', async () => {
     const data = atTheDefaults();
     data.contentSecurityPolicy['report-only'].active = false;

@@ -31,7 +31,7 @@ export default function setup() {
     )
     .addHelpText(
       'after',
-      `initParams and urlPatterns of the IDM CORS filter (servletfilter/cors) are set to their default values and every other key stays, the filter class among them. Origins that were added to the filter are removed. It writes only if something differs, and it never deletes or makes the filter. It asks no question: run it with -d first, and keep what you have (frodo idm export -i servletfilter/cors). The CORS service of AM and its named configurations are not touched (frodo service cors delete).\n` +
+      `initParams and urlPatterns of the IDM CORS filter (servletfilter/cors) are set to their default values and every other key stays, the filter class among them. Origins that were added to the filter are removed. It writes only if something differs, and it never deletes or makes the filter. It asks no question: run it with -d first, and keep what you have (frodo idm export -i servletfilter/cors --raw, which frodo idm import -i servletfilter/cors --raw puts back). The CORS service of AM and its named configurations are not touched (frodo service cors delete).\n` +
         `Exit code 0: the filter is at its default values (reset, or already there; with -d, would be). Exit code 1: it is not: the tenant has no such filter, or it cannot be read or written.\n` +
         `frodo service cors delete -a --deep and frodo config delete --all --reset reset it in the same way.\n\n` +
         `Usage Examples:\n` +
