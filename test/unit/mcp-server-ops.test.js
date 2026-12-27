@@ -4435,8 +4435,10 @@ describe('startHttpTransport serves many requests to one running server', () => 
       } finally {
         listen.mockRestore();
       }
-      // the connection goes while the server is busy with the request
-      server.once('connection', (socket) => {
+      // the connection goes while the server is busy with the request: the
+      // last one it accepted is the request's (the one that waited for the
+      // listener can still be accepted after this line)
+      server.on('connection', (socket) => {
         leave = () => socket.destroy();
       });
       await expect(
@@ -4450,6 +4452,48 @@ describe('startHttpTransport serves many requests to one running server', () => 
         )
       );
       expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+    }, 30000);
+
+    test('a client that leaves while a tool runs is said to have left unanswered, not before its request was read', async () => {
+      let running;
+      let finish;
+      const started = new Promise((resolve) => (running = resolve));
+      const held = new Promise((resolve) => (finish = resolve));
+      const port = await startWith(
+        identityService(new Map(), () => {
+          running();
+          return held;
+        }),
+        MODES['no token']
+      );
+      const { requestHeaders, body } = buildPost(
+        'modern',
+        'tools/call',
+        1,
+        callWho('call-1')
+      );
+      const request = httpRequest({
+        host: '127.0.0.1',
+        port,
+        method: 'POST',
+        path: '/mcp',
+        headers: requestHeaders,
+      });
+      request.on('error', () => {});
+      request.end(body);
+      try {
+        await started;
+        request.destroy();
+        const said = () =>
+          printed.filter((p) => p.msg.includes('client disconnected'));
+        await pollUntil(() => said().length > 0);
+        expect(said().map((p) => [p.type, p.msg])).toEqual([
+          ['debug', 'the client disconnected before it was answered'],
+        ]);
+        expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      } finally {
+        finish();
+      }
     }, 30000);
 
     test('a 2026-era subscriptions/listen is acknowledged and ends at once, so it never holds a slot or the shutdown', async () => {

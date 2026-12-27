@@ -2543,10 +2543,15 @@ async function handleHttpRequest(
     }
     await serve(requestWithAuth, res);
     if (res.statusCode === 499) {
-      // The client left before its request was read. The SDK adapter does not
-      // report that as a failure (it calls no onerror), so this is the one
-      // line the log has of it.
-      debug?.('the client disconnected before its request was read');
+      // The client left before there was an answer for it: before its request
+      // was read (the SDK adapter's 499), or while the server was at work on
+      // it (the SDK handler's 499; a tool that has started may run to its
+      // end). Neither calls onerror, so this is the one line the log has of it.
+      debug?.(
+        req.complete
+          ? 'the client disconnected before it was answered'
+          : 'the client disconnected before its request was read'
+      );
     }
     if (res.statusCode === 500) {
       if (!req.complete || req.socket?.destroyed) {

@@ -645,24 +645,25 @@ describe('the scorer that reads the query once', () => {
      * that the answer is the same on every machine (a limit of 5 times the
      * time of a plain pass failed at 5.15 times on a shared runner). The
      * scorer gets a line that counts what is done with its lower case text:
-     * 1 for a character that is read, and for `indexOf` the characters that
-     * the engine scans. A word of more than 300 characters given to `indexOf`
-     * counts as the word times the line, which is what the engine takes for
-     * these inputs. The search here counts 3 to 4 times the length of the
-     * line, the limit is 5 times, and the search ends where it passes the
-     * limit (a search that goes back over the line after every mismatch would
-     * count hundreds of times). Any other use of the text ends it too: count
-     * it here if the scorer comes to need it.
+     * the length of the line each time it is lowered, 1 for a character that
+     * is read, and for `indexOf` the characters that the engine scans. A word
+     * of more than 300 characters given to `indexOf` counts as the word times
+     * the line, which is what the engine takes for these inputs. The search
+     * here counts 4 to 5 times the length of the line, the limit is 6 times,
+     * and the search ends where it passes the limit (a search that goes back
+     * over the line after every mismatch would count hundreds of times). Any
+     * other use of the text ends it too: count it here if the scorer comes to
+     * need it.
      */
     function expectLinear(word: string, line: string) {
       const scorer = createHistoryScorer(word);
       const text = line.toLowerCase();
-      const limit = 5 * text.length;
+      const limit = 6 * text.length;
       let work = 0;
       const count = (characters: number) => {
         work += characters;
         if (work > limit) {
-          throw new Error('the search went over the line more than 5 times');
+          throw new Error('the search went over the line more than 6 times');
         }
       };
       const indexOf = (needle: string, from = 0) => {
@@ -686,14 +687,17 @@ describe('the scorer that reads the query once', () => {
       const result = scorer(
         {
           length: line.length,
-          toLowerCase: () => counted,
+          toLowerCase: () => {
+            count(line.length);
+            return counted;
+          },
         } as unknown as string,
         true
       );
       // the counted line is scored as the line itself is
       expect(result).toEqual(scorer(line, true));
-      // and it was the counted text that was searched
-      expect(work).toBeGreaterThanOrEqual(text.length);
+      // and it was the counted text that was searched, after it was lowered
+      expect(work).toBeGreaterThanOrEqual(2 * text.length);
     }
 
     it('says at once that a word of 5000 characters is not in a line of a million characters', () => {
