@@ -85,7 +85,7 @@ afterAll(() => {
 describe('the records of docs/decisions (Record Keeper)', () => {
   /**
    * The problems that Record Keeper's `validate` reports for docs/decisions and
-   * that are accepted until a record supersedes each of them: four records have
+   * that are accepted until a record supersedes each of them: two records have
    * the status `deprecated`, so V-19 says that a record ends only by a
    * successor, and each still has its `decision-makers` as a single value, so
    * V-14 says that it must be a list. They were left as they were when Record
@@ -100,10 +100,6 @@ describe('the records of docs/decisions (Record Keeper)', () => {
    * the list only gets shorter. Never add an entry to make a run green.
    */
   const BASELINE = [
-    'docs/decisions/0023-config-manager-has-its-own-layer-outside-ops.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
-    'docs/decisions/0023-config-manager-has-its-own-layer-outside-ops.md: [V-19] has the status deprecated; a record ends only by a successor',
-    'docs/decisions/0024-config-manager-logic-lives-in-the-cli.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
-    'docs/decisions/0024-config-manager-logic-lives-in-the-cli.md: [V-19] has the status deprecated; a record ends only by a successor',
     'docs/decisions/0025-promote-compares-and-applies-configuration-in-the-cli.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
     'docs/decisions/0025-promote-compares-and-applies-configuration-in-the-cli.md: [V-19] has the status deprecated; a record ends only by a successor',
     'docs/decisions/0029-smaller-inconsistencies-with-the-documented-conventions.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
