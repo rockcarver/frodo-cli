@@ -55621,7 +55621,7 @@ exports[`config pull and push of journeys against a fake tenant push: the conten
 Error importing journeys
 Error processing alpha/ConfigManagerPushInnerTest
   The journey requires the script 3d27b6d3-0f41-410a-9975-2e9df43d885e, but no usable file of the scripts of its realm holds it.
-Pull the dependency too, or push with --no-deps.
+The link 'realms/alpha/scripts/scripts-content/SCRIPTED_DECISION_NODE/Test Next Gen.js' leads out of the folder of the file set.
 Error importing journeys
 Error processing alpha/ConfigManagerPushTest
   Error importing the alpha realm journey ConfigManagerPushTest
@@ -59554,7 +59554,12 @@ exports[`config pull and push of journeys against a fake tenant push: the folder
 exports[`config pull and push of journeys against a fake tenant push: the folder of a journey is a link to a folder outside the tree: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
-No journey files found to import.",
+Error importing journeys
+Error processing realms/alpha/journeys/amsterService/amsterService.json
+  Error reading file realms/alpha/journeys/amsterService/amsterService.json
+    The link 'realms/alpha/journeys/amsterService' leads out of the folder of the file set.
+1 of 1 journey failed:
+  - realms/alpha/journeys/amsterService/amsterService.json: The link 'realms/alpha/journeys/amsterService' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;

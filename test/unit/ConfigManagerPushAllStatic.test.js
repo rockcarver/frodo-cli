@@ -59,15 +59,16 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: { getDeploymentType: () => deploymentType },
 }));
 
-// every relative import of FrConfigAllOps becomes spies, except the step wrapper, the run tracker and the
-// folder names of a realm
+// every relative import of FrConfigAllOps becomes spies, except the step wrapper, the run tracker, the
+// folder names of a realm and the questions of what the tree holds
 const spies = new Map();
 const source = fs.readFileSync(allOps, 'utf8');
 for (const [, names, from] of source.matchAll(
   /^import \{([^}]*)\} from '(\.[^']+)';/gms
 )) {
   const target = path.resolve(path.dirname(allOps), from);
-  if (/\/(ConfigFileStep|OperationRun|ConfigTreePath)$/.test(target)) continue;
+  if (/\/(ConfigFileStep|OperationRun|ConfigTreePath|TreeLinks)$/.test(target))
+    continue;
   const exports = spies.get(target) ?? {};
   for (const name of names.split(',')) {
     if (name.trim()) exports[name.trim()] = jest.fn(async () => true);

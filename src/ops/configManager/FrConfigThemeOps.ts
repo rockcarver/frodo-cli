@@ -1,4 +1,3 @@
-import fs from 'fs';
 import {
   frodo,
   state,
@@ -11,6 +10,7 @@ import {
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { realmList } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { folderNamesOf, isThere } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf, trimRealmSlashes } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
@@ -273,7 +273,7 @@ export async function configManagerImportThemes(
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
     const named = namedRealm(realm);
-    if (named === undefined && !fs.existsSync(realmsDir)) {
+    if (named === undefined && !isThere(realmsDir)) {
       printMessage(
         `No themes to import: the folder '${printable(realmsDir)}' does not exist.`,
         'error'
@@ -283,10 +283,7 @@ export async function configManagerImportThemes(
     const realms: string[] =
       named !== undefined
         ? [named === '/' ? 'root' : named]
-        : fs
-            .readdirSync(realmsDir, { withFileTypes: true })
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => entry.name);
+        : folderNamesOf(realmsDir);
     if (selected !== undefined && realms.length !== 1) {
       printMessage('Error: for a named theme, specify a single realm', 'error');
       return false;

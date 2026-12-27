@@ -72,7 +72,8 @@ const mocked = new Map();
     if (
       target.endsWith('/utils/OperationRun') ||
       target.endsWith('/utils/advice/ErrorCause') ||
-      target.endsWith('/utils/ConfigTreePath')
+      target.endsWith('/utils/ConfigTreePath') ||
+      target.endsWith('/utils/configtree/TreeLinks')
     ) {
       continue;
     }

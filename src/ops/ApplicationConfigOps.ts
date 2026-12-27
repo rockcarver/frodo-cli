@@ -13,6 +13,7 @@ import { causeOf } from '../utils/advice/ErrorCause';
 import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
+import { folderNamesOf, isThere } from '../utils/configtree/TreeLinks';
 import { realmFolderOf, sameOnAnyFileSystem } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
@@ -500,14 +501,10 @@ function isListNotRead(error: unknown): boolean {
  * @returns {string[]} their names
  */
 function realmFoldersWithApplications(realmsDir: string): string[] {
-  return fs
-    .readdirSync(realmsDir, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        fs.existsSync(`${realmsDir}/${entry.name}/applications`)
-    )
-    .map((entry) => entry.name);
+  // a link that cannot be followed is an error here: whether its realm holds the application cannot be known
+  return folderNamesOf(realmsDir).filter((name) =>
+    isThere(`${realmsDir}/${name}/applications`)
+  );
 }
 
 /**
@@ -552,7 +549,7 @@ export async function configManagerImportApplications(
       return false;
     }
     // the type is named by the command: a tree that has no realms folder cannot hold what it names
-    if (!fs.existsSync(realmsDir)) {
+    if (!isThere(realmsDir)) {
       printMessage(
         `There is no 'realms' folder in '${treeDir}', so there are no applications to push.`,
         'error'

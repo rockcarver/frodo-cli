@@ -2483,7 +2483,12 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: the folder of a category that is a link out of the tree is left out: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+Error importing telemetry exporters
+Error listing the folder telemetry/otlp
+  The link 'telemetry/otlp' leads out of the folder of the file set.
+✖ Telemetry import completed with failures.
+1 of 2 telemetry exporters failed:
+  - otlp: The link 'telemetry/otlp' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -2500,7 +2505,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "out/zion-out.json": "{

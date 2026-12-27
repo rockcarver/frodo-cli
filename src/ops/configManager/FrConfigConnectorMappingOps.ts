@@ -1,4 +1,3 @@
-import fs from 'fs';
 import {
   frodo,
   FrodoError,
@@ -10,6 +9,7 @@ import {
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { confirmBulkDelete } from '../../utils/BulkDeleteGuard';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import { isThere } from '../../utils/configtree/TreeLinks';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import {
   reasonOf,
@@ -540,13 +540,15 @@ export async function configManagerImportMappings(
   try {
     // `.` and `..` name no mapping: the words of a pull
     if (name) nameInFolder(name);
+    // a link on the way to the mappings that cannot be followed is said as that, not as a folder that is not there
+    isThere(getFilePath(MAPPINGS_FOLDER));
     owned = ownedObjectsOfTree();
   } catch (error) {
     printError(error, `Error importing mappings from files`);
     return false;
   }
   const mappingDir = getFilePath(MAPPINGS_FOLDER);
-  if (!fs.existsSync(mappingDir)) {
+  if (!isThere(mappingDir)) {
     printMessage(
       `No connector mappings to import: the folder '${mappingDir}' does not exist.`,
       'error'

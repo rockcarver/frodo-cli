@@ -33,13 +33,21 @@ import {
   skippedFilesMessage,
   skippedForDedicatedKind,
 } from '../ops/DedicatedAgentKinds';
-import { pullIntoFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
 import { causeOf } from '../utils/advice/ErrorCause';
 import {
   clearOperationalAttributes,
   realmList,
 } from '../utils/configtree/FrConfig';
-import { isLinkThatCannotBeFollowed } from '../utils/configtree/FsFileSetReader';
+import {
+  fsFileSetReader,
+  isLinkThatCannotBeFollowed,
+} from '../utils/configtree/FsFileSetReader';
+import { folderNamesOf, isThere } from '../utils/configtree/TreeLinks';
 import {
   isOneSafeSegment,
   nameInFolder,
@@ -683,20 +691,6 @@ function countJsonFiles(folder: string): number {
   }
 }
 
-/**
- * Whether a name is there in its folder, as a folder, a file or a link, also a link whose target is not there or loops.
- * @param {string} name the path
- * @returns {boolean} false if there is nothing of that name (or its folder is not there)
- */
-function nameIsThere(name: string): boolean {
-  try {
-    fs.lstatSync(name);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** The folder of the agent types of a realm in a file set. */
 const AGENTS_FOLDER = /^realms\/[^/]+\/realm-config\/agents$/;
 
@@ -767,7 +761,7 @@ export async function configManagerImportAgents(
   );
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
-    if (!fs.existsSync(realmsDir)) {
+    if (!isThere(realmsDir)) {
       stopProgressIndicator(
         indicatorId,
         `${words.importLabel} import failed.`,
@@ -779,10 +773,7 @@ export async function configManagerImportAgents(
       );
       return false;
     }
-    const realms: string[] = fs
-      .readdirSync(realmsDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
+    const realms: string[] = folderNamesOf(realmsDir);
 
     const run = new OperationRun({ unit: words.unit, allowFailures });
     // only an OAuth2 client can be owned by an application; a marker that cannot be read stops the command before anything is pushed
@@ -800,7 +791,12 @@ export async function configManagerImportAgents(
       )
         continue;
       const agentDir = getFilePath(`realms/${realmDir}/realm-config/agents`);
-      if (!fs.existsSync(agentDir)) continue;
+      try {
+        if (!isThere(agentDir)) continue;
+      } catch {
+        // a link that cannot be followed is reported by what reads below it, further down
+        continue;
+      }
       for (const agentType of fs
         .readdirSync(agentDir)
         .filter((type) => skippedForDedicatedKind(type))
@@ -818,7 +814,11 @@ export async function configManagerImportAgents(
       const done = await pushIntoFolder(
         (reader) =>
           frodo.agent.pushAgentsConfig(
-            namingLinkedTypeFolders(reader, getWorkingDirectory())
+            namingLinkedTypeFolders(
+              // the folder of a realm that is a link that cannot be followed is one failed realm, and the others are pushed
+              namingLinkedFolders(reader, 'realms'),
+              getWorkingDirectory()
+            )
           ),
         'agents',
         run
@@ -839,9 +839,26 @@ export async function configManagerImportAgents(
           getFilePath(`realms/${realmDir}/realm-config/agents`),
           OAUTH2_CLIENT_AGENT_TYPE
         );
-        // a folder that is not there is nothing to push; a link that leads nowhere or round in a loop is there, and listing it fails
-        // (and so does the command, as it did before): `existsSync` follows the link and would take it for a folder that is not there
-        if (!nameIsThere(clientDir)) continue;
+        // a folder that is not there is nothing to push; a link that cannot be followed on the way to it is one failed realm
+        try {
+          // the folder of a realm that is a link is followed as the reader of the file set follows it: not out of the tree
+          if (fs.lstatSync(`${realmsDir}/${realmDir}`).isSymbolicLink()) {
+            await fsFileSetReader(getWorkingDirectory()).listDirectory(
+              `realms/${realmDir}`
+            );
+          }
+          if (!isThere(clientDir)) continue;
+        } catch (error) {
+          printError(
+            error,
+            `Error importing the OAuth2 clients of realm '${realm}'`
+          );
+          run.recordFailure(
+            `${realmDir}/${OAUTH2_CLIENT_AGENT_TYPE}`,
+            causeOf(error)
+          );
+          continue;
+        }
         let ownershipKnown = true;
         if (owned) {
           try {
@@ -891,6 +908,8 @@ export async function configManagerImportAgents(
           await run.run(
             `${realmDir}/${OAUTH2_CLIENT_AGENT_TYPE}/${file}`,
             async () => {
+              // a link that cannot be followed is named as that: the read would say that there is no such file
+              isThere(path.join(clientDir, file));
               // a key set that a pull replaced by a variable is filled from it as JSON text (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
               const client = readJsonFile(
                 path.join(clientDir, file)

@@ -34,7 +34,11 @@ import {
   printMessage,
   verboseMessage,
 } from '../utils/terminal/Console';
-import { pullToFolder, pushFromFolder } from './FileSetRuns';
+import {
+  namingLinkedFolders,
+  pullToFolder,
+  pushFromFolder,
+} from './FileSetRuns';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { readJsonFile, getFilePath, getWorkingDirectory } = frodo.utils;
@@ -419,9 +423,11 @@ export async function pushAgentKindFileSet(
       printMessage(rootRealmMessage(kind), 'info');
       return true;
     }
-    const tree = await fsFileSetReader(getWorkingDirectory()).listDirectory(
+    // the folder of a realm that is a link that cannot be followed is listed, so that it fails and is not left out
+    const tree = await namingLinkedFolders(
+      fsFileSetReader(getWorkingDirectory()),
       'realms'
-    );
+    ).listDirectory('realms');
     if (tree === undefined) {
       printMessage(
         `There is no 'realms' folder in '${getWorkingDirectory()}', so there are no ${kind.plural} to push.`,
@@ -450,7 +456,13 @@ export async function pushAgentKindFileSet(
       async (reader) => {
         try {
           const outcomes = await push(
-            readerOfKind(reader, kind, name, seen, inspectFile),
+            readerOfKind(
+              namingLinkedFolders(reader, 'realms'),
+              kind,
+              name,
+              seen,
+              inspectFile
+            ),
             name ? realms[0] : realm
           );
           seen.outcomes = outcomes.length;
