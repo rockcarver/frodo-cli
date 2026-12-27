@@ -417,15 +417,20 @@ suite('dcc session apply through the CLI', () => {
 
     it.each([
       ['init', { init: { percentComplete: 100, status: 'NO_SESSION' } }],
+      ['apply', { apply: INITIALISED }],
       ['abort', { abort: INITIALISED }],
     ])(
-      '%s that the tenant did not accept exits 1',
+      '%s that the tenant did not accept exits 1, with and without --json',
       async (verb, tenant) => {
         const server = await fake(tenant);
 
-        const { code } = await session(server, [verb]);
+        const text = await session(server, [verb]);
+        const json = await session(server, [verb, '--json']);
 
-        expect(code).toBe(1);
+        expect(text.code).toBe(1);
+        expect(json.code).toBe(1);
+        // the answer is the one document on stdout
+        expect(json.stdout).toContain('status:');
       },
       TIMEOUT
     );

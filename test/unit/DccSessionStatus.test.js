@@ -199,12 +199,21 @@ describe('init', () => {
     ]);
   });
 
-  test('--json prints the answer and succeeds whatever it says, as before', async () => {
-    answers.push(NO_SESSION);
+  test.each([
+    [INITIALISING, true],
+    [INITIALISED, true],
+    [{ editable: true }, true],
+    [NO_SESSION, false],
+    [APPLYING, false],
+    [ERROR, false],
+    [{ editable: false }, false],
+  ])('--json prints %j and gives the result of the text form, %s', async (response, taken) => {
+    answers.push(response);
 
-    expect(await ops.initDirectConfigurationSession(true)).toBe(true);
+    expect(await ops.initDirectConfigurationSession(true)).toBe(taken);
 
-    expect(documents()).toEqual([NO_SESSION]);
+    expect(documents()).toEqual([response]);
+    expect(said()).toEqual([]);
   });
 });
 
@@ -254,12 +263,21 @@ describe('abort', () => {
     }
   );
 
-  test('--json prints the answer and succeeds whatever it says, as before', async () => {
-    answers.push(INITIALISED);
+  test.each([
+    [ABORTING, true],
+    [NO_SESSION, true],
+    [{ editable: false }, true],
+    [INITIALISED, false],
+    [APPLYING, false],
+    [APPLIED, false],
+    [{ editable: true }, false],
+  ])('--json prints %j and gives the result of the text form, %s', async (response, taken) => {
+    answers.push(response);
 
-    expect(await ops.abortDirectConfigurationSession(true)).toBe(true);
+    expect(await ops.abortDirectConfigurationSession(true)).toBe(taken);
 
-    expect(documents()).toEqual([INITIALISED]);
+    expect(documents()).toEqual([response]);
+    expect(said()).toEqual([]);
   });
 });
 
@@ -310,12 +328,22 @@ describe('apply without --wait', () => {
     }
   );
 
-  test.each([[APPLYING], [INITIALISED], [NO_SESSION]])(
-    '--json prints %j and succeeds, as before',
-    async (response) => {
+  test.each([
+    [APPLYING, true],
+    [APPLIED, true],
+    [{ editable: false }, true],
+    [INITIALISED, false],
+    [NO_SESSION, false],
+    [ERROR, false],
+    [{ editable: true }, false],
+  ])(
+    '--json prints %j and gives the result of the text form, %s',
+    async (response, taken) => {
       answers.push(response);
 
-      expect(await ops.applyDirectConfigurationSession(true, false)).toBe(true);
+      expect(await ops.applyDirectConfigurationSession(true, false)).toBe(
+        taken
+      );
 
       expect(documents()).toEqual([response]);
       expect(said()).toEqual([]);
@@ -326,7 +354,6 @@ describe('apply without --wait', () => {
 describe('apply --wait', () => {
   test.each([
     ['applied', [APPLYING, APPLIED]],
-    ['gone', [APPLYING, NO_SESSION]],
     ['applied after a status that Frodo does not know', [OTHER, APPLIED]],
   ])('succeeds when the session is %s', async (_, reads) => {
     answers.push(APPLYING, ...reads);
@@ -337,6 +364,29 @@ describe('apply --wait', () => {
     expect(sleep).toHaveBeenCalledTimes(2);
     expect(said().at(-1)).toBe(APPLIED_SENTENCE);
     expect(errors()).toEqual([]);
+  });
+
+  test('a session that is gone is said to have ended, not to be applied', async () => {
+    answers.push(APPLYING, APPLYING, NO_SESSION);
+
+    expect(await ops.applyDirectConfigurationSession(false, true)).toBe(true);
+
+    expect(calls).toEqual(['apply', 'state', 'state']);
+    expect(said()).toEqual([
+      'Status: SESSION_APPLYING',
+      'Status: NO_SESSION',
+      `The direct configuration session has ended (Status: NO_SESSION). ${NEW_SESSION}`,
+    ]);
+    expect(errors()).toEqual([]);
+  });
+
+  test('--json of a session that is gone prints that answer and succeeds', async () => {
+    answers.push(APPLYING, NO_SESSION);
+
+    expect(await ops.applyDirectConfigurationSession(true, true)).toBe(true);
+
+    expect(documents()).toEqual([NO_SESSION]);
+    expect(said()).toEqual(['Status: NO_SESSION']);
   });
 
   test.each([

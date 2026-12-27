@@ -157,10 +157,10 @@ describe('apply without wait', () => {
     expect(statusLines()).toEqual([]);
   });
 
-  test('--json prints the document of a session that is still editable and, as before, succeeds', async () => {
+  test('--json prints the document of a session that is still editable and fails, as the text form does', async () => {
     applyAnswers = [STILL_EDITABLE];
 
-    expect(await apply(true, false)).toBe(true);
+    expect(await apply(true, false)).toBe(false);
 
     expect(dataOut()).toEqual([STILL_EDITABLE]);
   });
