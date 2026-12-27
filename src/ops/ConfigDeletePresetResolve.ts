@@ -17,7 +17,7 @@ import {
   type ResetItem,
   type ResetPhaseDeps,
 } from './ConfigDeleteResetRun';
-import type { DeleteScope } from './ConfigDeleteScope';
+import { isRootRealm, type DeleteScope } from './ConfigDeleteScope';
 import {
   DELETE_STEPS,
   stepsFor,
@@ -102,6 +102,29 @@ export type PresetResolution = {
   warnings?: string[];
 };
 
+/**
+ * The steps that act on what a kept object of a type is, holds or needs, beside the step of its own type. The keeps of
+ * the type are looked up when one of them runs, also when the own step is outside the scope of the run: a kept object
+ * protects what it names whatever the run covers. A journey stays with the object that names it; the OAuth2 client, the
+ * providers, the mappings and the connector of an application stay with it, and the step of applications deletes them.
+ */
+const REACHED_BY: Readonly<Record<string, readonly string[]>> = {
+  apps: [
+    'journeys',
+    'oauth-clients',
+    'saml',
+    'connectors',
+    'connector-mappings',
+  ],
+  'oauth-clients': ['journeys', 'apps'],
+  saml: ['journeys', 'apps'],
+  agents: ['journeys'],
+  'authz-policies': ['journeys'],
+  'oauth-cimd-profiles': ['journeys'],
+  connectors: ['apps'],
+  'connector-mappings': ['apps'],
+};
+
 /** How many entries a refusal or a note names before it says how many more there are. */
 const MOST_NAMED = 10;
 /** How many near misses a hint names. */
@@ -121,10 +144,12 @@ const hintOf = (near: readonly string[]): string =>
     ? ''
     : `; did you mean ${near.slice(0, MOST_NEAR).map(quoted).join(' or ')}?`;
 
-/** The names that differ from the pattern only in case, dashes and underscores. */
+/** The names that differ from the pattern only in case, dashes, underscores and blanks at the ends. */
 const nearNames = (pattern: string, names: readonly string[]): string[] => {
-  const wanted = normalizedName(pattern);
-  return names.filter((name) => matchesPattern(wanted, normalizedName(name)));
+  const wanted = normalizedName(pattern.trim());
+  return names.filter((name) =>
+    matchesPattern(wanted, normalizedName(name.trim()))
+  );
 };
 
 /** The name of the preset as a sentence says it. */
@@ -221,17 +246,25 @@ const requiresType = (preset: ConfigDeletePreset, type: string): boolean =>
     (keeps) => (keeps.require.get(type)?.length ?? 0) > 0
   );
 
-/** The lines about the entries that this run does not use. */
+/** The lines about the entries that this run does not use; `checked` holds `<type> <realm>` of what was looked up. */
 function notesOf(
   preset: ConfigDeletePreset,
   facts: PresetRunFacts,
-  outside: string[]
+  outside: string[],
+  checked: ReadonlySet<string>
 ): string[] {
   const notes: string[] = [];
-  const unvisited = [...preset.realms.keys()].filter(
-    (realm) =>
-      facts.tenantRealms.includes(realm) && !facts.realms.includes(realm)
-  );
+  const unvisited = [...preset.realms]
+    .filter(
+      ([realm, keeps]) =>
+        facts.tenantRealms.includes(realm) &&
+        !facts.realms.includes(realm) &&
+        (keeps.values.size > 0 ||
+          [...keeps.objects.keys(), ...keeps.require.keys()].some(
+            (type) => !checked.has(`${type} ${realm}`)
+          ))
+    )
+    .map(([realm]) => realm);
   if (unvisited.length > 0) {
     notes.push(
       `Preset: the entries for ${unvisited.length === 1 ? 'realm' : 'realms'} ${named(unvisited.map((realm) => shownName(realm, 80)))} are outside this run and are not checked.`
@@ -285,7 +318,10 @@ function absentRealmsAndTypes(
 ): void {
   for (const [realm, keeps] of preset.realms) {
     if (facts.tenantRealms.includes(realm)) continue;
-    const hint = hintOf(nearNames(realm, facts.tenantRealms));
+    // a realm is written without slashes: `/alpha` is near `alpha`
+    const hint = hintOf(
+      nearNames(realm.replace(/^\/+|\/+$/g, ''), facts.tenantRealms)
+    );
     if (keeps.require.size > 0) {
       required.push(
         `realm ${quoted(realm)} (require.realms.${shownName(realm, 80)})${hint}`
@@ -336,6 +372,9 @@ export async function resolvePreset(
   const derived: PresetDerived[] = [];
   const wanted: Wanted[] = [];
   const outside: string[] = [];
+  const checked = new Set<string>();
+  const runs = (name: string): boolean =>
+    !preset.exclude.has(name) && planned.some((one) => one.name === name);
   for (const type of typesWithObjects(preset)) {
     // a type of another deployment has its own line; a type that is left alone keeps all its objects, so only what
     // `require` asks of it is looked for
@@ -351,16 +390,33 @@ export async function resolvePreset(
           )
         : objectPatterns(preset, type, realm)
       ).map(({ pattern }) => pattern);
+    // connectors and mappings belong to the tenant: the applications that own them are looked up in every realm
+    const visited =
+      !excluded &&
+      type === 'apps' &&
+      ['connectors', 'connector-mappings'].some(runs)
+        ? [
+            ...new Set([
+              ...facts.realms,
+              ...facts.tenantRealms.filter((realm) => !isRootRealm(realm)),
+            ]),
+          ]
+        : [...facts.realms];
     // a list that holds no pattern keeps nothing
     if (
       patternsOf().length === 0 &&
-      !facts.realms.some((realm) => patternsOf(realm).length > 0)
+      !visited.some((realm) => patternsOf(realm).length > 0)
     ) {
       continue;
     }
     const realms: (string | undefined)[] =
-      step.phase === 'realm' ? [...facts.realms] : [undefined];
-    if (!planned.some((one) => one.name === type) || realms.length === 0) {
+      step.phase === 'realm' ? visited : [undefined];
+    const inRun = planned.some((one) => one.name === type);
+    const reached =
+      !excluded &&
+      Object.hasOwn(REACHED_BY, type) &&
+      REACHED_BY[type].some(runs);
+    if ((!inRun && !reached) || realms.length === 0) {
       if (preset.ownTypes.has(type)) outside.push(type);
       continue;
     }
@@ -370,11 +426,12 @@ export async function resolvePreset(
         refusal: `The preset ${name} keeps ${step.label} by name, which this version cannot do yet.`,
       };
     }
-    const entries = wantedOf(preset, type, facts.realms).filter(
+    const entries = wantedOf(preset, type, visited).filter(
       (entry) => !excluded || entry.required
     );
     wanted.push(...entries);
     for (const realm of realms) {
+      if (realm !== undefined) checked.add(`${type} ${realm}`);
       const patterns = patternsOf(realm);
       if (patterns.length === 0) continue;
       let objects: PresetObject[];
@@ -450,8 +507,10 @@ export async function resolvePreset(
     (entry.required ? required : notFound).push(line);
   }
   if (required.length > 0) {
+    // a hint ends the line with its own question mark
+    const lacking = named(required);
     return {
-      refusal: `The preset ${name} requires what this tenant does not have: ${named(required)}.`,
+      refusal: `The preset ${name} requires what this tenant does not have: ${lacking}${lacking.endsWith('?') ? '' : '.'}`,
     };
   }
   outside.push(...valuesOutside(preset, facts));
@@ -468,7 +527,7 @@ export async function resolvePreset(
         (one) => !direct.has(JSON.stringify([one.type, one.realm, one.id]))
       ),
       notFound,
-      notes: notesOf(preset, facts, outside),
+      notes: notesOf(preset, facts, outside, checked),
     },
   };
 }
