@@ -485,9 +485,11 @@ export async function deleteRealmServices(
 ): Promise<boolean> {
   const realm = realmOfConnection();
   if (!realm) return false;
-  return configManagerDeleteServices(serviceId, realm, false, allowFailures, {
-    keep,
-  });
+  return keep === undefined
+    ? configManagerDeleteServices(serviceId, realm, false, allowFailures)
+    : configManagerDeleteServices(serviceId, realm, false, allowFailures, {
+        keep,
+      });
 }
 
 /**
@@ -513,7 +515,7 @@ export async function previewServiceDelete(
   if (!realm) return false;
   return configManagerDeleteServices(serviceId, realm, true, allowFailures, {
     plan: serviceId === undefined,
-    keep,
+    ...(keep === undefined ? {} : { keep }),
   });
 }
 
