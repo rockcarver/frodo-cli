@@ -331,14 +331,15 @@
  * tenant without the endpoint. A write that must fail is made to fail by FAKE_AM_FAIL_REQUESTS: `{ "method": "PUT",
  * "path": "/properties/<property>" }` fails that one property and no other. The managed configuration itself is served,
  * stored and changed by FAKE_AM_IDM_ENTITIES_FILE above (`managed`, and `repo.ds` for a pull).
- * FAKE_AM_DIRECT_CONFIGURATION_FILE=<path> names a JSON object `{ apply?, states?, info?, features?, accountScopes? }` that makes the
+ * FAKE_AM_DIRECT_CONFIGURATION_FILE=<path> names a JSON object `{ init?, apply?, abort?, states?, info?, features?, accountScopes? }` that makes the
  * fake serve the direct configuration session of a Cloud tenant, and the list of service account
  * scopes that a service account login reads (`GET /environment/scopes/service-accounts`, which
- * names the scopes of the session API). `PUT /environment/direct-configuration/session/init`
- * answers `{ editable: true }` and `.../abort` answers `{ editable: false }`; `.../apply` answers
- * `apply` (default `{ editable: false }`, as the real tenant does); `GET .../state` answers the next
- * entry of `states` (default `[{ editable: false }]`) and then the last one again, so a test scripts
- * the statuses a wait polls through. `GET /environment/info` answers `info` and
+ * names the scopes of the session API). The answers have the shape of the tenant,
+ * `{ percentComplete, status }`, with no `editable`: `PUT /environment/direct-configuration/session/init`
+ * answers `init` (default `SESSION_INITIALISING`), `.../apply` answers `apply` (default
+ * `SESSION_APPLYING`) and `.../abort` answers `abort` (default `SESSION_ABORTING`); `GET .../state`
+ * answers the next entry of `states` (default `[{ percentComplete: 100, status: 'NO_SESSION' }]`)
+ * and then the last one again, so a test scripts the statuses a wait polls through. `GET /environment/info` answers `info` and
  * `GET /environment/feature` answers `{ result: features }` when they are given (a tenant without
  * them answers 404). `accountScopes` is the list of scopes of the service account: the token
  * request of a service account is then answered as the platform answers it, `400 invalid_scope`
@@ -2005,17 +2006,29 @@ const server = http.createServer((req, res) => {
       ) {
         return send(200, { result: directConfiguration.features });
       }
+      const starting = (status) => ({ percentComplete: 0, status });
       if (req.method === 'PUT' && route === `${session}init`) {
-        return send(200, { editable: true });
+        return send(
+          200,
+          directConfiguration.init ?? starting('SESSION_INITIALISING')
+        );
       }
       if (req.method === 'PUT' && route === `${session}apply`) {
-        return send(200, directConfiguration.apply ?? { editable: false });
+        return send(
+          200,
+          directConfiguration.apply ?? starting('SESSION_APPLYING')
+        );
       }
       if (req.method === 'PUT' && route === `${session}abort`) {
-        return send(200, { editable: false });
+        return send(
+          200,
+          directConfiguration.abort ?? starting('SESSION_ABORTING')
+        );
       }
       if (req.method === 'GET' && route === `${session}state`) {
-        const states = directConfiguration.states ?? [{ editable: false }];
+        const states = directConfiguration.states ?? [
+          { percentComplete: 100, status: 'NO_SESSION' },
+        ];
         const answer =
           states[Math.min(directConfigurationStateReads, states.length - 1)];
         directConfigurationStateReads += 1;

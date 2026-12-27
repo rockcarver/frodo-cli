@@ -20,6 +20,11 @@ listed here, is decided by
 - **A failure with `--json`** is now written to stderr as `{ "error": "..." }`; before, nothing was written.
 - **What to change**: a pipeline that runs `init`, `apply` or `abort` against a tenant where Direct Configuration Changes does not apply gets exit code 1 now; leave these steps out for such a tenant, or run `frodo dcc session state --json` first and skip them when the output holds `applicable`.
 
+**Changed: `frodo dcc session` judges the session by its status**:
+
+- **What changed**: a tenant answers these calls with `percentComplete` and `status` and no `editable`, so `init` exited with 1 while the session was starting, `state` said that there was no session when one was initialized, and `apply` said that the configuration was applied when the apply had only started. The commands now read the `status`: `state` says that the session is active and editable (`SESSION_INITIALISED`), that it is being initialized, applied or aborted, or that there is none (`NO_SESSION`, `SESSION_APPLIED`); `init` exits with 0 when the tenant is initializing or has initialized the session, `abort` when it is aborting or none is left, `apply` when it is applying or has applied, and each says to run `frodo dcc session state` where there is more to wait for. `apply --wait` ends when the session is applied, and with 1 when the apply did not start or did not go through. With `--json` the answer is printed and the exit codes are as before.
+- **What to change**: nothing for a script that uses the exit codes; one that reads the sentences of these commands finds the new ones.
+
 **Added: `frodo security mitigate` and `frodo security revert`** change the tenant: `mitigate` makes findings go away, after you approve each change, and records it in a journal file; `revert` puts back what that journal records. `frodo security` is an experimental feature. Frodo makes one change today, the HttpOnly flag of the sign-in cookie of a realm on a Cloud tenant; every other change is shown and refused. The guide is [the security workflow](docs/SECURITY_WORKFLOW.md#fix-a-finding-with-mitigate-and-revert-it).
 
 **Breaking change: a push fails on a link that leads nowhere or round in a loop** ([a link is not a missing folder](https://github.com/rockcarver/frodo-cli/issues/1646)): `config push`, `config push all-static` and `config import -A` left such a folder or file out with exit code 0, or said that it was not there. They now name the link (`The link 'realms/alpha/realm-config/agents' leads nowhere.`), do the rest of the run, and exit with 1 (`--allow-failures` acts as for any failed item). A tree without links is pushed as before. What else changes for a tree with links:
@@ -3616,14 +3621,15 @@ each read, and still has no timeout. What differs from the old commands:
   stdout holds one document, the final state (the old command printed the answer
   of the apply call first, then the `Status:` lines).
 - **Without `--json` the exit code is 1 when the answer contradicts the
-  action**: `init` when no session is active afterwards, `apply` and `abort`
-  when the session is still active. The old commands exited 0 whenever the call
-  worked. With `--json` the exit codes of `init`, `apply` and `abort` are those
-  of `frodo dcc session` before: 0 whatever the answer says (making them follow
-  the answer is left for a later change). Waiting is the one exception:
-  `apply --wait`, with or without `--json`, exits 1 at once, without waiting,
-  when the apply call reports the session as still active, and exits 1 when the
-  session reaches the state `ERROR`.
+  action**: `init` when the tenant neither initializes nor has initialized a
+  session, `apply` when it neither applies nor has applied, `abort` when it
+  neither aborts nor is left without a session. The old commands exited 0
+  whenever the call worked. With `--json` the exit codes of `init`, `apply` and
+  `abort` are those of `frodo dcc session` before: 0 whatever the answer says
+  (making them follow the answer is left for a later change). Waiting is the one
+  exception: `apply --wait`, with or without `--json`, exits 1 at once, without
+  waiting, when the apply did not start, and exits 1 when the session reports an
+  error or ends the wait without being applied.
 - **The notice on stderr is the one of a preview command.** `frodo dcc
   session` prints `Preview feature in use`, not the experimental notice of the
   config-manager group.

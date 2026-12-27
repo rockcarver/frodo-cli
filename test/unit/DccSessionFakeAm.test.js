@@ -54,7 +54,10 @@ const SESSION = '/environment/direct-configuration/session/';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
-const APPLIED = { editable: false, status: 'SESSION_APPLIED' };
+// the answers of the tenant: a status and how far it is, and no `editable`
+const APPLYING = { percentComplete: 50, status: 'SESSION_APPLYING' };
+const APPLIED = { percentComplete: 100, status: 'SESSION_APPLIED' };
+const INITIALISED = { percentComplete: 100, status: 'SESSION_INITIALISED' };
 
 suite('dcc session apply through the CLI', () => {
   let home;
@@ -173,14 +176,16 @@ suite('dcc session apply through the CLI', () => {
 
   describe('apply without --wait', () => {
     it(
-      'sends one apply call, reads no state, says so on stderr, and exits 0',
+      'sends one apply call, reads no state, says that it is being applied, and exits 0',
       async () => {
-        const server = await fake({ apply: { editable: false } });
+        const server = await fake({});
 
         const { code, stdout, stderr } = await session(server, ['apply']);
 
         expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
-        expect(stderr).toContain('Configuration applied and direct');
+        expect(stderr).toContain(
+          'is being applied (Status: SESSION_APPLYING)'
+        );
         expect(stdout).toBe('');
         expect(code).toBe(0);
       },
@@ -190,7 +195,7 @@ suite('dcc session apply through the CLI', () => {
     it(
       'exits 1 when the tenant still reports the session as active',
       async () => {
-        const server = await fake({ apply: { editable: true } });
+        const server = await fake({ apply: INITIALISED });
 
         const { code, stderr } = await session(server, ['apply']);
 
@@ -205,7 +210,7 @@ suite('dcc session apply through the CLI', () => {
       'exits 1 when the apply call is refused',
       async () => {
         const server = await fake(
-          { apply: { editable: false } },
+          {},
           { failRequests: [{ method: 'PUT', path: `${SESSION}apply` }] }
         );
 
@@ -268,7 +273,9 @@ suite('dcc session apply through the CLI', () => {
         ]);
 
         expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
-        expect(stdout).toBe("{ editable: false, status: 'SESSION_APPLIED' }\n");
+        expect(stdout).toBe(
+          "{ percentComplete: 100, status: 'SESSION_APPLIED' }\n"
+        );
         expect(stderr).not.toContain('Configuration applied');
         expect(code).toBe(0);
       },
@@ -279,7 +286,7 @@ suite('dcc session apply through the CLI', () => {
       'exits 1 when the apply call is refused, and waits for nothing',
       async () => {
         const server = await fake(
-          { apply: { editable: false }, states: [APPLIED] },
+          { states: [APPLIED] },
           { failRequests: [{ method: 'PUT', path: `${SESSION}apply` }] }
         );
 
@@ -295,10 +302,7 @@ suite('dcc session apply through the CLI', () => {
     it(
       'waits for real: 10 seconds before each read, goes round the loop until SESSION_APPLIED, then says so and exits 0',
       async () => {
-        const server = await fake({
-          apply: { editable: false },
-          states: [{ editable: false, status: 'PENDING' }, APPLIED],
-        });
+        const server = await fake({ states: [APPLYING, APPLIED] });
 
         const { code, stdout, stderr, seconds } = await session(server, [
           'apply',
@@ -310,8 +314,8 @@ suite('dcc session apply through the CLI', () => {
           `GET ${SESSION}state`,
           `GET ${SESSION}state`,
         ]);
-        expect(stderr).toContain('Status: PENDING');
-        expect(stderr.indexOf('Status: PENDING')).toBeLessThan(
+        expect(stderr).toContain('Status: SESSION_APPLYING');
+        expect(stderr.indexOf('Status: SESSION_APPLYING')).toBeLessThan(
           stderr.indexOf('Status: SESSION_APPLIED')
         );
         expect(stderr).toContain('Configuration applied and direct');
@@ -327,8 +331,7 @@ suite('dcc session apply through the CLI', () => {
       'a state of ERROR ends the wait with the message and exit code 1, after one read',
       async () => {
         const server = await fake({
-          apply: { editable: false },
-          states: [{ editable: false, status: 'ERROR' }, APPLIED],
+          states: [{ percentComplete: 50, status: 'ERROR' }, APPLIED],
         });
 
         const { code, stdout, stderr } = await session(server, [
@@ -346,6 +349,82 @@ suite('dcc session apply through the CLI', () => {
         );
         expect(stderr).not.toContain('Configuration applied');
         expect(stdout).toBe('');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'does not wait for an apply that did not start: no state read, exit 1',
+      async () => {
+        const server = await fake({ apply: INITIALISED, states: [APPLIED] });
+
+        const { code, stderr } = await session(server, ['apply', '--wait']);
+
+        expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
+        expect(stderr).toContain('still active');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'ends with exit code 1, after one read, when the session goes back to initialised',
+      async () => {
+        const server = await fake({ states: [INITIALISED, APPLIED] });
+
+        const { code, stderr } = await session(server, ['apply', '--wait']);
+
+        expect(sessionCalls()).toEqual([
+          `PUT ${SESSION}apply`,
+          `GET ${SESSION}state`,
+        ]);
+        expect(stderr).toContain(
+          'The configuration was not applied (Status: SESSION_INITIALISED)'
+        );
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('the other commands judge the answer by its status', () => {
+    it.each([
+      ['init', {}, 'is being initialized (Status: SESSION_INITIALISING)'],
+      ['abort', {}, 'is being aborted (Status: SESSION_ABORTING)'],
+      [
+        'state',
+        {},
+        'No active direct configuration session is present (Status: NO_SESSION)',
+      ],
+      [
+        'state',
+        { states: [INITIALISED] },
+        'is active and editable (Status: SESSION_INITIALISED)',
+      ],
+    ])(
+      '%s on %j says so and exits 0',
+      async (verb, tenant, sentence) => {
+        const server = await fake(tenant);
+
+        const { code, stderr } = await session(server, [verb]);
+
+        expect(stderr).toContain(sentence);
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    it.each([
+      ['init', { init: { percentComplete: 100, status: 'NO_SESSION' } }],
+      ['abort', { abort: INITIALISED }],
+    ])(
+      '%s that the tenant did not accept exits 1',
+      async (verb, tenant) => {
+        const server = await fake(tenant);
+
+        const { code } = await session(server, [verb]);
+
         expect(code).toBe(1);
       },
       TIMEOUT
@@ -483,7 +562,7 @@ suite('dcc session apply through the CLI', () => {
         const { code, stderr } = await session(server, ['init']);
 
         expect(calls()).toEqual([INFO, FEATURES, `PUT ${SESSION}init`]);
-        expect(stderr).toContain('Direct configuration session initialized');
+        expect(stderr).toContain('session is being initialized');
         expect(code).toBe(0);
       },
       TIMEOUT
@@ -515,7 +594,7 @@ suite('dcc session apply through the CLI', () => {
 
           const { code, stderr } = await session(server, ['init']);
 
-          expect(stderr).toContain('Direct configuration session initialized');
+          expect(stderr).toContain('session is being initialized');
           expect(code).toBe(0);
           expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
           expect(asked().at(-1)).toBe('fr:am:* fr:idc:feature:read');

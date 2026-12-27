@@ -13,12 +13,18 @@ let verdict;
 let callError;
 let scopeIsMissing;
 
+// what the tenant answers a call that it takes
+const ANSWERS = {
+  init: 'SESSION_INITIALISING',
+  apply: 'SESSION_APPLYING',
+  abort: 'SESSION_ABORTING',
+  state: 'NO_SESSION',
+};
 const call = (name) =>
   jest.fn(async () => {
     sent.push(name);
     if (callError) throw callError;
-    // SESSION_APPLIED, so that a wait that should not have started ends at once
-    return { editable: name === 'init', status: 'SESSION_APPLIED' };
+    return { percentComplete: 0, status: ANSWERS[name] };
   });
 const env = {
   initDirectConfigurationSession: call('init'),
