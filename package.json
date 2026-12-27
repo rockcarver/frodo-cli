@@ -145,7 +145,7 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-import-x": "4.20.1",
-    "fast-wrap-ansi": "0.2.2",
+    "fast-wrap-ansi": "0.2.4",
     "fs-extra": "^11.1.1",
     "jest": "30.5.2",
     "jest-environment-node": "30.5.2",
