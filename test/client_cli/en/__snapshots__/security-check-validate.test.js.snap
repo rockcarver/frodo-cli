@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'security check validate' should be expected english 1`] = `
 "Usage: frodo security check validate [options]
 
-[Experimental] Validate customer layers and run inline mitigation simulations.
+[Experimental] Validate customer layers and profiles, and run inline mitigation
+simulations.
 
 Local: no tenant, writes no file in your project.
 
@@ -11,7 +12,8 @@ Where this fits: run it on your own layer files before frodo security scan loads
 them with --catalogue; frodo security check list shows what is loaded.
 
 Options:
-  -f, --file <file...>  Customer check or layer JSON files. (prompts if missing)
+  -f, --file <file...>  Customer check, layer or profile JSON files. (prompts if
+                        missing)
   --json                Output in JSON format.
   --policy <file>       Policy override JSON file.
   -h, --help            Help

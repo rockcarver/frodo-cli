@@ -14,7 +14,7 @@ import { causeOf } from '../utils/advice/ErrorCause';
 import {
   extractDataToFile,
   getExtractedData,
-  getFullExportConfig,
+  getFullExportConfigForSearch,
   getIdLocations,
 } from '../utils/Config';
 import { refuseListedId } from '../utils/ListedId';
@@ -35,6 +35,7 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 import { configManagerDeleteScripts } from './configManager/FrConfigScriptOps';
+import { isEncryptedSecret, warnNotExtracted } from './ExportSecretsOps';
 import {
   createScriptFilter,
   filterScriptExport,
@@ -230,7 +231,7 @@ export async function listScripts(
     : ['Name'];
   if (usage) {
     try {
-      fullExport = await getFullExportConfig(file);
+      fullExport = await getFullExportConfigForSearch(file);
     } catch (error) {
       printError(error);
       return false;
@@ -295,7 +296,7 @@ export async function describeScript(
     }
     if (usage) {
       try {
-        const fullExport = await getFullExportConfig(file);
+        const fullExport = await getFullExportConfigForSearch(file);
         const scriptExport = separateScriptsFromFullExport(fullExport);
         script.locations = getIdLocations(fullExport, script._id, false).concat(
           getScriptLocations(scriptExport, script.name)
@@ -713,7 +714,13 @@ export function extractScriptsToFiles(
     const scripts = scriptId
       ? [scriptExport.script[scriptId]]
       : Object.values(scriptExport.script);
+    const encrypted: string[] = [];
     for (const script of scripts) {
+      // a file of an encrypted source would be the source in the clear, or a file that no import reads
+      if (isEncryptedSecret(script.script)) {
+        encrypted.push(script.name);
+        continue;
+      }
       const fileExtension = script.language === 'JAVASCRIPT' ? 'js' : 'groovy';
       const scriptFileName = getTypedFilename(
         useScriptNamesForFiles ? script.name : script._id,
@@ -725,6 +732,7 @@ export function extractScriptsToFiles(
         : script.script;
       script.script = extractDataToFile(scriptText, scriptFileName, directory);
     }
+    warnNotExtracted(encrypted);
     return true;
   } catch (error) {
     printError(error);

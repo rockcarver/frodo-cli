@@ -28,7 +28,9 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
+import { readWithoutEncryptionNotice } from '../../../utils/terminal/ExportNotice';
 import * as EmailTemplate from '../../EmailTemplateOps';
+import { isEncryptedSecret, warnNotExtracted } from '../../ExportSecretsOps';
 import { isScriptExtracted } from '../../ScriptOps';
 import { errorHandler } from '../../utils/OpsUtils';
 import * as Event from './IgaEventOps';
@@ -100,12 +102,14 @@ export async function describeWorkflow(
   try {
     const workflowExport = file
       ? getWorkflowExportFromFile(getFilePath(file))
-      : await exportWorkflow(workflowId, {
-          deps: true,
-          useStringArrays: false,
-          coords: true,
-          includeReadOnly: true,
-        });
+      : await readWithoutEncryptionNotice(() =>
+          exportWorkflow(workflowId, {
+            deps: true,
+            useStringArrays: false,
+            coords: true,
+            includeReadOnly: true,
+          })
+        );
     if (!workflowId) {
       const ids = Object.keys(workflowExport.workflow);
       if (ids.length === 0)
@@ -833,6 +837,8 @@ export function extractWorkflowScriptsToFiles(
   directory?: string
 ): boolean {
   try {
+    // a file of an encrypted script would be the script in the clear, or a file that no import reads
+    const encrypted: string[] = [];
     const workflows = workflowId
       ? [exportData.workflow[workflowId]]
       : Object.values(exportData.workflow);
@@ -849,6 +855,10 @@ export function extractWorkflowScriptsToFiles(
               const actors = (step[step.type] as ApprovalTask)?.actors;
               if (!actors || Array.isArray(actors) || !actors.isExpression)
                 continue;
+              if (isEncryptedSecret(actors.value)) {
+                encrypted.push(step.name);
+                continue;
+              }
               const scriptText = Array.isArray(actors.value)
                 ? actors.value.join('\n')
                 : actors.value;
@@ -878,6 +888,10 @@ export function extractWorkflowScriptsToFiles(
             }
             case 'scriptTask': {
               const script = (step[step.type] as ScriptTask).script;
+              if (isEncryptedSecret(script)) {
+                encrypted.push(step.name);
+                continue;
+              }
               const scriptText = Array.isArray(script)
                 ? script.join('\n')
                 : script;
@@ -901,6 +915,7 @@ export function extractWorkflowScriptsToFiles(
         }
       }
     }
+    warnNotExtracted(encrypted);
     return true;
   } catch (error) {
     printError(error);

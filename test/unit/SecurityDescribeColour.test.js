@@ -84,7 +84,7 @@ afterEach(() => {
 
 const options = () => ({
   realm: 'alpha',
-  versions: { lib: '5.0.0-72' },
+  versions: { lib: '5.0.0-98' },
   baseline: join(work, 'baseline.json'),
   config: join(work, 'missing-config.json'),
   checks: ['authn.lockout-disabled'],

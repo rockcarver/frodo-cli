@@ -30,11 +30,12 @@ const packageJson = JSON.parse(
 );
 
 /**
- * The runtime version a test gives the library when the whole catalogue must load. The nine journey checks of
- * https://github.com/rockcarver/frodo-lib/pull/1298 and the one of https://github.com/rockcarver/frodo-lib/pull/1420
- * need frodo-lib 5.0.0-72, so a runtime of 5.0.0-71 loads only the older thirteen and leaves the others as not loaded.
+ * The runtime version a test gives the library when the whole catalogue must load. The checks of
+ * https://github.com/rockcarver/frodo-lib/pull/1494, https://github.com/rockcarver/frodo-lib/pull/1504 and
+ * https://github.com/rockcarver/frodo-lib/pull/1507 need frodo-lib 5.0.0-98; a runtime of 5.0.0-72 loads the
+ * twenty-three checks of before them.
  */
-const RUNTIME_LIB = '5.0.0-72';
+const RUNTIME_LIB = '5.0.0-98';
 
 let work;
 let logSpy;
@@ -1390,7 +1391,7 @@ test('local list and validation use the unreleased catalogue only in the test st
       versions: { lib: '5.0.0-71' },
     })
   ).resolves.toBe(true);
-  expect(JSON.parse(stdout()).checks).toHaveLength(13);
+  expect(JSON.parse(stdout()).checks).toHaveLength(14);
   logSpy.mockClear();
   await expect(
     validateSecurityChecks([], {
@@ -3993,7 +3994,7 @@ describe('the local verbs', () => {
     ).resolves.toBe(true);
     expect(stdout()).toMatch(/Catalogue: /);
     expect(stdout()).toContain(`"lib":"${RUNTIME_LIB}"`);
-    expect(stdout()).toMatch(/\(frodo\): 23\/23 checks; sha256 [0-9a-f]{64}/);
+    expect(stdout()).toMatch(/\(frodo\): 40\/40 checks; sha256 [0-9a-f]{64}/);
   });
 
   test('a folder of layers holds only the files that end in .json', async () => {
@@ -4601,11 +4602,11 @@ describe('a --checks or --families value that no check has', () => {
   test('a runtime that lacks the newest checks leaves them not loaded, and the family name is then left to the library, realm by realm', async () => {
     const old = { lib: '5.0.0-71' };
     const loaded = frodo.security.checks.load({ versions: old });
-    expect(loaded.checks).toHaveLength(13);
-    expect(loaded.notLoaded).toHaveLength(10);
+    expect(loaded.checks).toHaveLength(14);
+    expect(loaded.notLoaded).toHaveLength(26);
     expect(
-      loaded.notLoaded.every(
-        (entry) => entry.reason === 'needs frodo-lib >= 5.0.0-72'
+      loaded.notLoaded.every((entry) =>
+        /^needs frodo-lib >= 5\.0\.0-(72|78|98)$/.test(entry.reason)
       )
     ).toBe(true);
     const asked = [];
@@ -5193,9 +5194,19 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
       ...options(),
       checks: [checkId],
       readSource: () => data,
-      // the list that the search by id reads (the clients or the journeys), as the source has it
+      // the list that the search by id reads (of the clients, the journeys and the other sources that have one), as
+      // the source has it
       listers: Object.fromEntries(
-        ['oauth2-clients', 'journeys'].map((source) => [
+        [
+          'oauth2-clients',
+          'journeys',
+          'idm-access',
+          'env-certificates',
+          'oauth2-jwks',
+          'saml-entities',
+          'secret-mappings',
+          'secret-mapping-targets',
+        ].map((source) => [
           source,
           () => ({ ids: [data].flat().map((item) => item._id) }),
         ])
@@ -5566,7 +5577,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     const loaded = frodo.security.checks.load({
       versions: { lib: RUNTIME_LIB },
     });
-    expect(loaded.checks.length).toBeGreaterThanOrEqual(22);
+    expect(loaded.checks.length).toBeGreaterThanOrEqual(40);
     // each key longer than a label can be, once for the check it belongs to (not once for each width)
     const longKeys = new Set();
     for (const check of loaded.checks) {
@@ -5594,24 +5605,35 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         }
       }
     }
-    // the real keys of the catalogue of the pinned library (5.0.0-80) that are longer than a label can be: 10 keys of 9
-    // checks, up to 50 characters. MIGRATION.md and the description of the pull request say "9 of the 22": when the
-    // library moves and these numbers change, they change with them.
+    // the real keys of the catalogue of the pinned library (5.0.0-98) that are longer than a label can be: 22 keys of
+    // 17 checks, up to 62 characters. When the library moves and these numbers change, they change with them.
     expect([...longKeys].sort()).toEqual([
       'authn.demo-key-alias security.keyAlias',
       'authn.lockout-disabled accountlockout.loginFailureCount',
       'authn.lockout-disabled accountlockout.loginFailureLockoutMode',
       'authn.tree-cookie-not-httponly trees.authenticationTreeCookieHttpOnly',
       'journey.gate-outcome-reaches-success denyReachesSuccess',
+      'oauth2.access-token-signing-quantum-vulnerable advancedOAuth2Config.tokenSigningAlgorithm',
+      'oauth2.client.encryption-quantum-vulnerable signEncOAuth2ClientConfig.idTokenEncryptionAlgorithm',
+      'oauth2.client.encryption-quantum-vulnerable signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+      'oauth2.client.encryption-rsa1-5 signEncOAuth2ClientConfig.idTokenEncryptionAlgorithm',
+      'oauth2.client.encryption-rsa1-5 signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
       'oauth2.client.idtoken-not-encrypted signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+      'oauth2.client.idtoken-signing-quantum-vulnerable signEncOAuth2ClientConfig.idTokenSignedResponseAlg',
       'oauth2.client.implicit-grant advancedOAuth2ClientConfig.grantTypes',
+      'oauth2.client.jwks-uri-not-https signEncOAuth2ClientConfig.jwksUri',
+      'oauth2.client.jwks-uri-not-https signEncOAuth2ClientConfig.publicKeyLocation',
       'oauth2.client.password-grant advancedOAuth2ClientConfig.grantTypes',
       'oauth2.pkce-not-enforced advancedOAuth2Config.codeVerifierEnforced',
       'password.min-length minPasswordLength',
+      'saml.encryption-quantum-vulnerable encryptionAlgorithms',
+      'saml.encryption-quantum-vulnerable encryptionKeyTypes',
+      'saml.signature-sha1 signingAlgorithms',
+      'saml.signing-quantum-vulnerable signingAlgorithms',
     ]);
     expect(
       new Set([...longKeys].map((entry) => entry.split(' ')[0])).size
-    ).toBe(9);
+    ).toBe(17);
   });
 });
 
@@ -6543,6 +6565,7 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
     expect(stdout()).toBe(
       [
         'Security scan: /alpha',
+        '  Profile nist, evaluated ' + new Date().toISOString().slice(0, 10),
         '  Outcome: 1 finding(s), 1 new, 0 reopened, 0 resolved',
         '  Coverage: 3 checks run, 0 not loaded, 0 not applicable, 0 sources unreadable',
         'Journey issues a session without a gate or a subject (journey.session-not-gated-no-subject) — 1 finding',

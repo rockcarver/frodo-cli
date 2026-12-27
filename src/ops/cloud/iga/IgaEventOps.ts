@@ -23,7 +23,12 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
+import { readWithoutEncryptionNotice } from '../../../utils/terminal/ExportNotice';
 import * as EmailTemplate from '../../EmailTemplateOps';
+import {
+  ENCRYPTED_SECRET_TEXT,
+  isEncryptedSecret,
+} from '../../ExportSecretsOps';
 
 const {
   getTypedFilename,
@@ -141,9 +146,9 @@ export async function describeEvent(
   eventName?: string
 ): Promise<boolean> {
   try {
-    const eventExport = eventId
-      ? await exportEvent(eventId)
-      : await exportEventByName(eventName);
+    const eventExport = await readWithoutEncryptionNotice(() =>
+      eventId ? exportEvent(eventId) : exportEventByName(eventName)
+    );
     const event = Object.values(eventExport.event)[0];
     const propTable = createKeyValueTable();
     propTable.push([c.heading('Id'), event.id]);
@@ -155,7 +160,10 @@ export async function describeEvent(
     if (event.action?.type === 'orchestration') {
       const variableMappings = Object.entries(
         event.action.parameters || {}
-      ).map(([variable, value]) => `${variable}=${value}`);
+      ).map(
+        ([variable, value]) =>
+          `${variable}=${isEncryptedSecret(value) ? ENCRYPTED_SECRET_TEXT : value}`
+      );
       getTableRowsFromArray(
         propTable,
         `Workflow Variables (${variableMappings.length})`,

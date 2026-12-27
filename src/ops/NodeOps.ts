@@ -28,6 +28,7 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 import { configManagerDeleteCustomNodes } from './configManager/FrConfigCustomNodesOps';
+import { isEncryptedSecret, warnNotExtracted } from './ExportSecretsOps';
 import { isScriptExtracted } from './ScriptOps';
 import wordwrap from './utils/Wordwrap';
 
@@ -900,7 +901,13 @@ export function extractCustomNodeScriptsToFiles(
     const nodes = nodeId
       ? [exportData.nodeTypes[nodeId]]
       : Object.values(exportData.nodeTypes);
+    const encrypted: string[] = [];
     for (const node of nodes) {
+      // a file of an encrypted script would be the script in the clear, or a file that no import reads
+      if (isEncryptedSecret(node.script)) {
+        encrypted.push(node.displayName);
+        continue;
+      }
       const scriptFileName = getTypedFilename(
         useNameForFiles ? node.displayName : node.serviceName,
         'nodeTypes',
@@ -911,6 +918,7 @@ export function extractCustomNodeScriptsToFiles(
         : node.script;
       node.script = extractDataToFile(scriptText, scriptFileName, directory);
     }
+    warnNotExtracted(encrypted);
     return true;
   } catch (error) {
     printError(error);

@@ -10,6 +10,11 @@ import {
   isFullHelpRequested,
 } from '../FrodoCommand';
 import {
+  asOfOption,
+  profileOption,
+  realmOnlyOption,
+} from './SecurityCommandOptions.js';
+import {
   SECURITY_WORKFLOW_HELP,
   securityDescription,
 } from './SecurityWorkflowHelp.js';
@@ -39,7 +44,9 @@ export default function setup() {
     .description(
       securityDescription(
         'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.\n\n' +
-          'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.',
+          'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.\n\n' +
+          'What belongs to no realm, the checks of Identity Management and of the Cloud Environment, is scanned once: after the realms, or with the realm that is named. --realm-only leaves it out.\n\n' +
+          'A profile says which checks run, their risk and the dates on which it rises. --as-of previews a later day, from which no baseline is written.',
         'scan'
       )
     )
@@ -51,6 +58,9 @@ export default function setup() {
       )
     )
     .addOption(new Option('-b, --baseline <file>', BASELINE_HELP))
+    .addOption(profileOption())
+    .addOption(asOfOption())
+    .addOption(realmOnlyOption())
     .addOption(
       new Option(
         '--fail-on <risk>',
@@ -67,7 +77,10 @@ export default function setup() {
     )
     .addOption(new Option('--checks <id...>', 'Run only the named checks.'))
     .addOption(
-      new Option('--families <name...>', 'Run only the named check families.')
+      new Option(
+        '--families <name...>',
+        'Run only the named check families, by the codes that security check list shows, such as JRN for journeys, OA2 for OAuth 2.0 or FED for federation (SAML).'
+      )
     )
     .addOption(
       new Option('--references', 'Show finding guide references.').default(
@@ -106,7 +119,13 @@ export default function setup() {
         `  Emit JSON and compare a baseline:\n` +
         c.command(
           `  $ frodo security scan --json -b ${s.securityBaselineFile} ${s.connId}\n`
-        )
+        ) +
+        `  Scan with the strict post-quantum profile, as it will be on a later day:\n` +
+        c.command(
+          `  $ frodo security scan --profile ${s.securityProfileId} --as-of ${s.securityAsOf} ${s.connId}\n`
+        ) +
+        `  Run only the checks of keys, certificates and federation:\n` +
+        c.command(`  $ frodo security scan ${s.connId} --families KEY FED\n`)
     )
     .addHelpText('after', workflowHelp)
     .action(async (host, realm, user, password, options, command) => {

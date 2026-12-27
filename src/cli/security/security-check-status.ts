@@ -3,6 +3,7 @@ import * as s from '../../help/SampleData';
 import { statusSecurityChecks } from '../../ops/SecurityOps';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { profileOption } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION = 'Show security catalogue versions, hashes, and coverage.';
@@ -18,6 +19,7 @@ export default function setup() {
     .summary(DESCRIPTION)
     .description(securityDescription(DESCRIPTION, 'check status'))
     .addOption(new Option('--json', 'Output in JSON format.'))
+    .addOption(profileOption())
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')

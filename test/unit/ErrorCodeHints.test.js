@@ -54,21 +54,24 @@ describe('the hints for the login errors of frodo-lib', () => {
       )
     );
     // the environment variables a command lists depend on the command: the
-    // connection ones on any command with a host, the log ones on `frodo log`
+    // connection ones on any command with a host, the log ones on `frodo log`,
+    // the key of export files on an export or import
     const journeyList = commands.get('frodo journey list');
+    const journeyImport = commands.get('frodo journey import');
     const logCommand = [...commands.values()].find(
       (command) =>
         fullName(command).startsWith('frodo log ') &&
         command.commands.length === 0
     );
     expect(journeyList).toBeDefined();
+    expect(journeyImport).toBeDefined();
     expect(logCommand).toBeDefined();
     // the tree of the helpers has no root program, and which environment
     // variables a command lists depends on its path from the root (`frodo log
     // list`), so give the group the root that the real program has
     const topOf = (command) =>
       command.parent ? topOf(command.parent) : command;
-    for (const command of [journeyList, logCommand]) {
+    for (const command of [journeyList, journeyImport, logCommand]) {
       const top = topOf(command);
       if (top.name() !== 'frodo') new Command('frodo').addCommand(top);
     }
@@ -77,7 +80,7 @@ describe('the hints for the login errors of frodo-lib', () => {
     process.argv = [...savedArgv, '--help-all'];
     let help;
     try {
-      help = [journeyList, logCommand]
+      help = [journeyList, journeyImport, logCommand]
         .map((command) => renderFullHelp(command).replace(ANSI, ''))
         .join('\n');
     } finally {
@@ -103,7 +106,12 @@ describe('the hints for the login errors of frodo-lib', () => {
       expect.arrayContaining(['frodo login', 'frodo login setup'])
     );
     expect(named.variables).toEqual(
-      expect.arrayContaining(['FRODO_PASSWORD', 'FRODO_LOGIN_CLIENT_ID'])
+      expect.arrayContaining([
+        'FRODO_PASSWORD',
+        'FRODO_LOGIN_CLIENT_ID',
+        'FRODO_EXPORT_KEY',
+        'FRODO_REQUIRE_PQC',
+      ])
     );
 
     expect([...new Set(named.options)].filter((o) => !options.has(o))).toEqual(
