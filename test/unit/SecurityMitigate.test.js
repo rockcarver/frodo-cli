@@ -2,7 +2,9 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readlinkSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -202,6 +204,23 @@ describe('the journal file', () => {
       'changed since it was read'
     );
   });
+
+  (process.platform === 'win32' ? test.skip : test)(
+    'a link that leads nowhere or round in a loop is no empty journal: it is refused and left as it is',
+    async () => {
+      for (const [name, target, words] of [
+        ['nowhere.journal.json', 'not-there', 'leads nowhere'],
+        ['loop.journal.json', 'loop.journal.json', 'leads round in a loop'],
+      ]) {
+        const file = join(work, name);
+        symlinkSync(target, file);
+        await expect(
+          SecurityJournalFile.open(file, environment)
+        ).rejects.toThrow(words);
+        expect(readlinkSync(file)).toBe(target);
+      }
+    }
+  );
 
   test('a file that cannot be written rejects the save, which is why the library makes no write', async () => {
     mkdirSync(join(work, 'folder.json'));

@@ -25,10 +25,10 @@ import {
   type SecurityWritePlan,
   type SecurityWriteResult,
 } from '@rockcarver/frodo-lib';
+import { isThere } from '../utils/configtree/TreeLinks';
 import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import {
   localOptions,
-  pathExists,
   runtimeVersions,
   SecurityDirectory,
   type LocalOptions,
@@ -815,7 +815,7 @@ export async function revertSecurityFindings(
 ): Promise<boolean> {
   try {
     const file = journalFileOf(options);
-    if (!pathExists(file)) {
+    if (!isThere(frodo.utils.getFilePath(file, false))) {
       printMessage(
         `No journal at ${file}: there is nothing to revert. Name the journal with -f.`,
         'error'

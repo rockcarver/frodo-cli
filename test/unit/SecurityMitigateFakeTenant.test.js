@@ -1290,6 +1290,20 @@ suite('security mitigate and security revert against a fake tenant', () => {
         ]);
         expect(missing.code).toBe(1);
         expect(missing.stderr).toContain('No journal at zion.journal.json');
+        fs.symlinkSync('not-there', path.join(work, 'linked.journal.json'));
+        for (const [verb, args] of [
+          ['revert', ['--run-id', entry.run]],
+          ['mitigate', ['-a']],
+        ]) {
+          const linked = await frodo(verb, fake, [
+            ...args,
+            '-y',
+            '-f',
+            'linked.journal.json',
+          ]);
+          expect(linked.code).toBe(1);
+          expect(linked.stderr).toContain('leads nowhere');
+        }
         expect(fake.writes()).toHaveLength(writes);
       },
       TIMEOUT

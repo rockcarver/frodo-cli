@@ -7,10 +7,11 @@
  * run.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { frodo, FrodoError, type SecurityJournal } from '@rockcarver/frodo-lib';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
+import { isThere } from '../utils/configtree/TreeLinks';
 import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import { normalizedHost } from '../utils/connection/SavedProfiles';
 import { printable } from '../utils/PlainName';
@@ -28,9 +29,12 @@ const MEMBERS = ['schema', 'host', 'deployment', 'journal'];
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The text of a file, or null when there is no such file. */
+/**
+ * The text of a file, or null when there is no such file. A link that leads nowhere or round in a loop is an error, not
+ * a journal that is not there yet: it would be replaced by a new one, and what its place was meant to hold be lost.
+ */
 function textOf(path: string): string | null {
-  if (!existsSync(path)) return null;
+  if (!isThere(path)) return null;
   try {
     return readFileSync(path, 'utf8');
   } catch (error) {
