@@ -20,8 +20,8 @@ jest.unstable_mockModule('../../src/utils/interactive/TerminalWidth', () => ({
   terminalFrameWidth: () => 80,
 }));
 // the reset of the CORS filter is injected; its module reaches the library and the files
-jest.unstable_mockModule('../../src/ops/CorsOps', () => ({
-  resetCorsOutcome: async () => {
+jest.unstable_mockModule('../../src/ops/configManager/FrConfigCorsOps', () => ({
+  configManagerResetCorsFilterOutcome: async () => {
     throw new Error('the filter of a test is injected');
   },
 }));

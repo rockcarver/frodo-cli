@@ -27,8 +27,10 @@ import {
   type DeleteStep,
   type Deployment,
 } from './ConfigDeleteSteps';
-import type { IdmFilterOutcome } from './configManager/FrConfigCorsOps';
-import { resetCorsOutcome } from './CorsOps';
+import {
+  configManagerResetCorsFilterOutcome,
+  type IdmFilterOutcome,
+} from './configManager/FrConfigCorsOps';
 
 /**
  * The runner of `frodo config reset --all`: the reset of `frodo config delete --all --reset` without its delete. For
@@ -44,7 +46,9 @@ export type StepReset = (dryRun: boolean) => Promise<IdmFilterOutcome>;
 
 /** Those resets by step name: the step `cors` returns the IDM CORS filter, as `frodo service cors reset` does. */
 export const STEP_RESETS: Readonly<Record<string, StepReset>> = Object.freeze(
-  Object.assign(Object.create(null), { cors: resetCorsOutcome })
+  Object.assign(Object.create(null), {
+    cors: configManagerResetCorsFilterOutcome,
+  })
 );
 
 /** What the runner needs from the outside, so that a test needs no tenant and no library. */
