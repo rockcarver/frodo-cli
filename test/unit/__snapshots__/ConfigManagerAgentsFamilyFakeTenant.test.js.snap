@@ -3312,7 +3312,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/zion-bravo {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-bravo","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/zion-bravo {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-bravo","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/stray.txt",
@@ -3332,7 +3332,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/OAuth2Client/zion-client.json",
@@ -3493,7 +3493,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -6395,7 +6395,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/zion-bravo {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-bravo","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/zion-bravo {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-bravo","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/stray.txt",
@@ -6545,7 +6545,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -6822,7 +6822,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -6853,7 +6853,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public"}}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
