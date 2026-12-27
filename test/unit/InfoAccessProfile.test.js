@@ -13,11 +13,16 @@ const getAccessProfile = jest.fn();
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
-    info: { getInfo },
+    // no TLS rows here: RequirePqcCli.test.js checks them against a server
+    info: { getInfo, getTlsInfo: async () => null },
     login: { getAccessProfile },
     utils: { constants: {} },
   },
-  state: { getCookieValue: () => undefined, getBearerToken: () => undefined },
+  state: {
+    getCookieValue: () => undefined,
+    getBearerToken: () => undefined,
+    getRequirePqc: () => false,
+  },
 }));
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   FrodoCommand: class extends Command {
@@ -37,6 +42,7 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
+  printError: jest.fn(),
   verboseMessage: jest.fn(),
   createObjectTable: () => ({ toString: () => '<table>' }),
 }));

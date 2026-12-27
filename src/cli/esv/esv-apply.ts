@@ -12,6 +12,35 @@ const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
 const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
 
+/**
+ * Ask yes or no, and take the end of the input for no. A question that nobody can answer (`< /dev/null`, or a pipe
+ * that ran out) would otherwise be rejected only while the process is already ending, with a message of the prompt
+ * library that says nothing of what to do, and the exit code would hang on that. A piped answer is taken as before.
+ * @param {string} message the question
+ * @returns {Promise<boolean>} true for a yes
+ */
+async function confirmBeforeInputEnds(message: string): Promise<boolean> {
+  const inputEnd = new AbortController();
+  const end = () => inputEnd.abort();
+  process.stdin.once('end', end);
+  if (process.stdin.readableEnded) end();
+  try {
+    return await confirm(
+      { message, default: false },
+      { signal: inputEnd.signal }
+    );
+  } catch (error) {
+    if (error.name !== 'AbortPromptError') throw error;
+    printMessage(
+      '\nThe input ended before the question was answered. -y, --yes applies without the question.',
+      'error'
+    );
+    return false;
+  } finally {
+    process.stdin.removeListener('end', end);
+  }
+}
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo esv apply',
@@ -96,11 +125,9 @@ export default function setup() {
             ) {
               const ok =
                 options.yes ||
-                (await confirm({
-                  message:
-                    '\nChanges may take up to 10 minutes to propagate, during which time you will not be able to make further updates.\n\nApply updates?',
-                  default: false,
-                }));
+                (await confirmBeforeInputEnds(
+                  '\nChanges may take up to 10 minutes to propagate, during which time you will not be able to make further updates.\n\nApply updates?'
+                ));
               if (ok) {
                 if (
                   !(await applyUpdates(options.wait, options.timeout * 1000))
