@@ -44,6 +44,34 @@ const serviceAccountJwk = JSON.stringify(
   })
 );
 
+const SUCCESS = '70e691a5-1e33-4ac3-a356-e7b6d60d92e0';
+const COLLECTOR = '00000001-0000-4000-8000-000000000000';
+
+/** A journey that takes a username and ends in success: a session for whoever typed the name. */
+const USERNAME_ONLY = {
+  trees: [
+    {
+      _id: 'Sample',
+      enabled: true,
+      entryNodeId: COLLECTOR,
+      nodes: {
+        [COLLECTOR]: {
+          nodeType: 'ValidatedUsernameNode',
+          displayName: 'Platform Username',
+          connections: { outcome: SUCCESS },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    {
+      _id: COLLECTOR,
+      _type: { _id: 'ValidatedUsernameNode' },
+    },
+  ],
+};
+
 suite('security mitigate and security revert against a fake tenant', () => {
   let home;
   let work;
@@ -70,6 +98,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
     realms = ['alpha'],
     lockout = true,
     forgeops = false,
+    // a Classic deployment, which a user name and a password log in to as a ForgeOps one
+    classic = false,
     environment = { immutable: false, locked: false },
     answerRequests = [],
     failRequests,
@@ -78,13 +108,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
     const record = path.join(home, `requests-${fakes.length}.jsonl`);
     const fake = await startFakeAm({
       recordPath: record,
-      journey: forgeops ? 'password' : 'service-account',
+      journey: forgeops || classic ? 'password' : 'service-account',
       ...(forgeops ? { logApiKeys: [] } : {}),
       realms,
       authnSettings: Object.fromEntries(
         realms.map((realm) => [realm, settings({ lockout })])
       ),
-      ...(forgeops
+      ...(forgeops || classic
         ? {}
         : {
             answerRequests: [
@@ -105,6 +135,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
     return {
       host,
       forgeops,
+      classic,
       port: fake.port,
       requests,
       /** Every request that changes something, apart from those of the login. */
@@ -123,13 +154,21 @@ suite('security mitigate and security revert against a fake tenant', () => {
    */
   function frodo(
     verb,
-    { host, forgeops },
+    { host, forgeops, classic },
     args = [],
     { realm, local = false } = {}
   ) {
-    const login = forgeops
-      ? [host, realm ?? 'alpha', 'admin', 'a-password', '--type', 'forgeops']
-      : [host, ...(realm ? [realm] : []), '--type', 'cloud'];
+    const login =
+      forgeops || classic
+        ? [
+            host,
+            realm ?? 'alpha',
+            'admin',
+            'a-password',
+            '--type',
+            classic ? 'classic' : 'forgeops',
+          ]
+        : [host, ...(realm ? [realm] : []), '--type', 'cloud'];
     return new Promise((resolve, reject) => {
       const child = cp.spawn(
         binaryPath,
@@ -148,8 +187,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
             FRODO_REALM: '',
             FRODO_USERNAME: '',
             FRODO_PASSWORD: '',
-            FRODO_SA_ID: forgeops ? '' : 'test-account',
-            FRODO_SA_JWK: forgeops ? '' : serviceAccountJwk,
+            FRODO_SA_ID: forgeops || classic ? '' : 'test-account',
+            FRODO_SA_JWK: forgeops || classic ? '' : serviceAccountJwk,
             NODE_OPTIONS: '',
             NO_COLOR: '1',
           },
@@ -387,6 +426,47 @@ suite('security mitigate and security revert against a fake tenant', () => {
         expect(named.code).toBe(1);
         expect(named.stderr).toContain('This check has no mitigation');
         expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the levels of a journey finding are shown and each is refused: the library writes no journey',
+      async () => {
+        // the library reads what names a journey before it plans a change of it; the fake answers that for Classic
+        const fake = await tenant({
+          classic: true,
+          options: {
+            journeyStore: { alpha: USERNAME_ONLY },
+            emptyCollections: true,
+          },
+        });
+        const ids = await findingIds(fake);
+        const id = ids['journey.session-not-gated'];
+        for (const [level, change] of [
+          ['2', 'noSession: false -> true'],
+          ['hard-stop', 'enabled: true -> false'],
+        ]) {
+          const result = await frodo('mitigate', fake, [
+            '-i',
+            id,
+            '-y',
+            '--level',
+            level,
+          ]);
+          expect(result.code).toBe(1);
+          expect(result.stdout).toContain(change);
+          expect(result.stderr).toContain(NOT_LISTED);
+        }
+        // no journey calls this one, so it has no level 1, and no higher level is taken in its place
+        const first = await frodo('mitigate', fake, ['-i', id, '-y']);
+        expect(first.code).toBe(1);
+        expect(first.stderr).toContain(
+          'This check has no mitigation at this level'
+        );
+        expect(first.stdout).toContain('2, hard stop');
+        expect(fake.writes()).toEqual([]);
+        expect(journalPath()).toBeUndefined();
       },
       TIMEOUT
     );
