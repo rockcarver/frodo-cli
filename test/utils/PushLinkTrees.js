@@ -803,10 +803,12 @@ export const TREES = {
       'realms/alpha/realm-config/agents/OAuth2Client/client-alpha.json': {
         _id: 'client-alpha',
         _type: { _id: 'OAuth2Client', name: 'OAuth2Client', collection: true },
+        coreOAuth2ClientConfig: { clientType: 'Public' },
       },
       'realms/bravo/realm-config/agents/OAuth2Client/client-bravo.json': {
         _id: 'client-bravo',
         _type: { _id: 'OAuth2Client', name: 'OAuth2Client', collection: true },
+        coreOAuth2ClientConfig: { clientType: 'Public' },
       },
     },
     writes: [

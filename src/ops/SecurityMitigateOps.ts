@@ -75,6 +75,7 @@ export interface MitigateOptions extends Omit<SecurityOptions, 'findingId'> {
   findingIds?: string[];
   /** `-a`: every finding that the command can change. */
   all?: boolean;
+  /** The level that was asked for. When none was, it is level 1, and `-a` changes no journey. */
   level?: MitigationLevelChoice;
   /** The `--param` texts, each `<check>.<name>=<value>`. */
   param?: string[];
@@ -98,14 +99,15 @@ export interface RevertOptions {
 }
 
 /**
- * Why the library makes no write for a check, whatever its plan says, before it asks the tenant anything. `--all` uses
- * them to leave out what it cannot change; a sentence that the library words differently is then shown as a failure of
+ * Why the library makes no write for a check, or for the level that was asked for, whatever its plan says, before it asks
+ * the tenant anything. `--all` uses them to leave out what it cannot change; a sentence that the library words differently is then shown as a failure of
  * that finding, never as a write. `test/unit/SecurityMitigate.test.js` pins them against the library.
  */
 export const NEVER_WRITTEN_REASONS = [
   'The check is not on the list of checks that the library may write',
   'A check of a customer layer is never written by the library',
   'The change has not been shown to work on this type of deployment',
+  'This level has not been shown to work yet',
 ];
 
 /** The reason of the library when the environment information of a tenant could not be had. */
@@ -332,6 +334,10 @@ async function selectByIds(
 /**
  * The findings of `--all`: those of the checks that the library can change, at the level that was asked for. Only those
  * checks are run, so that a source that no change needs cannot make the list incomplete.
+ *
+ * A journey is changed only when a level was asked for: the default level is not that choice, because inner tree only
+ * stops whatever starts the journey by its name. Without one, the journey findings are listed as left as they are, with
+ * how to include them, and a journey that cannot be read is said and is no failure: the plan does not need it.
  */
 async function selectAll(
   options: MitigateOptions,
@@ -363,6 +369,19 @@ async function selectAll(
     );
     return nothing;
   }
+  // the checks whose findings are only listed: those of journeys, when no level was asked for
+  const listedOnly = new Set(
+    options.level === undefined
+      ? writable
+          .filter((check) => check.subject.type === 'journey')
+          .map((check) => check.id)
+      : []
+  );
+  const needed = new Set<string>(
+    writable
+      .filter((check) => !listedOnly.has(check.id))
+      .map((check) => check.read)
+  );
   const ids = writable.map((check) => check.id);
   printMessage(
     `Looking for findings of the checks that frodo can change: ${ids.join(', ')}. security scan shows the findings of every check.`,
@@ -389,6 +408,13 @@ async function selectAll(
     for (const source of report.coverage.sourcesUnreadable) {
       const realm = realmLabel(report.environment.realms[0]);
       const reason = printable(source.error).split('\n')[0];
+      if (listedOnly.size && !needed.has(source.source)) {
+        printMessage(
+          `Could not read ${source.source} of realm ${realm}, so its findings are not listed: ${reason}`,
+          'warn'
+        );
+        continue;
+      }
       printMessage(
         `Could not read ${source.source} of realm ${realm}: ${reason}`,
         'error'
@@ -408,6 +434,11 @@ async function selectAll(
         )
       )
         selection.left.push({ finding, reason: 'no automatic change' });
+      else if (listedOnly.has(finding.check))
+        selection.left.push({
+          finding,
+          reason: `-a changes the journey '${printable(finding.subject.id)}' only with --level: give --level 1, or -i ${finding.id}`,
+        });
       else selection.findings.push(finding);
     }
   }

@@ -71,7 +71,7 @@
  * (`/` is the root realm) of the agents and OAuth2 clients of each realm, which the fake serves the way
  * AM does and keeps in memory: the agent type list of the realm (`POST .../realm-config/agents?_action=getAllTypes`
  * answers the types the realm holds, and `AIAgent` too when FAKE_AM_AI_AGENTS_FILE is set), the list of one type (`GET .../agents/<AgentType>?_queryFilter=true`, the
- * objects as they are), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
+ * objects as they are; `_pageSize=<n>` with `_pagedResultsCookie`, the offset of the next page, for one page of it), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
  * `{ inherited, value }`, `404` for a missing id), a `PUT` (the body is stored without `_rev`; `201` for a
  * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
  * A realm or a type that the object does not name is answered by the routes after
@@ -1126,10 +1126,18 @@ function serveAgentCollections(req, body, send) {
   if (!objects) return false;
   const index = id ? objects.findIndex(({ _id }) => _id === id) : -1;
   if (!id && req.method === 'GET' && searchParams.get('_queryFilter')) {
-    send(
-      200,
-      page(objects.map((object) => ({ ...object, _type: typeOf(type) })))
-    );
+    // with `_pageSize` one page, and the offset of the next one as its cookie
+    const size = Number(searchParams.get('_pageSize')) || objects.length;
+    const start = Number(searchParams.get('_pagedResultsCookie')) || 0;
+    const end = start + size;
+    send(200, {
+      ...page(
+        objects
+          .slice(start, end)
+          .map((object) => ({ ...object, _type: typeOf(type) }))
+      ),
+      pagedResultsCookie: end < objects.length ? String(end) : null,
+    });
   } else if (id && req.method === 'GET') {
     send(
       index < 0 ? 404 : 200,

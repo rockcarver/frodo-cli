@@ -31,7 +31,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
 This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 Error writing realms/alpha/scripts/scripts-config/claims-script.json
   The path 'realms/alpha/scripts/scripts-config/claims-script.json' is a folder, not a file.
 Wrote realms/alpha/applications/Zion Portal (application "Zion Portal")
@@ -82,7 +82,7 @@ application 'alpha/Zion HR': connector: The value of configurationProperties.cli
 application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 Wrote realms/alpha/applications/Matrix Federation (application "Matrix Federation")
 Wrote realms/alpha/applications/Matrix Partner (application "Matrix Partner")
 Wrote realms/alpha/applications/Zion HR (application "Zion HR")
@@ -494,8 +494,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a confidential client with a private key set: placeholders, and a warning for the key set: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
-application 'alpha/Zion Portal': OAuth2 client: signEncOAuth2ClientConfig.jwkSet holds private or secret key material, so it is not written: the file has \${APP_ALPHA_ZION_PORTAL_JWKSET_91544D4E} in its place, and a push fills it from the variable of that name",
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion Portal': OAuth2 client: signEncOAuth2ClientConfig.jwkSet holds private or secret key material, so it is not written: the file has \${APP_ALPHA_ZION_PORTAL_JWKSET} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
 `;
@@ -538,10 +538,10 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     ]
   },
   "signEncOAuth2ClientConfig": {
-    "jwkSet": "\${APP_ALPHA_ZION_PORTAL_JWKSET_91544D4E}",
+    "jwkSet": "\${APP_ALPHA_ZION_PORTAL_JWKSET}",
     "publicKeyLocation": "jwks"
   },
-  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}"
 }
 ",
   },
@@ -889,7 +889,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
 application 'alpha/Zion Portal': the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 1 of 1 application failed:
   - alpha/Zion Portal: the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist",
   "stdout": "",
@@ -953,7 +953,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "accessTokenModificationScript": "claims-script",
     "oidcClaimsScript": "[Empty]"
   },
-  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}"
 }
 ",
   },
@@ -989,7 +989,7 @@ application 'alpha/Zion HR': connector: The value of configurationProperties.cli
 application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name",
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
 `;
@@ -1318,7 +1318,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "accessTokenModificationScript": "claims-script",
     "oidcClaimsScript": "[Empty]"
   },
-  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
+  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}"
 }
 ",
     "realms/alpha/applications/Zion Wiki/application.json": "{
@@ -1529,8 +1529,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: two names that had one variable have two: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E} in its place, and a push fills it from the variable of that name
-application 'alpha/Zion-Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name",
+application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ONE_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
+application 'alpha/Zion-Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_TWO_CLIENT_SECRET} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
 `;
@@ -1575,7 +1575,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       "openid"
     ]
   },
-  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}"
+  "userpassword": "\${APP_ALPHA_ONE_CLIENT_SECRET}"
 }
 ",
     "realms/alpha/applications/Zion-Portal/oauth2-client.json": "{
@@ -1602,7 +1602,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       "openid"
     ]
   },
-  "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}"
+  "userpassword": "\${APP_ALPHA_TWO_CLIENT_SECRET}"
 }
 ",
   },
@@ -2239,9 +2239,9 @@ exports[`config pull, push and migrate of the applications against a fake tenant
   "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
 Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
-  The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}" there. Nothing was written for the application.
+  The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}" there. Nothing was written for the application.
 1 of 1 application failed:
-  - alpha/Zion Portal: The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET_91544D4E}" there. Nothing was written for the application.",
+  - alpha/Zion Portal: The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}" there. Nothing was written for the application.",
   "stdout": "",
 }
 `;
