@@ -19,11 +19,22 @@ export const PLACEHOLDER_VALUES_SENTENCE = `Each \${NAME} ${PLACEHOLDER_VALUES_R
  * record 0013), for the help of the pull commands of the kinds that have a `jwkSet`.
  */
 export const KEY_SET_PULL_SENTENCE =
-  'A key set that holds a private or secret key is not written: the file has ${<ID>_JWKSET} in its place (the id of the object in upper case) and a warning says so.';
+  'A key set that holds a private or secret key is not written: the file has ${APP_<REALM>_<ID>_JWKSET} in its place (the realm and the id of the object in upper case) and a warning says so.';
 
 /** What a push does with that placeholder, for the help of the push commands of the same kinds. */
 export const KEY_SET_PUSH_SENTENCE =
-  'A file that has ${<ID>_JWKSET} as its key set (a pull writes it for a key set with a private or secret key) is filled from that variable, which holds the key set as JSON text.';
+  'A file that has a variable as its key set (a pull writes ${APP_<REALM>_<ID>_JWKSET} for a key set with a private or secret key) is filled from that variable, which holds the key set as JSON text.';
+
+/**
+ * What a pull does with the secret of an OAuth2 client, for the help of the commands that pull the OAuth2 client files
+ * (core record 0013: no secret is written in the clear).
+ */
+export const CLIENT_SECRET_PULL_SENTENCE =
+  'The secret of a confidential OAuth2 client is not written: the file has ${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET} as its userpassword (the realm and the client id in upper case; an override with a placeholder of your own stays) and a warning says so.';
+
+/** What a push does with the secret of an OAuth2 client, for the help of the commands that push those files. */
+export const CLIENT_SECRET_PUSH_SENTENCE =
+  'The OAuth2 client secret of a file is filled in the same way (a pull writes ${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}); a confidential client whose file holds no secret is not pushed, because the write replaces the client.';
 
 /**
  * What `pull apps` does with a key set of the OAuth2 client of an application that holds a
@@ -31,8 +42,8 @@ export const KEY_SET_PUSH_SENTENCE =
  * application folder, as the one of the client secret does.
  */
 export const APPLICATION_KEY_SET_PULL_SENTENCE =
-  'A key set of the OAuth2 client that holds a private or secret key is not written: oauth2-client.json has ${APP_<REALM>_<NAME>_JWKSET} in its place (as the variable of the client secret is named) and a warning says so.';
+  'A key set of the OAuth2 client that holds a private or secret key is not written: oauth2-client.json has ${APP_<REALM>_<CLIENT ID>_JWKSET} in its place (as the variable of the client secret is named) and a warning says so.';
 
 /** What `push apps` does with that placeholder. */
 export const APPLICATION_KEY_SET_PUSH_SENTENCE =
-  'A key set that a pull replaced by ${APP_<REALM>_<NAME>_JWKSET} is filled from that variable, which holds the key set as JSON text.';
+  'A key set that a pull replaced by a variable (${APP_<REALM>_<CLIENT ID>_JWKSET}) is filled from that variable, which holds the key set as JSON text.';

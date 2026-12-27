@@ -1,0 +1,67 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security mitigate -d -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should show the change and write nothing 1`] = `
+"SEC-ATH-1727D3FE The journey cookie is readable by scripts (HttpOnly is off)
+Check  │authn.tree-cookie-not-httponly
+Realm  │/alpha
+Risk   │medium
+Level  │1
+Summary│Turn on trees.authenticationTreeCookieHttpOnly in the authentication settings of the realm (named Stops sending tokenId).
+
+Change
+set    │trees.authenticationTreeCookieHttpOnly: false -> true
+assert │trees.authenticationTreeCookieHttpOnly eq true
+
+Before you approve
+  confirm: Any client script that reads the journey cookie will stop working when HttpOnly is enabled.
+Dry run: frodo would make this change of SEC-ATH-1727D3FE.
+"
+`;
+
+exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security mitigate -d -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should show the change and write nothing 2`] = `
+"Experimental feature in use: 'frodo security mitigate'. This feature may change without notice.
+"
+`;
+
+exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security mitigate -y -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should make the sign-in cookie HttpOnly and journal it 1`] = `
+"SEC-ATH-1727D3FE The journey cookie is readable by scripts (HttpOnly is off)
+Check  │authn.tree-cookie-not-httponly
+Realm  │/alpha
+Risk   │medium
+Level  │1
+Summary│Turn on trees.authenticationTreeCookieHttpOnly in the authentication settings of the realm (named Stops sending tokenId).
+
+Change
+set    │trees.authenticationTreeCookieHttpOnly: false -> true
+assert │trees.authenticationTreeCookieHttpOnly eq true
+
+Before you approve
+  confirm: Any client script that reads the journey cookie will stop working when HttpOnly is enabled.
+Applied: SEC-ATH-1727D3FE, realm /alpha.
+"
+`;
+
+exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security mitigate -y -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should make the sign-in cookie HttpOnly and journal it 2`] = `
+"Experimental feature in use: 'frodo security mitigate'. This feature may change without notice.
+Journal: securityCookieJournal.json
+To undo: frodo security revert --run-id <id> -f securityCookieJournal.json <connection> /alpha
+"
+`;
+
+exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security revert -y -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should put the setting back 1`] = `
+"SEC-ATH-1727D3FE authn.tree-cookie-not-httponly
+Realm                                 │/alpha
+Subject                               │authn-settings /alpha
+Changed                               │<time> by <id>
+Run                                   │<id>
+
+Put back
+trees.authenticationTreeCookieHttpOnly│true -> false
+Reverted: SEC-ATH-1727D3FE, realm /alpha.
+"
+`;
+
+exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security revert -y -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should put the setting back 2`] = `
+"Experimental feature in use: 'frodo security revert'. This feature may change without notice.
+"
+`;

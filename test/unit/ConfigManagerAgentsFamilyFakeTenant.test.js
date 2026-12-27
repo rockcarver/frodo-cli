@@ -139,6 +139,14 @@ const tree = (...entries) =>
 /** The objects as a pull writes them (the `_type` stays, the `_rev` does not). */
 const plain = ({ _rev, ...rest }) => rest;
 
+/** The file of a public OAuth2 client, which a push writes without a secret. */
+const publicClient = (id) =>
+  plain(
+    agent(id, 'OAuth2Client', {
+      coreOAuth2ClientConfig: { clientType: 'Public' },
+    })
+  );
+
 const OVERRIDES_FOR = {
   'oauth-cimd-profiles': {
     alpha: [
@@ -558,11 +566,11 @@ SCENARIOS.push(
   },
   {
     id: 'oauth-issuers push: a variable that stands for a key set is filled with it',
-    args: ['push', 'oauth-issuers', '-E', `ZION_ISSUER_JWKSET=${PRIVATE_KEY_SET}`],
+    args: ['push', 'oauth-issuers', '-E', `APP_ALPHA_ZION_ISSUER_JWKSET=${PRIVATE_KEY_SET}`],
     realm: 'alpha',
     files: tree([
       `${dir('alpha', 'TrustedJwtIssuer')}/zion-issuer.json`,
-      plain(issuer('zion-issuer', { jwkSet: '${ZION_ISSUER_JWKSET}' })),
+      plain(issuer('zion-issuer', { jwkSet: '${APP_ALPHA_ZION_ISSUER_JWKSET}' })),
     ]),
   }
 );
@@ -612,7 +620,7 @@ const AGENT_TREE = tree(
   [`${dir('alpha', 'AIAgent')}/ai-a.json`, plain(agent('ai-a', 'AIAgent'))],
   [
     `${dir('alpha', 'OAuth2Client')}/zion-client.json`,
-    plain(agent('zion-client', 'OAuth2Client')),
+    publicClient('zion-client'),
   ]
 );
 
@@ -796,13 +804,13 @@ for (const word of ['agents', 'oauth2-agents']) {
     },
     {
       id: `${word} push: the variable that a pull put in the place of a key set is filled with the key set as it is`,
-      args: ['push', word, '-E', `CONSENT_A_JWKSET=${PRIVATE_KEY_SET}`],
+      args: ['push', word, '-E', `APP_ALPHA_CONSENT_A_JWKSET=${PRIVATE_KEY_SET}`],
       realm: 'alpha',
       files: tree([
         `${dir('alpha', 'RemoteConsentAgent')}/consent-a.json`,
         plain(
           agent('consent-a', 'RemoteConsentAgent', {
-            jwkSet: '${CONSENT_A_JWKSET}',
+            jwkSet: '${APP_ALPHA_CONSENT_A_JWKSET}',
           })
         ),
       ]),
@@ -938,9 +946,10 @@ for (const word of ['agents', 'oauth2-agents']) {
   );
 }
 
-// the OAuth2 clients are the CLI's own: a link that resolves is followed, outside the tree too, as before; a folder of the clients that is a
-// link to nowhere or round in a loop fails the command (as `main` did: listing it fails), where a folder that is not there is nothing to push
-const CLIENT = (id) => json(plain(agent(id, 'OAuth2Client')));
+// the files of the OAuth2 clients are read through the reader of the file set, as the files of the agents are: a link out of the tree
+// is refused, a folder of the clients that is a link to nowhere or round in a loop fails the command, and a folder that is not there is
+// nothing to push
+const CLIENT = (id) => json(publicClient(id));
 for (const word of ['oauth-clients', 'oauth2-agents']) {
   const folder = dir('alpha', 'OAuth2Client');
   SCENARIOS.push(
@@ -981,8 +990,7 @@ for (const word of ['oauth-clients', 'oauth2-agents']) {
           CLIENT('zion-bravo'),
       },
     },
-    // the folder is looked for with `lstat`: when what lies above it cannot be looked at, it is not there (a file where a folder
-    // should be: ENOTDIR). The clients half asks nothing more than that, so nothing is pushed and the command ends with 0, as on `main`
+    // what lies below a file is not there (a file where a folder should be): nothing is pushed and the command ends with 0
     {
       id: `${word} push: realm-config is a file, not a folder`,
       args: ['push', word],
@@ -992,8 +1000,7 @@ for (const word of ['oauth-clients', 'oauth2-agents']) {
   );
 }
 
-// the agents folder that is a link to nowhere or round in a loop: for the clients half it is a folder that is not there (nothing is
-// pushed and the command ends with 0, as on `main`), where the agents of the library name the link and fail
+// the agents folder that is a link to nowhere or round in a loop: the clients and the agents both name the link and fail
 for (const [what, target] of [
   ['to nowhere', '<outside>/none'],
   ['to itself', 'agents'],
@@ -1077,7 +1084,7 @@ SCENARIOS.push(
       ],
       [
         `${dir('alpha', 'OAuth2Client')}/zion-client.json`,
-        plain(agent('zion-client', 'OAuth2Client')),
+        publicClient('zion-client'),
       ]
     ),
   }
@@ -1102,7 +1109,7 @@ SCENARIOS.push(
     realm: 'alpha',
     files: tree([
       `${dir('alpha', 'OAuth2Client')}/zion-client.json`,
-      plain(agent('zion-client', 'OAuth2Client')),
+      publicClient('zion-client'),
     ]),
   }
 );

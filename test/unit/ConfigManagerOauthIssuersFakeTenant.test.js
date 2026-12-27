@@ -549,11 +549,11 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(output).toContain(
-          "trusted JWT issuers 'alpha/zion-issuer': jwkSet holds private or secret key material, so it is not written: the file has ${ZION_ISSUER_JWKSET} in its place, and a push fills it from the variable of that name"
+          "trusted JWT issuers 'alpha/zion-issuer': jwkSet holds private or secret key material, so it is not written: the file has ${APP_ALPHA_ZION_ISSUER_JWKSET} in its place, and a push fills it from the variable of that name"
         );
         expect(output).not.toContain('private-');
         const text = fs.readFileSync(file(), 'utf8');
-        expect(JSON.parse(text).jwkSet).toBe('${ZION_ISSUER_JWKSET}');
+        expect(JSON.parse(text).jwkSet).toBe('${APP_ALPHA_ZION_ISSUER_JWKSET}');
         expect(text).not.toContain('private-');
         expect(text).not.toContain('modulus');
       },
@@ -568,7 +568,7 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
         const written = fs.readFileSync(file(), 'utf8');
 
         const { code, output } = await pushIt(run, [], {
-          ZION_ISSUER_JWKSET: keySet,
+          APP_ALPHA_ZION_ISSUER_JWKSET: keySet,
         });
 
         expect(output).not.toMatch(/Error|failed/);
@@ -591,7 +591,7 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
 
         const { code, output } = await pushIt(run, [
           '-E',
-          `ZION_ISSUER_JWKSET=${keySet}`,
+          `APP_ALPHA_ZION_ISSUER_JWKSET=${keySet}`,
         ]);
 
         expect(output).not.toMatch(/Error|failed/);
@@ -611,10 +611,10 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
 
         expect(code).toBe(1);
         expect(output).toContain(
-          'No value found for placeholder "ZION_ISSUER_JWKSET"'
+          'No value found for placeholder "APP_ALPHA_ZION_ISSUER_JWKSET"'
         );
         expect(output).toContain(
-          '- realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer.json: No value found for placeholder "ZION_ISSUER_JWKSET"'
+          '- realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer.json: No value found for placeholder "APP_ALPHA_ZION_ISSUER_JWKSET"'
         );
         expect(puts()).toEqual([]);
       },

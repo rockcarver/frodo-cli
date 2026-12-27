@@ -1,5 +1,4 @@
 import { jest } from '@jest/globals';
-
 import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
@@ -226,6 +225,7 @@ const PLACES = {
   }),
   'connector-definitions': IDM('provisioner.openicf/ldap'),
   agents: ALPHA('agents', { _id: 'a', a: '&{esv.x}' }),
+  'oauth-clients': ALPHA('oauthClients', { _id: 'rp', uris: ['&{esv.x}'] }),
   'connector-mappings': IDM('sync'),
   'saml-providers': {
     samlStubs: () => (realm === 'alpha' ? [{ entityId: 'urn:sp' }] : []),
@@ -282,10 +282,6 @@ describe('every configuration type of the library is looked at', () => {
 
   test.each([
     ['nodes of journeys', ALPHA('journeys', { _id: 'J', a: '&{esv.x}' })],
-    [
-      'OAuth2 clients',
-      ALPHA('oauthClients', { _id: 'rp', uris: ['&{esv.x}'] }),
-    ],
     ['agent groups', ALPHA('agentGroups', { _id: 'g', a: '&{esv.x}' })],
     ['social identity providers', ALPHA('idps', { _id: 'g', a: '&{esv.x}' })],
     ['policy sets', ALPHA('policySets', { name: 's', a: '&{esv.x}' })],
@@ -432,8 +428,7 @@ describe('what is read', () => {
         realm === 'alpha' ? [{ _id: 'sa-1', a: 'esv-own-client' }] : [],
       aiAgents: () =>
         realm === 'alpha' ? [{ _id: 'sa-1', a: 'esv-own-agent' }] : [],
-      agentGroups: () =>
-        realm === 'alpha' ? [one('agent-group')] : [],
+      agentGroups: () => (realm === 'alpha' ? [one('agent-group')] : []),
       idm: [
         { _id: 'schedule/b', builtIn: true, a: 'esv-builtin-schedule' },
         { _id: 'schedule/m', a: 'esv-deleted' },
@@ -542,10 +537,7 @@ describe('a place that cannot be read', () => {
 
   test.each([
     ['is not found', () => httpError(404)],
-    [
-      'is not offered by Identity Cloud',
-      () => httpError(403, NOT_AVAILABLE),
-    ],
+    ['is not offered by Identity Cloud', () => httpError(403, NOT_AVAILABLE)],
     [
       'carries the code of an operation that is not available',
       () =>

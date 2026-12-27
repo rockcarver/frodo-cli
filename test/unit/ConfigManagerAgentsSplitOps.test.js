@@ -10,6 +10,11 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakeClientPages,
+  fakePullClients,
+  fakePushClients,
+} from '../utils/FakeOAuth2ClientFileSets.js';
 
 /**
  * The split of the generic agent writer of config-manager into the families `oauth-clients` (the
@@ -34,8 +39,6 @@ const src = (file) => path.resolve(root, 'src', file);
 let tmp;
 let currentRealm;
 let printed;
-/** What the commands say only with --verbose. */
-let verbose;
 /** Every call the fake library got, in order: the request log of the test. */
 let calls;
 /** The tenant: for each realm the agents and the OAuth2 clients it holds. */
@@ -281,7 +284,32 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       pullAgentsConfig,
       pushAgentsConfig,
     },
-    oauth2oidc: { client: { readOAuth2Clients } },
+    oauth2oidc: {
+      client: {
+        readOAuth2ClientPages: fakeClientPages(readOAuth2Clients),
+        pullOAuth2ClientsConfig: fakePullClients({
+          list: async (realm) => {
+            currentRealm = realm;
+            return (await readOAuth2Clients()).map((client) => client._id);
+          },
+          read: (realm, id) => {
+            currentRealm = realm;
+            return readAgentByTypeAndId('OAuth2Client', id);
+          },
+        }),
+        pushOAuth2ClientsConfig: fakePushClients({
+          skips: (realm) => realm === '/',
+          write: (realm, client) => {
+            currentRealm = realm;
+            return importAgent(
+              client._id,
+              { agent: { [client._id]: client } },
+              false
+            );
+          },
+        }),
+      },
+    },
     app: {
       readApplicationOwnership,
       getApplicationOwners,
@@ -306,9 +334,7 @@ jest.unstable_mockModule(src('utils/terminal/Console'), () => ({
   printMessage: jest.fn((message, type) => {
     printed.push(`${(type ?? 'text').toUpperCase()} ${message}`);
   }),
-  verboseMessage: jest.fn((message) => {
-    verbose.push(message);
-  }),
+  verboseMessage: jest.fn(),
   createProgressIndicator: jest.fn(() => 'indicator'),
   stopProgressIndicator: jest.fn((id, message, status) => {
     printed.push(`INDICATOR ${status} ${message}`);
@@ -401,7 +427,6 @@ const filesOf = (dir) => Object.keys(treeOf(dir)).sort();
 beforeEach(() => {
   currentRealm = undefined;
   printed = [];
-  verbose = [];
   calls = [];
   savedFiles.length = 0;
   tenant = WORLD();
@@ -419,7 +444,7 @@ afterEach(() => {
 });
 
 describe('pull without a family is what the old oauth2-agents command did', () => {
-  test('lists the OAuth2 clients, asks the library for the agents of the realm, reads each OAuth2 client, and writes both families', async () => {
+  test('asks the library for the agents of the realm, then for its OAuth2 clients, and writes both families', async () => {
     expect(
       await configManagerExportOAuth2Agents(
         null,
@@ -430,15 +455,15 @@ describe('pull without a family is what the old oauth2-agents command did', () =
       )
     ).toBe(true);
 
-    // the OAuth2 clients are listed first (this command reads them itself), then the realm's agents are the library's
-    // (it reads one type after the other), then the OAuth2 clients are read in the order of their ids
+    // the realm's agents are the library's (it reads one type after the other), then its pull of the OAuth2 clients
+    // lists them and reads them in the order of their ids
     expect(calls).toEqual([
-      'readOAuth2Clients alpha',
       'pullAgentsConfig alpha',
       'read alpha/IdentityGatewayAgent/gateway-a',
       'read alpha/OAuth2Thing/thing-a',
       'read alpha/RemoteConsentAgent/consent-a',
       'read alpha/WebAgent/web-a',
+      'readOAuth2Clients alpha',
       'read alpha/OAuth2Client/matrix-client',
       'read alpha/OAuth2Client/zion-client',
     ]);
@@ -735,56 +760,6 @@ describe('pull agents', () => {
         'agents'
       )
     ).toBe(true);
-  });
-});
-
-describe('the verbose line about the properties that a file leaves out', () => {
-  const leftOut = () => verbose.filter((line) => line.startsWith('Left '));
-  const TAIL = 'written: a file holds only what is set on the object.';
-
-  test('says OAuth2 clients for the files that this command writes itself, says nothing for the agents that the library writes, and uses the singular for one object', async () => {
-    // the old command: the two OAuth2 clients are the only files that it writes itself
-    await configManagerExportOAuth2Agents(null, false, undefined, 'alpha');
-    expect(leftOut()).toEqual([
-      `Left 2 unset or inherited properties out of 2 OAuth2 clients ${TAIL}`,
-    ]);
-
-    verbose = [];
-    await configManagerExportOAuth2Agents(
-      null,
-      false,
-      undefined,
-      'alpha',
-      undefined,
-      'oauth-clients'
-    );
-    expect(leftOut()).toEqual([
-      `Left 2 unset or inherited properties out of 2 OAuth2 clients ${TAIL}`,
-    ]);
-
-    verbose = [];
-    await configManagerExportOAuth2Agents(
-      null,
-      false,
-      undefined,
-      'alpha',
-      undefined,
-      'agents'
-    );
-    expect(leftOut()).toEqual([]);
-
-    verbose = [];
-    await configManagerExportOAuth2Agents(
-      null,
-      false,
-      undefined,
-      'alpha',
-      'zion-client',
-      'oauth-clients'
-    );
-    expect(leftOut()).toEqual([
-      `Left 1 unset or inherited property out of 1 OAuth2 client ${TAIL}`,
-    ]);
   });
 });
 
@@ -1188,11 +1163,8 @@ describe('push', () => {
     expect(imported()).toEqual(['alpha/zion-client', 'bravo/bravo-client']);
     expect(output()).not.toContain('Matrix Portal');
     expect(output()).toContain('2 of 4 OAuth2 clients failed');
-    expect(output()).toContain('alpha/OAuth2Client/matrix-client.json');
-    expect(output()).toContain('alpha/OAuth2Client/extra-client.json');
-    expect(output()).toContain(
-      "it has no '_id': the id of an object is the id that its file holds, not the name of the file"
-    );
+    expect(output()).toContain('agents/OAuth2Client/matrix-client.json');
+    expect(output()).toContain('agents/OAuth2Client/extra-client.json');
     // the canary: the id that a missing _id would have become never reaches the library
     expect(calls.join('\n')).not.toContain('undefined');
 
