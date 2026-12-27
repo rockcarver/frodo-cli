@@ -3,27 +3,35 @@
 exports[`CLI help interface for 'feature list' should be expected english 1`] = `
 "Usage: frodo feature list [options] [host] [username] [password]
 
-[Cloud-only] List features.
+[Cloud-only] List features: the tenant-configuration features of IDM and the
+features of the environment (cloud).
 
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host               AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
+                     connection profile, just specify a unique substring or
+                     alias.
+  username           Username to login with. Must be an admin user with
+                     appropriate rights to manage authentication journeys/trees.
+                     If given without a password, and it matches the username
+                     already stored in the connection profile for the target
+                     host, frodo uses that profile's stored password instead of
+                     requiring it on the command line.
+  password           Password.
 
 Deployment: Cloud-only
 
 Options:
-  -l, --long        Long with all fields. (default: false)
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  --json             Output in JSON format: the rows and, for each source,
+                     whether it was read. Cannot be used with -l, --long.
+  -l, --long         Long with all fields: id, source, status, installed and
+                     available versions. Cannot be used with --json. (default:
+                     false)
+  --source <source>  List the features of one source only, and read no other:
+                     idm (IDM tenant-configuration features) or cloud (features
+                     of the environment). (choices: "idm", "cloud")
+  -h, --help         Help
+  -hh, --help-more   Help with all options.
+  -hhh, --help-all   Help with all options, environment variables, and usage
+                     examples.
 "
 `;
