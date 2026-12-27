@@ -174,3 +174,32 @@ describe('a value of the IDM CORS filter that a preset keeps', () => {
     expect(filterWritten().urlPatterns).not.toEqual(['/synthetic/*']);
   });
 });
+
+describe('a preset that keeps a value where the stock sign-in journey is missing', () => {
+  const tenant = usePresetTenant(() => {
+    const data = tenantData();
+    delete data.journeys.Login;
+    data.authnSettings.alpha = {
+      _id: '',
+      core: { adminAuthModule: 'Checkout', orgConfig: 'Checkout' },
+    };
+    return data;
+  });
+
+  test('the reset says why it refuses that type and resets the others', () => {
+    const file = tenant.preset({
+      keep: { values: { authn: ['core.adminAuthModule'] } },
+    });
+    const result = tenant.run(
+      `config reset --all --include authn --preset ${file} -y`
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      'its default names the sign-in journey Login, which does not exist'
+    );
+    expect(result.output).not.toContain('cannot be read, so the values');
+    expect(written(tenant)).toContain('selfservice.kba');
+    expect(written(tenant)).not.toContain('authentication');
+  });
+});
