@@ -82,7 +82,7 @@ export type StepContext = {
   presetHeld?: ReadonlySet<string>;
   /** The `spare` of another type, in the realm of this step: for the objects that an application owns. */
   sparedIn?: (type: string) => StepContext['spare'];
-  /** Why an object of this step is kept (its id, and its name where it has one), or nothing: what a preset keeps and, for a step that deletes ESVs, what uses them. A step that can keep asks it for each one. For a step that deletes ESVs it is absent when what uses them was not looked up, and then none is deleted. */
+  /** Why an object of this step is kept (its id, and its name where it has one), or nothing: what a preset keeps, what a default that the run writes names and, for a step that deletes ESVs, what uses them. A step that can keep asks it for each one. For a step that deletes ESVs it is absent when what uses them was not looked up, and then none is deleted. */
   spare?: (candidate: { id: string; name?: string }) => Spared | undefined;
 };
 
@@ -145,19 +145,19 @@ const ownedKept =
       : sparedIn?.(type)?.({ id })?.reason;
   };
 
+/** The secret store of the Cloud tenant that holds the mappings of the ESVs. */
+const ESV_SECRET_STORE_ID = 'ESV';
+const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
+
 /**
- * Why a step keeps an object, as the delete commands ask it: what `spare` says. None without a `spare` (no preset, or
- * the ESVs without a look-up), so that the delete commands are called as a run without a preset calls them.
+ * Why a step keeps an object, as the delete commands ask it: what `spare` says. None without a `spare`, so that the
+ * delete commands are called as a run that keeps nothing calls them.
  */
 function keepOf({ spare }: StepContext): KeepRule | undefined {
   return spare === undefined
     ? undefined
     : (id, name) => spare({ id, name })?.reason;
 }
-
-/** The secret store of the Cloud tenant that holds the mappings of the ESVs. */
-const ESV_SECRET_STORE_ID = 'ESV';
-const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
 
 /**
  * A step that deletes ESVs: it deletes none that the look-up says is used, or may

@@ -262,7 +262,7 @@ function circlesWithKeeps(
       keep(id) ??
       (provider === undefined
         ? undefined
-        : `it lists the SAML provider '${provider}', which the preset keeps`);
+        : `it lists the SAML provider '${provider}', which is kept`);
     if (why !== undefined) byPreset.set(id, why);
   }
   const judged = judge(

@@ -23,10 +23,9 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 36 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * the 37 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
  * each; the ten imports and `config push` apps and scripts are not in it, because the library checks their
- * script text only. A second table shows the path of `config push oauth2-agents` that the library does not check yet (the
- * OAuth2 clients): their files are written, which its help says.
+ * script text only.
  *
  * A placeholder is built from parts here and written to the files of a temporary folder: it is never a literal of this
  * source, which could be imported by accident. No tenant, no secrets, no master key, no terminal; a temporary HOME and
@@ -1054,6 +1053,14 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: agentWrite('WebAgent', 'web-a'),
     },
     {
+      command: 'oauth-clients',
+      // a public client, which needs no secret to be written
+      files: agentFiles('OAuth2Client', 'zion-client', {
+        coreOAuth2ClientConfig: { clientType: 'Public' },
+      }),
+      writes: agentWrite('OAuth2Client', 'zion-client'),
+    },
+    {
       command: 'aiagents',
       files: agentFiles('AIAgent', 'ai-a'),
       tenant: { agents: { alpha: { AIAgent: [] } } },
@@ -1116,10 +1123,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 36 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(36);
+    it('the table names 37 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(37);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(36);
+      expect(new Set(names).size).toBe(37);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1221,117 +1228,6 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         TIMEOUT
       );
     });
-  });
-
-  /**
-   * The path of one command that pushes a file set which the library does NOT check yet (the core record on the ESV placeholder guard lists it as a later
-   * step): `config push oauth2-agents` pushes its OAuth2 clients with `importAgent`. Its help says so ("are written
-   * without this check"), and the row writes a file that names an ESV the tenant does not hold, with the ESV lists empty,
-   * and shows that the file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY
-   * THE LIBRARY GUARDS THIS PATH ITS ROW FAILS: take the sentence out of oauth2-agents, classify the command in
-   * test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table above, and let the help change
-   * with it. (The steps `cors` and `managed-objects` of `config push all-static` were in this table until both ran
-   * through the file-set functions of the library: they are rows of the table above now, driven by their own commands.)
-   */
-  describe('config push of files that the library does not check yet', () => {
-    const NONE = { esvs: { variables: [], secrets: [] } };
-    const uses = `uses ${MISSING}`;
-    const UNCHECKED_PATHS = [
-      {
-        command: 'oauth2-agents',
-        step: 'OAuth2 clients',
-        files: agentFiles('OAuth2Client', 'zion-client', {
-          coreOAuth2ClientConfig: {
-            clientName: { inherited: false, value: [uses] },
-          },
-        }),
-        writes: agentWrite('OAuth2Client', 'zion-client'),
-      },
-    ];
-
-    /** Whether any request of the run carries the placeholder in its body. */
-    const carriedPlaceholder = () =>
-      requests().some(({ body }) =>
-        JSON.stringify(body ?? '').includes(MISSING)
-      );
-
-    it('the table names the OAuth2 clients of oauth2-agents, once, and no step of all-static: every file that a step of it writes is checked', () => {
-      const names = UNCHECKED_PATHS.map(
-        ({ command, step }) => `${command}: ${step}`
-      );
-      expect(names).toEqual(['oauth2-agents: OAuth2 clients']);
-    });
-
-    describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {
-      it(
-        'writes a file that names an ESV the tenant does not hold: exit 0, written with the placeholder, the ESV lists not read, nothing refused',
-        async () => {
-          write(row.files);
-
-          const { code, output } = await run(
-            ['config', 'push', row.command, '-D', work],
-            NONE
-          );
-
-          expect(code).toBe(0);
-          for (const [method, urlPath] of row.writes) {
-            expect({
-              method,
-              urlPath,
-              written: wrote(method, urlPath),
-            }).toEqual({ method, urlPath, written: true });
-          }
-          expect(carriedPlaceholder()).toBe(true);
-          expect(readEsvs()).toBe(false);
-          expect(output).not.toContain(NOT_WRITTEN);
-          expect(output).not.toContain(MISSING_ID);
-        },
-        TIMEOUT
-      );
-    });
-
-    describe.each(['all-static', 'oauth2-agents'])(
-      'the help of config push %s',
-      (command) => {
-        it('says what the rows show: the OAuth2 clients are written without this check, and no step of all-static is', () => {
-          const help = cp
-            .spawnSync(binaryPath, ['config', 'push', command, '-h'], {
-              env: {
-                ...process.env,
-                HOME: home,
-                USERPROFILE: home,
-                FRODO_NO_CACHE: 'true',
-                FRODO_NO_PROMPT: '1',
-                FRODO_NO_UPDATE_CHECK: '1',
-                NODE_OPTIONS: '',
-                NO_COLOR: '1',
-              },
-              encoding: 'utf8',
-            })
-            .stdout.replace(/\s+/g, ' ');
-          const rows = UNCHECKED_PATHS.filter((row) => row.command === command);
-          expect(rows).toHaveLength(command === 'all-static' ? 0 : 1);
-          for (const { step } of rows) {
-            expect({ command, step, named: help.includes(step) }).toEqual({
-              command,
-              step,
-              named: true,
-            });
-          }
-          // all-static has no step that is written without the check, and none that checks less: it says neither
-          if (command === 'all-static') {
-            expect(help).not.toContain('without this check');
-            expect(help).not.toContain('is not made in full');
-            expect(help).not.toContain('checks only the script text');
-          } else {
-            expect(help).toContain(
-              'OAuth2 clients are written without this check'
-            );
-            expect(help).not.toContain('is not made in full');
-          }
-        });
-      }
-    );
   });
 
   describe('journey import of one journey (-i)', () => {

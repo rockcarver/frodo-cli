@@ -51,7 +51,7 @@
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_env-file_D_m frodo config-manager push oauth2-agents --env-file test/e2e/env/configManager1.env -D test/e2e/exports/fr-config-manager/forgeops -m forgeops
 */
 
-import { getEnv, testSuccess } from './utils/TestUtils';
+import { getEnv, testFail } from './utils/TestUtils';
 import { forgeops_connection as fc } from './utils/TestConfig';
 
 process.env['FRODO_MOCK'] = '1';
@@ -67,8 +67,12 @@ describe('frodo config-manager push oauth2-agents', () => {
     // so in one warning per realm and type, in the order of the type names, which is what the six added lines of the
     // snapshot are. The recording still holds the PUT of each issuer and publisher; the replay does not send them, and
     // recordings are made against the real environment, not edited.
-    test(`"frodo config-manager push oauth2-agents --env-file test/e2e/env/configManager1.env -D ${allDirectory} -m forgeops": should import all oauth2-agents into forgeops"`, async () => {
+    // The OAuth2 client testapp of each realm is confidential and its file holds no secret: since frodo-lib 5.0.0-100 the
+    // push refuses such a file and sends nothing for it, so the command exits with 1; the other agents are pushed as the
+    // recording holds them. To test the clients again, give the three testapp.json files a "userpassword" variable
+    // (${APP_<REALM>_TESTAPP_CLIENT_SECRET}) with values in configManager1.env and record the command again.
+    test(`"frodo config-manager push oauth2-agents --env-file test/e2e/env/configManager1.env -D ${allDirectory} -m forgeops": should import all oauth2-agents into forgeops but the confidential clients without a secret`, async () => {
         const CMD = `frodo config-manager push oauth2-agents --env-file test/e2e/env/configManager1.env -D ${allDirectory} -m forgeops`;
-        await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_env-file_D_m' } });
+        await testFail(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_env-file_D_m' } });
     });
 });

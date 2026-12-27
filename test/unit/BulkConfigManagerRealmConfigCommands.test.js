@@ -7,8 +7,8 @@ import { Command } from 'commander';
  * 0040 asks of a command that handles several items: each one adds the shared
  * `--allow-failures` option (`.multiOp()`), hands its value to the ops
  * function, and exits 1 when the ops function reports a failure or when the
- * login fails. What the ops functions do is covered by
- * BulkConfigManagerRealmConfigFailures.test.js.
+ * login fails. What the ops functions do is covered by the
+ * tests of each command, for `oauth2-agents` by ConfigManagerAgentsSplitFakeTenant.test.js.
  */
 
 const DEFAULT_REALM_KEY = '__default__realm__';

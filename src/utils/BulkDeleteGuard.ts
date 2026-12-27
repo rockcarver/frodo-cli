@@ -81,6 +81,8 @@ export type TypedConfirmation = {
   hint?: string;
   /** The footer of the frame: what `--yes` does instead. */
   preview?: string;
+  /** What is said after a no, for an action that is no delete: `<aborted>: ...` and what was left alone. Default: a delete. */
+  refused?: { aborted: string; untouched: string };
 };
 
 /**
@@ -101,10 +103,14 @@ async function askTyped(typed: TypedConfirmation): Promise<boolean> {
     preview: typed.preview,
   });
   if (typeof answer === 'string' && answer.trim() === typed.phrase) return true;
+  const { aborted, untouched } = typed.refused ?? {
+    aborted: 'Delete aborted',
+    untouched: 'Nothing was deleted.',
+  };
   printMessage(
     answer
-      ? `Delete aborted: what was typed is not '${typed.phrase}'. Nothing was deleted.`
-      : 'Delete aborted.',
+      ? `${aborted}: what was typed is not '${typed.phrase}'. ${untouched}`
+      : `${aborted}.`,
     'warn'
   );
   return false;
@@ -211,6 +217,7 @@ export function checkProceed({
  * @param {string} guard.warning what the user should know before agreeing, shown above the question
  * @param {string} guard.declined what is said after a no. Default: `Nothing was changed.`
  * @param {() => Promise<boolean>} guard.showPlan optional: prints what would be done and resolves to false if that failed
+ * @param {TypedConfirmation} guard.typed optional: ask for this text to be typed instead of yes or no
  * @returns {Promise<boolean>} a promise that resolves to true if the action may go ahead; the reason has been printed otherwise
  */
 export async function confirmProceed({
@@ -221,6 +228,7 @@ export async function confirmProceed({
   warning,
   declined = 'Nothing was changed.',
   showPlan,
+  typed,
 }: {
   what: string;
   yes?: boolean;
@@ -229,11 +237,13 @@ export async function confirmProceed({
   warning?: string;
   declined?: string;
   showPlan?: () => Promise<boolean>;
+  typed?: TypedConfirmation;
 }): Promise<boolean> {
   if (!checkProceed({ what, yes, dryRun, dryRunAvailable })) return false;
   if (dryRun || yes) return true;
   if (showPlan && !(await showPlan())) return false;
   if (warning) printMessage(warning, 'warn');
+  if (typed) return askTyped(typed);
   const answered = await confirm({
     message: terminalSafe(
       `${what.charAt(0).toUpperCase()}${what.slice(1)}? Continue?`

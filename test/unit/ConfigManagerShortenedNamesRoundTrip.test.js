@@ -28,7 +28,8 @@ import {
  * neutral name.
  *
  * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
- * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
+ * library turns into file sets, the OAuth2 clients and the agents among them, are not in the rows of this file (their names
+ * are the library's, and the table of
  * ConfigManagerJourneysFakeTenant.test.js runs the journeys: `pull: a journey whose id is long`, `push: the file of a journey holds a long id`, `push: the file of a journey holds another id than the folder, its folder is named` and `pull: a journey whose id is a lone surrogate`; the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
@@ -95,7 +96,6 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/${file}.ts`);
-const oauth2Agents = await ops('configManagerOps/FrConfigOauth2AgentOps');
 const saml = await ops('ops/configManager/FrConfigSamlOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
 const { fileNameOf, nameInFolder } =
@@ -206,32 +206,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   const FAMILIES = [
     {
-      family: 'oauth2 agents',
-      arrange: (id = LONG) => {
-        facade.agent.readAgentByTypeAndId.mockImplementation(
-          async (type, agentId) => ({ _id: agentId, _type: { _id: type } })
-        );
-        fs.writeFileSync(
-          path.join(root, 'agents.json'),
-          // the OAuth2 clients are the files that this command writes and reads itself; every other agent type is the library's
-          JSON.stringify({ alpha: { OAuth2Client: [{ id }] } })
-        );
-      },
-      pull: () =>
-        oauth2Agents.configManagerExportOAuth2Agents(
-          path.join(root, 'agents.json')
-        ),
-      push: () => oauth2Agents.configManagerImportAgents(),
-      sent: () =>
-        facade.agent.importAgent.mock.calls
-          .map(([agentId, data]) =>
-            JSON.stringify([agentId, Object.keys(data.agent)])
-          )
-          .sort(),
-      rename: () =>
-        renameFiles('realms/alpha/realm-config/agents/OAuth2Client'),
-    },
-    {
       family: 'saml',
       arrange: (id = LONG) => {
         // the library names the files of a pull and reads the files of a push; the stand-ins name a file as the
@@ -335,9 +309,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
     facade.script.updateScript.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
-    facade.agent.importAgent.mockResolvedValue({});
-    // the agents of every other type are the library's push: this tree holds none
-    facade.agent.pushAgentsConfig.mockResolvedValue([]);
     facade.saml2.entityProvider.importSaml2Providers.mockResolvedValue([]);
     facade.idm.managed.updateManagedObject.mockResolvedValue({});
     facade.idm.config.importSubConfigEntity.mockResolvedValue(undefined);

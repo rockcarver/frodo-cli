@@ -162,7 +162,7 @@ describe('a named object stays and its siblings go', () => {
     expect(written()).not.toContain('/saml2/');
     expect(written()).not.toContain('circlesoftrust');
     expect(result.output).toContain(
-      "Keeping circle of trust 'cot-a' in realm 'alpha': it lists the SAML provider 'urn:example:sp-a', which the preset keeps."
+      "Keeping circle of trust 'cot-a' in realm 'alpha': it lists the SAML provider 'urn:example:sp-a', which is kept."
     );
   });
 });

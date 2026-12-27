@@ -71,7 +71,7 @@
  * (`/` is the root realm) of the agents and OAuth2 clients of each realm, which the fake serves the way
  * AM does and keeps in memory: the agent type list of the realm (`POST .../realm-config/agents?_action=getAllTypes`
  * answers the types the realm holds, and `AIAgent` too when FAKE_AM_AI_AGENTS_FILE is set), the list of one type (`GET .../agents/<AgentType>?_queryFilter=true`, the
- * objects as they are), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
+ * objects as they are; `_pageSize=<n>` with `_pagedResultsCookie`, the offset of the next page, for one page of it), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
  * `{ inherited, value }`, `404` for a missing id), a `PUT` (the body is stored without `_rev`; `201` for a
  * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
  * A realm or a type that the object does not name is answered by the routes after
@@ -209,7 +209,8 @@
  * the fake serves as journeys that can be read and deleted: a read of one
  * (`.../authenticationtrees/trees/<journey>`) answers it with its nodes (`404` once it was
  * deleted), `DELETE` of it removes it and answers it as AM does (`200`, with its nodes),
- * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`. The journeys are
+ * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`; with FAKE_AM_JOURNEY_NODE_READS=1 a `GET` of
+ * a node by id answers its type (a scripted node with no script). The journeys are
  * listed too (`GET .../authenticationtrees/trees`, unless FAKE_AM_TREES answers the list).
  * FAKE_AM_NODES_FILE=<path> names a JSON object `{ "<node id>": "<node type>" }` of nodes that
  * no journey holds (orphaned nodes), served with the nodes of the journeys by node type
@@ -391,7 +392,7 @@
  * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
  * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
  * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
- * with no body at all). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
+ * with no body at all). `headers` adds response headers to a `text` answer (a redirect needs its `location`). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
  * before it. It is for the answers a real tenant should not give and that a command must still survive: an empty answer, one that
  * is not an object, a `403` with the text of the platform.
  * FAKE_AM_CSP_FILE=<path> names a JSON object `{ "enforced": { ... }, "report-only": { ... } }` (the content security policies of a Cloud
@@ -680,6 +681,8 @@ function wrapCimdProfile(profile) {
   }
   return wrapped;
 }
+// a GET of a node of FAKE_AM_JOURNEYS_FILE answers it, else it is a node that the tenant does not have
+const journeyNodeReads = process.env.FAKE_AM_JOURNEY_NODE_READS === '1';
 const enforceJourneyReferences =
   process.env.FAKE_AM_ENFORCE_JOURNEY_REFERENCES === '1';
 /** The value of a setting that is plain or wrapped as `{ inherited, value }`. */
@@ -1126,10 +1129,18 @@ function serveAgentCollections(req, body, send) {
   if (!objects) return false;
   const index = id ? objects.findIndex(({ _id }) => _id === id) : -1;
   if (!id && req.method === 'GET' && searchParams.get('_queryFilter')) {
-    send(
-      200,
-      page(objects.map((object) => ({ ...object, _type: typeOf(type) })))
-    );
+    // with `_pageSize` one page, and the offset of the next one as its cookie
+    const size = Number(searchParams.get('_pageSize')) || objects.length;
+    const start = Number(searchParams.get('_pagedResultsCookie')) || 0;
+    const end = start + size;
+    send(200, {
+      ...page(
+        objects
+          .slice(start, end)
+          .map((object) => ({ ...object, _type: typeOf(type) }))
+      ),
+      pagedResultsCookie: end < objects.length ? String(end) : null,
+    });
   } else if (id && req.method === 'GET') {
     send(
       index < 0 ? 404 : 200,
@@ -1882,6 +1893,7 @@ const server = http.createServer((req, res) => {
       if (answering.text !== undefined) {
         res.writeHead(answering.status ?? 200, {
           'content-type': 'application/json',
+          ...answering.headers,
         });
         return res.end(answering.text);
       }
@@ -2691,8 +2703,22 @@ const server = http.createServer((req, res) => {
             });
           }
           journeys.delete(id);
+          // a journey that the store holds too is gone from it, so that a read back finds none
+          journeyStore?.get(realmOfRequest)?.trees.delete(id);
         }
         return send(200, treeOf(id, nodes));
+      }
+      if (journeyNodeReads && nodeRoute && req.method === 'GET') {
+        const id = decodeURIComponent(nodeRoute[1]);
+        const [, type] = allNodes().find(([nodeId]) => nodeId === id) ?? [];
+        return type
+          ? send(200, {
+              _id: id,
+              _type: { _id: type, name: type, collection: true },
+              // a scripted node names a script; this one names none
+              ...(type === 'ScriptedDecisionNode' ? { script: '[Empty]' } : {}),
+            })
+          : send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
       }
       if (nodeRoute && req.method === 'DELETE') {
         orphanNodes?.delete(decodeURIComponent(nodeRoute[1]));

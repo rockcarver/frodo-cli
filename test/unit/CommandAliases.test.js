@@ -546,6 +546,7 @@ describe('the old words of the planned renames (cli#1264)', () => {
         'promote',
         'pull',
         'push',
+        'reset',
       ]);
     });
 

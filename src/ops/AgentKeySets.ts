@@ -11,6 +11,10 @@
  * that name. What such a key set is and what stands in its place are the library's
  * (`frodo.utils.secrets.replaceKeySets`, core record 0032: what counts as a secret is said in one
  * library module); what the person is told is the command line's.
+ *
+ * No command calls it since the pull of the OAuth2 clients is the library's, which replaces the key sets itself and names
+ * their variable after the realm and the id (proposed record 0078). It stays while the accepted record 0055 names this file,
+ * and goes with the pull request that accepts record 0078.
  */
 import { frodo } from '@rockcarver/frodo-lib';
 import { printMessage } from '../utils/terminal/Console';

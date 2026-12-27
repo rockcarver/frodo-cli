@@ -7,7 +7,12 @@ import { printError, printMessage } from '../utils/terminal/Console';
 import type { Baseline } from './configDeleteBaseline';
 import type { EsvScanReport, EsvScanRequest } from './ConfigDeleteEsvScan';
 import { standingKey, type EsvStanding } from './ConfigDeleteEsvUses';
-import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
+import {
+  INCLUDE_NAMES,
+  parseInclude,
+  parseResetInclude,
+} from './ConfigDeleteInclude';
+import type { KeptByDefaults } from './ConfigDeleteKeptByDefaults';
 import {
   matchesPattern,
   objectPatterns,
@@ -127,6 +132,11 @@ export type DeleteDeps = {
   scanEsvUses?: (request: EsvScanRequest) => Promise<EsvScanReport>;
   /** What that look-up will not look at, asked before the first step of a run that deletes ESVs, so that it is seen before anything is deleted. */
   esvNotesBeforeDelete?: () => Promise<string[]>;
+  /** What the defaults that `--reset` writes name, which the delete steps then keep. Without it nothing is kept for them. */
+  keptByDefaults?: (
+    items: ResetItem[],
+    realms: readonly string[]
+  ) => Promise<KeptByDefaults | { refusal: string }>;
 };
 
 /** What a run answers. */
@@ -135,6 +145,8 @@ export type DeleteOutcome = {
   ok: boolean;
   /** The steps that ran (or were planned), without counting the realms. */
   steps: number;
+  /** True if the run was refused before its first write because what it has to keep cannot be read: a plan that says so asks nothing. */
+  refused?: boolean;
 };
 
 /**
@@ -193,13 +205,15 @@ const KEPT_BY_PRESET: Spared = Object.freeze({
 });
 
 /**
- * The `spare` of the context of one step: what a preset keeps of it and, for a step that deletes ESVs, what uses them.
- * A step that deletes ESVs has none without the look-up of the ESVs, and then deletes none.
+ * The `spare` of the context of one step: what a preset keeps of it, what a default that the run writes names and, for
+ * a step that deletes ESVs, what uses them. The first one that keeps an object says why. A step that deletes ESVs has
+ * none without the look-up of the ESVs, and then deletes none.
  * @param {ConfigDeletePreset | undefined} preset the preset of the run
  * @param {string} type the name of the step
  * @param {string | undefined} realm the realm of a realm step
  * @param {Function | undefined} esvUses why an ESV is kept, for the steps that delete ESVs
  * @param {PresetDerived[]} derived what is kept with a kept object
+ * @param {Function | undefined} byDefaults why an object is kept for what `--reset` writes
  * @returns {object} the `spare` member of the context, or none
  */
 function spareFor(
@@ -207,34 +221,47 @@ function spareFor(
   type: string,
   realm: string | undefined,
   esvUses: StepContext['spare'],
-  derived: PresetDerived[] = []
+  derived: PresetDerived[] = [],
+  byDefaults?: StepContext['spare']
 ): Pick<StepContext, 'spare'> {
-  if (preset === undefined) {
-    return esvUses === undefined ? {} : { spare: esvUses };
-  }
-  const patterns = objectPatterns(preset, type, realm);
-  const needed = derived.filter(
-    (one) => one.type === type && (one.realm ?? realm) === realm
-  );
-  const byPreset = ({ id, name }: { id: string; name?: string }) => {
-    if (
-      patterns.some(({ pattern }) =>
-        [id, name].some(
-          (one) => typeof one === 'string' && matchesPattern(pattern, one)
+  const rules: NonNullable<StepContext['spare']>[] = [];
+  if (preset !== undefined) {
+    const patterns = objectPatterns(preset, type, realm);
+    const needed = derived.filter(
+      (one) => one.type === type && (one.realm ?? realm) === realm
+    );
+    rules.push(({ id, name }) => {
+      if (
+        patterns.some(({ pattern }) =>
+          [id, name].some(
+            (one) => typeof one === 'string' && matchesPattern(pattern, one)
+          )
         )
-      )
-    ) {
-      return KEPT_BY_PRESET;
-    }
-    const part = needed.find((one) => one.id === id || one.id === name);
-    return part === undefined
-      ? undefined
-      : { reason: part.reason, refused: false };
+      ) {
+        return KEPT_BY_PRESET;
+      }
+      const part = needed.find((one) => one.id === id || one.id === name);
+      return part === undefined
+        ? undefined
+        : { reason: part.reason, refused: false };
+    });
+  }
+  if (byDefaults !== undefined) rules.push(byDefaults);
+  if (ESV_STEPS.has(type)) {
+    if (esvUses === undefined) return {};
+    rules.push(esvUses);
+  }
+  if (rules.length === 0) return {};
+  if (rules.length === 1) return { spare: rules[0] };
+  return {
+    spare: (object) => {
+      for (const rule of rules) {
+        const spared = rule(object);
+        if (spared !== undefined) return spared;
+      }
+      return undefined;
+    },
   };
-  if (!ESV_STEPS.has(type)) return { spare: byPreset };
-  return esvUses === undefined
-    ? {}
-    : { spare: (object) => byPreset(object) ?? esvUses(object) };
 }
 
 /** What is kept with what the preset keeps. */
@@ -283,7 +310,7 @@ function resetOn(request: DeleteRequest): boolean {
 }
 
 /** What decides which settings types the request reaches, and what a preset keeps of them. */
-function resetFactsOf(request: DeleteRequest): ResetFacts {
+export function resetFactsOf(request: DeleteRequest): ResetFacts {
   const preset = presetOf(request);
   return {
     deployment: request.deployment,
@@ -300,13 +327,13 @@ function resetFactsOf(request: DeleteRequest): ResetFacts {
 }
 
 /** The day that counts as today, `YYYY-MM-DD`, in UTC: what the date of a baseline is compared with. */
-const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
+export const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
 
 /**
  * A member that the deps hold themselves, as plain data, read once: a polluted `Object.prototype` and a getter
  * supply none, so a member that the caller left out is never one that somebody else put there.
  */
-function ownMember<T>(deps: DeleteDeps, name: keyof DeleteDeps): T | undefined {
+export function ownMember<T>(deps: object, name: string): T | undefined {
   const descriptor = Object.getOwnPropertyDescriptor(deps, name);
   return descriptor !== undefined && Object.hasOwn(descriptor, 'value')
     ? (descriptor.value as T)
@@ -525,7 +552,7 @@ export function neverTouchedLine(
  * to their default and nothing else. They are named when `--reset` is on, because a person who is told that settings
  * are reset may think that this reaches them.
  */
-const NEVER_RESET = [
+export const NEVER_RESET = [
   'custom domains (the custom domains of the tenant and the DNS aliases of a realm)',
   'admin federation',
   'certificates',
@@ -741,56 +768,85 @@ export function confirmationOf(
     );
   }
   if (resetOn(request)) {
-    // the types that this run writes: the ones that a step resets with its own lines, and the ones that have a row
-    // (a guarded type is among them only when its name was included); a type without a verified default is not
-    const facts = resetFactsOf(request);
-    const items = allResetItems(
-      facts,
-      rowsOf(
-        rowsBaselineOf(request.deployment, baseline, dayOf(now), shippedRows),
-        dayOf(now)
+    lines.push(
+      ...resetWarningLines(
+        request,
+        steps,
+        baseline,
+        '--reset overwrites these settings objects',
+        now,
+        shippedRows
       )
     );
-    const stepped = steps.flatMap((step) => {
-      const type = typeResetByStep(
-        request.deployment,
-        step.name,
-        facts.include
-      );
-      return type === undefined ? [] : [type];
-    });
-    const types = [
-      ...new Set([
-        ...stepped,
-        ...items
-          .filter((item) => item.action === 'call')
-          .map((item) => item.entry.type),
-      ]),
-    ];
-    // the guarded types that were included and that the run reaches: a type that has no row is named too, and says so
-    const guarded = new Map<string, boolean>();
-    for (const item of items) {
-      if (!item.entry.guarded || !facts.include.has(item.entry.type)) continue;
-      guarded.set(
-        item.entry.type,
-        (guarded.get(item.entry.type) ?? false) || item.action === 'call'
-      );
-    }
-    if (types.length > 0) {
-      lines.push(
-        `--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: ${types.join(', ')}.`
-      );
-    }
-    if (guarded.size > 0) {
-      lines.push(
-        `The guarded types that were included: ${[...guarded].map(([type, written]) => (written ? type : `${type} (no verified default: kept)`)).join(', ')}.`
-      );
-    }
   }
   return {
     what: `the whole configuration of ${request.host}`,
     warning: lines.join('\n'),
   };
+}
+
+/**
+ * The lines of the question of a reset: the settings objects that the run overwrites, and the guarded types that were
+ * included. Pure.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the scope that the run has
+ * @param {Baseline | undefined} baseline the baseline of the deployment type
+ * @param {string} overwrites the first words of the line, what overwrites the objects
+ * @param {Date} now now, for the age of the rows of the baseline
+ * @param {Partial<Record<Deployment, Baseline>>} shippedRows the rows that ship
+ * @returns {string[]} the lines, none for a run that overwrites nothing and includes nothing
+ */
+export function resetWarningLines(
+  request: DeleteRequest,
+  steps: DeleteStep[],
+  baseline: Baseline | undefined,
+  overwrites: string,
+  now: Date,
+  shippedRows: Partial<Record<Deployment, Baseline>>
+): string[] {
+  const lines: string[] = [];
+  // the types that this run writes: the ones that a step resets with its own lines, and the ones that have a row
+  // (a guarded type is among them only when its name was included); a type without a verified default is not
+  const facts = resetFactsOf(request);
+  const items = allResetItems(
+    facts,
+    rowsOf(
+      rowsBaselineOf(request.deployment, baseline, dayOf(now), shippedRows),
+      dayOf(now)
+    )
+  );
+  const stepped = steps.flatMap((step) => {
+    const type = typeResetByStep(request.deployment, step.name, facts.include);
+    return type === undefined ? [] : [type];
+  });
+  const types = [
+    ...new Set([
+      ...stepped,
+      ...items
+        .filter((item) => item.action === 'call')
+        .map((item) => item.entry.type),
+    ]),
+  ];
+  // the guarded types that were included and that the run reaches: a type that has no row is named too, and says so
+  const guarded = new Map<string, boolean>();
+  for (const item of items) {
+    if (!item.entry.guarded || !facts.include.has(item.entry.type)) continue;
+    guarded.set(
+      item.entry.type,
+      (guarded.get(item.entry.type) ?? false) || item.action === 'call'
+    );
+  }
+  if (types.length > 0) {
+    lines.push(
+      `${overwrites} with their verified default, and what they hold now cannot be recovered from the tenant: ${types.join(', ')}.`
+    );
+  }
+  if (guarded.size > 0) {
+    lines.push(
+      `The guarded types that were included: ${[...guarded].map(([type, written]) => (written ? type : `${type} (no verified default: kept)`)).join(', ')}.`
+    );
+  }
+  return lines;
 }
 
 /**
@@ -804,15 +860,17 @@ export function confirmationOf(
  * @param {boolean} shipped true if the rows are the shipped ones and not those of the baseline of the objects
  * @param {ResetRows} rows the rows
  * @param {Date} now now
+ * @param {string} [closing] the end of the sentence that says what a settings type goes back to
  * @returns {string[]} the lines
  */
-function resetHeadLines(
+export function resetHeadLines(
   request: DeleteRequest,
   steps: DeleteStep[],
   rowsBaseline: Baseline | undefined,
   shipped: boolean,
   rows: ResetRows,
-  now: Date
+  now: Date,
+  closing: string = 'and nothing that was deleted is recreated'
 ): string[] {
   const facts = resetFactsOf(request);
   const reached = new Set(
@@ -835,7 +893,7 @@ function resetHeadLines(
     const day = rowsBaseline.manifest.harvestedOn;
     const days = baselineAgeDays(day, now);
     lines.push(
-      `Reset (${shipped ? 'defaults of' : 'baseline'} ${day}, ${days} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.`
+      `Reset (${shipped ? 'defaults of' : 'baseline'} ${day}, ${days} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, ${closing}.`
     );
     // the age of the baseline of the objects is said at the head of the run
     if (shipped && days > BASELINE_OLD_AFTER_DAYS) {
@@ -1172,6 +1230,25 @@ export async function runConfigDelete(
     return { ok: false, steps: 0 };
   }
 
+  // what the defaults that the run writes name is read before the first write: the delete steps keep it, and a run that
+  // cannot tell what that is deletes nothing
+  const readKept = ownMember<NonNullable<DeleteDeps['keptByDefaults']>>(
+    deps,
+    'keptByDefaults'
+  );
+  let keptByDefaults: KeptByDefaults | undefined;
+  if (reset && readKept) {
+    const found = await readKept(allResetItems(facts, rows), request.realms);
+    if (Object.hasOwn(found, 'refusal')) {
+      printMessage(
+        `${(found as { refusal: string }).refusal} Nothing was deleted.`,
+        'error'
+      );
+      return { ok: false, steps: 0, refused: true };
+    }
+    keptByDefaults = found as KeptByDefaults;
+  }
+
   // after the refusal: the head reads the date of the baseline, which only a baseline that passed the check is sure to have
   const head = baselineHeadLines(request.deployment, baseline, now);
   printMessage(headingLine(request, steps));
@@ -1200,6 +1277,7 @@ export async function runConfigDelete(
     )) {
       printMessage(line);
     }
+    for (const line of keptByDefaults?.lines ?? []) printMessage(line);
   }
   for (const line of presetHeadLines(
     request,
@@ -1354,21 +1432,28 @@ export async function runConfigDelete(
               type,
               realm,
               undefined,
-              derivedOf(request)
+              derivedOf(request),
+              keptByDefaults?.spareOf(type, realm)
             ).spare,
           ...spareFor(
             presetOf(request),
             step.name,
             realm,
             kept,
-            derivedOf(request)
+            derivedOf(request),
+            keptByDefaults?.spareOf(step.name, realm)
           ),
         })
       );
       if (result.ok && result.left === 0) {
         const key = standingKey(realm, step.name);
         standing.emptied.add(key);
-        for (const id of [...result.spared, ...result.stays]) {
+        for (const id of [
+          ...result.spared,
+          ...result.stays,
+          // what a written default names stays, so that a plan counts what it uses
+          ...(keptByDefaults?.namesOf(step.name, realm) ?? []),
+        ]) {
           standing.stays.add(`${key}:${id}`);
         }
       }
@@ -1466,6 +1551,7 @@ export async function runConfigDelete(
  * question, which exists to be copied, so it must delete what the plan above it
  * says and no more. The credentials are not part of it.
  * @param {object} run what this run was called with
+ * @param {'delete' | 'reset'} [run.command] the command of the line: `config delete` (the default) or `config reset`, which takes no `--reset`, `--static`, `--dynamic` or `--force`
  * @param {string} run.host the host as it was typed, or the host name
  * @param {string} run.realm the realm named after the host, if one was
  * @param {boolean} run.static `--static` was given
@@ -1480,6 +1566,7 @@ export async function runConfigDelete(
  * @returns {string} the command line
  */
 export function rerunCommand(run: {
+  command?: 'delete' | 'reset';
   host: string;
   realm?: string;
   static?: boolean;
@@ -1495,6 +1582,7 @@ export function rerunCommand(run: {
   // own members only, read from one copy: a polluted `Object.prototype` adds no
   // word to the line that a person copies
   const {
+    command,
     host,
     realm,
     static: staticOnly,
@@ -1507,19 +1595,22 @@ export function rerunCommand(run: {
     include,
     preset,
   } = Object.assign(Object.create(null), run) as typeof run;
-  const parsed = parseInclude(include, reset === true);
+  const isReset = command === 'reset';
+  const parsed = isReset
+    ? parseResetInclude(include)
+    : parseInclude(include, reset === true);
   const included = Object.hasOwn(parsed, 'include')
     ? [...(parsed as { include: ReadonlySet<string> }).include]
     : [];
   return [
-    'frodo config delete --all',
+    `frodo config ${isReset ? 'reset' : 'delete'} --all`,
     ...(staticOnly ? ['--static'] : []),
     ...(dynamic ? ['--dynamic'] : []),
     ...(realmOnly ? ['--realm-only'] : []),
     ...(globalOnly ? ['--global-only'] : []),
     ...(force ? ['--force'] : []),
     ...(allowFailures ? ['--allow-failures'] : []),
-    ...(reset === true ? ['--reset'] : []),
+    ...(reset === true && !isReset ? ['--reset'] : []),
     ...included.flatMap((name) => ['--include', name]),
     ...(typeof preset === 'string'
       ? ['--preset', quoteForCommandLine(preset)]

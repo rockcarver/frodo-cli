@@ -19,11 +19,17 @@ import {
 
 /**
  * What of `security mitigate` a fake tenant cannot show: what the library says of the checks it writes (the command
- * line says in its help that it makes one change, and leaves out of `--all` what the library names as never written),
+ * line names in its help what it can change, and leaves out of `--all` what the library names as never written),
  * the journal file of a run, and a change on a deployment that does not say whether it accepts one, which no write of
  * the library reaches today. The last uses the library for everything but the calls that would read a tenant.
  */
 const COOKIE_CHECK = 'authn.tree-cookie-not-httponly';
+/** The checks of a journey whose level 1 (inner tree only) and hard stop (disable) the library writes. */
+const JOURNEY_CHECKS = [
+  'journey.session-not-gated',
+  'journey.gate-outcome-reaches-success',
+  'journey.session-not-gated-no-subject',
+];
 const ENVIRONMENT = { host: 'https://openam-matrix.example.com/am' };
 
 let work;
@@ -62,12 +68,13 @@ const printed = () =>
     .join('\n');
 
 /** What `apply` answers for one check before it makes any request: no approval, so that nothing can be written. */
-async function reasonFor(check, layers) {
+async function reasonFor(check, layers, level) {
   const [result] = await frodo.security.mitigate.apply(
     [{ id: 'SEC-PROBE-00000000', check, realm: 'alpha', fingerprint: '' }],
     {
       approvals: [],
       layers,
+      level,
       saveJournal: () => {
         throw new Error('never');
       },
@@ -88,28 +95,40 @@ describe('what the library writes, which the help of security mitigate says', ()
       )
       .map((check) => check.id);
 
-  test('one check is written on a Cloud tenant, the cookie flag; every other one is refused as not on the list', async () => {
+  test('on a Cloud tenant the cookie flag and the three journey checks are written; every other one is refused as not on the list', async () => {
     const ids = scripted();
-    expect(ids).toContain(COOKIE_CHECK);
+    const written = [COOKIE_CHECK, ...JOURNEY_CHECKS];
+    expect(ids).toEqual(expect.arrayContaining(written));
     expect(ids.length).toBeGreaterThan(5);
     for (const id of ids) {
       const reason = await reasonFor(id);
       // a change that the library adds makes this fail: the help of security mitigate names what it can change
       expect([id, reason]).toEqual([
         id,
-        id === COOKIE_CHECK
+        written.includes(id)
           ? 'The finding has no approval'
           : NEVER_WRITTEN_REASONS[0],
       ]);
     }
   });
 
+  test('the hard stop of a journey check is written too, and its level 2 is not', async () => {
+    for (const id of JOURNEY_CHECKS) {
+      await expect(reasonFor(id, undefined, 'hard-stop')).resolves.toBe(
+        'The finding has no approval'
+      );
+      await expect(reasonFor(id, undefined, 2)).resolves.toBe(
+        NEVER_WRITTEN_REASONS[3]
+      );
+    }
+  });
+
   test('no check is written on a ForgeOps or Classic deployment', async () => {
     for (const deployment of ['forgeops', 'classic']) {
       state.setDeploymentType(deployment);
-      await expect(reasonFor(COOKIE_CHECK)).resolves.toBe(
-        NEVER_WRITTEN_REASONS[2]
-      );
+      for (const check of [COOKIE_CHECK, ...JOURNEY_CHECKS]) {
+        await expect(reasonFor(check)).resolves.toBe(NEVER_WRITTEN_REASONS[2]);
+      }
     }
   });
 
