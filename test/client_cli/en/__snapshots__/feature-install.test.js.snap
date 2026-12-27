@@ -3,9 +3,9 @@
 exports[`CLI help interface for 'feature install' should be expected english 1`] = `
 "Usage: frodo feature install [options] [host] [username] [password]
 
-[Cloud-only] Install a feature. IRREVERSIBLE: uninstalling or disabling a
-feature once installed requires contacting Ping support and rolling back the
-tenant.
+[Cloud-only] Install a feature. The install of an IDM feature is IRREVERSIBLE:
+uninstalling or disabling it once installed requires contacting Ping support and
+rolling back the tenant. A cloud feature can be uninstalled again.
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
@@ -24,6 +24,14 @@ Deployment: Cloud-only
 
 Options:
   -i, --feature-id <id>  Feature id. (pick from feature) (prompts if missing)
+  --source <source>      Source of the feature: idm (IDM tenant-configuration
+                         features) or cloud (features of the environment).
+                         Without it the source is found by the id, which reads
+                         both lists. (choices: "idm", "cloud")
+  --timeout <seconds>    How long --wait waits, in seconds. Default: 1200 (20
+                         minutes). Requires --wait.
+  --wait                 Wait until the platform reports the feature installed.
+                         Applies to cloud features only.
   -y, --yes              Answer y/yes to all prompts.
   -h, --help             Help
   -hh, --help-more       Help with all options.

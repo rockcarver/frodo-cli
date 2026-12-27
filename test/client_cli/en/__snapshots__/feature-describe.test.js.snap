@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'feature describe' should be expected english 1`] = `
 "Usage: frodo feature describe [options] [host] [username] [password]
 
-[Cloud-only] Describe feature.
+[Cloud-only] Describe a feature of IDM or of the environment.
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
@@ -22,6 +22,11 @@ Deployment: Cloud-only
 
 Options:
   -i, --feature-id <id>  Feature id. (pick from feature) (prompts if missing)
+  --json                 Output in JSON format.
+  --source <source>      Source of the feature: idm (IDM tenant-configuration
+                         features) or cloud (features of the environment).
+                         Without it the source is found by the id, which reads
+                         both lists. (choices: "idm", "cloud")
   -h, --help             Help
   -hh, --help-more       Help with all options.
   -hhh, --help-all       Help with all options, environment variables, and usage

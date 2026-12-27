@@ -1,3 +1,5 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
+import { printMessage } from '../utils/terminal/Console';
 import { configManagerDeleteApplications } from './ApplicationConfigDeleteOps';
 import { deleteCIMDProfiles } from './CIMDProfileOps';
 import { deleteSecrets, previewSecretDelete } from './cloud/SecretsOps';
@@ -67,6 +69,15 @@ export type StepContext = {
   self: SelfIdentity[];
   /** True when `--reset` is on and the step resets a settings type as well as it deletes (the step `cors` returns the IDM CORS filter to its default). */
   deep: boolean;
+  /** For a step that deletes ESVs: why one is kept, or nothing. Absent when what uses the ESVs was not looked up, and then none is deleted. */
+  spare?: (candidate: { id: string }) => Spared | undefined;
+};
+
+/** Why an ESV is kept. */
+export type Spared = {
+  reason: string;
+  /** True for one that is kept on doubt: the run could not check it, so the step fails. */
+  refused: boolean;
 };
 
 /**
@@ -77,7 +88,10 @@ export type StepContext = {
  * names, so what those objects name is still named. `spared` is the ids of the
  * objects that the step kept on purpose and that may name something (the
  * identity of the run): the step counts as having run, and only what those
- * objects name stays named. `keptNameNothing` says that what the step kept names
+ * objects name stays named. `stays` is the ids of objects that are still there
+ * for another reason (a journey that something names, a circle of trust that
+ * lists a provider): the look-up of the ESVs counts what they use in a plan.
+ * `keptNameNothing` says that what the step kept names
  * no other object (a circle of trust): it is still a refusal and fails the run,
  * but it does not hold back what the step deleted, so the step counts as having
  * run.
@@ -89,6 +103,7 @@ export type StepResult =
       kept: string[];
       left?: number;
       spared?: string[];
+      stays?: string[];
       keptNameNothing?: boolean;
     };
 
@@ -97,6 +112,42 @@ export type StepRun = (context: StepContext) => Promise<StepResult>;
 /** The secret store of the Cloud tenant that holds the mappings of the ESVs. */
 const ESV_SECRET_STORE_ID = 'ESV';
 const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
+
+/**
+ * A step that deletes ESVs: it deletes none that the look-up says is used, or may
+ * be used where the configuration could not be read, and none at all without a
+ * look-up. An ESV that is kept on doubt fails the step, which no option
+ * forgives.
+ */
+async function deleteEsvs(
+  nouns: string,
+  { spare }: StepContext,
+  run: (keep: KeepRule) => Promise<boolean>
+): Promise<StepResult> {
+  if (spare === undefined) {
+    printMessage(
+      `Not deleting the ${nouns}: what uses them was not looked up.`,
+      'error'
+    );
+    return { ok: false, kept: [] };
+  }
+  const spared: string[] = [];
+  let refused = false;
+  const ok = await run((id) => {
+    const why = spare({ id });
+    if (why === undefined) return undefined;
+    spared.push(id);
+    refused ||= why.refused;
+    return why.reason;
+  });
+  return {
+    ok,
+    kept: refused
+      ? [`${nouns} that may be used where the configuration could not be read`]
+      : [],
+    spared,
+  };
+}
 
 export const STEP_RUNS: Record<string, StepRun> = {
   apps: ({ realm, dryRun, allowFailures }) =>
@@ -208,8 +259,16 @@ export const STEP_RUNS: Record<string, StepRun> = {
   // before any request (the last argument), in the plan as in the run, which `role delete` does not do
   'internal-roles': ({ dryRun, allowFailures }) =>
     deleteRoles({ all: true }, dryRun, allowFailures, true),
-  variables: ({ dryRun, allowFailures }) =>
-    dryRun ? previewVariableDelete() : deleteVariables(allowFailures),
-  secrets: ({ dryRun, allowFailures }) =>
-    dryRun ? previewSecretDelete() : deleteSecrets(allowFailures),
+  variables: (context) =>
+    deleteEsvs('environment variables', context, (keep) =>
+      context.dryRun
+        ? previewVariableDelete(undefined, keep)
+        : deleteVariables(context.allowFailures, keep)
+    ),
+  secrets: (context) =>
+    deleteEsvs('environment secrets', context, (keep) =>
+      context.dryRun
+        ? previewSecretDelete(undefined, keep)
+        : deleteSecrets(context.allowFailures, keep)
+    ),
 };

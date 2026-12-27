@@ -70,6 +70,18 @@ Restart Claude Desktop after editing this file for the change to take effect.
 
 Any MCP client that supports launching a local stdio server should work the same way: point it at the `frodo` executable with args `["mcp", "server", "start", "<profile>"]` (or the fully-qualified path/`npx @rockcarver/frodo-cli` invocation, if `frodo` isn't globally on `PATH` in that client's execution environment). Consult the client's own documentation for its specific config file location and key names.
 
+## The AIC remote MCP server
+
+PingOne Advanced Identity Cloud has a remote MCP server of its own, separate from Frodo's MCP server: it runs in the tenant and Frodo only turns it on or off. Ping documents it in [Enable the AIC remote MCP server](https://docs.pingidentity.com/pingoneaic/build-with-ai/aic-remote-mcp-server-enable.html). It is a feature of the environment, so `frodo feature` manages it:
+
+1. Use a connection profile with a service account that has the scope `fr:idc:feature:*` (the scope is among the defaults of a service account that Frodo creates, where the tenant offers it).
+2. Look at its state: `frodo feature describe -i remote-mcp my-tenant`.
+3. Turn it on: `frodo feature install -i remote-mcp --wait my-tenant`.
+4. Connect your MCP client to the server as Ping's page describes.
+5. Turn it off again: `frodo feature uninstall -i remote-mcp my-tenant`.
+
+`install` and `uninstall` ask before they start; `-y` answers the question for a script.
+
 ## Running the HTTP transport
 
 `frodo mcp server start --transport http` serves the MCP endpoint at `POST /mcp` and a liveness probe at `GET /health` (`{"status":"ok"}`, no auth -- liveness probes must not need secrets). The default bind is `127.0.0.1:6277`, which only exposes the port to the local machine; everything below exists to safely widen that.

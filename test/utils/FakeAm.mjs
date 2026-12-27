@@ -161,7 +161,8 @@
  * (`GET /environment/variables/<id>`, `404` for an id that it does not hold), a `PUT` (the body is `{ valueBase64, description,
  * expressionType }`; it answers `200` with the variable, `loaded: false` as a tenant does for a value that is not applied yet, the
  * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
- * is `{ description }`; it answers `200` with an empty text). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
+ * is `{ description }`; it answers `200` with an empty text). A `DELETE` removes a variable and answers it (`404` for an id it
+ * does not hold). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
  * body, so a test sees what a command sent and in which order. A failing request is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
  * a cloud tenant (`GET /openidm/managed/svcacct/<id>`, what saving a connection
@@ -244,6 +245,9 @@
  * (it answers it with `200`; the provider is then gone for every realm, as the fake does not tell them apart).
  * The providers are kept in memory.
  * The failing answers come from FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_TOKEN_SCOPE=<scopes> is the `scope` that the token endpoint of the service-account journey answers with, as AM
+ * does: the library then refuses, without sending it, a request that needs a scope that is not in the list (without the
+ * option the answer names none, and every request is sent).
  * FAKE_AM_ACCESS_TOKEN=<text> is the `access_token` that the token endpoint of the service-account
  * journey answers with (default: `fake-service-account-token`). FAKE_AM_SESSION_TOKEN=<text> is
  * the `tokenId` that a plain login ends with (default: `fake-token`).
@@ -1936,6 +1940,10 @@ const server = http.createServer((req, res) => {
         access_token: accessToken,
         token_type: 'Bearer',
         expires_in: 3600,
+        // a real token names its scopes, and the library refuses, before it sends it, a request that needs another
+        ...(process.env.FAKE_AM_TOKEN_SCOPE
+          ? { scope: process.env.FAKE_AM_TOKEN_SCOPE }
+          : {}),
       });
     }
     if (serveAiAgents(req, body, send)) return;
@@ -2378,6 +2386,11 @@ const server = http.createServer((req, res) => {
           return held
             ? send(200, held)
             : send(404, { code: 404, message: 'not found' });
+        }
+        if (req.method === 'DELETE') {
+          if (!held) return send(404, { code: 404, message: 'not found' });
+          variableStore.splice(variableStore.indexOf(held), 1);
+          return send(200, held);
         }
         if (req.method === 'PUT') {
           let posted;

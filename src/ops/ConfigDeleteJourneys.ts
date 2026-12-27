@@ -43,7 +43,12 @@ import { configManagerDeleteJourneys } from './configManager/FrConfigJourneysOps
  */
 
 /** The outcome of the step: whether it went well, and the journeys that were kept. */
-export type JourneysOutcome = { ok: boolean; kept: string[] };
+export type JourneysOutcome = {
+  ok: boolean;
+  kept: string[];
+  /** The ids of the journeys that are still there. */
+  stays?: string[];
+};
 
 /** The line that says a journey is kept, and what to do. */
 function keptLine(kept: KeptJourney, realm: string, force: boolean): string {
@@ -220,6 +225,7 @@ export async function deleteJourneysOfRealm({
     allowFailures
   );
   const stillKept: string[] = [];
+  const stays: string[] = [];
   for (const journey of kept) {
     // --force clears what it has read; a journey whose holders could not be read
     // may be named by an AI agent that could no longer be changed once the
@@ -228,6 +234,7 @@ export async function deleteJourneysOfRealm({
     if (!force || journey.unreadable || journey.identity.length > 0) {
       printMessage(keptLine(journey, realm, force), 'error');
       stillKept.push(`journey '${journey.id}' in realm '${realm}'`);
+      stays.push(journey.id);
       continue;
     }
     const forced = await configManagerDeleteJourneys(
@@ -239,5 +246,5 @@ export async function deleteJourneysOfRealm({
     );
     ok = ok && forced;
   }
-  return { ok, kept: stillKept };
+  return { ok, kept: stillKept, ...(stays.length > 0 ? { stays } : {}) };
 }

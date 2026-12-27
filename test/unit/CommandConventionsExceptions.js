@@ -215,8 +215,6 @@ export const COMMANDS_WITHOUT_JSON = [
   'frodo esv secret list',
   'frodo esv secret version list',
   'frodo esv variable list',
-  'frodo feature describe',
-  'frodo feature list',
   'frodo idm list',
   'frodo idm remote-proxy list',
   'frodo idp list',

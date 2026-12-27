@@ -16,6 +16,7 @@ import {
   countItems,
   recordImportOfFile,
 } from '../../utils/operation/ImportItems';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import c from '../../utils/terminal/ColorTheme';
@@ -286,12 +287,16 @@ export async function deleteVariableById(variableId: string): Promise<boolean> {
 /**
  * Delete all variables
  * @param {boolean} allowFailures true to report variables that could not be deleted but still succeed. Default: false
+ * @param {KeepRule} [keep] why a variable is kept; each kept one is named and left
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteVariables(allowFailures = false): Promise<boolean> {
+export async function deleteVariables(
+  allowFailures = false,
+  keep?: KeepRule
+): Promise<boolean> {
   let indicatorId: string;
   try {
-    const variables = await readVariables();
+    const variables = withoutKept(await readVariables(), 'variable', keep);
     indicatorId = createProgressIndicator(
       'determinate',
       variables.length,
@@ -325,7 +330,9 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
       indicatorId,
       run.hasFailures
         ? `Some variables could not be deleted.`
-        : `Variables deleted`,
+        : keep !== undefined && variables.length === 0
+          ? `No variables deleted`
+          : `Variables deleted`,
       run.hasFailures ? 'fail' : 'success'
     );
     return run.finish();
@@ -342,12 +349,14 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
  * variables. The result never depends on `--allow-failures`: a variable that
  * is not there fails the preview as it fails the delete.
  * @param {string} variableId variable id. If omitted, all variables are shown.
+ * @param {KeepRule} [keep] why a variable is kept; each kept one is named and not shown as deleted
  * @returns {Promise<boolean>} false if the variables cannot be read or the named variable does not exist, true otherwise
  */
 export async function previewVariableDelete(
-  variableId?: string
+  variableId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteVariables(variableId, true, false);
+  return configManagerDeleteVariables(variableId, true, false, keep);
 }
 
 /**
