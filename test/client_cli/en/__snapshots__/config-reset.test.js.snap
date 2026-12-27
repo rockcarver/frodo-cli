@@ -34,9 +34,9 @@ Options:
   -d, --dry-run     Show which keys would change, by path and never with a
                     value, and change nothing. The exit code is the one of the
                     run it previews: 1 for a settings object that cannot be read
-                    or a default that names a stock object that is missing. It
-                    cannot know that a write will fail, so a real run can exit 1
-                    where the plan exits 0.
+                    or a default that names a stock object that is missing or
+                    disabled. It cannot know that a write will fail, so a real
+                    run can exit 1 where the plan exits 0.
   --global-only     Reset only the settings of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
   --include <type>  Also reset a guarded settings type, which a run leaves out

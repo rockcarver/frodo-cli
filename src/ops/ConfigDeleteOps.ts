@@ -8,6 +8,7 @@ import {
   parseInclude,
   parseResetInclude,
 } from './ConfigDeleteInclude';
+import type { KeptByDefaults } from './ConfigDeleteKeptByDefaults';
 import {
   allResetItems,
   resetItemsAt,
@@ -17,6 +18,7 @@ import {
   SHIPPED_BASELINES,
   typeResetByStep,
   type ResetFacts,
+  type ResetItem,
   type ResetPhaseDeps,
   type ResetRows,
 } from './ConfigDeleteResetRun';
@@ -87,6 +89,11 @@ export type DeleteDeps = {
   listKeys?: (step: DeleteStep, realm?: string) => Promise<string[]>;
   /** The time, for the age of the baseline. */
   now?: () => Date;
+  /** What the defaults that `--reset` writes name, which the delete steps then keep. Without it nothing is kept for them. */
+  keptByDefaults?: (
+    items: ResetItem[],
+    realms: readonly string[]
+  ) => Promise<KeptByDefaults | { refusal: string }>;
 };
 
 /** What a run answers. */
@@ -95,6 +102,8 @@ export type DeleteOutcome = {
   ok: boolean;
   /** The steps that ran (or were planned), without counting the realms. */
   steps: number;
+  /** True if the run was refused before its first write because what it has to keep cannot be read: a plan that says so asks nothing. */
+  refused?: boolean;
 };
 
 /**
@@ -622,6 +631,25 @@ export async function runConfigDelete(
     return { ok: false, steps: 0 };
   }
 
+  // what the defaults that the run writes name is read before the first write: the delete steps keep it, and a run that
+  // cannot tell what that is deletes nothing
+  const readKept = ownMember<NonNullable<DeleteDeps['keptByDefaults']>>(
+    deps,
+    'keptByDefaults'
+  );
+  let keptByDefaults: KeptByDefaults | undefined;
+  if (reset && readKept) {
+    const found = await readKept(allResetItems(facts, rows), request.realms);
+    if (Object.hasOwn(found, 'refusal')) {
+      printMessage(
+        `${(found as { refusal: string }).refusal} Nothing was deleted.`,
+        'error'
+      );
+      return { ok: false, steps: 0, refused: true };
+    }
+    keptByDefaults = found as KeptByDefaults;
+  }
+
   // after the refusal: the head reads the date of the baseline, which only a baseline that passed the check is sure to have
   const head = baselineHeadLines(request.deployment, baseline, now);
   printMessage(headingLine(request, steps));
@@ -650,6 +678,7 @@ export async function runConfigDelete(
     )) {
       printMessage(line);
     }
+    for (const line of keptByDefaults?.lines ?? []) printMessage(line);
   }
 
   // a step that cannot spare the platform defaults of the baseline does not run
@@ -739,8 +768,10 @@ export async function runConfigDelete(
     }
     try {
       if (realm !== undefined) deps.setRealm(realm);
+      const spare = keptByDefaults?.spareOf(step.name, realm);
       const result = resultOf(
         await deps.runs[step.name]({
+          ...(spare === undefined ? {} : { spare }),
           realm,
           dryRun: request.dryRun,
           allowFailures: request.allowFailures,

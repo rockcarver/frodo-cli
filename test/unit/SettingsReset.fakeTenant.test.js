@@ -505,6 +505,32 @@ describe('a default that names a stock object is written only when the object is
     }
   );
 
+  test.each([
+    ['authn reset -d', ' would be'],
+    ['authn reset', ' was'],
+  ])(
+    '%s: a disabled sign-in journey is refused, saying that it is disabled, and nothing is written',
+    async (words, verb) => {
+      await tenant.start({
+        ...changed(),
+        journeyStore: {
+          alpha: {
+            trees: [{ _id: 'Login', enabled: false, nodes: {} }],
+            nodes: [],
+          },
+        },
+      });
+
+      const result = tenant.run(words, { realm: 'alpha' });
+
+      expect(result.output).toContain(
+        `Settings authn (realm alpha): refused, nothing${verb} written: its default names the sign-in journey Login, which is disabled`
+      );
+      expect(result.status).toBe(1);
+      expect(tenant.writes()).toEqual([]);
+    }
+  );
+
   test('the journey is read in the realm that is reset, and the reset writes when it is there', async () => {
     const data = changed();
     data.authnSettings.bravo.core = data.authnSettings.alpha.core;

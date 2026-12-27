@@ -202,6 +202,51 @@ describe('a run of frodo config reset --all', () => {
     expect(plan.status).toBe(1);
   });
 
+  test.each(['-y', '-d'])(
+    'a disabled sign-in journey refuses authn and says that it is disabled: exit 1 (%s)',
+    async (flag) => {
+      const data = tenantData();
+      data.journeyStore = {
+        alpha: {
+          trees: [{ _id: 'Login', enabled: false, nodes: {} }],
+          nodes: [],
+        },
+      };
+      await tenant.start(data);
+
+      const result = tenant.run(`config reset --all ${flag} --include authn`);
+
+      expect(result.output).toMatch(
+        /Settings authn \(realm alpha\): refused, nothing (was|would be) written: its default names the sign-in journey Login, which is disabled/
+      );
+      expect(result.status).toBe(1);
+      expect(written(tenant)).not.toContain('authentication');
+    }
+  );
+
+  test.each([
+    ['', 'Reset: no settings type is in the scope of this run'],
+    [' --include authn', '--include authn was given, but this run does not reach it'],
+  ])(
+    '--realm-only with the root realm resets nothing on Cloud, and says why (%s)',
+    async (extra, line) => {
+      await tenant.start();
+
+      const result = tenant.run(`config reset --all --realm-only -y${extra}`, {
+        realm: '/',
+      });
+
+      expect(result.output).toContain('Settings reset: 127.0.0.1 (cloud), no realm');
+      expect(result.output).toContain(
+        'Skipped: the root realm (/) is skipped on a Cloud tenant.'
+      );
+      expect(result.output).toContain(line);
+      expect(result.output).not.toMatch(/^Settings (?!reset)/m);
+      expect(tenant.writes()).toEqual([]);
+      expect(result.status).toBe(0);
+    }
+  );
+
   test('a root realm without the admin client refuses ui-config only', async () => {
     const data = tenantData();
     data.agents['/'] = { OAuth2Client: [] };

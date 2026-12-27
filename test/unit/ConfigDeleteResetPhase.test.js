@@ -1465,3 +1465,105 @@ describe('the rows that ship', () => {
     expect(text()).toContain('the date of the harvest is in the future');
   });
 });
+
+describe('what the defaults that the run writes name is kept by the steps', () => {
+  /** A keeper that records what it was asked, and keeps the journeys of alpha and the email templates. */
+  function keeper(answer) {
+    const asked = [];
+    return {
+      asked,
+      keptByDefaults: async (items, realms) => {
+        asked.push({
+          types: [
+            ...new Set(
+              items
+                .filter((item) => item.action === 'call')
+                .map((item) => item.entry.type)
+            ),
+          ],
+          realms,
+        });
+        return (
+          answer ?? {
+            lines: ['Kept: the line of the keeper.'],
+            spareOf: (step, realm) =>
+              (step === 'journeys' && realm === 'alpha') ||
+              step === 'email-templates'
+                ? () => ({ reason: 'named', refused: false })
+                : undefined,
+          }
+        );
+      },
+    };
+  }
+
+  test.each([false, true])(
+    'it is read once, before the first step and the first write, and each step that has it is given its spare (plan: %s)',
+    async (dryRun) => {
+      const { calls, contexts, deps } = world();
+      const { asked, keptByDefaults } = keeper();
+      let seenBefore;
+      deps.keptByDefaults = async (...args) => {
+        seenBefore = calls.length;
+        return keptByDefaults(...args);
+      };
+
+      const outcome = await runConfigDelete(
+        request({ include: new Set(['authn']), dryRun }),
+        deps
+      );
+
+      expect(outcome.ok).toBe(true);
+      expect(seenBefore).toBe(0);
+      expect(asked).toHaveLength(1);
+      expect(asked[0].types).toEqual(
+        expect.arrayContaining(['authn', 'kba', 'ui-config'])
+      );
+      expect(asked[0].realms).toEqual(['alpha', 'bravo']);
+      expect(text()).toContain('Kept: the line of the keeper.');
+      const spared = contexts
+        .filter((context) => context.spare !== undefined)
+        .map((context) => `${context.name}@${context.realm}`);
+      expect(spared).toEqual([
+        'journeys@alpha',
+        // a step of the tenant has no realm
+        'email-templates@undefined',
+      ]);
+      expect(
+        Object.hasOwn(
+          contexts.find((context) => context.name === 'scripts'),
+          'spare'
+        )
+      ).toBe(false);
+    }
+  );
+
+  test('a run that cannot tell what it has to keep runs no step and writes nothing', async () => {
+    const { calls, deps } = world();
+    deps.keptByDefaults = keeper({
+      refusal: 'What the journey needs cannot be read.',
+    }).keptByDefaults;
+
+    const outcome = await runConfigDelete(
+      request({ include: new Set(['authn']) }),
+      deps
+    );
+
+    expect(outcome).toEqual({ ok: false, steps: 0, refused: true });
+    expect(calls).toEqual([]);
+    expect(lines()).toEqual([
+      'What the journey needs cannot be read. Nothing was deleted.',
+    ]);
+  });
+
+  test('a run without --reset asks for nothing to keep', async () => {
+    const { contexts, deps } = world();
+    const { asked, keptByDefaults } = keeper();
+    deps.keptByDefaults = keptByDefaults;
+
+    await runConfigDelete(request({ reset: false }), deps);
+
+    expect(asked).toEqual([]);
+    expect(contexts.every((context) => context.spare === undefined)).toBe(true);
+  });
+});

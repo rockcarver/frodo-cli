@@ -72,15 +72,15 @@ const failed = (message: string): ResetResult => ({
   message,
 });
 
-/** The result of a default that names stock objects which could not be verified: each one, and why. */
+/** The result of a default that names stock objects which could not be verified or used: each one, and why. */
 function refused(problems: StockProblem[]): ResetResult {
   return {
     outcome: 'refused',
     message: problems
-      .map(({ what, unread, error }) =>
+      .map(({ what, unread, disabled, error }) =>
         unread
           ? `its default names ${what}, and whether it exists cannot be verified${statusOf(error)}`
-          : `its default names ${what}, which does not exist`
+          : `its default names ${what}, which ${disabled ? 'is disabled' : 'does not exist'}`
       )
       .join('; '),
     unread: problems.some((problem) => problem.unread),

@@ -208,7 +208,8 @@
  * the fake serves as journeys that can be read and deleted: a read of one
  * (`.../authenticationtrees/trees/<journey>`) answers it with its nodes (`404` once it was
  * deleted), `DELETE` of it removes it and answers it as AM does (`200`, with its nodes),
- * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`. The journeys are
+ * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`; a `GET` of a node by id answers its type (a
+ * scripted node with no script). The journeys are
  * listed too (`GET .../authenticationtrees/trees`, unless FAKE_AM_TREES answers the list).
  * FAKE_AM_NODES_FILE=<path> names a JSON object `{ "<node id>": "<node type>" }` of nodes that
  * no journey holds (orphaned nodes), served with the nodes of the journeys by node type
@@ -2679,8 +2680,22 @@ const server = http.createServer((req, res) => {
             });
           }
           journeys.delete(id);
+          // a journey that the store holds too is gone from it, so that a read back finds none
+          journeyStore?.get(realmOfRequest)?.trees.delete(id);
         }
         return send(200, treeOf(id, nodes));
+      }
+      if (nodeRoute && req.method === 'GET') {
+        const id = decodeURIComponent(nodeRoute[1]);
+        const [, type] = allNodes().find(([nodeId]) => nodeId === id) ?? [];
+        return type
+          ? send(200, {
+              _id: id,
+              _type: { _id: type, name: type, collection: true },
+              // a scripted node names a script; this one names none
+              ...(type === 'ScriptedDecisionNode' ? { script: '[Empty]' } : {}),
+            })
+          : send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
       }
       if (nodeRoute && req.method === 'DELETE') {
         orphanNodes?.delete(decodeURIComponent(nodeRoute[1]));

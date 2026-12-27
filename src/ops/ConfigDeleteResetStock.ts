@@ -14,7 +14,7 @@ import { isPlainName, shownName } from '../utils/PlainName';
  */
 
 /** What a stock object is, and so how it is read. */
-type StockKind = 'journey' | 'oauth2-client';
+export type StockKind = 'journey' | 'oauth2-client';
 
 /** Where in the default of a type a stock object is named. */
 type StockReference = { kind: StockKind; path: readonly string[] };
@@ -43,12 +43,14 @@ export const STOCK_REFERENCES: Readonly<
  */
 const CLOUD_ADMIN_CLIENT = 'idmAdminClient';
 
-/** A stock object that could not be verified: what it is, and why. */
+/** A stock object that could not be verified, or cannot be used: what it is, and why. */
 export type StockProblem = {
   /** The words for the object, as a line says them: `its default names <what>`. */
   what: string;
-  /** True if it is not known whether the object is there, false if it is known that it is not. */
+  /** True if it is not known whether the object is there, false if it is known that it is not, or that it is disabled. */
   unread: boolean;
+  /** True for a journey that is there and disabled: nobody can sign in with it. */
+  disabled?: boolean;
   /** The error of the read, for the status in the line. */
   error?: unknown;
 };
@@ -81,6 +83,16 @@ function textAt(value: unknown, path: readonly string[]): string | undefined {
     node = (node as Record<string, unknown>)[key];
   }
   return typeof node === 'string' && node !== '' ? node : undefined;
+}
+
+/** Whether a journey as it is read says that it is disabled. One that says nothing is enabled. */
+export function isDisabledJourney(journey: unknown): boolean {
+  return (
+    journey !== null &&
+    typeof journey === 'object' &&
+    Object.hasOwn(journey, 'enabled') &&
+    (journey as { enabled?: unknown }).enabled === false
+  );
 }
 
 /** The words for a stock object that a default names. */
@@ -123,7 +135,7 @@ async function adminClientAnswers(): Promise<boolean> {
   }
 }
 
-/** Reads one stock object: nothing if it is there, else what is wrong. */
+/** Reads one stock object: nothing if it is there and can be used, else what is wrong. */
 async function problemOf(
   kind: StockKind,
   id: string,
@@ -136,7 +148,12 @@ async function problemOf(
   }
   try {
     if (kind === 'journey') {
-      await inRealm(realm as string, () => frodo.authn.journey.readJourney(id));
+      const journey = await inRealm(realm as string, () =>
+        frodo.authn.journey.readJourney(id)
+      );
+      if (isDisabledJourney(journey)) {
+        return { what, unread: false, disabled: true };
+      }
     } else {
       await inRealm('/', () => frodo.oauth2oidc.client.readOAuth2Client(id));
     }
@@ -148,6 +165,26 @@ async function problemOf(
     }
     return { what, unread: !isNotFoundError(error), error };
   }
+}
+
+/**
+ * The stock objects that the target of a settings type names, each once, in the order of the references.
+ * @param {string} type the name of the settings type
+ * @param {Record<string, unknown>} target what would be written
+ * @returns {{ kind: StockKind; id: string }[]} the objects, none for a type that names none
+ */
+export function stockNamesOf(
+  type: string,
+  target: Record<string, unknown>
+): { kind: StockKind; id: string }[] {
+  const named = new Map<string, { kind: StockKind; id: string }>();
+  for (const { kind, path } of Object.hasOwn(STOCK_REFERENCES, type)
+    ? STOCK_REFERENCES[type]
+    : []) {
+    const id = textAt(target, path);
+    if (id !== undefined) named.set(JSON.stringify([kind, id]), { kind, id });
+  }
+  return [...named.values()];
 }
 
 /**
@@ -163,15 +200,8 @@ export async function stockProblemsOf(
   target: Record<string, unknown>,
   realm?: string
 ): Promise<StockProblem[]> {
-  const named = new Map<string, { kind: StockKind; id: string }>();
-  for (const { kind, path } of Object.hasOwn(STOCK_REFERENCES, type)
-    ? STOCK_REFERENCES[type]
-    : []) {
-    const id = textAt(target, path);
-    if (id !== undefined) named.set(JSON.stringify([kind, id]), { kind, id });
-  }
   const problems: StockProblem[] = [];
-  for (const { kind, id } of named.values()) {
+  for (const { kind, id } of stockNamesOf(type, target)) {
     const problem = await problemOf(kind, id, realm);
     if (problem !== undefined) problems.push(problem);
   }

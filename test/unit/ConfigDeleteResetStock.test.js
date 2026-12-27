@@ -9,6 +9,8 @@ import { jest } from '@jest/globals';
 const tenant = {
   realm: 'alpha',
   journeys: new Set(),
+  /** The journeys that are disabled, as `<realm>:<id>`. */
+  disabled: new Set(),
   clients: new Set(),
   /** Errors by what is read, thrown instead of an answer: `journey:<realm>:<id>` or `client:<realm>:<id>`. */
   errors: {},
@@ -84,7 +86,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     authn: {
       journey: {
         readJourney: async (id) =>
-          read('journey', id, tenant.journeys, { _id: id }),
+          read('journey', id, tenant.journeys, {
+            _id: id,
+            ...(tenant.disabled.has(`${tenant.realm}:${id}`)
+              ? { enabled: false }
+              : {}),
+          }),
       },
       settings: {
         readAuthenticationSettings: async () => tenant.settings[tenant.realm],
@@ -146,6 +153,7 @@ const uiDefault = () =>
 beforeEach(() => {
   tenant.realm = 'alpha';
   tenant.journeys = new Set(['alpha:Login', 'bravo:Login']);
+  tenant.disabled = new Set();
   tenant.clients = new Set(['/:idmAdminClient']);
   tenant.errors = {};
   tenant.adminRedirects = false;
@@ -217,6 +225,24 @@ describe('the authentication settings of a realm', () => {
       expect(tenant.writes).toEqual([]);
     }
   );
+
+  test.each([false, true])(
+    'are refused and nothing is written when the journey is disabled (dry run: %s)',
+    async (dryRun) => {
+      tenant.disabled = new Set(['alpha:Login']);
+      expect(await reset('authn', { realm: 'alpha', dryRun })).toEqual({
+        outcome: 'refused',
+        message: 'its default names the sign-in journey Login, which is disabled',
+        unread: false,
+      });
+      expect(tenant.writes).toEqual([]);
+    }
+  );
+
+  test('are written where the journey is disabled in another realm only', async () => {
+    tenant.disabled = new Set(['bravo:Login']);
+    expect((await reset('authn', { realm: 'alpha' })).outcome).toBe('reset');
+  });
 
   test('are read in the realm of the item, and the active realm is put back', async () => {
     tenant.realm = 'alpha';
