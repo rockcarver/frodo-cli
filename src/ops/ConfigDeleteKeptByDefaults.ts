@@ -55,6 +55,8 @@ export type KeptByDefaults = {
   ) =>
     | ((candidate: { id: string; name?: string }) => Spared | undefined)
     | undefined;
+  /** The ids and names of what is kept for a step of a realm (or of the tenant): what stays on the tenant. */
+  namesOf: (step: string, realm?: string) => string[];
   /** The lines that say at the head of a plan or a run what is kept, and for what. */
   lines: string[];
 };
@@ -268,6 +270,7 @@ export async function readKeptByDefaults(
         return reason === undefined ? undefined : { reason, refused: false };
       };
     },
+    namesOf: (step, realm) => [...(kept.get(keyOf(step, realm))?.keys() ?? [])],
     lines: [...new Set(lines)],
   };
 }

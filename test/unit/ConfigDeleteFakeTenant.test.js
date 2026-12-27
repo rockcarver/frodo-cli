@@ -203,11 +203,14 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
         .slice(login + 1)
         .filter((request) => !['GET', 'POST'].includes(request.method))
     ).toEqual([]);
-    // a POST that is a query (nextdescendents, getAllTypes) is a read; nothing else posts
+    // a POST that is a query (nextdescendents, getAllTypes, the searches of Identity Governance that the look-up of the
+    // ESVs makes) is a read; nothing else posts
     for (const post of requests
       .slice(login + 1)
       .filter((request) => request.method === 'POST')) {
-      expect(post.url).toMatch(/_action=(nextdescendents|getAllTypes)/);
+      expect(post.url).toMatch(
+        /_action=(nextdescendents|getAllTypes)|^\/iga\/[a-zA-Z/]+\/search\?/
+      );
     }
   });
 
@@ -2666,7 +2669,7 @@ describe('a realm whose server does not offer the AI agent type', () => {
   test.each([
     ['a plan', '-d'],
     ['a run', '-y'],
-  ])('%s on Identity Cloud: one line, no failure, the list of the AI agents is asked once and answers 404, exit 0', (_what, flag) => {
+  ])('%s on Identity Cloud: one line, no failure, the list of the AI agents answers 404 to the step and to the look-up of the ESVs, exit 0', (_what, flag) => {
     const result = cloud.run(`config delete --all ${flag}`);
 
     expect(result.status).toBe(0);
@@ -2677,7 +2680,7 @@ describe('a realm whose server does not offer the AI agent type', () => {
         .requests()
         .filter((request) => request.url.includes('/agents/AIAgent'))
         .map((request) => request.method)
-    ).toEqual(['GET']);
+    ).toEqual(['GET', 'GET']);
     if (flag === '-y') {
       // the agents of the realm are deleted as before
       expect(cloud.writes()).toContain(
@@ -3015,7 +3018,7 @@ describe('the circles of trust of a realm whose SAML providers cannot be read, w
         "Not deleting the circles of trust of realm 'alpha': the SAML providers that they list could not be read, so it is not known which are still there, and --force does not delete them either"
       );
       expect(
-        tenant.urls().filter((url) => url.includes('/circlesoftrust'))
+        tenant.writes().filter((write) => write.includes('/circlesoftrust'))
       ).toEqual([]);
     }
   });
@@ -3031,7 +3034,7 @@ describe('the circles of trust of a realm whose SAML providers cannot be read', 
     failRequests: [{ method: 'GET', path: '/realm-config/saml2' }],
   }));
 
-  test('are not read and not deleted: exit 1, which --allow-failures does not forgive', () => {
+  test('are not deleted: exit 1, which --allow-failures does not forgive', () => {
     for (const line of [
       'config delete --all -y',
       'config delete --all -y --allow-failures',
@@ -3043,7 +3046,7 @@ describe('the circles of trust of a realm whose SAML providers cannot be read', 
         "Not deleting the circles of trust of realm 'alpha'"
       );
       expect(
-        tenant.urls().filter((url) => url.includes('/circlesoftrust'))
+        tenant.writes().filter((write) => write.includes('/circlesoftrust'))
       ).toEqual([]);
     }
   });
@@ -3072,14 +3075,14 @@ describe('the scope', () => {
     ).toEqual([]);
   });
 
-  test('--global-only sends no request for any realm', () => {
+  test('--global-only changes nothing in any realm: it reads them only for what uses the ESVs', () => {
     const result = tenant.run('config delete --all --global-only -y');
 
     expect(result.status).toBe(0);
     const writes = tenant.writes();
     expect(writes.length).toBeGreaterThan(0);
     expect(
-      tenant.urls().filter((url) => ['alpha', 'bravo'].includes(realmOf(url)))
+      writes.filter((write) => ['alpha', 'bravo'].includes(realmOf(write)))
     ).toEqual([]);
     expect(new Set(writes.map(stepOfWrite))).not.toContain('journeys');
   });
@@ -3336,18 +3339,21 @@ describe('a step that cannot read what it deletes', () => {
       'authz-policies',
       { method: 'GET', path: '/alpha/policies' },
       'Error reading the policies',
+      { esvsKept: true },
     ],
     [
       'OAuth2 clients',
       'oauth-clients',
       { method: 'GET', path: '/alpha/realm-config/agents/OAuth2Client' },
       'Error reading the OAuth2 clients',
+      { esvsKept: true },
     ],
     [
       'agents and AI agents',
       'agents',
       { method: 'GET', path: '/alpha/realm-config/agents/AIAgent' },
       'Error reading the AI agents',
+      { esvsKept: true },
     ],
     [
       'SAML providers and circles of trust',
@@ -3355,7 +3361,7 @@ describe('a step that cannot read what it deletes', () => {
       { method: 'GET', path: '/alpha/realm-config/saml2' },
       'Error reading the SAML providers',
       // no provider was read, so nobody knows which is still there: no circle is touched either
-      { circlesUntouched: true },
+      { circlesUntouched: true, esvsKept: true },
     ],
     [
       'SAML providers and circles of trust',
@@ -3363,7 +3369,7 @@ describe('a step that cannot read what it deletes', () => {
       { method: 'GET', path: '/alpha/realm-config/federation/circlesoftrust' },
       'Error reading the circles of trust',
       // the providers were read and are deleted; the circles could not be read
-      { providersDeleted: true },
+      { providersDeleted: true, esvsKept: true },
     ],
     [
       'remote proxies',
@@ -3416,8 +3422,15 @@ describe('a step that cannot read what it deletes', () => {
           "Not deleting the circles of trust of realm 'alpha'"
         );
       }
-      // the last steps of the run ran
-      expect(steps).toEqual(expect.arrayContaining(['variables']));
+      // the last steps of the run ran; where the look-up of the ESVs reads what failed, too, no variable is deleted
+      if (expected.esvsKept) {
+        expect(steps).not.toContain('variables');
+        expect(result.output).toContain(
+          "Keeping variable 'var-a': it may be used by"
+        );
+      } else {
+        expect(steps).toEqual(expect.arrayContaining(['variables']));
+      }
     });
 
     test('--allow-failures does not forgive it, and a plan has the same exit code', () => {

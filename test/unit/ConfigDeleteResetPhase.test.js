@@ -137,7 +137,7 @@ beforeEach(() => {
 });
 
 describe('the order: authn first, the other types after the steps of their place, the safe ones before the guarded ones', () => {
-  test('every realm: authn, the 13 steps, then org-privileges and password-policy; then the tenant: its steps, then the tenant types', async () => {
+  test('every realm: authn, the 13 steps, then org-privileges and password-policy; then the tenant: its steps, then the tenant types, and last the ESVs', async () => {
     const { calls, deps } = world();
 
     const outcome = await runConfigDelete(
@@ -156,7 +156,9 @@ describe('the order: authn first, the other types after the steps of their place
     expect(calls).toEqual([
       ...perRealm('alpha'),
       ...perRealm('bravo'),
-      ...stepNames('global').map((name) => `${name}@bravo`),
+      ...stepNames('global')
+        .filter((name) => name !== 'variables')
+        .map((name) => `${name}@bravo`),
       'reset kba@-',
       'reset ui-config@-',
       'reset access-config@-',
@@ -165,6 +167,8 @@ describe('the order: authn first, the other types after the steps of their place
       'reset csp@-',
       'reset email-provider@-',
       'reset idm-authentication@-',
+      // what a setting no longer names after its reset can be deleted
+      'variables@bravo',
     ]);
     expect(realmSteps).toHaveLength(13);
   });

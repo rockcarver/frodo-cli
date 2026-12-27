@@ -183,6 +183,7 @@ const TREES = /\/authenticationtrees\/trees\/([^/]+)$/;
 const SCRIPTS = /\/scripts\/([^/]+)$/;
 const TEMPLATES = /\/openidm\/config\/emailTemplate\/([^/]+)$/;
 const CLIENTS = /\/agents\/OAuth2Client\/([^/]+)$/;
+const VARIABLES = /\/environment\/variables\/([^/]+)$/;
 
 /** The themes of realm alpha that the theme configuration holds after the run. */
 const themesLeft = (tenant) => {
@@ -333,4 +334,78 @@ describe('config delete --all --reset --include authn keeps what the journey Log
       expect(result.status).toBe(1);
     }
   );
+});
+
+/**
+ * The same tenant with environment variables that only what `Login` needs uses (a library that a library requires, the
+ * inner journey's script, its email template) and two that nothing kept uses.
+ */
+function esvTenant() {
+  const data = loginTenant();
+  delete data.variables;
+  const uses = (name) => `systemEnv.getProperty('${name}');`;
+  data.scriptStore = data.scriptStore.map((script) =>
+    script._id === 's-lib-b'
+      ? { ...script, text: uses('esv.by.library') }
+      : script._id === 's-inner'
+        ? { ...script, text: uses('esv.by.inner') }
+        : script._id === 's-other'
+          ? { ...script, text: uses('esv.by.checkout') }
+          : script
+  );
+  data.idmEntities['emailTemplate/welcome'] = {
+    _id: 'emailTemplate/welcome',
+    subject: { en: '&{esv.by.mail}' },
+  };
+  data.variableStore = [
+    'esv-by-library',
+    'esv-by-inner',
+    'esv-by-mail',
+    'esv-by-checkout',
+    'esv-unused',
+  ].map((_id) => ({
+    _id,
+    expressionType: 'string',
+    valueBase64: Buffer.from('plain').toString('base64'),
+  }));
+  return data;
+}
+
+describe('the ESV steps run after the resets and count what the kept journey uses', () => {
+  const tenant = useTenant();
+  const KEPT = ['esv-by-inner', 'esv-by-library', 'esv-by-mail'];
+
+  test('a run keeps the variables that the kept scripts and email template use, and deletes the others', async () => {
+    await tenant.start(esvTenant());
+
+    const result = tenant.run('config delete --all --reset --include authn -y');
+
+    expect(tenant.deleted(VARIABLES)).toEqual([
+      'esv-by-checkout',
+      'esv-unused',
+    ]);
+    expect(result.output).toContain(
+      "Keeping variable 'esv-by-library': used by script 'lib-b' in realm 'alpha'."
+    );
+    expect(result.output).toContain("Keeping variable 'esv-by-mail'");
+    // the variables go after the reset of the settings
+    expect(result.output.indexOf('Settings ui-config:')).toBeLessThan(
+      result.output.indexOf("Keeping variable 'esv-by-library'")
+    );
+  });
+
+  test('a plan says the same: it counts what is kept for the default as staying', async () => {
+    await tenant.start(esvTenant());
+
+    const result = tenant.run('config delete --all --reset --include authn -d');
+
+    for (const id of KEPT) {
+      expect(result.output).toContain(`Keeping variable '${id}'`);
+      expect(result.output).not.toContain(`Dry run: Deleting variable: ${id}`);
+    }
+    for (const id of ['esv-by-checkout', 'esv-unused']) {
+      expect(result.output).toContain(`Dry run: Deleting variable: ${id}`);
+    }
+    expect(tenant.writes()).toEqual([]);
+  });
 });

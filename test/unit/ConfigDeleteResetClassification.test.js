@@ -235,7 +235,10 @@ describe('the order follows the column runs', () => {
     expect(order.filter((name) => name === 'reset kba')).toHaveLength(1);
     expect(at('reset kba')).toBeGreaterThanOrEqual(0);
     expect(at('reset kba')).toBeLessThan(at(global[0].name));
-    expect(at('reset audit')).toBeGreaterThan(at(global.at(-1).name));
+    const others = global.filter((step) => step.name !== 'variables');
+    expect(at('reset audit')).toBeGreaterThan(at(others.at(-1).name));
+    // the ESVs go last, so that what a setting no longer names can be deleted
+    expect(at('reset audit')).toBeLessThan(at('variables'));
   });
 });
 

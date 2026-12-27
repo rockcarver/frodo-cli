@@ -13,6 +13,7 @@ import {
 } from '../../utils/configtree/FrConfig';
 import { isThere } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import {
@@ -323,7 +324,8 @@ export async function configManagerImportVariables(
 export async function configManagerDeleteVariables(
   name?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'variable', allowFailures });
   let variables: VariableSkeleton[];
@@ -344,7 +346,7 @@ export async function configManagerDeleteVariables(
     printMessage('No variables found to delete.', 'warn');
     return true;
   }
-  for (const variable of selectedVariables) {
+  for (const variable of withoutKept(selectedVariables, 'variable', keep)) {
     if (
       refuseListedId({
         run,
