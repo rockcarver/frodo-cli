@@ -1,6 +1,8 @@
 import { renderFramedBox } from '../utils/interactive/NavigationMenu';
 import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
 import { OperationRun } from '../utils/OperationRun';
+import { shownName } from '../utils/PlainName';
+import { quoteForCommandLine } from '../utils/terminal/CommandLineQuote';
 import { printError, printMessage } from '../utils/terminal/Console';
 import type { Baseline } from './configDeleteBaseline';
 import type { EsvScanReport, EsvScanRequest } from './ConfigDeleteEsvScan';
@@ -11,6 +13,24 @@ import {
   parseResetInclude,
 } from './ConfigDeleteInclude';
 import type { KeptByDefaults } from './ConfigDeleteKeptByDefaults';
+import {
+  matchesPattern,
+  objectPatterns,
+  offeredTypes,
+  PRESET_SETTINGS_TYPES,
+  valuePaths,
+  type ConfigDeletePreset,
+} from './ConfigDeletePreset';
+import {
+  checkKeptValues,
+  presetName,
+  resolvePreset,
+  type PresetDerived,
+  type PresetListers,
+  type PresetResolution,
+} from './ConfigDeletePresetResolve';
+import type { WarningFacts } from './ConfigDeletePresetWarnings';
+import type { MissingPath } from './ConfigDeleteResetCore';
 import {
   allResetItems,
   resetItemsAt,
@@ -27,7 +47,12 @@ import {
 import { RESET_RUNS, type ResetRun } from './ConfigDeleteResetRuns';
 import { isRootRealm, type DeleteScope } from './ConfigDeleteScope';
 import { describeSelf, type SelfIdentity } from './ConfigDeleteSelf';
-import type { Spared, StepResult, StepRun } from './ConfigDeleteStepRuns';
+import type {
+  Spared,
+  StepContext,
+  StepResult,
+  StepRun,
+} from './ConfigDeleteStepRuns';
 import {
   baselineKeys,
   baselineOf,
@@ -72,6 +97,8 @@ export type DeleteRequest = {
   include?: ReadonlySet<string>;
   /** `--reset`: also return the settings types that have a verified default to it. Without it no settings type is touched. */
   reset?: boolean;
+  /** The preset of `--preset`, with what the checks of it found (`preparePreset`). Without it the run is as `standard`. */
+  preset?: { preset: ConfigDeletePreset; resolution: PresetResolution };
 };
 
 /** What the runner needs from the outside, so that a test needs no tenant and no library. */
@@ -92,6 +119,15 @@ export type DeleteDeps = {
   listKeys?: (step: DeleteStep, realm?: string) => Promise<string[]>;
   /** The time, for the age of the baseline. */
   now?: () => Date;
+  /** How the objects of a type are listed for a preset. */
+  listers?: PresetListers;
+  /** Which of the kept paths of a preset neither the CORS filter nor its default holds. */
+  unknownFilterKeeps?: (keep: string[][]) => Promise<MissingPath[]>;
+  /** What kept objects need that the run deletes. */
+  warnings?: (
+    facts: WarningFacts,
+    deps: { listers: PresetListers; setRealm: (realm: string) => void }
+  ) => Promise<string[]>;
   /** What uses the ESVs of the tenant, asked before the first step that deletes one. Without it those steps delete none. */
   scanEsvUses?: (request: EsvScanRequest) => Promise<EsvScanReport>;
   /** What that look-up will not look at, asked before the first step of a run that deletes ESVs, so that it is seen before anything is deleted. */
@@ -114,14 +150,160 @@ export type DeleteOutcome = {
 };
 
 /**
- * The names that the request includes: its own `include`, or none. A member that
- * the request does not hold itself (a polluted `Object.prototype` has one) is no
- * name.
+ * The steps of a request: the scope of the deployment type, with what is included and without what a preset leaves
+ * alone.
+ * @param {DeleteRequest} request the request
+ * @returns {DeleteStep[]} the steps, in the order they run
  */
-function includedBy(request: DeleteRequest): ReadonlySet<string> {
+export function plannedSteps(request: DeleteRequest): DeleteStep[] {
+  return stepsFor(
+    request.deployment,
+    request.scope,
+    includedBy(request),
+    excludedBy(request)
+  );
+}
+
+/**
+ * The names that were typed with `--include`: the request's own `include`, or none. A member that the request does not
+ * hold itself (a polluted `Object.prototype` has one) is no name.
+ */
+function typedBy(request: DeleteRequest): ReadonlySet<string> {
   return Object.hasOwn(request, 'include') && request.include instanceof Set
     ? request.include
     : new Set<string>();
+}
+
+/** The preset of the request: its own member, or none. */
+export function presetOf(
+  request: DeleteRequest
+): ConfigDeletePreset | undefined {
+  return Object.hasOwn(request, 'preset') ? request.preset?.preset : undefined;
+}
+
+/** The names that the request includes: the ones of `--include` and the ones of the preset. */
+function includedBy(request: DeleteRequest): ReadonlySet<string> {
+  const preset = presetOf(request);
+  return preset === undefined
+    ? typedBy(request)
+    : new Set([...typedBy(request), ...preset.include]);
+}
+
+/** The types that the preset leaves alone. */
+function excludedBy(request: DeleteRequest): ReadonlySet<string> {
+  return presetOf(request)?.exclude ?? new Set<string>();
+}
+
+/** Who included a name, as the start of a sentence about it. */
+const includedAs = (request: DeleteRequest, name: string): string =>
+  typedBy(request).has(name)
+    ? `--include ${name} was given`
+    : `The preset includes ${name}`;
+
+/** Why an object is kept by a preset: expected, and never a failure. */
+const KEPT_BY_PRESET: Spared = Object.freeze({
+  reason: 'kept by the preset',
+  refused: false,
+});
+
+/**
+ * The `spare` of the context of one step: what a preset keeps of it, what a default that the run writes names and, for
+ * a step that deletes ESVs, what uses them. The first one that keeps an object says why. A step that deletes ESVs has
+ * none without the look-up of the ESVs, and then deletes none.
+ * @param {ConfigDeletePreset | undefined} preset the preset of the run
+ * @param {string} type the name of the step
+ * @param {string | undefined} realm the realm of a realm step
+ * @param {Function | undefined} esvUses why an ESV is kept, for the steps that delete ESVs
+ * @param {PresetDerived[]} derived what is kept with a kept object
+ * @param {Function | undefined} byDefaults why an object is kept for what `--reset` writes
+ * @returns {object} the `spare` member of the context, or none
+ */
+function spareFor(
+  preset: ConfigDeletePreset | undefined,
+  type: string,
+  realm: string | undefined,
+  esvUses: StepContext['spare'],
+  derived: PresetDerived[] = [],
+  byDefaults?: StepContext['spare']
+): Pick<StepContext, 'spare'> {
+  const rules: NonNullable<StepContext['spare']>[] = [];
+  if (preset !== undefined) {
+    const patterns = objectPatterns(preset, type, realm);
+    const needed = derived.filter(
+      (one) => one.type === type && (one.realm ?? realm) === realm
+    );
+    rules.push(({ id, name }) => {
+      if (
+        patterns.some(({ pattern }) =>
+          [id, name].some(
+            (one) => typeof one === 'string' && matchesPattern(pattern, one)
+          )
+        )
+      ) {
+        return KEPT_BY_PRESET;
+      }
+      const part = needed.find((one) => one.id === id || one.id === name);
+      return part === undefined
+        ? undefined
+        : { reason: part.reason, refused: false };
+    });
+  }
+  if (byDefaults !== undefined) rules.push(byDefaults);
+  if (ESV_STEPS.has(type)) {
+    if (esvUses === undefined) return {};
+    rules.push(esvUses);
+  }
+  if (rules.length === 0) return {};
+  if (rules.length === 1) return { spare: rules[0] };
+  return {
+    spare: (object) => {
+      for (const rule of rules) {
+        const spared = rule(object);
+        if (spared !== undefined) return spared;
+      }
+      return undefined;
+    },
+  };
+}
+
+/** What is kept with what the preset keeps. */
+function derivedOf(request: DeleteRequest): PresetDerived[] {
+  return presetOf(request) === undefined
+    ? []
+    : (request.preset?.resolution.derived ?? []);
+}
+
+/** The steps whose objects can name a journey. */
+const HOLDER_STEPS = new Set([
+  'oauth-clients',
+  'saml',
+  'agents',
+  'authz-policies',
+  'oauth-cimd-profiles',
+]);
+
+/** The objects that a preset keeps by name in a realm and that can name a journey, as `<step>:<id>`. */
+function presetHeldIn(
+  request: DeleteRequest,
+  realm: string | undefined
+): Set<string> {
+  if (presetOf(request) === undefined) return new Set();
+  return new Set([
+    ...(request.preset?.resolution.kept ?? [])
+      .filter((group) => HOLDER_STEPS.has(group.type) && group.realm === realm)
+      .flatMap((group) => group.ids.map((id) => `${group.type}:${id}`)),
+    ...derivedOf(request)
+      .filter((one) => HOLDER_STEPS.has(one.type) && one.realm === realm)
+      .map((one) => `${one.type}:${one.id}`),
+  ]);
+}
+
+/** The key paths of the CORS filter that the preset keeps on a reset. */
+export function filterKeepsOf(request: DeleteRequest): string[][] {
+  const preset = presetOf(request);
+  return preset === undefined || !resetOn(request)
+    ? []
+    : valuePaths(preset, 'cors').map((path) => path.segments);
 }
 
 /** Whether the request asks for `--reset`: its own member, `true` and nothing else (a polluted `Object.prototype` asks for nothing). */
@@ -129,13 +311,20 @@ function resetOn(request: DeleteRequest): boolean {
   return Object.hasOwn(request, 'reset') && request.reset === true;
 }
 
-/** What decides which settings types the request reaches. */
+/** What decides which settings types the request reaches, and what a preset keeps of them. */
 export function resetFactsOf(request: DeleteRequest): ResetFacts {
+  const preset = presetOf(request);
   return {
     deployment: request.deployment,
     scope: request.scope,
     realms: request.realms,
     include: includedBy(request),
+    exclude: preset?.exclude,
+    keepValues:
+      preset === undefined
+        ? undefined
+        : (type: string, realm?: string) =>
+            valuePaths(preset, type, realm).map((path) => path.segments),
   };
 }
 
@@ -166,7 +355,8 @@ function leftOutForWantOfTheirName(
   return stepsFor(
     request.deployment,
     request.scope,
-    new Set(INCLUDE_NAMES)
+    new Set(INCLUDE_NAMES),
+    excludedBy(request)
   ).filter((step) => !planned.has(step.name));
 }
 
@@ -193,6 +383,7 @@ function notReachedLines(
     .filter(
       (name) =>
         includedBy(request).has(name) &&
+        !excludedBy(request).has(name) &&
         !steps.some((step) => step.name === name)
     )
     .map((name) => {
@@ -208,7 +399,7 @@ function notReachedLines(
                 : ['the scope leaves out the tenant configuration']),
             ]
           : [`a ${request.deployment} deployment has no ${many}`];
-      return `--include ${name} was given, but ${reasons.join(' and ')}, so no ${one} is deleted.`;
+      return `${includedAs(request, name)}, but ${reasons.join(' and ')}, so no ${one} is deleted.`;
     });
 }
 
@@ -423,13 +614,44 @@ function standingOf(
   request: DeleteRequest,
   steps: DeleteStep[],
   rows: ResetRows
-): { emptied: Set<string>; stays: Set<string>; reset: Set<string> } {
+): {
+  emptied: Set<string>;
+  stays: Set<string>;
+  reset: Set<string>;
+  kept: Map<string, string[][]>;
+} {
   const reset = new Set<string>();
+  const stays = new Set<string>();
+  const kept = new Map<string, string[][]>();
+  const preset = presetOf(request);
+  if (preset !== undefined) {
+    // what the checks of the preset found that it keeps is still there after the steps
+    for (const group of request.preset?.resolution.kept ?? []) {
+      for (const id of group.ids) {
+        stays.add(`${standingKey(group.realm, group.type)}:${id}`);
+      }
+    }
+    for (const one of derivedOf(request)) {
+      stays.add(`${standingKey(one.realm, one.type)}:${one.id}`);
+    }
+    // an application leaves what it owns of a type that is left alone
+    for (const [type, kind] of [
+      ['connectors', 'connector'],
+      ['connector-mappings', 'mapping'],
+    ]) {
+      if (!preset.exclude.has(type)) continue;
+      for (const realm of request.realms) {
+        stays.add(`${standingKey(realm, 'apps')}:${kind}`);
+      }
+    }
+  }
   if (resetOn(request)) {
     const facts = resetFactsOf(request);
     for (const item of allResetItems(facts, rows)) {
       if (item.action === 'call') {
-        reset.add(standingKey(item.realm, item.entry.type));
+        const key = standingKey(item.realm, item.entry.type);
+        reset.add(key);
+        if (item.keep !== undefined) kept.set(key, item.keep);
       }
     }
     for (const step of steps) {
@@ -438,10 +660,14 @@ function standingOf(
         step.name,
         facts.include
       );
-      if (type !== undefined) reset.add(standingKey(undefined, type));
+      if (type !== undefined) {
+        reset.add(standingKey(undefined, type));
+        const keeps = filterKeepsOf(request);
+        if (keeps.length > 0) kept.set(standingKey(undefined, type), keeps);
+      }
     }
   }
-  return { emptied: new Set(), stays: new Set(), reset };
+  return { emptied: new Set(), stays, reset, kept };
 }
 
 /** Why an ESV that the look-up did not see is kept. */
@@ -533,6 +759,14 @@ export function confirmationOf(
   if (!baseline) {
     lines.push(
       `There is no baseline of platform defaults for a ${request.deployment} deployment: the list of objects this command spares is INCOMPLETE, and the objects that the platform ships will be deleted together with yours, except what the regular delete commands spare.`
+    );
+  }
+  const preset = presetOf(request);
+  if (preset !== undefined) {
+    const { objects, types } = presetCounts(request);
+    const absent = request.preset?.resolution.notFound.length ?? 0;
+    lines.push(
+      `The preset ${presetName(preset)} keeps ${counted(objects, 'object')} and leaves ${counted(types, 'type')} alone, as the plan above says.${absent > 0 ? ` ${counted(absent, 'entry')} of it ${absent === 1 ? 'was' : 'were'} not found here: see the plan above.` : ''}`
     );
   }
   if (resetOn(request)) {
@@ -680,10 +914,304 @@ export function resetHeadLines(
       continue;
     }
     lines.push(
-      `--include ${name} was given, but this run does not reach it, so it is not reset.`
+      `${includedAs(request, name)}, but this run does not reach it, so it is not reset.`
     );
   }
   return lines;
+}
+
+/** The types that a preset leaves alone and that this deployment offers, sorted. */
+function leftAloneOf(request: DeleteRequest): string[] {
+  const offered = offeredTypes(request.deployment);
+  return [...excludedBy(request)].filter((type) => offered.has(type)).sort();
+}
+
+/**
+ * The value paths that a reset keeps, one text for each type: the paths, and the realms where they are not kept in
+ * every realm of the run.
+ */
+function keptValueTexts(
+  request: DeleteRequest,
+  steps: DeleteStep[],
+  items: ResetItem[]
+): string[] {
+  const byPaths = new Map<
+    string,
+    { type: string; paths: string; realms: string[] }
+  >();
+  for (const item of items) {
+    if (item.action !== 'call' || item.keep === undefined) continue;
+    const paths = valuePaths(
+      presetOf(request) as ConfigDeletePreset,
+      item.entry.type,
+      item.realm
+    )
+      .map((path) => shownName(path.path, 200))
+      .sort()
+      .join(', ');
+    const key = JSON.stringify([item.entry.type, paths]);
+    const group = byPaths.get(key) ?? {
+      type: item.entry.type,
+      paths,
+      realms: [],
+    };
+    if (item.realm !== undefined) group.realms.push(item.realm);
+    byPaths.set(key, group);
+  }
+  const texts = [...byPaths.values()].map(({ type, paths, realms }) =>
+    realms.length === 0 || realms.length === request.realms.length
+      ? `${type} ${paths}`
+      : `${type} (realm ${realms.join(', ')}) ${paths}`
+  );
+  const filterKeeps = filterKeepsOf(request);
+  if (filterKeeps.length > 0 && steps.some((step) => step.name === 'cors')) {
+    texts.push(
+      `cors ${valuePaths(presetOf(request) as ConfigDeletePreset, 'cors')
+        .map((path) => shownName(path.path, 200))
+        .sort()
+        .join(', ')}`
+    );
+  }
+  return texts.sort();
+}
+
+/**
+ * The lines of a plan and of a run that say which preset is used and what it keeps, before the first step.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the run
+ * @param {ResetItem[]} items the reset items of the run
+ * @param {boolean} [settingsOnly] for a run that deletes nothing: only the settings types that are left alone are named
+ * @returns {string[]} the lines; none without a preset
+ */
+export function presetHeadLines(
+  request: DeleteRequest,
+  steps: DeleteStep[],
+  items: ResetItem[],
+  settingsOnly = false
+): string[] {
+  const preset = presetOf(request);
+  if (preset === undefined) return [];
+  const { resolution } = request.preset as NonNullable<DeleteRequest['preset']>;
+  const extended =
+    preset.extends === undefined ? '' : `, extends ${preset.extends}`;
+  const lines = [
+    `Preset: ${preset.builtIn ? `${preset.argument}, built in${extended}` : `${shownName(preset.argument, 200)}${extended} (sha256 ${preset.digest})`}${preset.title ? `: ${shownName(preset.title, 200)}` : ''}`,
+  ];
+  const kept: string[] = [];
+  const leftAlone = leftAloneOf(request).filter(
+    (type) =>
+      !settingsOnly ||
+      PRESET_SETTINGS_TYPES.realm.includes(type) ||
+      PRESET_SETTINGS_TYPES.tenant.includes(type)
+  );
+  if (leftAlone.length > 0) {
+    kept.push(`  types left alone: ${leftAlone.join(', ')}`);
+  }
+  if (resetOn(request)) {
+    const values = keptValueTexts(request, steps, items);
+    if (values.length > 0) {
+      kept.push(`  values kept on reset: ${values.join('; ')}`);
+    }
+  }
+  const derived = resolution.derived ?? [];
+  const realms = [
+    ...new Set([
+      ...resolution.kept.map((group) => group.realm),
+      ...derived.map((one) => one.realm),
+    ]),
+  ];
+  // the realms first, then the tenant
+  realms.sort((a, b) => Number(a === undefined) - Number(b === undefined));
+  for (const realm of realms) {
+    if (realm !== undefined) kept.push(`  realm ${shownName(realm, 80)}:`);
+    const indent = realm === undefined ? '  ' : '    ';
+    for (const group of resolution.kept.filter((one) => one.realm === realm)) {
+      const names = group.names.map((name) => `'${shownName(name, 80)}'`);
+      const patterns =
+        group.patterns.length > 0
+          ? ` (${group.patterns.map((pattern) => shownName(pattern, 80)).join(', ')})`
+          : '';
+      kept.push(
+        `${indent}${names.length === 1 ? group.one : group.many} ${names.join(', ')}${patterns}`
+      );
+    }
+    for (const one of derived.filter((other) => other.realm === realm)) {
+      kept.push(
+        `${indent}${one.one} '${shownName(one.shown, 80)}' (${shownName(one.reason, 200)})`
+      );
+    }
+  }
+  if (kept.length > 0) lines.push('Kept by the preset:', ...kept);
+  if (resolution.notFound.length > 0) {
+    lines.push(
+      'Not found here (the run goes on):',
+      ...resolution.notFound.map((line) => `  ${line}`)
+    );
+  }
+  lines.push(...resolution.notes);
+  // what a preset says about settings has an effect only with --reset
+  const guarded = [...preset.include].some(
+    (type) =>
+      PRESET_SETTINGS_TYPES.realm.includes(type) ||
+      PRESET_SETTINGS_TYPES.tenant.includes(type)
+  );
+  const values =
+    preset.keep.values.size > 0 ||
+    [...preset.realms.values()].some((keeps) => keeps.values.size > 0);
+  if (!resetOn(request) && (guarded || values)) {
+    lines.push(
+      'Preset: without --reset nothing is reset, so what it says about settings has no effect.'
+    );
+  }
+  return lines;
+}
+
+/** How many objects and types a preset keeps, as a sentence says it; empty when it keeps none. */
+function presetCounts(request: DeleteRequest): {
+  objects: number;
+  types: number;
+} {
+  const objects =
+    presetOf(request) === undefined
+      ? 0
+      : (request.preset?.resolution.kept ?? []).reduce(
+          (sum, group) => sum + group.names.length,
+          derivedOf(request).length
+        );
+  return { objects, types: leftAloneOf(request).length };
+}
+
+const counted = (count: number, one: string): string =>
+  `${count} ${count === 1 ? one : one.endsWith('y') ? `${one.slice(0, -1)}ies` : `${one}s`}`;
+
+/**
+ * Checks a preset against the tenant before a run, and says what it keeps: the realms that it names exist, every keep
+ * of the file matches something in the run, and every value to keep is there. Nothing is written.
+ * @param {DeleteRequest} request what the run is asked to do, without the preset
+ * @param {ConfigDeletePreset} preset the preset
+ * @param {string[]} tenantRealms every realm of the tenant
+ * @param {DeleteDeps} deps how to list, how to reset and how to make a realm the active one
+ * @param {object} [options] what kind of run this is
+ * @param {boolean} [options.deletes] false for `config reset`, which deletes nothing. Default: true
+ * @returns {Promise<{ resolution: PresetResolution } | { refusal: string }>} what the preset keeps, or why the run is refused
+ */
+export async function preparePreset(
+  request: DeleteRequest,
+  preset: ConfigDeletePreset,
+  tenantRealms: readonly string[],
+  deps: Pick<
+    DeleteDeps,
+    | 'setRealm'
+    | 'getRealm'
+    | 'listers'
+    | 'warnings'
+    | 'now'
+    | 'baselines'
+    | 'resets'
+    | 'shippedRows'
+    | 'unknownFilterKeeps'
+  >,
+  { deletes = true }: { deletes?: boolean } = {}
+): Promise<{ resolution: PresetResolution } | { refusal: string }> {
+  const withPreset: DeleteRequest = {
+    ...request,
+    preset: { preset, resolution: { kept: [], notFound: [], notes: [] } },
+  };
+  const listers = ownMember<PresetListers>(deps, 'listers') ?? {};
+  const realmBefore = deps.getRealm();
+  const setRealm = (realm: string) => deps.setRealm(realm);
+  try {
+    const found = await resolvePreset(
+      preset,
+      {
+        deployment: request.deployment,
+        scope: request.scope,
+        realms: request.realms,
+        tenantRealms,
+        include: includedBy(withPreset),
+        reset: resetOn(request),
+        deletes,
+      },
+      { listers, setRealm }
+    );
+    if (Object.hasOwn(found, 'refusal')) return found;
+    // a run that deletes nothing has nothing to warn about
+    const warnings = deletes
+      ? ownMember<NonNullable<DeleteDeps['warnings']>>(deps, 'warnings')
+      : undefined;
+    const warned = async (resolution: PresetResolution) => ({
+      resolution: {
+        ...resolution,
+        warnings:
+          warnings === undefined
+            ? []
+            : await warnings(
+                {
+                  preset,
+                  realms: request.realms,
+                  steps: plannedSteps(withPreset),
+                  resolution,
+                  authnReset:
+                    resetOn(request) &&
+                    includedBy(withPreset).has('authn') &&
+                    !preset.exclude.has('authn'),
+                },
+                { listers, setRealm }
+              ),
+      },
+    });
+    if (!resetOn(request)) {
+      return await warned(
+        (found as { resolution: PresetResolution }).resolution
+      );
+    }
+    const now = (
+      ownMember<NonNullable<DeleteDeps['now']>>(deps, 'now') ??
+      (() => new Date())
+    )();
+    const baseline = baselineOf(
+      request.deployment,
+      ownMember<DeleteDeps['baselines']>(deps, 'baselines')
+    );
+    const rows = rowsOf(
+      rowsBaselineOf(
+        request.deployment,
+        baseline,
+        dayOf(now),
+        ownMember<NonNullable<DeleteDeps['shippedRows']>>(
+          deps,
+          'shippedRows'
+        ) ?? SHIPPED_BASELINES
+      ),
+      dayOf(now)
+    );
+    const steps = plannedSteps(withPreset);
+    const values = await checkKeptValues(
+      preset,
+      allResetItems(resetFactsOf(withPreset), rows),
+      {
+        writers:
+          ownMember<NonNullable<DeleteDeps['resets']>>(deps, 'resets') ??
+          RESET_RUNS,
+        setRealm,
+        filterKeeps: steps.some((step) => step.name === 'cors')
+          ? filterKeepsOf(withPreset)
+          : [],
+        unknownFilterKeeps: ownMember<
+          NonNullable<DeleteDeps['unknownFilterKeeps']>
+        >(deps, 'unknownFilterKeeps'),
+      }
+    );
+    if (Object.hasOwn(values, 'refusal')) return values as { refusal: string };
+    const { resolution } = found as { resolution: PresetResolution };
+    const { notFound } = values as { notFound: string[] };
+    return await warned({
+      ...resolution,
+      notFound: [...resolution.notFound, ...notFound],
+    });
+  } finally {
+    if (realmBefore !== undefined) deps.setRealm(realmBefore);
+  }
 }
 
 /**
@@ -700,11 +1228,7 @@ export async function runConfigDelete(
   const listKeys = ownMember<DeleteDeps['listKeys']>(deps, 'listKeys');
   const clock = ownMember<NonNullable<DeleteDeps['now']>>(deps, 'now');
   const now = (clock ?? (() => new Date()))();
-  const steps = stepsFor(
-    request.deployment,
-    request.scope,
-    includedBy(request)
-  );
+  const steps = plannedSteps(request);
   const baseline = baselineOf(request.deployment, baselines);
   const reset = resetOn(request);
   const facts = resetFactsOf(request);
@@ -778,6 +1302,18 @@ export async function runConfigDelete(
       printMessage(line);
     }
     for (const line of keptByDefaults?.lines ?? []) printMessage(line);
+  }
+  for (const line of presetHeadLines(
+    request,
+    steps,
+    reset ? allResetItems(facts, rows) : []
+  )) {
+    printMessage(line);
+  }
+  for (const line of presetOf(request) === undefined
+    ? []
+    : (request.preset?.resolution.warnings ?? [])) {
+    printMessage(line, 'warn');
   }
 
   // a step that cannot spare the platform defaults of the baseline does not run
@@ -895,10 +1431,7 @@ export async function runConfigDelete(
       }
     }
     try {
-      // a step that deletes ESVs spares what is used; the others spare what a default that the run writes names
-      const spare = ESV_STEPS.has(step.name)
-        ? await esvSpare()
-        : keptByDefaults?.spareOf(step.name, realm);
+      const kept = ESV_STEPS.has(step.name) ? await esvSpare() : undefined;
       if (realm !== undefined) deps.setRealm(realm);
       const result = resultOf(
         await deps.runs[step.name]({
@@ -914,7 +1447,26 @@ export async function runConfigDelete(
             reset &&
             typeResetByStep(request.deployment, step.name, facts.include) !==
               undefined,
-          ...(spare === undefined ? {} : { spare }),
+          leftAlone: excludedBy(request),
+          filterKeeps: filterKeepsOf(request),
+          presetHeld: presetHeldIn(request, realm),
+          sparedIn: (type: string) =>
+            spareFor(
+              presetOf(request),
+              type,
+              realm,
+              undefined,
+              derivedOf(request),
+              keptByDefaults?.spareOf(type, realm)
+            ).spare,
+          ...spareFor(
+            presetOf(request),
+            step.name,
+            realm,
+            kept,
+            derivedOf(request),
+            keptByDefaults?.spareOf(step.name, realm)
+          ),
         })
       );
       if (result.ok && result.left === 0) {
@@ -988,8 +1540,19 @@ export async function runConfigDelete(
   }
 
   const skipped = skippedSteps(request.deployment, steps);
+  // the steps that the run would have had without the preset
+  const leftSteps = stepsFor(
+    request.deployment,
+    request.scope,
+    includedBy(request)
+  ).some((step) => excludedBy(request).has(step.name));
+  const { objects, types } = presetCounts(request);
+  const presetSentence =
+    objects + types > 0
+      ? ` The preset kept ${counted(objects, 'object')} and left ${counted(types, 'type')} alone.`
+      : '';
   printMessage(
-    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here, outside the scope or not included).`
+    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here, outside the scope${leftSteps ? ', not included or left alone by the preset' : ' or not included'}).${presetSentence}`
   );
   const ok = run.finish();
   if (!ok && !request.dryRun) {
@@ -1023,6 +1586,7 @@ export async function runConfigDelete(
  * @param {boolean} run.allowFailures `--allow-failures` was given
  * @param {boolean} run.reset `--reset` was given
  * @param {unknown} run.include the values of `--include`, as the option holds them: only the names that the option takes are written, each once, so that what is copied includes what the plan shows and no text of the caller reaches the line
+ * @param {string} run.preset the preset of the run: the name of a built-in or the path of its file, quoted where the shell needs it. Without it the copied line would delete what the preset keeps
  * @returns {string} the command line
  */
 export function rerunCommand(run: {
@@ -1037,6 +1601,7 @@ export function rerunCommand(run: {
   allowFailures?: boolean;
   reset?: boolean;
   include?: unknown;
+  preset?: string;
 }): string {
   // own members only, read from one copy: a polluted `Object.prototype` adds no
   // word to the line that a person copies
@@ -1052,6 +1617,7 @@ export function rerunCommand(run: {
     allowFailures,
     reset,
     include,
+    preset,
   } = Object.assign(Object.create(null), run) as typeof run;
   const isReset = command === 'reset';
   const parsed = isReset
@@ -1070,6 +1636,9 @@ export function rerunCommand(run: {
     ...(allowFailures ? ['--allow-failures'] : []),
     ...(reset === true && !isReset ? ['--reset'] : []),
     ...included.flatMap((name) => ['--include', name]),
+    ...(typeof preset === 'string'
+      ? ['--preset', quoteForCommandLine(preset)]
+      : []),
     '--yes',
     host,
     ...(realm ? [realm] : []),

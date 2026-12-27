@@ -5,6 +5,7 @@ import {
   type PullResult,
 } from '@rockcarver/frodo-lib';
 import { nameInFolder } from '../../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import {
   reasonOf,
   unreadableSources,
@@ -319,6 +320,8 @@ const NOT_PLAIN_REASON = 'its id is not a plain name';
 
 /** What a delete of connector definitions needs to know besides the id, the dry run and `--allow-failures`. */
 export type DeleteConnectorDefinitionsOptions = {
+  /** For a delete of all, why a connector is kept (a preset): it is named and not deleted. */
+  keep?: KeepRule;
   /** Delete a named connector definition although other objects still name it. Nothing but the connector definition is changed. */
   force?: boolean;
   /** With `dryRun`: the dry run is the plan that is shown before a question, so its text says plan and not dry run. */
@@ -570,6 +573,7 @@ export async function configManagerDeleteConnectorDefinitions(
     force = false,
     plan = false,
     deep = false,
+    keep,
   }: DeleteConnectorDefinitionsOptions = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty id must never
@@ -600,7 +604,9 @@ export async function configManagerDeleteConnectorDefinitions(
     );
   }
   return deleteAllConnectorDefinitions(
-    connectors,
+    withoutKept(connectors, 'connector', keep, (connector) => ({
+      id: String(connector._id).slice(CONNECTOR_PREFIX.length),
+    })),
     dryRun,
     allowFailures,
     plan,

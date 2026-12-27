@@ -119,6 +119,10 @@ const ALLOWED = {
   'ops/AdminOps.ts': {
     client_credentials: 3,
   },
+  // which member of a kept OAuth 2.0 client or SAML provider names a secret label, to warn about its mapping: a reference, not a value
+  'ops/ConfigDeletePresetWarnings.ts': {
+    '/secret.*(identifier|label)/i': 1,
+  },
   'ops/ConfigDeleteResetCore.ts': {
     token: 2,
   },

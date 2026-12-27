@@ -1,8 +1,10 @@
 import { isNotFoundError } from '../utils/advice/ErrorCause';
 import {
   differingPaths,
+  keptValuesOf,
   ResetTargetError,
   resetTargetOf,
+  type MissingPath,
 } from './ConfigDeleteResetCore';
 import type { ResetResult, ResetRun } from './ConfigDeleteResetRuns';
 import { stockProblemsOf, type StockProblem } from './ConfigDeleteResetStock';
@@ -95,7 +97,7 @@ function refused(problems: StockProblem[]): ResetResult {
 export function settingsWriter(
   objectOf: (realm: string | undefined) => SettingsObject
 ): ResetRun {
-  return async ({ step, realm, row, dryRun }) => {
+  return async ({ step, realm, row, dryRun, keep }) => {
     let object: SettingsObject;
     try {
       object = objectOf(realm);
@@ -123,12 +125,18 @@ export function settingsWriter(
 
     let target: Record<string, unknown>;
     let paths: string[];
+    let kept: string[] = [];
+    let missing: MissingPath[] = [];
     try {
       target = resetTargetOf({
         current,
         row,
         ...(realm === undefined ? {} : { realm }),
       });
+      // what a preset keeps goes into the target of the row, after it
+      if (keep !== undefined && keep.length > 0) {
+        ({ target, kept, missing } = keptValuesOf({ current, target, keep }));
+      }
       paths = differingPaths(current, target);
     } catch (error) {
       // the message of the core is a fixed text
@@ -138,11 +146,16 @@ export function settingsWriter(
           : 'the settings cannot be compared with their default'
       );
     }
-    if (paths.length === 0) return { outcome: 'already' };
-    // a default that names a stock object is written only when that object is there, so a plan refuses as a run does
-    const problems = await stockProblemsOf(step.type, target, realm);
+    const keptToo = {
+      ...(kept.length > 0 ? { kept } : {}),
+      ...(missing.length > 0 ? { missing } : {}),
+    };
+    if (paths.length === 0) return { outcome: 'already', ...keptToo };
+    // a default that names a stock object is written only when that object is there, so a plan refuses as a run
+    // does; a value that is kept is the tenant's own and is not checked
+    const problems = await stockProblemsOf(step.type, target, realm, keep);
     if (problems.length > 0) return refused(problems);
-    if (dryRun) return { outcome: 'reset', paths };
+    if (dryRun) return { outcome: 'reset', paths, ...keptToo };
 
     try {
       await object.write(target, current as Record<string, unknown>);
@@ -162,6 +175,6 @@ export function settingsWriter(
         `the write was accepted, but the settings cannot be read back${statusOf(error)}`
       );
     }
-    return { outcome: 'reset', paths };
+    return { outcome: 'reset', paths, ...keptToo };
   };
 }

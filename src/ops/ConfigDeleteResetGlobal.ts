@@ -60,16 +60,31 @@ function contentSecurityPolicies(): SettingsObject {
   };
 }
 
+/** How the object of each settings type of this family is read and written. */
+export const SETTINGS_OBJECTS: Readonly<
+  Record<string, (realm: string | undefined) => SettingsObject>
+> = Object.freeze(
+  Object.assign(Object.create(null), {
+    'access-config': idmEntity('access'),
+    audit: idmEntity('audit'),
+    'cookie-domains': cookieDomains,
+    csp: contentSecurityPolicies,
+    'email-provider': idmEntity('external.email'),
+    'idm-authentication': idmEntity('authentication'),
+    kba: idmEntity('selfservice.kba'),
+    'ui-config': idmEntity('ui/configuration'),
+  })
+);
+
 /** The writers of this family, by settings type. */
 export const RUNS: Readonly<Record<string, ResetRun>> = Object.freeze(
-  Object.assign(Object.create(null), {
-    'access-config': settingsWriter(idmEntity('access')),
-    audit: settingsWriter(idmEntity('audit')),
-    'cookie-domains': settingsWriter(cookieDomains),
-    csp: settingsWriter(contentSecurityPolicies),
-    'email-provider': settingsWriter(idmEntity('external.email')),
-    'idm-authentication': settingsWriter(idmEntity('authentication')),
-    kba: settingsWriter(idmEntity('selfservice.kba')),
-    'ui-config': settingsWriter(idmEntity('ui/configuration')),
-  })
+  Object.assign(
+    Object.create(null),
+    Object.fromEntries(
+      Object.entries(SETTINGS_OBJECTS).map(([type, objectOf]) => [
+        type,
+        settingsWriter(objectOf),
+      ])
+    )
+  )
 );

@@ -63,15 +63,26 @@ function authenticationSettings(realm: string | undefined): SettingsObject {
   };
 }
 
+/** How the object of each settings type of this family is read and written, for a realm. */
+export const SETTINGS_OBJECTS: Readonly<
+  Record<string, (realm: string | undefined) => SettingsObject>
+> = Object.freeze(
+  Object.assign(Object.create(null), {
+    authn: authenticationSettings,
+    'org-privileges': idmEntityOfRealm((realm) => `${realm}OrgPrivileges`),
+    'password-policy': idmEntityOfRealm((realm) => `fieldPolicy/${realm}_user`),
+  })
+);
+
 /** The writers of this family, by settings type. */
 export const RUNS: Readonly<Record<string, ResetRun>> = Object.freeze(
-  Object.assign(Object.create(null), {
-    authn: settingsWriter(authenticationSettings),
-    'org-privileges': settingsWriter(
-      idmEntityOfRealm((realm) => `${realm}OrgPrivileges`)
-    ),
-    'password-policy': settingsWriter(
-      idmEntityOfRealm((realm) => `fieldPolicy/${realm}_user`)
-    ),
-  })
+  Object.assign(
+    Object.create(null),
+    Object.fromEntries(
+      Object.entries(SETTINGS_OBJECTS).map(([type, objectOf]) => [
+        type,
+        settingsWriter(objectOf),
+      ])
+    )
+  )
 );

@@ -106,6 +106,8 @@ export const PATH_OPTION_OVERRIDES: Readonly<
 export const NOT_FILE_SYSTEM_PATHS: Readonly<Record<string, string>> = {
   '--profile':
     'The id of a profile (a security profile or an MCP profile), or the file of a security profile: not only a path.',
+  '--preset':
+    'The name of a built-in preset of config delete (standard, sandbox), or the file of a preset: not only a path.',
   '--filename-filter':
     'Names or ~patterns of the files to push, matched against the files of the working directory; it names no location.',
   '--sub-property':

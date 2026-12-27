@@ -27,6 +27,7 @@ import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { fileNameOf, realmFolderOf } from '../utils/ConfigTreePath';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import {
@@ -529,6 +530,8 @@ export interface DeleteSettings {
   realm?: string;
   dryRun?: boolean;
   allowFailures?: boolean;
+  /** For a delete of all, why an object is kept (a preset): it is named and not deleted. */
+  keep?: KeepRule;
 }
 
 /** The objects to delete in one realm. */
@@ -666,7 +669,7 @@ async function selectAgentKindToDelete(
 export async function deleteAgentKind(
   kind: AgentKindSpec,
   hooks: DeleteHooks,
-  { name, realm, dryRun = false, allowFailures = false }: DeleteSettings
+  { name, realm, dryRun = false, allowFailures = false, keep }: DeleteSettings
 ): Promise<boolean> {
   const run = new OperationRun({ unit: kind.label, allowFailures });
   try {
@@ -682,7 +685,13 @@ export async function deleteAgentKind(
     let found = 0;
     for (const { realm: currentRealm, realmDir, ids } of selected.selections) {
       state.setRealm(currentRealm);
-      for (const id of ids) {
+      for (const id of withoutKept(
+        ids,
+        kind.label,
+        name === undefined ? keep : undefined,
+        (one) => ({ id: one }),
+        ` in realm '${printable(realmDir)}'`
+      )) {
         found++;
         if (
           refuseListedId({

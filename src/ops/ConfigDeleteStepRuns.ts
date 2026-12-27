@@ -15,9 +15,14 @@ import {
   deleteSamlProvidersOfRealm,
 } from './ConfigDeleteHolders';
 import { deleteJourneysOfRealm } from './ConfigDeleteJourneys';
+import { PRESET_OBJECT_LISTERS } from './ConfigDeletePresetObjects';
+import type { PresetListers } from './ConfigDeletePresetResolve';
+import { presetWarnings } from './ConfigDeletePresetWarnings';
+import type { MissingPath } from './ConfigDeleteResetCore';
 import type { SelfIdentity } from './ConfigDeleteSelf';
 import { configManagerDeleteConnectorDefinitions } from './configManager/FrConfigConnectorDefinitionsOps';
 import { showMappingDeletePlan } from './configManager/FrConfigConnectorMappingOps';
+import { configManagerUnknownCorsKeeps } from './configManager/FrConfigCorsOps';
 import { configManagerDeleteRemoteServers } from './configManager/FrConfigRemoteServersOps';
 import { deleteCors } from './CorsOps';
 import {
@@ -69,7 +74,15 @@ export type StepContext = {
   self: SelfIdentity[];
   /** True when `--reset` is on and the step resets a settings type as well as it deletes (the step `cors` returns the IDM CORS filter to its default). */
   deep: boolean;
-  /** Why an object of this step is kept (its id, and its name where it has one), or nothing. A step that can keep asks it for each one. For the steps before the ESVs it is what a default that the run writes names, with what that needs to work. For a step that deletes ESVs it is what uses them, and it is absent when that was not looked up, and then none is deleted. */
+  /** The types that a preset leaves alone: their objects stay, and nothing of them is deleted as a part of another. */
+  leftAlone: ReadonlySet<string>;
+  /** For the step that resets the CORS filter: the key paths, as parts, whose values a preset keeps. */
+  filterKeeps: string[][];
+  /** The holders of a journey that a preset keeps by name, as `<step>:<id>`. */
+  presetHeld?: ReadonlySet<string>;
+  /** The `spare` of another type, in the realm of this step: for the objects that an application owns. */
+  sparedIn?: (type: string) => StepContext['spare'];
+  /** Why an object of this step is kept (its id, and its name where it has one), or nothing: what a preset keeps, what a default that the run writes names and, for a step that deletes ESVs, what uses them. A step that can keep asks it for each one. For a step that deletes ESVs it is absent when what uses them was not looked up, and then none is deleted. */
   spare?: (candidate: { id: string; name?: string }) => Spared | undefined;
 };
 
@@ -108,6 +121,29 @@ export type StepResult =
     };
 
 export type StepRun = (context: StepContext) => Promise<StepResult>;
+
+/** The type that an object that an application owns belongs to, and why the application keeps it when a preset leaves that type alone. */
+const OWNED_TYPES = {
+  oauth2Client: ['oauth-clients', 'OAuth2 clients'],
+  saml2Provider: ['saml', 'SAML providers'],
+  mapping: ['connector-mappings', 'connector mappings'],
+  connector: ['connectors', 'connectors'],
+} as const;
+
+const ownedKept =
+  ({ leftAlone, sparedIn }: StepContext) =>
+  ({
+    kind,
+    id,
+  }: {
+    kind: keyof typeof OWNED_TYPES;
+    id: string;
+  }): string | undefined => {
+    const [type, label] = OWNED_TYPES[kind];
+    return leftAlone?.has(type)
+      ? `the preset leaves the ${label} alone`
+      : sparedIn?.(type)?.({ id })?.reason;
+  };
 
 /** The secret store of the Cloud tenant that holds the mappings of the ESVs. */
 const ESV_SECRET_STORE_ID = 'ESV';
@@ -160,10 +196,26 @@ async function deleteEsvs(
 }
 
 export const STEP_RUNS: Record<string, StepRun> = {
-  apps: ({ realm, dryRun, allowFailures }) =>
-    configManagerDeleteApplications(undefined, realm, dryRun, allowFailures),
-  'authz-policies': ({ realm, dryRun, allowFailures }) =>
-    deleteAuthzOfRealm({ realm: realm as string, dryRun, allowFailures }),
+  apps: (context) =>
+    configManagerDeleteApplications(
+      undefined,
+      context.realm,
+      context.dryRun,
+      context.allowFailures,
+      undefined,
+      {
+        // an application is named by its name only
+        application: (record) => context.spare?.({ id: record.name })?.reason,
+        owned: ownedKept(context),
+      }
+    ),
+  'authz-policies': (context) =>
+    deleteAuthzOfRealm({
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      keep: keepOf(context),
+    }),
   'oauth-clients': (context) =>
     deleteOAuth2ClientsOfRealm({
       realm: context.realm as string,
@@ -172,12 +224,13 @@ export const STEP_RUNS: Record<string, StepRun> = {
       self: context.self,
       keep: keepOf(context),
     }),
-  agents: ({ realm, dryRun, allowFailures, self }) =>
+  agents: (context) =>
     deleteAgentsOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      self,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      self: context.self,
+      keep: keepOf(context),
     }),
   saml: (context) =>
     deleteSamlProvidersOfRealm({
@@ -187,12 +240,21 @@ export const STEP_RUNS: Record<string, StepRun> = {
       force: context.force,
       keep: keepOf(context),
     }),
-  'oauth-cimd-profiles': ({ dryRun, allowFailures }) =>
-    deleteCIMDProfiles(allowFailures, dryRun),
-  'oauth-issuers': ({ dryRun, allowFailures }) =>
-    deleteOAuth2TrustedJwtIssuers(allowFailures, dryRun),
-  'oauth-software-publishers': ({ dryRun, allowFailures }) =>
-    deleteSoftwarePublishers(undefined, dryRun, allowFailures),
+  'oauth-cimd-profiles': (context) =>
+    deleteCIMDProfiles(context.allowFailures, context.dryRun, keepOf(context)),
+  'oauth-issuers': (context) =>
+    deleteOAuth2TrustedJwtIssuers(
+      context.allowFailures,
+      context.dryRun,
+      keepOf(context)
+    ),
+  'oauth-software-publishers': (context) =>
+    deleteSoftwarePublishers(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      keepOf(context)
+    ),
   themes: (context) =>
     context.dryRun
       ? previewThemeDelete(undefined, undefined, keepOf(context))
@@ -212,42 +274,72 @@ export const STEP_RUNS: Record<string, StepRun> = {
       before: context.before,
       stillThere: context.stillThere,
       self: context.self,
+      leftAlone: context.leftAlone,
+      presetHeld: context.presetHeld,
       keep: keepOf(context),
     }),
   scripts: (context) =>
     context.dryRun
       ? printScriptDeletePlan({}, [], keepOf(context))
       : deleteAllScripts({}, context.allowFailures, [], keepOf(context)),
-  'secretstore-mappings': ({ dryRun, allowFailures }) =>
-    dryRun
+  'secretstore-mappings': (context) =>
+    context.dryRun
       ? printSecretStoreMappingDeletePlan(
           ESV_SECRET_STORE_ID,
           ESV_SECRET_STORE_TYPE,
-          false
+          false,
+          undefined,
+          keepOf(context)
         )
       : deleteSecretStoreMappings(
           ESV_SECRET_STORE_ID,
           ESV_SECRET_STORE_TYPE,
           false,
-          allowFailures
+          context.allowFailures,
+          keepOf(context)
         ),
-  'iga-workflows': ({ dryRun, allowFailures }) =>
-    deleteIgaWorkflows({ dryRun, allowFailures }),
-  schedules: ({ dryRun, allowFailures }) =>
-    deleteSchedules(undefined, dryRun, allowFailures),
-  'connector-mappings': ({ dryRun, allowFailures }) =>
-    dryRun
-      ? showMappingDeletePlan(undefined, undefined)
-      : deleteMappings(undefined, undefined, allowFailures),
-  connectors: ({ dryRun, allowFailures }) =>
-    configManagerDeleteConnectorDefinitions(undefined, dryRun, allowFailures, {
-      force: false,
-      deep: false,
+  'iga-workflows': (context) =>
+    deleteIgaWorkflows({
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      keep: keepOf(context),
     }),
-  'connector-servers': ({ dryRun, allowFailures }) =>
-    configManagerDeleteRemoteServers(undefined, dryRun, allowFailures),
-  'remote-proxies': ({ dryRun, allowFailures }) =>
-    deleteRemoteProxiesOfTenant({ dryRun, allowFailures }),
+  schedules: (context) =>
+    deleteSchedules(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      keepOf(context)
+    ),
+  'connector-mappings': (context) =>
+    context.dryRun
+      ? showMappingDeletePlan(undefined, undefined, false, keepOf(context))
+      : deleteMappings(
+          undefined,
+          undefined,
+          context.allowFailures,
+          keepOf(context)
+        ),
+  connectors: (context) =>
+    configManagerDeleteConnectorDefinitions(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      { force: false, deep: false, keep: keepOf(context) }
+    ),
+  'connector-servers': (context) =>
+    configManagerDeleteRemoteServers(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      { keep: keepOf(context) }
+    ),
+  'remote-proxies': (context) =>
+    deleteRemoteProxiesOfTenant({
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      keep: keepOf(context),
+    }),
   nodes: (context) =>
     context.dryRun
       ? printCustomNodesDeletePlan(keepOf(context))
@@ -256,20 +348,51 @@ export const STEP_RUNS: Record<string, StepRun> = {
     context.dryRun
       ? previewEmailTemplateDelete(undefined, keepOf(context))
       : deleteEmailTemplates(undefined, context.allowFailures, keepOf(context)),
-  endpoints: ({ dryRun, allowFailures }) =>
-    deleteEndpoints(undefined, dryRun, allowFailures),
-  locales: ({ dryRun, allowFailures }) =>
-    deleteLocales(undefined, dryRun, allowFailures),
-  'terms-and-conditions': ({ dryRun, allowFailures }) =>
-    deleteTermsAndConditions(undefined, dryRun, allowFailures),
-  cors: ({ dryRun, allowFailures, deep }) =>
-    deleteCors(undefined, dryRun, allowFailures, { deep: deep === true }),
-  telemetry: ({ dryRun, allowFailures }) =>
-    deleteLogExporters(undefined, undefined, dryRun, allowFailures),
+  endpoints: (context) =>
+    deleteEndpoints(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      keepOf(context)
+    ),
+  locales: (context) =>
+    deleteLocales(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      keepOf(context)
+    ),
+  'terms-and-conditions': (context) =>
+    deleteTermsAndConditions(
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      keepOf(context)
+    ),
+  cors: (context) =>
+    deleteCors(undefined, context.dryRun, context.allowFailures, {
+      deep: context.deep === true,
+      keep: context.filterKeeps,
+      keepConfiguration: keepOf(context),
+    }),
+  telemetry: (context) =>
+    deleteLogExporters(
+      undefined,
+      undefined,
+      context.dryRun,
+      context.allowFailures,
+      keepOf(context)
+    ),
   // the regular `role delete -a`: it keeps the internal system roles and says so; a role whose id is not a plain name is refused
   // before any request (the last argument), in the plan as in the run, which `role delete` does not do
-  'internal-roles': ({ dryRun, allowFailures }) =>
-    deleteRoles({ all: true }, dryRun, allowFailures, true),
+  'internal-roles': (context) =>
+    deleteRoles(
+      { all: true },
+      context.dryRun,
+      context.allowFailures,
+      true,
+      ...((context.spare ? [keepOf(context)] : []) as [KeepRule?])
+    ),
   variables: (context) =>
     deleteEsvs('environment variables', context, (keep) =>
       context.dryRun
@@ -282,4 +405,18 @@ export const STEP_RUNS: Record<string, StepRun> = {
         ? previewSecretDelete(undefined, keep)
         : deleteSecrets(context.allowFailures, keep)
     ),
+};
+
+/**
+ * What the checks of a preset read before a run writes anything: the objects of each type, listed as
+ * `ConfigDeletePresetObjects.ts` lists them, and the CORS filter of a reset.
+ */
+export const PRESET_CHECKS: {
+  listers: PresetListers;
+  unknownFilterKeeps: (keep: string[][]) => Promise<MissingPath[]>;
+  warnings: typeof presetWarnings;
+} = {
+  listers: PRESET_OBJECT_LISTERS,
+  unknownFilterKeeps: configManagerUnknownCorsKeeps,
+  warnings: presetWarnings,
 };

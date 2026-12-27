@@ -1,3 +1,4 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { configManagerDeleteTermsAndConditions } from './configManager/FrConfigTermsAndConditionsOps';
 
 /**
@@ -16,7 +17,13 @@ import { configManagerDeleteTermsAndConditions } from './configManager/FrConfigT
 export async function deleteTermsAndConditions(
   version?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteTermsAndConditions(version, dryRun, allowFailures);
+  return configManagerDeleteTermsAndConditions(
+    version,
+    dryRun,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }

@@ -1,3 +1,4 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
 import {
   configManagerDeleteCors,
   configManagerResetCorsFilter,
@@ -17,13 +18,19 @@ import {
  * @param {object} options more options
  * @param {boolean} options.deep true to also reset the IDM CORS filter to its default values (a classic deployment has none). Default: false
  * @param {boolean} options.plan true if the dry run is the plan shown before a question, so that its lines say plan. Default: false
+ * @param {string[][]} options.keep with `deep`, the key paths of the filter whose values are kept. Default: none
  * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the configurations cannot be read, or an operation failed (unless failures are allowed); true otherwise, also when there is nothing to delete
  */
 export async function deleteCors(
   corsId?: string,
   dryRun = false,
   allowFailures = false,
-  options: { deep?: boolean; plan?: boolean } = {}
+  options: {
+    deep?: boolean;
+    plan?: boolean;
+    keep?: string[][];
+    keepConfiguration?: KeepRule;
+  } = {}
 ): Promise<boolean> {
   return configManagerDeleteCors(corsId, dryRun, allowFailures, options);
 }

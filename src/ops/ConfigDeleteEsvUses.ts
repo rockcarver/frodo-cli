@@ -60,6 +60,8 @@ export type EsvStanding = {
   stays: ReadonlySet<string>;
   /** `<realm>/<type>` of each settings type that the run returns to its default. */
   reset: ReadonlySet<string>;
+  /** For a `<realm>/<type>` of `reset`, the key paths, as parts, whose values a preset keeps. */
+  kept?: ReadonlyMap<string, string[][]>;
 };
 
 /** A key of {@link EsvStanding}: the realm (empty for the tenant) and a name. */
@@ -81,6 +83,21 @@ export function removedBy(remover: EsvRemover, standing: EsvStanding): boolean {
   );
 }
 
+/** What an object holds at the key paths, as own members of objects. */
+function valuesAt(data: unknown, paths: string[][]): unknown[] {
+  return paths.map((segments) =>
+    segments.reduce<unknown>(
+      (node, segment) =>
+        typeof node === 'object' &&
+        node !== null &&
+        Object.hasOwn(node, segment)
+          ? (node as Record<string, unknown>)[segment]
+          : undefined,
+      data
+    )
+  );
+}
+
 /**
  * The places that are left after the run, each with what is left of it.
  * @param {EsvPlace[]} places what was read
@@ -92,11 +109,15 @@ export function placesLeft(
   standing: EsvStanding
 ): EsvPlace[] {
   return places.flatMap((place) => {
-    if (
-      place.setting !== undefined &&
-      standing.reset.has(standingKey(place.setting.realm, place.setting.type))
-    ) {
-      return [];
+    if (place.setting !== undefined) {
+      const key = standingKey(place.setting.realm, place.setting.type);
+      if (standing.reset.has(key)) {
+        // of a settings object that the reset writes, what a preset keeps of it is left
+        const paths = standing.kept?.get(key);
+        return paths === undefined
+          ? []
+          : [{ ...place, data: valuesAt(place.data, paths) }];
+      }
     }
     if (place.removedBy?.some((remover) => removedBy(remover, standing))) {
       return [];

@@ -8,6 +8,7 @@ import { shownName } from '../utils/PlainName';
 import {
   esvKeeps,
   placesLeft,
+  removedBy,
   type EsvEntry,
   type EsvKeep,
   type EsvPlace,
@@ -463,9 +464,15 @@ function idmPlace(
   };
   const [type, ...rest] = id.split('/');
   const name = rest.join('/');
+  // the id of a remover of `apps` is the kind that is owned, so that a type that is left alone stays
   const ownedBy = (key: string): EsvRemover[] =>
-    [...(owned.get(key) ?? [])].map((realm) => ({ step: 'apps', realm }));
-  const global = (step: string): EsvRemover[] => removed(step);
+    [...(owned.get(key) ?? [])].map((realm) => ({
+      step: 'apps',
+      realm,
+      ids: [key.split('/')[0]],
+    }));
+  const global = (step: string, ...ids: string[]): EsvRemover[] =>
+    removed(step, undefined, ...ids);
   // the settings entities of the tenant and of a realm, by the id that their reset writes
   const tenantSettings: Record<string, string> = {
     access: 'access-config',
@@ -492,37 +499,43 @@ function idmPlace(
   }
   const builtIn = () => frodo.idm.config.isBuiltInConfigEntity(entity);
   if (type === 'schedule' && !builtIn()) {
-    place.removedBy = global('schedules');
+    place.removedBy = global('schedules', name);
   } else if (type === 'endpoint' && !builtIn()) {
-    place.removedBy = global('endpoints');
+    place.removedBy = global('endpoints', name);
   } else if (type === 'emailTemplate' && !builtIn()) {
     // named, so that a plan counts one that the run keeps as still there
-    place.removedBy = removed('email-templates', undefined, name);
+    place.removedBy = global('email-templates', name);
   } else if (type === 'uilocale') {
-    place.removedBy = global('locales');
+    place.removedBy = global('locales', name);
   } else if (type === 'external.idm') {
-    place.removedBy = global('remote-proxies');
+    place.removedBy = global('remote-proxies', name);
   } else if (type === 'mapping') {
     place.removedBy = [
-      ...global('connector-mappings'),
+      ...global('connector-mappings', name),
       ...ownedBy(`mapping/${name}`),
     ];
   } else if (id === 'sync') {
-    place.removedBy = global('connector-mappings');
+    const mappings =
+      (entity['mappings'] as { name?: string }[] | undefined) ?? [];
+    // the entity goes with its mappings, but for the ones that stay
+    place.removedBy = global(
+      'connector-mappings',
+      ...mappings.map((mapping) => String(mapping?.name))
+    );
     place.trimmed = (standing: EsvStanding) => ({
       ...entity,
-      mappings: (
-        (entity['mappings'] as { name?: string }[] | undefined) ?? []
-      ).filter(
+      mappings: mappings.filter(
         (mapping) =>
           !ownedBy(`mapping/${mapping?.name}`).some((remover) =>
-            standing.emptied.has(`${remover.realm}/apps`)
-          )
+            removedBy(remover, standing)
+          ) &&
+          (!standing.emptied.has('/connector-mappings') ||
+            standing.stays.has(`/connector-mappings:${mapping?.name}`))
       ),
     });
   } else if (type === 'provisioner.openicf') {
     place.removedBy = [
-      ...global('connectors'),
+      ...global('connectors', name),
       ...ownedBy(`connector/${name}`),
     ];
   } else if (id === 'provisioner.openicf.connectorinfoprovider') {
@@ -530,9 +543,14 @@ function idmPlace(
     place.trimmed = (standing: EsvStanding) => {
       if (!standing.emptied.has('/connector-servers')) return entity;
       const rest = { ...entity };
+      const clients = entity['remoteConnectorClients'];
+      const kept = (Array.isArray(clients) ? clients : []).filter(
+        (client: { name?: unknown }) =>
+          standing.stays.has(`/connector-servers:${client?.name}`)
+      );
       delete rest['remoteConnectorClients'];
       delete rest['remoteConnectorClientsGroups'];
-      return rest;
+      return kept.length > 0 ? { ...rest, remoteConnectorClients: kept } : rest;
     };
   } else if (id === 'selfservice.terms') {
     // the delete of the terms and conditions keeps the active version
@@ -544,7 +562,8 @@ function idmPlace(
         versions: Array.isArray(versions)
           ? versions.filter(
               (version: { version?: unknown }) =>
-                version?.version === entity['active']
+                version?.version === entity['active'] ||
+                standing.stays.has(`/terms-and-conditions:${version?.version}`)
             )
           : versions,
       };
@@ -555,7 +574,16 @@ function idmPlace(
       realm: Object.fromEntries(
         Object.entries(
           (entity['realm'] as Record<string, unknown> | undefined) ?? {}
-        ).filter(([realm]) => !standing.emptied.has(`${realm}/themes`))
+        ).flatMap(([realm, themes]) => {
+          if (!standing.emptied.has(`${realm}/themes`)) {
+            return [[realm, themes]];
+          }
+          const kept = (Array.isArray(themes) ? themes : []).filter(
+            (theme: { _id?: unknown }) =>
+              standing.stays.has(`${realm}/themes:${theme?._id}`)
+          );
+          return kept.length > 0 ? [[realm, kept]] : [];
+        })
       ),
     });
   }

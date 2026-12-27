@@ -16,6 +16,7 @@ import {
   getExtractedJsonData,
 } from '../utils/Config';
 import { nameInStem } from '../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -476,12 +477,40 @@ export async function deleteMapping(mappingId: string): Promise<boolean> {
 export async function deleteMappings(
   connectorId?: string,
   moType?: string,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'mapping', allowFailures });
   const report = run.resultCallback();
   let seen = 0;
   try {
+    // the library deletes all mappings that it lists: when a preset keeps one, the others are deleted one by one
+    if (keep) {
+      const mappings = await frodo.idm.mapping.readMappings(
+        connectorId,
+        moType
+      );
+      const targets = withoutKept(mappings, 'mapping', keep, (mapping) => ({
+        id: mapping.name,
+      }));
+      // nothing left to delete also when there was nothing: the delete of all would write the store again
+      if (targets.length < mappings.length || targets.length === 0) {
+        if (targets.length === 0) {
+          printMessage('No mappings found to delete.');
+        }
+        for (const mapping of targets) {
+          try {
+            report(
+              undefined,
+              await frodo.idm.mapping.deleteMapping(mapping._id)
+            );
+          } catch (error) {
+            report(error as FrodoError);
+          }
+        }
+        return run.finish();
+      }
+    }
     await frodo.idm.mapping.deleteMappings(
       connectorId,
       moType,

@@ -6,6 +6,7 @@ import { FrodoStubCommand } from '../FrodoCommand';
 import DeleteCmd from './config-delete.js';
 import ExportCmd from './config-export.js';
 import ImportCmd from './config-import.js';
+import PresetCmd from './config-preset.js';
 import ResetCmd from './config-reset.js';
 
 export default function setup() {
@@ -20,6 +21,8 @@ export default function setup() {
   program.addCommand(DeleteCmd().name('delete'), { hidden: true });
   program.addCommand(ExportCmd().name('export'));
   program.addCommand(ImportCmd().name('import'));
+  // presets belong to `config delete`, and are not announced before it
+  program.addCommand(PresetCmd().name('preset'), { hidden: true });
 
   program.addCommand(PullCmd().name('pull'));
   program.addCommand(PushCmd().name('push'));

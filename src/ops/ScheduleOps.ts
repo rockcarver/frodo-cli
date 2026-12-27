@@ -1,3 +1,4 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { configManagerDeleteSchedules } from './configManager/FrConfigSchedulesOps';
 
 /**
@@ -16,7 +17,13 @@ import { configManagerDeleteSchedules } from './configManager/FrConfigSchedulesO
 export async function deleteSchedules(
   scheduleName?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteSchedules(scheduleName, dryRun, allowFailures);
+  return configManagerDeleteSchedules(
+    scheduleName,
+    dryRun,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }

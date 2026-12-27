@@ -87,6 +87,7 @@ const SIGNATURES = [
   'id -i, --mapping-id -> mappingId',
   'id -i, --node-id -> nodeId',
   'id -i, --policy-id -> policyId',
+  'id -i, --preset-id -> presetId',
   'id -i, --profile-id -> profileId',
   'id -i, --proxy-id -> proxyId',
   'id -i, --realm-id -> realmId',
@@ -99,6 +100,7 @@ const SIGNATURES = [
   'id -i, --server-id -> serverId',
   'id -i, --service-id -> serviceId',
   'id -i, --set-id -> setId',
+  'id -i, --setting-id -> settingId',
   'id -i, --software-publisher-id -> softwarePublisherId',
   'id -i, --sub-id -> subId',
   'id -i, --template-id -> templateId',
@@ -209,6 +211,8 @@ const NOT_AN_OBJECT = {
   '--password [password]': 'a credential',
   '--policy <file>': 'a local security policy override file',
   '--port <port>': 'a number',
+  '--preset <built-in|file>':
+    'the name of a built-in preset or the file of one, read and checked before the login; never an object of the tenant',
   '--private-key <file>': 'a file',
   '--profile <name|file>':
     'the id of a bundled or local security profile, or a local profile file: nothing of it is put into a request',
@@ -879,11 +883,13 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
   it('checks what the commands that are not under config pull, push, promote and migrate have, and nothing under them', () => {
     const under = selectors.filter((s) => s.path.startsWith('frodo config '));
     expect(under.filter((s) => s.config).length).toBeGreaterThan(200);
-    // `config delete`, `config export`, `config import` and `config reset` are not left out
+    // `config delete`, `config export`, `config import`, `config preset` and `config reset` are not left out
     expect(
       under
         .filter((s) => !s.config)
-        .every((s) => /^frodo config (delete|export|import|reset)/.test(s.path))
+        .every((s) =>
+          /^frodo config (delete|export|import|preset|reset)/.test(s.path)
+        )
     ).toBe(true);
   });
 });

@@ -10,6 +10,7 @@ import {
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { unreadableSources } from '../../utils/operation/ReferenceDelete';
 import { OperationRun } from '../../utils/OperationRun';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -42,6 +43,8 @@ const NOT_AS_PLANNED: ReadonlySet<string> = new Set<FrodoError['code']>([
 
 /** What a delete of connector servers needs to know besides the name, the dry run and `--allow-failures`. */
 export type DeleteRemoteServersOptions = {
+  /** For a delete of all, why a connector server is kept (a preset): it is named and not deleted. */
+  keep?: KeepRule;
   /** Delete a named connector server although server clusters or connectors still name it. */
   force?: boolean;
   /** With `force`: leave the name in the server clusters that list it. */
@@ -85,6 +88,7 @@ export async function configManagerDeleteRemoteServers(
     force = false,
     keepLinks = false,
     plan = false,
+    keep,
   }: DeleteRemoteServersOptions = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty name must never
@@ -112,7 +116,15 @@ export async function configManagerDeleteRemoteServers(
     );
   }
   return name === undefined
-    ? deleteAllRemoteServers(entity, servers.names, dryRun, allowFailures, plan)
+    ? deleteAllRemoteServers(
+        entity,
+        withoutKept(servers.names, 'connector server', keep, (server) => ({
+          id: server,
+        })),
+        dryRun,
+        allowFailures,
+        plan
+      )
     : deleteNamedRemoteServer(
         name,
         entity,

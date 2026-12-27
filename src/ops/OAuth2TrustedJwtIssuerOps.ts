@@ -9,6 +9,7 @@ import {
   type OAuth2TrustedJwtIssuerSkeleton,
 } from '@rockcarver/frodo-lib';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -701,10 +702,14 @@ function refuseListedIssuer(
  * confirmation and the output of `--dry-run`.
  * @returns {Promise<boolean>} true if the plan could be read, false after printing the error (the guard then does not ask)
  */
-export async function printTrustedIssuerPlan(): Promise<boolean> {
+export async function printTrustedIssuerPlan(
+  keep?: KeepRule
+): Promise<boolean> {
   try {
-    const issuers = sortedById(
-      await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()
+    const issuers = withoutKept(
+      sortedById(await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()),
+      'trusted JWT issuer',
+      keep
     );
     if (issuers.length === 0) {
       printMessage('No trusted JWT issuers found.', 'info');
@@ -741,9 +746,10 @@ export async function printTrustedIssuerPlan(): Promise<boolean> {
  */
 export async function deleteOAuth2TrustedJwtIssuers(
   allowFailures: boolean = false,
-  dryRun: boolean = false
+  dryRun: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  if (dryRun) return printTrustedIssuerPlan();
+  if (dryRun) return printTrustedIssuerPlan(keep);
   const run = new OperationRun({ unit: 'issuer', allowFailures });
   // succeedSpinner and failSpinner open and stop an indicator of their own, so
   // the one that showSpinner opened is stopped here, before the result is shown:
@@ -755,7 +761,11 @@ export async function deleteOAuth2TrustedJwtIssuers(
     // read first and delete one by one, as the library deletes all of them: an issuer that is not a plain name is refused
     const report =
       run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf);
-    for (const issuer of await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()) {
+    for (const issuer of withoutKept(
+      await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers(),
+      'trusted JWT issuer',
+      keep
+    )) {
       if (refuseListedIssuer(run, issuer)) continue;
       try {
         await frodo.oauth2oidc.issuer.deleteOAuth2TrustedJwtIssuer(issuer._id);

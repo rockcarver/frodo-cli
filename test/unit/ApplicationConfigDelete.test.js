@@ -996,3 +996,107 @@ describe('one application by id', () => {
   });
 });
 
+describe('what a preset keeps of an application', () => {
+  test('an application that it keeps is not deleted, and nothing that it owns', async () => {
+    world.apps.alpha = [
+      app('a1', 'Zion Portal', [ref('oauth2Client', 'zion-portal')]),
+      app('a2', 'Other', [ref('oauth2Client', 'other')]),
+    ];
+
+    const outcome = await configManagerDeleteApplications(
+      undefined,
+      'alpha',
+      false,
+      false,
+      undefined,
+      {
+        application: (record) =>
+          record.name === 'Zion Portal' ? 'kept by the preset' : undefined,
+      }
+    );
+
+    expect(outcome).toBe(true);
+    expect(order()).toEqual([
+      'deleteApplication a2 deep=false',
+      'deleteApplicationOwnedObjects Other',
+      '  delete oauth2Client other',
+    ]);
+    expect(output()).toContain(
+      "Keeping application 'Zion Portal' in realm 'alpha': kept by the preset."
+    );
+  });
+
+  const portal = () =>
+    app(
+      'a1',
+      'Zion Portal',
+      [
+        ref('connector', 'ZionDirectory'),
+        ref('mapping', 'systemZion_managedAlpha_user'),
+        ref('oauth2Client', 'zion-portal'),
+        ref('saml2Provider', 'zion-idp'),
+      ],
+      'ZionDirectory'
+    );
+  const spare = ({ kind }) =>
+    kind === 'oauth2Client'
+      ? 'the preset leaves the OAuth2 clients alone'
+      : undefined;
+
+  test('the record and the other objects are deleted, the kept one is named with the reason, and the run succeeds', async () => {
+    world.apps.alpha = [portal()];
+    world.status.a1 = 'inactive';
+
+    const outcome = await configManagerDeleteApplications(
+      undefined,
+      'alpha',
+      false,
+      false,
+      undefined,
+      { owned: spare }
+    );
+
+    expect(outcome).toBe(true);
+    expect(order()).toEqual([
+      'deleteApplication a1 deep=false',
+      'deleteApplicationOwnedObjects Zion Portal',
+      '  delete saml2Provider zion-idp',
+      '  delete mapping systemZion_managedAlpha_user',
+      '  delete connector ZionDirectory',
+    ]);
+    expect(output()).toContain(
+      'Kept OAuth2 client zion-portal: the preset leaves the OAuth2 clients alone'
+    );
+    expect(output()).not.toContain('also used by application');
+  });
+
+  test('the plan says the same, and deletes nothing', async () => {
+    world.apps.alpha = [portal()];
+    world.status.a1 = 'inactive';
+
+    const outcome = await configManagerDeleteApplications(
+      undefined,
+      'alpha',
+      true,
+      false,
+      undefined,
+      { owned: spare }
+    );
+
+    expect(outcome).toBe(true);
+    expect(order()).toEqual([]);
+    expect(output()).toContain(
+      '  - OAuth2 client zion-portal: kept, the preset leaves the OAuth2 clients alone'
+    );
+    expect(output()).toContain('  - SAML provider zion-idp: deleted');
+  });
+
+  test('without a preset nothing is kept', async () => {
+    world.apps.alpha = [portal()];
+    world.status.a1 = 'inactive';
+
+    await configManagerDeleteApplications(undefined, 'alpha');
+
+    expect(order()).toContain('  delete oauth2Client zion-portal');
+  });
+});

@@ -6,6 +6,7 @@ import type { ResetItem } from './ConfigDeleteResetRun';
 import {
   inRealm,
   isDisabledJourney,
+  isKeptPath,
   stockNamesOf,
 } from './ConfigDeleteResetStock';
 import type { Spared } from './ConfigDeleteStepRuns';
@@ -19,6 +20,9 @@ import type { Spared } from './ConfigDeleteStepRuns';
  * that a plan says it, and a run that cannot read it deletes nothing. Keeping is no error.
  *
  * ESVs are not part of it: what a kept object uses is decided with everything else that is left in place.
+ *
+ * Where a preset keeps a value of the tenant in place of the default, what that value names is kept in the same way: it
+ * is what the object names after the run.
  */
 
 /** The export of a journey with what it needs, as the library gives it: only what is read here. */
@@ -76,6 +80,31 @@ const NAMED_BY: Readonly<Record<string, [reason: string, clause: string]>> =
       'which the UI configuration names',
     ],
   });
+
+/** The reason on an object that a kept value names, and its clause. */
+const NAMED_BY_KEPT_VALUE: [reason: string, clause: string] = [
+  'a value that the preset keeps names it',
+  'which a value that the preset keeps names',
+];
+
+/** The settings object of a type that names stock objects, as the tenant holds it; nothing for one it does not hold. */
+async function heldSettings(
+  type: string,
+  realm: string | undefined
+): Promise<Record<string, unknown>> {
+  try {
+    const held =
+      type === 'authn'
+        ? await inRealm(realm as string, () =>
+            frodo.authn.settings.readAuthenticationSettings(false)
+          )
+        : await frodo.idm.config.readConfigEntity('ui/configuration');
+    return (held ?? {}) as Record<string, unknown>;
+  } catch (error) {
+    if (isNotFoundError(error)) return {};
+    throw error;
+  }
+}
 
 /** The words for the objects of a step, one and many, in the line of what a journey needs. */
 const NEEDED: readonly [string, string, string][] = [
@@ -149,16 +178,31 @@ export async function readKeptByDefaults(
   for (const item of items) {
     if (item.action !== 'call' || item.row === undefined) continue;
     const { type } = item.entry;
-    const named = stockNamesOf(
+    const keptPaths = item.keep ?? [];
+    const named: { kind: string; id: string; byKept: boolean }[] = stockNamesOf(
       type,
       resetTargetOf({
         current: {},
         row: item.row,
         ...(item.realm === undefined ? {} : { realm: item.realm }),
-      })
-    );
-    for (const { kind, id } of named) {
-      const [why, clause] = NAMED_BY[type];
+      }),
+      (path) => !isKeptPath(path, keptPaths)
+    ).map((one) => ({ ...one, byKept: false }));
+    const keptPlaces = (path: readonly string[]) => isKeptPath(path, keptPaths);
+    if (keptPaths.length > 0 && Object.hasOwn(NAMED_BY, type)) {
+      try {
+        const held = await heldSettings(type, item.realm);
+        for (const one of stockNamesOf(type, held, keptPlaces)) {
+          named.push({ ...one, byKept: true });
+        }
+      } catch (error) {
+        return {
+          refusal: `The settings ${type}, of which a preset keeps a value, cannot be read (${causeOf(error)}), so what that value names cannot be kept.`,
+        };
+      }
+    }
+    for (const { kind, id, byKept } of named) {
+      const [why, clause] = byKept ? NAMED_BY_KEPT_VALUE : NAMED_BY[type];
       if (kind === 'oauth2-client') {
         for (const realm of realms) keep('oauth-clients', realm, [id], why);
         lines.push(
@@ -174,8 +218,9 @@ export async function readKeptByDefaults(
         const journey = await inRealm(realm, () =>
           frodo.authn.journey.readJourney(id)
         );
-        // a journey that is disabled, like one that is not there, is not kept: the reset of the type refuses it
-        if (isDisabledJourney(journey)) continue;
+        // a journey that is disabled, like one that is not there, is not kept: the reset of the type refuses it. One
+        // that a kept value names is not written by the reset, so it stays as it is
+        if (!byKept && isDisabledJourney(journey)) continue;
       } catch (error) {
         if (isNotFoundError(error)) continue;
         return {

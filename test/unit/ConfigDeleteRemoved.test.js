@@ -157,6 +157,7 @@ describe('frodo config delete is the delete of the whole configuration and nothi
         'export',
         'import',
         'migrate',
+        'preset',
         'promote',
         'pull',
         'push',

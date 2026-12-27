@@ -2,6 +2,7 @@ import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -149,7 +150,8 @@ export async function configManagerImportLocales(
 export async function configManagerDeleteLocales(
   localeName?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty name must never
   // select every locale
@@ -165,10 +167,16 @@ export async function configManagerDeleteLocales(
   try {
     const locales = await readConfigEntitiesByType('uilocale');
     // the library selects the ids that start with `uilocale` (no slash)
-    const selectedLocales = locales.filter((locale) =>
+    const found = locales.filter((locale) =>
       named
         ? locale._id === `${LOCALE_ID_PREFIX}${localeName}`
         : locale._id.startsWith(LOCALE_ID_PREFIX)
+    );
+    const selectedLocales = withoutKept(
+      found,
+      'locale',
+      named ? undefined : keep,
+      (locale) => ({ id: locale._id.slice(LOCALE_ID_PREFIX.length) })
     );
     if (selectedLocales.length === 0) {
       if (named) {

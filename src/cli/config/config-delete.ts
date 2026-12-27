@@ -10,10 +10,15 @@ import { parseInclude } from '../../ops/ConfigDeleteInclude';
 import { readKeptByDefaults } from '../../ops/ConfigDeleteKeptByDefaults';
 import {
   confirmationOf,
+  plannedSteps,
+  preparePreset,
   rerunCommand,
   runConfigDelete,
 } from '../../ops/ConfigDeleteOps';
 import type { DeleteRequest } from '../../ops/ConfigDeleteOps';
+import { BUILT_IN_PRESETS, commandPreset } from '../../ops/ConfigDeletePreset';
+import type { ConfigDeletePreset } from '../../ops/ConfigDeletePreset';
+import type { PresetResolution } from '../../ops/ConfigDeletePresetResolve';
 import { deploymentMapReset } from '../../ops/ConfigDeleteReset';
 import { resetOffered } from '../../ops/ConfigDeleteResetRun';
 import {
@@ -22,9 +27,10 @@ import {
   scopeOf,
 } from '../../ops/ConfigDeleteScope';
 import { resolveSelf } from '../../ops/ConfigDeleteSelf';
-import { STEP_RUNS } from '../../ops/ConfigDeleteStepRuns';
-import { baselineOf, stepsFor } from '../../ops/ConfigDeleteSteps';
+import { PRESET_CHECKS, STEP_RUNS } from '../../ops/ConfigDeleteStepRuns';
+import { baselineOf } from '../../ops/ConfigDeleteSteps';
 import type { Deployment } from '../../ops/ConfigDeleteSteps';
+import { PRESET_SCHEMA_URL } from '../../ops/ConfigPresetSchema';
 import {
   checkBulkDelete,
   confirmBulkDelete,
@@ -131,6 +137,15 @@ export default function setup() {
       )
     )
     .addOption(
+      // never saved as a default: a saved preset would change what every later run deletes
+      markNeverSaved(
+        new Option(
+          '--preset <built-in|file>',
+          `Use a preset, which says what the run leaves alone (types, named objects and, with --reset, values of the settings) and what it includes: the name of a built-in preset (${BUILT_IN_PRESETS.join(', ')}) or the file of one (a file called sandbox is ./sandbox). standard, which is also what a run without --preset does, changes nothing. sandbox empties the tenant and keeps its plumbing: it leaves the log exporters, CORS, the cookie domains and the email provider alone and keeps the baseurl service of every realm. A preset never widens the scope and is never saved as a default, and what it keeps is no error. What it names that the tenant does not have is listed as not found here and the run goes on; what its require names must be there. --include adds to what it includes, and is refused for a type that it leaves alone. The file is read before the login and checked against the tenant before the first write.`
+        )
+      )
+    )
+    .addOption(
       new Option(
         '-d, --dry-run',
         'Show what would be deleted, in the order it would be deleted, and delete nothing. The exit code is 1 for what the plan already shows as kept or refused (an id that is not a plain name is refused in a plan as in a run); it cannot know that a delete will fail (a delete that fails, an id that the library refuses, a name that IDM cannot address), so a real run can exit 1 where the plan exits 0.'
@@ -162,34 +177,69 @@ export default function setup() {
     .realmPickerOnlyWith('realmOnly')
     .addHelpText(
       'after',
-      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment variables last, followed by the environment secrets when --include secrets is given. A variable or secret that something left in place still uses is kept, because an ESV that is gone can stop AM from starting, and a line says what uses it: the command reads the tenant again after its deletes and resets and looks for the id (esv-a-b) and the placeholder name (esv.a.b) in every configuration, script and secret store mapping, and in the values of the variables that are kept. Where something cannot be read, the ESVs that could be used there are kept and the command exits with code 1, which --allow-failures does not change; the admin federation providers, which a service account may not read, are the exception: the run says before it deletes anything that it does not look at them, and keeps nothing for them. A name that a script builds at run time without a literal start cannot be seen. The log exporters are deleted only with --include telemetry, and a run without it says that it never touched them. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept. --force deletes such a journey after clearing it in its holders. A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. So is a journey that the identity the run logs in as names (an OAuth2 client or an AI agent that the run spares): it is never cleared, so the journey stays, and the exit code is 1. Run the same command again to continue after a partial run.\n` +
-        `The command never deletes the root realm itself, a system object, an internal system role, a settings object, a managed object type or the identity it runs as. With --reset it also returns settings objects to their verified default (a reset overwrites what the object holds now, and nothing that was deleted is recreated), and it never touches custom domains, admin federation, certificates, service accounts or log keys. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. The circles of trust of a realm are deleted by frodo saml cot delete and by this command, which deletes them after the SAML providers and keeps the guard of frodo saml cot delete: a circle that still lists a provider that exists is kept, with exit code 1 that --allow-failures does not forgive (the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists, and a SAML 2.0 provider that this run deletes does not), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists), and no circle is touched when the providers cannot be read, also with --force. The record that decides the whole-configuration delete, circles of trust included, is proposed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0077-one-object-or-type-is-deleted-by-its-own-group-the-configuration-group-deletes-the-whole-configuration-and-what-a-reset-tenant-needs-stays-unless-it-is-named.md. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet, except the few that the regular delete commands spare (default scripts, DataStoreService, the endpoints that run a script file, and, where the tenant has Identity Governance, its endpoints, schedules and email templates): there is no baseline of platform defaults, so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
-        `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).\n\n` +
-        `Usage Examples:\n` +
-        `  Show what would be deleted from every realm and from the tenant, and delete nothing:\n` +
-        c.command(`  $ frodo config delete --all -d ${s.connId}\n`) +
-        `  Show what would be deleted of the static configuration only:\n` +
-        c.command(`  $ frodo config delete --all --static -d ${s.connId}\n`) +
-        `  Show what would be deleted in the bravo realm only:\n` +
+      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment variables last, followed by the environment secrets when --include secrets is given. A variable or secret that something left in place still uses is kept, because an ESV that is gone can stop AM from starting, and a line says what uses it: the command reads the tenant again after its deletes and resets and looks for the id (esv-a-b) and the placeholder name (esv.a.b) in every configuration, script and secret store mapping, and in the values of the variables that are kept. Where something cannot be read, the ESVs that could be used there are kept and the command exits with code 1, which --allow-failures does not change; the admin federation providers, which a service account may not read, are the exception: the run says before it deletes anything that it does not look at them, and keeps nothing for them. A name that a script builds at run time without a literal start cannot be seen. The log exporters are deleted only with --include telemetry, and a run without it says that it never touched them. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept. --force deletes such a journey after clearing it in its holders. A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. So is a journey that the identity the run logs in as names (an OAuth2 client or an AI agent that the run spares): it is never cleared, so the journey stays, and the exit code is 1. Run the same command again to continue after a partial run.
+` +
+        `The command never deletes the root realm itself, a system object, an internal system role, a settings object, a managed object type or the identity it runs as. With --reset it also returns settings objects to their verified default (a reset overwrites what the object holds now, and nothing that was deleted is recreated), and it never touches custom domains, admin federation, certificates, service accounts or log keys. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. The circles of trust of a realm are deleted by frodo saml cot delete and by this command, which deletes them after the SAML providers and keeps the guard of frodo saml cot delete: a circle that still lists a provider that exists is kept, with exit code 1 that --allow-failures does not forgive (the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists, and a SAML 2.0 provider that this run deletes does not), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists), and no circle is touched when the providers cannot be read, also with --force. The record that decides the whole-configuration delete, circles of trust included, is proposed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0077-one-object-or-type-is-deleted-by-its-own-group-the-configuration-group-deletes-the-whole-configuration-and-what-a-reset-tenant-needs-stays-unless-it-is-named.md. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet, except the few that the regular delete commands spare (default scripts, DataStoreService, the endpoints that run a script file, and, where the tenant has Identity Governance, its endpoints, schedules and email templates): there is no baseline of platform defaults, so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.
+` +
+        `frodo config preset helps to write a preset file and checks it (type list, object list, value list, check), and ${PRESET_SCHEMA_URL} is the JSON Schema for an editor, named in a $schema member of the file. A preset file is JSON: {"kind": "preset", "schema": 1, "title": "Our sandbox", "extends": "sandbox", "include": ["authn"], "exclude": ["themes"], "keep": {"objects": {"services": ["validation"]}, "values": {"ui-config": ["configuration.platformSettings.loginUrl"]}, "realms": {"alpha": {"values": {"authn": ["general.externalLoginPageUrl"]}}}}, "require": {"services": ["oauth-oidc"]}}. Only kind and schema are needed. extends names a built-in preset (default: standard), whose lists are added to; include and exclude of the file win over it, name by name. include and exclude take the names of the types that --include and the config pull commands use (cors is both the CORS configurations and the IDM CORS filter, and secrets cannot be included in a file). exclude leaves a type alone: nothing of it is deleted or reset, also not as a part of an application. What the objects of a left-alone type own or name stays too: the OAuth2 clients, providers, mappings and connector of every application when apps is left alone, and the journeys that such objects name. keep.objects keeps named objects of a type, with * as the only wildcard: by id for OAuth2 clients, agents and AI agents, CIMD profiles, trusted issuers, software publishers, IGA workflows, CORS configurations, log exporters, services, secret store mappings, variables and secrets; by name for applications, journeys, schedules, endpoints, locales, connectors, connector mappings, connector servers, remote proxies and email templates; by either for scripts, themes, custom nodes and internal roles; SAML providers by entity id and circles of trust by name; policies and policy sets by name, resource types by name or id; terms and conditions by version. What a kept object holds or needs stays with it: the OAuth2 client, providers, mappings and connector of a kept application, the policy set and resource type of a kept policy, the circle of trust of a kept SAML provider and the journey that a kept client, provider or AI agent names, also with --force and also when the scope of the run leaves the type of the kept object out (--static, --dynamic, --global-only): it is then still looked up, and require is checked. What a kept object needs that the run deletes, for example a script or a journey, is listed as a warning before the first step, as far as it can be seen: a name that is built at run time cannot be seen. keep.values keeps the value that the tenant holds at a key path of a settings object on a reset (dot separated, \\. for a dot in a key; for cors: urlPatterns and initParams.<name>). require has the shape of keep.objects: what it names is kept and must be there. keep.realms.<realm> and require.realms.<realm> apply to that realm only. A preset may be used for more than one tenant: a named object, a realm, a value or a type that this tenant does not have is listed as not found here, with a hint for a near miss, before anything is deleted, and the run goes on. A mistake in the file (not JSON, an unknown member or type name, a path that is no key path) refuses the run before the login; what require names and the tenant lacks, or a check that cannot be read, refuses it before anything is deleted.
+` +
+        `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).
+
+` +
+        `Usage Examples:
+` +
+        `  Show what would be deleted from every realm and from the tenant, and delete nothing:
+` +
+        c.command(`  $ frodo config delete --all -d ${s.connId}
+`) +
+        `  Show what would be deleted of the static configuration only:
+` +
+        c.command(`  $ frodo config delete --all --static -d ${s.connId}
+`) +
+        `  Show what would be deleted in the bravo realm only:
+` +
         c.command(
-          `  $ frodo config delete --all --realm-only -d ${s.connId} bravo\n`
+          `  $ frodo config delete --all --realm-only -d ${s.connId} bravo
+`
         ) +
-        `  Show what would be deleted when the values of the ESV secrets are included as well, and delete nothing:\n` +
+        `  Show what would be deleted when the values of the ESV secrets are included as well, and delete nothing:
+` +
         c.command(
-          `  $ frodo config delete --all --include secrets -d ${s.connId}\n`
+          `  $ frodo config delete --all --include secrets -d ${s.connId}
+`
         ) +
-        `  Show what would be deleted when the log exporters are included as well, and delete nothing:\n` +
+        `  Show what would be deleted when the log exporters are included as well, and delete nothing:
+` +
         c.command(
-          `  $ frodo config delete --all --include telemetry -d ${s.connId}\n`
+          `  $ frodo config delete --all --include telemetry -d ${s.connId}
+`
         ) +
-        `  Show what would be deleted and which settings types would be returned to their default, and change nothing:\n` +
-        c.command(`  $ frodo config delete --all --reset -d ${s.connId}\n`) +
-        `  Show the same when the guarded type audit is returned as well:\n` +
+        `  Show what would be deleted and which settings types would be returned to their default, and change nothing:
+` +
+        c.command(`  $ frodo config delete --all --reset -d ${s.connId}
+`) +
+        `  Show what an emptied sandbox tenant keeps when the built-in preset sandbox is used, and change nothing:
+` +
         c.command(
-          `  $ frodo config delete --all --reset --include audit -d ${s.connId}\n`
+          `  $ frodo config delete --all --reset --preset sandbox -d ${s.connId}
+`
         ) +
-        `  Delete the whole configuration except the values of the ESV secrets and the log exporters, without asking, which is required without a terminal (without -y a terminal is asked to type the host name first):\n` +
-        c.command(`  $ frodo config delete --all -y ${s.connId}\n`)
+        `  Show the same with a preset of your own file:
+` +
+        c.command(
+          `  $ frodo config delete --all --reset --preset ./sandbox.preset.json -d ${s.connId}
+`
+        ) +
+        `  Show the same when the guarded type audit is returned as well:
+` +
+        c.command(
+          `  $ frodo config delete --all --reset --include audit -d ${s.connId}
+`
+        ) +
+        `  Delete the whole configuration except the values of the ESV secrets and the log exporters, without asking, which is required without a terminal (without -y a terminal is asked to type the host name first):
+` +
+        c.command(`  $ frodo config delete --all -y ${s.connId}
+`)
     )
     .action(
       // implement command logic inside action handler
@@ -249,6 +299,22 @@ export default function setup() {
         }
         const include = (parsedInclude as { include: ReadonlySet<string> })
           .include;
+        // the preset is read and checked once, before the login; nothing falls back to another one
+        let preset: ConfigDeletePreset | undefined;
+        if (Object.hasOwn(options, 'preset') && options.preset !== undefined) {
+          const loaded = commandPreset(options.preset, include, (path) =>
+            frodo.utils.getFilePath(path, false)
+          );
+          if (Object.hasOwn(loaded, 'refusal')) {
+            printMessage(
+              `${(loaded as { refusal: string }).refusal} Nothing was deleted.`,
+              'error'
+            );
+            process.exitCode = 1;
+            return;
+          }
+          preset = (loaded as { preset: ConfigDeletePreset }).preset;
+        }
         // nothing is asked of a person who cannot be asked, and the refusal comes
         // before the login, which a refused run does not need
         // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
@@ -356,12 +422,34 @@ export default function setup() {
           getRealm: () => state.getRealm(),
           keptByDefaults: readKeptByDefaults,
           scanEsvUses,
+          ...(preset === undefined ? {} : PRESET_CHECKS),
           esvNotesBeforeDelete,
         };
-        const steps = stepsFor(deployment, scope, include);
+        // what the preset asks of the tenant is checked before anything is written, also with -y and -d
+        if (preset !== undefined) {
+          const prepared = await preparePreset(
+            request,
+            preset,
+            available,
+            deps
+          );
+          if (Object.hasOwn(prepared, 'refusal')) {
+            printMessage(
+              `${(prepared as { refusal: string }).refusal} Nothing was deleted.`,
+              'error'
+            );
+            process.exitCode = 1;
+            return;
+          }
+          request.preset = {
+            preset,
+            resolution: (prepared as { resolution: PresetResolution })
+              .resolution,
+          };
+        }
         const { what, warning } = confirmationOf(
           request,
-          steps,
+          plannedSteps(request),
           baselineOf(deployment)
         );
         if (
@@ -378,6 +466,14 @@ export default function setup() {
                 host: host ?? hostName,
                 realm: named,
                 ...options,
+                // a file of a working directory is named by its whole path, so that the copy reads the same file
+                ...(preset !== undefined &&
+                !preset.builtIn &&
+                state.getDirectory()
+                  ? {
+                      preset: frodo.utils.getFilePath(preset.argument, false),
+                    }
+                  : {}),
               }),
             },
             showPlan: planAfterHeading(async () => {

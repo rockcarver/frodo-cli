@@ -10,6 +10,7 @@ import {
   previewDeleteAll,
   previewDeleteOne,
 } from '../utils/operation/DeletePreview';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -939,7 +940,8 @@ export async function deleteSecretStoreMappings(
   secretStoreId: string,
   secretStoreTypeId?: string,
   global: boolean = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -953,10 +955,10 @@ export async function deleteSecretStoreMappings(
       secretStoreTypeId ??
       (await readSecretStore(secretStoreId, undefined, global))._type._id;
     const report = run.resultCallback<SecretStoreMappingSkeleton>();
-    for (const mapping of await readSecretStoreMappings(
-      secretStoreId,
-      typeId,
-      global
+    for (const mapping of withoutKept(
+      await readSecretStoreMappings(secretStoreId, typeId, global),
+      'secret store mapping',
+      keep
     )) {
       if (refuseListedMapping(run, mapping, secretStoreId)) continue;
       try {
@@ -1005,13 +1007,14 @@ export async function printSecretStoreMappingDeletePlan(
   secretStoreId: string,
   secretStoreTypeId: string | undefined,
   global: boolean = false,
-  secretId?: string
+  secretId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
   try {
-    const mappings = await readSecretStoreMappings(
-      secretStoreId,
-      secretStoreTypeId,
-      global
+    const mappings = withoutKept(
+      await readSecretStoreMappings(secretStoreId, secretStoreTypeId, global),
+      'secret store mapping',
+      keep
     );
     const selected =
       secretId === undefined

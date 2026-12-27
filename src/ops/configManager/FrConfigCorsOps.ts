@@ -1,5 +1,6 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../../utils/advice/ErrorCause';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import {
   isPlainName,
@@ -8,6 +9,7 @@ import {
   shownIdInSingleQuotes,
 } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
+import { keptValuesOf, type MissingPath } from '../ConfigDeleteResetCore';
 import { pullToFolder, pushFromFolder } from '../FileSetRuns';
 
 const { getFilePath } = frodo.utils;
@@ -114,50 +116,93 @@ function canonical(value: unknown): string | undefined {
   return JSON.stringify(value);
 }
 
+/** The part of the filter that a reset writes: its defaults, with the values that a preset keeps put back. */
+type FilterTarget = {
+  initParams: Record<string, unknown>;
+  urlPatterns?: unknown;
+};
+
 /**
- * The keys of `initParams` that differ from the defaults (a key that the tenant has and the default
+ * What the filter is returned to: the default `initParams` and `urlPatterns`, with the values that the tenant holds at
+ * the kept paths (`initParams.<name>`, `urlPatterns`) put back.
+ * @param {Record<string, any>} entity the IDM CORS filter as the tenant has it
+ * @param {string[][]} keep the kept key paths, as parts
+ * @returns {{ target: FilterTarget; kept: string[]; missing: string[] }} the target, the paths that made a difference and the ones that neither has
+ */
+function filterTarget(
+  entity: Record<string, any>,
+  keep: string[][]
+): { target: FilterTarget; kept: string[]; missing: MissingPath[] } {
+  const defaults = {
+    initParams: { ...IDM_CORS_FILTER_DEFAULTS.initParams },
+    urlPatterns: [...IDM_CORS_FILTER_DEFAULTS.urlPatterns],
+  };
+  if (keep.length === 0) return { target: defaults, kept: [], missing: [] };
+  const values = keptValuesOf({ current: entity, target: defaults, keep });
+  return {
+    target: values.target as FilterTarget,
+    kept: values.kept,
+    missing: values.missing,
+  };
+}
+
+/**
+ * The keys of `initParams` that differ from the target (a key that the tenant has and the target
  * has not counts: the reset removes it), and whether `urlPatterns` differs.
  * @param {Record<string, any>} entity the IDM CORS filter as the tenant has it
+ * @param {FilterTarget} target what the reset writes
  * @returns {{ initParams: string[]; urlPatterns: boolean }} what differs, by name only
  */
-function filterDifferences(entity: Record<string, any>): {
+function filterDifferences(
+  entity: Record<string, any>,
+  target: FilterTarget
+): {
   initParams: string[];
   urlPatterns: boolean;
 } {
-  const defaults = IDM_CORS_FILTER_DEFAULTS.initParams as Record<
-    string,
-    unknown
-  >;
+  const wanted = target.initParams;
   const have =
     entity.initParams &&
     typeof entity.initParams === 'object' &&
     !Array.isArray(entity.initParams)
       ? (entity.initParams as Record<string, unknown>)
       : {};
-  const keys = [...new Set([...Object.keys(defaults), ...Object.keys(have)])];
+  const keys = [...new Set([...Object.keys(wanted), ...Object.keys(have)])];
   return {
     initParams: keys.filter(
-      (key) => canonical(have[key]) !== canonical(defaults[key])
+      (key) => canonical(have[key]) !== canonical(wanted[key])
     ),
     urlPatterns:
-      canonical(entity.urlPatterns) !==
-      canonical(IDM_CORS_FILTER_DEFAULTS.urlPatterns),
+      canonical(entity.urlPatterns) !== canonical(target.urlPatterns),
   };
 }
 
 /**
  * The IDM CORS filter as a reset writes it: the entity that the tenant has, with `initParams` and
- * `urlPatterns` replaced by the defaults. Every other key stays (the filter class among them).
+ * `urlPatterns` replaced by the target. Every other key stays (the filter class among them).
  * @param {Record<string, any>} entity the IDM CORS filter as the tenant has it
+ * @param {FilterTarget} target what the reset writes
  * @returns {Record<string, any>} the entity to write
  */
-function resetFilter(entity: Record<string, any>): Record<string, any> {
-  return {
+function resetFilter(
+  entity: Record<string, any>,
+  target: FilterTarget
+): Record<string, any> {
+  const written: Record<string, any> = {
     ...entity,
-    initParams: { ...IDM_CORS_FILTER_DEFAULTS.initParams },
-    urlPatterns: [...IDM_CORS_FILTER_DEFAULTS.urlPatterns],
+    initParams: { ...target.initParams },
+    urlPatterns: target.urlPatterns,
   };
+  // a kept path that the tenant does not hold is absent in what is written
+  if (target.urlPatterns === undefined) delete written.urlPatterns;
+  return written;
 }
+
+/** ` (kept: a, b)` for the kept paths that made a difference, and nothing for none. */
+const keptText = (kept: string[]): string =>
+  kept.length > 0
+    ? ` (kept: ${kept.map((path) => printable(path)).join(', ')})`
+    : '';
 
 /**
  * Resets the IDM CORS filter to its defaults, as one operation of the run: reads it, merges the
@@ -167,12 +212,14 @@ function resetFilter(entity: Record<string, any>): Record<string, any> {
  * @param {OperationRun} run the run that counts the operations
  * @param {boolean} dryRun true to only read and say what would be reset
  * @param {boolean} plan true for the plan shown before a question
+ * @param {string[][]} keep the key paths that a preset keeps, as parts
  * @returns {Promise<IdmFilterOutcome>} how the part ended
  */
 async function resetIdmCorsFilter(
   run: OperationRun,
   dryRun: boolean,
-  plan: boolean
+  plan: boolean,
+  keep: string[][] = []
 ): Promise<IdmFilterOutcome> {
   if (state.getDeploymentType() === CLASSIC_DEPLOYMENT_TYPE_KEY) {
     printMessage(
@@ -199,11 +246,15 @@ async function resetIdmCorsFilter(
     run.recordFailure('IDM CORS filter', causeOf(error));
     return 'failed';
   }
-  const differences = filterDifferences(entity);
+  // a kept path that is nowhere has nothing to keep; a preset says so before the run
+  const { target, kept } = filterTarget(entity, keep);
+  const differences = filterDifferences(entity, target);
   if (differences.initParams.length === 0 && !differences.urlPatterns) {
     run.recordSuccess();
     printMessage(
-      'IDM CORS filter: already at the default values, nothing to write'
+      kept.length === 0
+        ? 'IDM CORS filter: already at the default values, nothing to write'
+        : `IDM CORS filter: already at the default values apart from what is kept${keptText(kept)}, nothing to write`
     );
     return 'already';
   }
@@ -216,15 +267,17 @@ async function resetIdmCorsFilter(
     ];
     run.recordSuccess();
     printMessage(
-      `${leadOf(plan)}Resetting IDM CORS filter: ${parts.join(' and ')} would be set to the default values${'filterClass' in entity ? ', the filter class is kept' : ''}`
+      `${leadOf(plan)}Resetting IDM CORS filter: ${parts.join(' and ')} would be set to the default values${'filterClass' in entity ? ', the filter class is kept' : ''}${keptText(kept)}`
     );
     return 'reset';
   }
   try {
-    await updateConfigEntity(IDM_CORS_FILTER_ID, resetFilter(entity));
+    await updateConfigEntity(IDM_CORS_FILTER_ID, resetFilter(entity, target));
     run.recordSuccess();
     printMessage(
-      'Reset IDM CORS filter: initParams and urlPatterns are at the default values.'
+      kept.length === 0
+        ? 'Reset IDM CORS filter: initParams and urlPatterns are at the default values.'
+        : `Reset IDM CORS filter: initParams and urlPatterns are at the default values apart from what is kept${keptText(kept)}.`
     );
     return 'reset';
   } catch (error) {
@@ -257,16 +310,57 @@ export async function configManagerResetCorsFilter(
 }
 
 /**
+ * The IDM CORS filter as the tenant has it, for the list of the values that a preset can keep.
+ * @returns {Promise<Record<string, unknown> | undefined>} the filter, or nothing on a deployment or a tenant without it
+ */
+export async function configManagerReadCorsFilter(): Promise<
+  Record<string, unknown> | undefined
+> {
+  if (state.getDeploymentType() === CLASSIC_DEPLOYMENT_TYPE_KEY) {
+    return undefined;
+  }
+  try {
+    return await readConfigEntity(IDM_CORS_FILTER_ID);
+  } catch (error) {
+    if (isNotFoundError(error)) return undefined;
+    throw error;
+  }
+}
+
+/**
+ * The kept paths of a preset that neither the filter of the tenant nor the default holds, read before a run writes
+ * anything.
+ * @param {string[][]} keep the key paths, as parts
+ * @returns {Promise<MissingPath[]>} the paths that neither holds; none on a deployment or a tenant without the filter
+ * @throws {Error} if the filter cannot be read
+ */
+export async function configManagerUnknownCorsKeeps(
+  keep: string[][]
+): Promise<MissingPath[]> {
+  if (state.getDeploymentType() === CLASSIC_DEPLOYMENT_TYPE_KEY) return [];
+  let entity: Record<string, any>;
+  try {
+    entity = await readConfigEntity(IDM_CORS_FILTER_ID);
+  } catch (error) {
+    if (isNotFoundError(error)) return [];
+    throw error;
+  }
+  return filterTarget(entity, keep).missing;
+}
+
+/**
  * The same reset of the IDM CORS filter, answering how it ended, for `frodo config reset`: a filter that the tenant does
  * not have is not a failure there.
  * @param {boolean} dryRun true to only read and say what would be reset. Default: false
+ * @param {string[][]} keep the key paths that a preset keeps, as parts. Default: none
  * @returns {Promise<IdmFilterOutcome>} how it ended
  */
 export async function configManagerResetCorsFilterOutcome(
-  dryRun: boolean = false
+  dryRun: boolean = false,
+  keep: string[][] = []
 ): Promise<IdmFilterOutcome> {
   const run = new OperationRun({ unit: 'CORS operation' });
-  return resetIdmCorsFilter(run, dryRun, false);
+  return resetIdmCorsFilter(run, dryRun, false, keep);
 }
 
 /**
@@ -286,13 +380,25 @@ export async function configManagerResetCorsFilterOutcome(
  * @param {object} options more options
  * @param {boolean} options.deep true to also reset the IDM CORS filter to its defaults. Default: false
  * @param {boolean} options.plan true if the dry run is the plan shown before a question, so its lines say plan. Default: false
+ * @param {string[][]} options.keep with `deep`, the key paths of the filter whose values are kept. Default: none
+ * @param {KeepRule} options.keepConfiguration for a delete of all, why a configuration is kept (a preset)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerDeleteCors(
   id?: string,
   dryRun: boolean = false,
   allowFailures: boolean = false,
-  { deep = false, plan = false }: { deep?: boolean; plan?: boolean } = {}
+  {
+    deep = false,
+    plan = false,
+    keep = [],
+    keepConfiguration,
+  }: {
+    deep?: boolean;
+    plan?: boolean;
+    keep?: string[][];
+    keepConfiguration?: KeepRule;
+  } = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty id must never select every configuration
   const named = id !== undefined;
@@ -320,7 +426,12 @@ export async function configManagerDeleteCors(
   if (!listFailed) {
     const selected = named
       ? listed.filter((configuration) => configuration._id === id)
-      : listed;
+      : withoutKept(
+          listed,
+          'CORS configuration',
+          keepConfiguration,
+          (configuration) => ({ id: configuration._id as string })
+        );
     if (named && selected.length === 0) {
       printMessage(
         `CORS configuration ${shownIdInSingleQuotes(id)} not found.`,
@@ -364,7 +475,7 @@ export async function configManagerDeleteCors(
   }
 
   const idmOutcome = deep
-    ? await resetIdmCorsFilter(run, dryRun, plan)
+    ? await resetIdmCorsFilter(run, dryRun, plan, keep)
     : undefined;
 
   const succeeded = run.finish();

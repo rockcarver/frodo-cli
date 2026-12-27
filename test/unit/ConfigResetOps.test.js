@@ -401,6 +401,40 @@ describe('the question and the copyable line of config reset', () => {
   });
 });
 
+describe('the question and the copyable line of a reset with a preset', () => {
+  const preset = { builtIn: true, argument: 'sandbox', include: new Set() };
+
+  test('the question says that the preset applies, and what of it was not found', () => {
+    const { deps } = world();
+    const { warning } = resetConfirmationOf(
+      request({
+        preset: {
+          preset: {
+            ...preset,
+            exclude: new Set(),
+            keep: { values: new Map() },
+            realms: new Map(),
+          },
+          resolution: { kept: [], notFound: ['x'], notes: [] },
+        },
+      }),
+      NOW,
+      {},
+      deps.baselines.cloud
+    );
+
+    expect(warning).toContain(
+      'The preset sandbox is applied, as the plan above says. 1 entry of it was not found here: see the plan above.'
+    );
+  });
+
+  test('the footer carries --preset, without which it would reset what the preset keeps', () => {
+    expect(
+      rerunCommand({ command: 'reset', host: 'h', preset: 'sandbox' })
+    ).toBe('frodo config reset --all --preset sandbox --yes h');
+  });
+});
+
 describe('the names that --include of config reset takes', () => {
   test('are the guarded types with a default, and no name of a step that deletes', () => {
     expect([...RESET_INCLUDE_NAMES].sort()).toEqual(

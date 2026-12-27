@@ -85,6 +85,13 @@ function textAt(value: unknown, path: readonly string[]): string | undefined {
   return typeof node === 'string' && node !== '' ? node : undefined;
 }
 
+/** Whether a path is one that is kept, or lies under one. */
+export const isKeptPath = (
+  path: readonly string[],
+  keep: readonly (readonly string[])[]
+): boolean =>
+  keep.some((kept) => kept.every((part, index) => path[index] === part));
+
 /** Whether a journey as it is read says that it is disabled. One that says nothing is enabled. */
 export function isDisabledJourney(journey: unknown): boolean {
   return (
@@ -171,16 +178,19 @@ async function problemOf(
  * The stock objects that the target of a settings type names, each once, in the order of the references.
  * @param {string} type the name of the settings type
  * @param {Record<string, unknown>} target what would be written
+ * @param {(path: readonly string[]) => boolean} [at] the places that are looked at. Default: all
  * @returns {{ kind: StockKind; id: string }[]} the objects, none for a type that names none
  */
 export function stockNamesOf(
   type: string,
-  target: Record<string, unknown>
+  target: Record<string, unknown>,
+  at: (path: readonly string[]) => boolean = () => true
 ): { kind: StockKind; id: string }[] {
   const named = new Map<string, { kind: StockKind; id: string }>();
   for (const { kind, path } of Object.hasOwn(STOCK_REFERENCES, type)
     ? STOCK_REFERENCES[type]
     : []) {
+    if (!at(path)) continue;
     const id = textAt(target, path);
     if (id !== undefined) named.set(JSON.stringify([kind, id]), { kind, id });
   }
@@ -193,15 +203,18 @@ export function stockNamesOf(
  * @param {string} type the name of the settings type
  * @param {Record<string, unknown>} target what would be written
  * @param {string} [realm] the realm, for a type of a realm
+ * @param {string[][]} [keep] the paths that a preset keeps: what is there is the tenant's own and is not checked
  * @returns {Promise<StockProblem[]>} what is wrong, in the order of the references
  */
 export async function stockProblemsOf(
   type: string,
   target: Record<string, unknown>,
-  realm?: string
+  realm?: string,
+  keep: readonly (readonly string[])[] = []
 ): Promise<StockProblem[]> {
   const problems: StockProblem[] = [];
-  for (const { kind, id } of stockNamesOf(type, target)) {
+  const written = stockNamesOf(type, target, (path) => !isKeptPath(path, keep));
+  for (const { kind, id } of written) {
     const problem = await problemOf(kind, id, realm);
     if (problem !== undefined) problems.push(problem);
   }

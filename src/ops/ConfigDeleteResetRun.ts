@@ -8,7 +8,12 @@ import {
 } from './configDeleteBaseline';
 import { SHIPPED_ROWS } from './configDeleteBaseline/cloud';
 import { deploymentMapReset, type ResetStep } from './ConfigDeleteReset';
-import { inspectRow, ownItems, ownMembers } from './ConfigDeleteResetCore';
+import {
+  inspectRow,
+  ownItems,
+  ownMembers,
+  type MissingPath,
+} from './ConfigDeleteResetCore';
 import type { ResetRun } from './ConfigDeleteResetRuns';
 import type { DeleteScope } from './ConfigDeleteScope';
 import type { Deployment } from './ConfigDeleteSteps';
@@ -69,13 +74,18 @@ export type ResetFacts = {
   realms: readonly string[];
   /** The names that were included with `--include`. */
   include: ReadonlySet<string>;
+  /** The types that a preset leaves alone. */
+  exclude?: ReadonlySet<string>;
+  /** The key paths, as parts, whose values a preset keeps, for a type (and realm). */
+  keepValues?: (type: string, realm?: string) => string[][];
 };
 
 /**
  * What the run does with one settings type: `call` runs its writer, `spared` is a guarded type whose name was not
- * included, `kept` is a type that has no verified default (no row, or a table entry without a source of a default).
+ * included, `kept` is a type that has no verified default (no row, or a table entry without a source of a default),
+ * `excluded` is a type that a preset leaves alone.
  */
-export type ResetAction = 'call' | 'spared' | 'kept';
+export type ResetAction = 'call' | 'spared' | 'kept' | 'excluded';
 
 /** One settings type in one place: the type, the realm of a realm type, the row and what is done. */
 export type ResetItem = {
@@ -84,6 +94,8 @@ export type ResetItem = {
   realm?: string;
   /** Only for the action `call`. */
   row?: SettingsRow;
+  /** Only for the action `call`: the key paths that a preset keeps. */
+  keep?: string[][];
   action: ResetAction;
 };
 
@@ -209,6 +221,9 @@ export function resetItemsAt(
   return resetEntriesAt(facts.deployment, facts.scope, phase, when).map(
     (entry): ResetItem => {
       const place = phase === 'realm' ? { realm } : {};
+      if (facts.exclude?.has(entry.type)) {
+        return { entry, ...place, action: 'excluded' };
+      }
       // a type that has no row, or no source of a default, has no verified default: it is kept as it is
       const row =
         entry.source === 'row' ? rows.find(entry.type, realm) : undefined;
@@ -216,7 +231,14 @@ export function resetItemsAt(
       if (entry.guarded && !facts.include.has(entry.type)) {
         return { entry, ...place, action: 'spared' };
       }
-      return { entry, ...place, row, action: 'call' };
+      const keep = facts.keepValues?.(entry.type, place.realm) ?? [];
+      return {
+        entry,
+        ...place,
+        row,
+        keep: keep.length > 0 ? keep : undefined,
+        action: 'call',
+      };
     }
   );
 }
@@ -294,8 +316,13 @@ function shownPaths(paths: string[]): string {
 
 /** What a writer answered, read as data: one of the five outcomes, or none. */
 type Answer =
-  | { outcome: 'reset'; paths: string[] }
-  | { outcome: 'already' }
+  | {
+      outcome: 'reset';
+      paths: string[];
+      kept?: string[];
+      missing?: MissingPath[];
+    }
+  | { outcome: 'already'; kept?: string[]; missing?: MissingPath[] }
   | { outcome: 'not-applicable'; reason: string }
   | { outcome: 'not-found' }
   | { outcome: 'failed'; message: string }
@@ -303,6 +330,30 @@ type Answer =
   | { outcome: 'unreadable' };
 
 const UNREADABLE: Answer = { outcome: 'unreadable' };
+
+/** A list of key paths of an answer: texts, at least one; undefined for anything else. */
+function pathsOf(value: unknown): string[] | undefined {
+  const paths = ownItems(value);
+  return paths.length > 0 &&
+    paths.every((path): path is string => typeof path === 'string')
+    ? (paths as string[])
+    : undefined;
+}
+
+/** The kept paths that are not there, as an answer says them; undefined for anything else. */
+function missingOf(value: unknown): MissingPath[] | undefined {
+  const items = ownItems(value);
+  const missing: MissingPath[] = [];
+  for (const item of items) {
+    const members = ownMembers(item);
+    const path = members.get('path');
+    const near = members.get('near');
+    if (typeof path !== 'string') return undefined;
+    if (near !== undefined && typeof near !== 'string') return undefined;
+    missing.push({ path, near: near as string | undefined });
+  }
+  return missing.length > 0 ? missing : undefined;
+}
 
 /**
  * The answer of a writer, read once and as own data only (an accessor, a Proxy, a gap in a list, a member that an
@@ -314,14 +365,22 @@ function readAnswer(raw: unknown): Answer {
   try {
     const members = ownMembers(raw);
     const outcome = members.get('outcome');
-    if (outcome === 'already' || outcome === 'not-found') return { outcome };
-    if (outcome === 'reset') {
-      const paths = ownItems(members.get('paths'));
-      if (paths.length === 0) return UNREADABLE;
-      if (!paths.every((path): path is string => typeof path === 'string')) {
-        return UNREADABLE;
+    if (outcome === 'not-found') return { outcome };
+    if (outcome === 'already' || outcome === 'reset') {
+      let kept: string[] | undefined;
+      if (members.has('kept')) {
+        kept = pathsOf(members.get('kept'));
+        if (kept === undefined) return UNREADABLE;
       }
-      return { outcome, paths };
+      let missing: MissingPath[] | undefined;
+      if (members.has('missing')) {
+        missing = missingOf(members.get('missing'));
+        if (missing === undefined) return UNREADABLE;
+      }
+      const keptToo = { kept, missing };
+      if (outcome === 'already') return { outcome, ...keptToo };
+      const paths = pathsOf(members.get('paths'));
+      return paths === undefined ? UNREADABLE : { outcome, paths, ...keptToo };
     }
     if (outcome === 'not-applicable') {
       const reason = members.get('reason');
@@ -434,6 +493,8 @@ export async function answerOf(
         ...(item.realm !== undefined ? { realm: item.realm } : {}),
         row: item.row as SettingsRow,
         dryRun: deps.dryRun,
+        // always an own member: the writer reads it
+        keep: item.keep,
       })
     );
   } catch (error) {
@@ -476,13 +537,19 @@ export function lineOf(
     text: `${where}: ${text}`,
     error: false,
   });
+  const keptToo = (kept: string[] | undefined) =>
+    kept === undefined ? '' : ` (kept: ${shownPaths(kept)})`;
   switch (answer.outcome) {
     case 'reset':
       return line(
-        `${dryRun ? 'would reset' : 'reset'}: ${shownPaths(answer.paths)}`
+        `${dryRun ? 'would reset' : 'reset'}: ${shownPaths(answer.paths)}${keptToo(answer.kept)}`
       );
     case 'already':
-      return line('already at the default');
+      return line(
+        answer.kept === undefined
+          ? 'already at the default'
+          : `already at the default, apart from what is kept${keptToo(answer.kept)}`
+      );
     case 'not-applicable':
       return line(`not applicable: ${shown(answer.reason, MOST_TEXT_SHOWN)}`);
     case 'not-found':
@@ -533,6 +600,11 @@ export async function runResetItems(
   for (const item of items) {
     const where = placeOf(item);
     const name = where.replace(/^Settings /, 'settings ');
+    if (item.action === 'excluded') {
+      printMessage(`${where}: left alone by the preset`);
+      deps.run.recordSuccess();
+      continue;
+    }
     if (item.action === 'kept') {
       printMessage(`${where}: no verified default: kept`);
       deps.run.recordSuccess();

@@ -3,6 +3,7 @@ import { causeOf } from '../../utils/advice/ErrorCause';
 import { fileFilter } from '../../utils/configtree/FrConfig';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -157,12 +158,14 @@ export async function configManagerImportEndpoints(
  * @param {string} endpointName Optional name of the endpoint to delete. If not provided, targets all eligible endpoints.
  * @param {boolean} dryRun Show matching endpoints without deleting them.
  * @param {boolean} allowFailures True to succeed although some endpoints could not be deleted (the failures are still summarised)
+ * @param {KeepRule} [keep] for a delete of all endpoints, why one is kept (a preset): it is named and not deleted
  * @returns {Promise<boolean>} False if a named endpoint does not exist, the endpoints cannot be read, or an endpoint cannot be deleted (unless failures are allowed). Nothing to delete is a success when no endpoint was named.
  */
 export async function configManagerDeleteEndpoints(
   endpointName?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   try {
     const endpoints = await readConfigEntitiesByType('endpoint');
@@ -180,7 +183,12 @@ export async function configManagerDeleteEndpoints(
       ? filteredEndpoints.filter(
           (endpoint) => endpoint._id.split('/')[1] === endpointName
         )
-      : withoutBuiltIns(filteredEndpoints, 'endpoint', 'endpoint/');
+      : withoutKept(
+          withoutBuiltIns(filteredEndpoints, 'endpoint', 'endpoint/'),
+          'endpoint',
+          keep,
+          (endpoint) => ({ id: endpoint._id.slice('endpoint/'.length) })
+        );
     if (endpointName && targets.length === 0) {
       printMessage(`Warning: endpoint '${endpointName}' not found.`);
       return false;

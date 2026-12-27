@@ -408,6 +408,28 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
+  // The preset tools: the built-in preset of `config preset describe -i`, the type of `object list -i` and the
+  // settings type of `value list -i`. Each list is part of the program, so no pick needs a login: it offers the
+  // choices that the command declares for its option.
+  const presetPicks = [
+    ['presetId', 'built-in preset'],
+    ['typeId', 'type'],
+    ['settingId', 'settings type'],
+  ].map(([name, kind]) =>
+    entityPick<string>({
+      name,
+      kind,
+      needsLogin: false,
+      load: async () => [],
+      loadFor: async (command) => [
+        ...(command.options.find((option) => option.attributeName() === name)
+          ?.argChoices ?? []),
+      ],
+      label: (id) => id,
+    })
+  );
+  registerEntityPickFamily({ family: 'config preset', picks: presetPicks });
+
   // The profile of `security profile describe -i`, local as the checks are.
   registerEntityPickFamily({
     family: 'security profile',

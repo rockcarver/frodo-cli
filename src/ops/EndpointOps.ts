@@ -1,3 +1,4 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { configManagerDeleteEndpoints } from './configManager/FrConfigEndpointsOps';
 
 /**
@@ -17,7 +18,13 @@ import { configManagerDeleteEndpoints } from './configManager/FrConfigEndpointsO
 export async function deleteEndpoints(
   endpointName?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteEndpoints(endpointName, dryRun, allowFailures);
+  return configManagerDeleteEndpoints(
+    endpointName,
+    dryRun,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }
