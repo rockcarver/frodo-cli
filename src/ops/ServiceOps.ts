@@ -475,15 +475,21 @@ function realmOfConnection(): string | undefined {
  * error, and an empty id never means all.
  * @param {string} serviceId id of the service. If omitted, all services of the realm are deleted.
  * @param {boolean} allowFailures true to report services that could not be deleted but still succeed. Default: false
+ * @param {Function} [keep] for a delete of all services, why a service is kept (a preset)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteRealmServices(
   serviceId?: string,
-  allowFailures = false
+  allowFailures = false,
+  keep?: (serviceId: string) => string | undefined
 ): Promise<boolean> {
   const realm = realmOfConnection();
   if (!realm) return false;
-  return configManagerDeleteServices(serviceId, realm, false, allowFailures);
+  return keep === undefined
+    ? configManagerDeleteServices(serviceId, realm, false, allowFailures)
+    : configManagerDeleteServices(serviceId, realm, false, allowFailures, {
+        keep,
+      });
 }
 
 /**
@@ -495,18 +501,21 @@ export async function deleteRealmServices(
  * @param {string} serviceId id of the service. If omitted, the plan of the delete of all of them is shown.
  * @param {boolean} globalConfig true for the global services, false for the services of the realm. Default: false
  * @param {boolean} allowFailures true if a service of a realm that could not be read does not fail the preview. Default: false
+ * @param {Function} [keep] for a delete of all services of a realm, why a service is kept (a preset)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function previewServiceDelete(
   serviceId?: string,
   globalConfig = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: (serviceId: string) => string | undefined
 ): Promise<boolean> {
   if (globalConfig) return printGlobalServicesDeletePlan(serviceId);
   const realm = realmOfConnection();
   if (!realm) return false;
   return configManagerDeleteServices(serviceId, realm, true, allowFailures, {
     plan: serviceId === undefined,
+    ...(keep === undefined ? {} : { keep }),
   });
 }
 

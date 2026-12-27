@@ -590,6 +590,8 @@ for (const file of new Set(CASES.map((c) => c.file))) {
       target.endsWith('/utils/OperationRun') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/PlainName') ||
+      // the filter of what a delete keeps (pure): the real one, so that a delete without a keep takes every item
+      target.endsWith('/utils/operation/KeptItems') ||
       target.endsWith('/utils/ConfigTreePath') ||
       // what a delete of all leaves: it asks the (stubbed) library, which says that nothing is built in
       target.endsWith('/ops/BuiltInConfig')

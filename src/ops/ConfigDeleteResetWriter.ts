@@ -5,14 +5,16 @@ import {
   resetTargetOf,
 } from './ConfigDeleteResetCore';
 import type { ResetResult, ResetRun } from './ConfigDeleteResetRuns';
+import { stockProblemsOf, type StockProblem } from './ConfigDeleteResetStock';
 
 /**
  * The one flow of every writer of a settings type that is reset from a row: read what the tenant holds, make the target
- * of the row (`resetTargetOf`), compare by key path (`differingPaths`), write the whole object only if something differs,
- * and read it back. A writer adds only how its object is read and written ({@link SettingsObject}). The row is written as
- * it is: nothing fills a placeholder in it, so a reference such as `&{name}` reaches the tenant as text. An object that
- * the tenant does not hold is never made: a reset writes only after a read. No message holds a value of a settings object
- * or anything that the tenant answered, only fixed words, key paths and the HTTP status.
+ * of the row (`resetTargetOf`), compare by key path (`differingPaths`), write the whole object only if something differs
+ * and every stock object that the default names exists (`ConfigDeleteResetStock.ts`), and read it back. A writer adds
+ * only how its object is read and written ({@link SettingsObject}). The row is written as it is: nothing fills a
+ * placeholder in it, so a reference such as `&{name}` reaches the tenant as text. An object that the tenant does not
+ * hold is never made: a reset writes only after a read. No message holds a value of a settings object or anything that
+ * the tenant answered, only fixed words, key paths and the HTTP status.
  */
 
 /** How the object of one settings type is read from the tenant and written to it, for one realm or for the tenant. */
@@ -70,6 +72,21 @@ const failed = (message: string): ResetResult => ({
   message,
 });
 
+/** The result of a default that names stock objects which could not be verified or used: each one, and why. */
+function refused(problems: StockProblem[]): ResetResult {
+  return {
+    outcome: 'refused',
+    message: problems
+      .map(({ what, unread, disabled, error }) =>
+        unread
+          ? `its default names ${what}, and whether it exists cannot be verified${statusOf(error)}`
+          : `its default names ${what}, which ${disabled ? 'is disabled' : 'does not exist'}`
+      )
+      .join('; '),
+    unread: problems.some((problem) => problem.unread),
+  };
+}
+
 /**
  * The writer of a settings type whose object is read and written by `objectOf`.
  * @param {(realm: string | undefined) => SettingsObject} objectOf how the object is read and written, for the realm of a realm type (undefined for a type of the tenant). It throws {@link UnnamableRealmError} for a realm that no request can name
@@ -78,7 +95,7 @@ const failed = (message: string): ResetResult => ({
 export function settingsWriter(
   objectOf: (realm: string | undefined) => SettingsObject
 ): ResetRun {
-  return async ({ realm, row, dryRun }) => {
+  return async ({ step, realm, row, dryRun }) => {
     let object: SettingsObject;
     try {
       object = objectOf(realm);
@@ -122,6 +139,9 @@ export function settingsWriter(
       );
     }
     if (paths.length === 0) return { outcome: 'already' };
+    // a default that names a stock object is written only when that object is there, so a plan refuses as a run does
+    const problems = await stockProblemsOf(step.type, target, realm);
+    if (problems.length > 0) return refused(problems);
     if (dryRun) return { outcome: 'reset', paths };
 
     try {

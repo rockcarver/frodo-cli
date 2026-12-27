@@ -2,6 +2,7 @@ import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -181,7 +182,8 @@ export async function configManagerImportEmailTemplates(
 export async function configManagerDeleteEmailTemplates(
   name?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   try {
     const allTemplates = await readEmailTemplates();
@@ -189,7 +191,12 @@ export async function configManagerDeleteEmailTemplates(
       ? allTemplates.filter(
           (template) => template._id === `emailTemplate/${name}`
         )
-      : withoutBuiltIns(allTemplates, 'email template', 'emailTemplate/');
+      : withoutKept(
+          withoutBuiltIns(allTemplates, 'email template', 'emailTemplate/'),
+          'email template',
+          keep,
+          (template) => ({ id: template._id.slice('emailTemplate/'.length) })
+        );
     if (templates.length === 0) {
       if (name) {
         printMessage(`Email template '${name}' not found.`, 'error');

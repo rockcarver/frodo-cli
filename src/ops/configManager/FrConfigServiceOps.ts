@@ -641,6 +641,7 @@ function bulkPlanLines(
  * @param {boolean} allowFailures Keep the result true when a service could not be read or deleted, or the services of a realm could not be listed. A named service that is not there is not a failure that it can turn into success.
  * @param {object} options `plan`: the dry run of a delete of all services is the plan that is shown before a question, so its text says plan and not dry run
  * @param {boolean} options.plan true for the plan shown before a question
+ * @param {Function} [options.keep] for a delete of all services, why a service is kept (a preset): it is named and not deleted, and that is no failure
  * @returns {Promise<boolean>} False if the arguments are refused, the realms cannot be listed, a named service is not there or its id, or the type or id of one of its next descendents, is not a plain name, or, unless failures are allowed, a service or the services of a realm could not be read or deleted. Nothing to delete is a success.
  */
 export async function configManagerDeleteServices(
@@ -648,7 +649,13 @@ export async function configManagerDeleteServices(
   realm?: string,
   dryRun = false,
   allowFailures = false,
-  { plan = false }: { plan?: boolean } = {}
+  {
+    plan = false,
+    keep,
+  }: {
+    plan?: boolean;
+    keep?: (serviceId: string) => string | undefined;
+  } = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty id must never select every service
   if (id !== undefined && id.trim() === '') {
@@ -724,6 +731,8 @@ export async function configManagerDeleteServices(
           );
           continue;
         }
+        // a kept service is not deleted, so that it cannot be read is no failure of this delete
+        if (id === undefined && keep?.(unread.id) !== undefined) continue;
         if (id !== undefined && !isPlainName(id)) {
           printMessage(notPlainServiceLine(read.realm, id), 'error');
           namedRefused = true;
@@ -738,10 +747,24 @@ export async function configManagerDeleteServices(
     // what the realm lists, by realm: a named delete takes the one service, a delete of all what
     // `pull services` covers
     const selected = reads.map((read) => {
+      if (id === undefined && keep) {
+        for (const serviceId of [
+          ...read.services.map(listedIdOf),
+          ...read.unreadable.map((unread) => unread.id),
+        ]) {
+          const reason = keep(serviceId);
+          if (reason !== undefined) {
+            printMessage(
+              `Keeping service '${printable(serviceId)}' in realm '${printable(read.realm)}': ${reason}.`
+            );
+          }
+        }
+      }
       const listed = read.services.filter(
         (service) =>
           (id === undefined &&
-            !EXCLUDE_SERVICES.includes(listedIdOf(service))) ||
+            !EXCLUDE_SERVICES.includes(listedIdOf(service)) &&
+            keep?.(listedIdOf(service)) === undefined) ||
           (id !== undefined && listedIdOf(service) === id)
       );
       return {

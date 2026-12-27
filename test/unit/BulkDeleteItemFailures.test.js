@@ -226,7 +226,9 @@ for (const { file } of CASES) {
       target.endsWith('/utils/OperationRun') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       // pure text functions (`printable` writes a name out for a message): the message holds what they return
-      target.endsWith('/utils/PlainName')
+      target.endsWith('/utils/PlainName') ||
+      // the filter of what a delete keeps (pure): the real one, so that a delete without a keep takes every item
+      target.endsWith('/utils/operation/KeptItems')
     ) {
       continue;
     }

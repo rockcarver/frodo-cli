@@ -268,6 +268,9 @@ const MOST_PATHS_SHOWN = 20;
 /** How many characters of a text of a writer a line shows. */
 const MOST_TEXT_SHOWN = 200;
 
+/** How many characters of a refusal a line shows: it names up to two objects. */
+const MOST_REFUSAL_SHOWN = 600;
+
 /**
  * Text that a writer or a realm gave, as a line shows it: written out and cut (see `shownName`), and a lone surrogate,
  * which `shownName` leaves as it is, written out as well.
@@ -296,13 +299,14 @@ type Answer =
   | { outcome: 'not-applicable'; reason: string }
   | { outcome: 'not-found' }
   | { outcome: 'failed'; message: string }
+  | { outcome: 'refused'; message: string; unread: boolean }
   | { outcome: 'unreadable' };
 
 const UNREADABLE: Answer = { outcome: 'unreadable' };
 
 /**
  * The answer of a writer, read once and as own data only (an accessor, a Proxy, a gap in a list, a member that an
- * inherited property would supply, text that is not text, an outcome that is none of the five: all are `unreadable`).
+ * inherited property would supply, text that is not text, an outcome that is none of the six: all are `unreadable`).
  * @param {unknown} raw what the writer answered
  * @returns {Answer} the answer
  */
@@ -326,6 +330,13 @@ function readAnswer(raw: unknown): Answer {
     if (outcome === 'failed') {
       const message = members.get('message');
       return typeof message === 'string' ? { outcome, message } : UNREADABLE;
+    }
+    if (outcome === 'refused') {
+      const message = members.get('message');
+      const unread = members.get('unread');
+      return typeof message === 'string' && typeof unread === 'boolean'
+        ? { outcome, message, unread }
+        : UNREADABLE;
     }
   } catch {
     // not plain data: the same answer as any other that is no answer
@@ -374,7 +385,24 @@ export type ResetPhaseDeps = {
   run: OperationRun;
   /** Makes a realm the active one for the calls of a writer of a realm type. */
   setRealm: (realm: string) => void;
+  /** Told when an answer says that something could not be read, so that a plan is not complete. */
+  onUnread?: () => void;
 };
+
+/** Whether an answer says that something could not be read: in a dry run, that the plan is not complete. */
+export function isUnread(answer: ResetAnswer): boolean {
+  switch (answer.outcome) {
+    case 'reset':
+    case 'already':
+    case 'not-applicable':
+    case 'not-found':
+      return false;
+    case 'refused':
+      return answer.unread;
+    default:
+      return true;
+  }
+}
 
 /** The words before a line of one type, and the realm for a realm type. */
 export function placeOf(item: Pick<ResetItem, 'entry' | 'realm'>): string {
@@ -465,6 +493,12 @@ export function lineOf(
         ? { text: `${where}: ${text}`, error: true }
         : failure(text, 'see the line above');
     }
+    // never forgiven: the default would point the tenant at an object that is not there
+    case 'refused':
+      return failure(
+        `refused, nothing ${dryRun ? 'would be' : 'was'} written: ${shown(answer.message, MOST_REFUSAL_SHOWN)}`,
+        'see the line above'
+      );
     case 'no-writer':
       return failure(
         'failed: no writer for this type, so it was not reset',
@@ -511,12 +545,9 @@ export async function runResetItems(
       deps.run.recordSuccess();
       continue;
     }
-    const line = lineOf(
-      where,
-      await answerOf(item, deps),
-      deps.dryRun,
-      deps.allowFailures
-    );
+    const answer = await answerOf(item, deps);
+    if (isUnread(answer)) deps.onUnread?.();
+    const line = lineOf(where, answer, deps.dryRun, deps.allowFailures);
     if (line.error) printMessage(line.text, 'error');
     else printMessage(line.text);
     if (line.failure === undefined) deps.run.recordSuccess();

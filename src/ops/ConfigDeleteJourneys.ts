@@ -6,6 +6,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -170,6 +171,7 @@ async function deleteSparing(
  * @param {ReadonlySet<string>} run.before the steps this run has run before the journeys
  * @param {ReadonlySet<string>} [run.stillThere] what those steps left standing, as `<step>:<id>`: the holders that a step spared
  * @param {SelfIdentity[]} [run.self] the identities of the run: a journey that one of them names is kept also with `--force`
+ * @param {KeepRule} [run.keep] why a journey is kept (a default that the run writes names it): it is said and not deleted, and that is no error
  * @returns {Promise<JourneysOutcome>} the outcome
  */
 export async function deleteJourneysOfRealm({
@@ -180,6 +182,7 @@ export async function deleteJourneysOfRealm({
   before,
   stillThere = new Set(),
   self = [],
+  keep,
 }: {
   realm: string;
   dryRun: boolean;
@@ -188,6 +191,7 @@ export async function deleteJourneysOfRealm({
   before: ReadonlySet<string>;
   stillThere?: ReadonlySet<string>;
   self?: SelfIdentity[];
+  keep?: KeepRule;
 }): Promise<JourneysOutcome> {
   let journeys: TreeSkeleton[];
   try {
@@ -196,8 +200,19 @@ export async function deleteJourneysOfRealm({
     printError(error, `Error reading the journeys of realm '${realm}'`);
     return { ok: false, kept: [] };
   }
+  // what is kept by name is left as it is, whatever names it
+  const keptByName: string[] = [];
+  const others = journeys.filter((journey) => {
+    const why = keep?.(journey._id as string);
+    if (why === undefined) return true;
+    printMessage(
+      `Keeping journey '${printable(journey._id as string)}' in realm '${realm}': ${why}.`
+    );
+    keptByName.push(journey._id as string);
+    return false;
+  });
   const kept = await keptJourneys(
-    journeys.map((journey) => journey._id as string),
+    others.map((journey) => journey._id as string),
     before,
     self,
     stillThere
@@ -208,7 +223,7 @@ export async function deleteJourneysOfRealm({
   const unsafe = journeys.some(
     (journey) => typeof journey._id !== 'string' || !isPlainName(journey._id)
   );
-  if (kept.length === 0 && !unsafe) {
+  if (kept.length === 0 && !unsafe && keptByName.length === 0) {
     const ok = await configManagerDeleteJourneys(
       undefined,
       realm,
@@ -219,7 +234,7 @@ export async function deleteJourneysOfRealm({
   }
   const keptIds = new Set(kept.map((journey) => journey.id));
   let ok = await deleteSparing(
-    journeys.filter((journey) => !keptIds.has(journey._id as string)),
+    others.filter((journey) => !keptIds.has(journey._id as string)),
     realm,
     dryRun,
     allowFailures

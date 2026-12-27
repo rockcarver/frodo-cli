@@ -36,13 +36,17 @@ export type ResetContext = {
  * - `not-found`: the tenant holds no such object, and a reset never creates one.
  * - `failed`: a read or a write failed. `message` is a fixed text of the writer: it holds no value of a settings object and
  *   nothing that the tenant answered.
+ * - `refused`: the default names a stock object that could not be verified to exist (see `ConfigDeleteResetStock.ts`), so
+ *   nothing was written and, in a dry run, nothing would be. It is never forgiven. `unread` says that it is not known whether
+ *   the object is there, not that it is missing: a plan that says so is incomplete.
  */
 export type ResetResult =
   | { outcome: 'reset'; paths: string[] }
   | { outcome: 'already' }
   | { outcome: 'not-applicable'; reason: string }
   | { outcome: 'not-found' }
-  | { outcome: 'failed'; message: string };
+  | { outcome: 'failed'; message: string }
+  | { outcome: 'refused'; message: string; unread: boolean };
 
 /** The writer of one settings type. */
 export type ResetRun = (context: ResetContext) => Promise<ResetResult>;

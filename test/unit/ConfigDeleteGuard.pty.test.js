@@ -88,11 +88,12 @@ suite(
      * @param {object[]} actions what the terminal does
      * @param {object} [options] `extra`: more options of the command; `realm`: the realm after the host
      */
-    async function run(actions, { extra = [], realm } = {}) {
+    async function run(actions, { extra = [], realm, failRequests } = {}) {
       fakeAm = await startFakeAm({
         recordPath,
         journey: 'service-account',
         ...tenantData({ realms: ['/', 'alpha', 'bravo'] }),
+        ...(failRequests ? { failRequests } : {}),
       });
       return runShellScenario({
         homeDir: home,
@@ -359,6 +360,23 @@ suite(
           'Settings config-metadata: no verified default: kept'
         );
         expect(plan).toContain('custom domains');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a plan that cannot tell what it has to keep for --reset asks nothing and deletes nothing: exit 1',
+      async () => {
+        const result = await run(finish, {
+          extra: ['--reset', '--include', 'authn'],
+          failRequests: [{ method: 'GET', path: '/authenticationtrees/nodes/' }],
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.plainOutput).toContain('cannot be read');
+        expect(result.plainOutput).toContain('Nothing was deleted.');
+        expect(result.plainOutput).not.toContain('Type the host name');
         expect(writes()).toEqual([]);
       },
       TIMEOUT

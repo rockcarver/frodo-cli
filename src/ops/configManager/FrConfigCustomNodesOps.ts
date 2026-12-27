@@ -2,6 +2,7 @@ import { frodo, FrodoError, type ObjectSelector } from '@rockcarver/frodo-lib';
 import { fileFilter } from '../../utils/configtree/FrConfig';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -201,7 +202,8 @@ export async function configManagerDeleteCustomNodes(
   name?: string,
   dryRun: boolean = false,
   allowFailures: boolean = false,
-  id?: string
+  id?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'custom node', allowFailures });
   try {
@@ -224,7 +226,10 @@ export async function configManagerDeleteCustomNodes(
     } else if (dryRun) {
       const nodes = name
         ? [await readCustomNode(undefined, name)]
-        : await readCustomNodes();
+        : withoutKept(await readCustomNodes(), 'custom node', keep, (node) => ({
+            id: node._id,
+            name: node.displayName,
+          }));
       for (const node of nodes) {
         // all of them: the ids are the ones the tenant lists, and the delete refuses what is not a plain name
         if (

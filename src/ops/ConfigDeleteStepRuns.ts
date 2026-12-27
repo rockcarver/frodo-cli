@@ -69,11 +69,11 @@ export type StepContext = {
   self: SelfIdentity[];
   /** True when `--reset` is on and the step resets a settings type as well as it deletes (the step `cors` returns the IDM CORS filter to its default). */
   deep: boolean;
-  /** For a step that deletes ESVs: why one is kept, or nothing. Absent when what uses the ESVs was not looked up, and then none is deleted. */
-  spare?: (candidate: { id: string }) => Spared | undefined;
+  /** Why an object of this step is kept (its id, and its name where it has one), or nothing. A step that can keep asks it for each one. For the steps before the ESVs it is what a default that the run writes names, with what that needs to work. For a step that deletes ESVs it is what uses them, and it is absent when that was not looked up, and then none is deleted. */
+  spare?: (candidate: { id: string; name?: string }) => Spared | undefined;
 };
 
-/** Why an ESV is kept. */
+/** Why an object is kept. */
 export type Spared = {
   reason: string;
   /** True for one that is kept on doubt: the run could not check it, so the step fails. */
@@ -112,6 +112,16 @@ export type StepRun = (context: StepContext) => Promise<StepResult>;
 /** The secret store of the Cloud tenant that holds the mappings of the ESVs. */
 const ESV_SECRET_STORE_ID = 'ESV';
 const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
+
+/**
+ * Why a step keeps an object, as the delete commands ask it: what `spare` says. None without a `spare`, so that the
+ * delete commands are called as a run that keeps nothing calls them.
+ */
+function keepOf({ spare }: StepContext): KeepRule | undefined {
+  return spare === undefined
+    ? undefined
+    : (id, name) => spare({ id, name })?.reason;
+}
 
 /**
  * A step that deletes ESVs: it deletes none that the look-up says is used, or may
@@ -154,12 +164,13 @@ export const STEP_RUNS: Record<string, StepRun> = {
     configManagerDeleteApplications(undefined, realm, dryRun, allowFailures),
   'authz-policies': ({ realm, dryRun, allowFailures }) =>
     deleteAuthzOfRealm({ realm: realm as string, dryRun, allowFailures }),
-  'oauth-clients': ({ realm, dryRun, allowFailures, self }) =>
+  'oauth-clients': (context) =>
     deleteOAuth2ClientsOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      self,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      self: context.self,
+      keep: keepOf(context),
     }),
   agents: ({ realm, dryRun, allowFailures, self }) =>
     deleteAgentsOfRealm({
@@ -168,12 +179,13 @@ export const STEP_RUNS: Record<string, StepRun> = {
       allowFailures,
       self,
     }),
-  saml: ({ realm, dryRun, allowFailures, force }) =>
+  saml: (context) =>
     deleteSamlProvidersOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      force,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      force: context.force,
+      keep: keepOf(context),
     }),
   'oauth-cimd-profiles': ({ dryRun, allowFailures }) =>
     deleteCIMDProfiles(allowFailures, dryRun),
@@ -181,34 +193,31 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteOAuth2TrustedJwtIssuers(allowFailures, dryRun),
   'oauth-software-publishers': ({ dryRun, allowFailures }) =>
     deleteSoftwarePublishers(undefined, dryRun, allowFailures),
-  themes: ({ dryRun, allowFailures }) =>
-    dryRun ? previewThemeDelete() : deleteThemes(allowFailures),
-  services: ({ dryRun, allowFailures }) =>
-    dryRun
-      ? previewServiceDelete(undefined, false)
-      : deleteRealmServices(undefined, allowFailures),
-  journeys: ({
-    realm,
-    dryRun,
-    allowFailures,
-    force,
-    before,
-    stillThere,
-    self,
-  }) =>
+  themes: (context) =>
+    context.dryRun
+      ? previewThemeDelete(undefined, undefined, keepOf(context))
+      : deleteThemes(context.allowFailures, keepOf(context)),
+  services: (context) => {
+    const keep = keepOf(context);
+    return context.dryRun
+      ? previewServiceDelete(undefined, false, false, keep)
+      : deleteRealmServices(undefined, context.allowFailures, keep);
+  },
+  journeys: (context) =>
     deleteJourneysOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      force,
-      before,
-      stillThere,
-      self,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      force: context.force,
+      before: context.before,
+      stillThere: context.stillThere,
+      self: context.self,
+      keep: keepOf(context),
     }),
-  scripts: ({ dryRun, allowFailures }) =>
-    dryRun
-      ? printScriptDeletePlan({}, [])
-      : deleteAllScripts({}, allowFailures, []),
+  scripts: (context) =>
+    context.dryRun
+      ? printScriptDeletePlan({}, [], keepOf(context))
+      : deleteAllScripts({}, context.allowFailures, [], keepOf(context)),
   'secretstore-mappings': ({ dryRun, allowFailures }) =>
     dryRun
       ? printSecretStoreMappingDeletePlan(
@@ -239,12 +248,14 @@ export const STEP_RUNS: Record<string, StepRun> = {
     configManagerDeleteRemoteServers(undefined, dryRun, allowFailures),
   'remote-proxies': ({ dryRun, allowFailures }) =>
     deleteRemoteProxiesOfTenant({ dryRun, allowFailures }),
-  nodes: ({ dryRun, allowFailures }) =>
-    dryRun ? printCustomNodesDeletePlan() : deleteCustomNodes(allowFailures),
-  'email-templates': ({ dryRun, allowFailures }) =>
-    dryRun
-      ? previewEmailTemplateDelete()
-      : deleteEmailTemplates(undefined, allowFailures),
+  nodes: (context) =>
+    context.dryRun
+      ? printCustomNodesDeletePlan(keepOf(context))
+      : deleteCustomNodes(context.allowFailures, keepOf(context)),
+  'email-templates': (context) =>
+    context.dryRun
+      ? previewEmailTemplateDelete(undefined, keepOf(context))
+      : deleteEmailTemplates(undefined, context.allowFailures, keepOf(context)),
   endpoints: ({ dryRun, allowFailures }) =>
     deleteEndpoints(undefined, dryRun, allowFailures),
   locales: ({ dryRun, allowFailures }) =>

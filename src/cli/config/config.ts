@@ -6,12 +6,13 @@ import { FrodoStubCommand } from '../FrodoCommand';
 import DeleteCmd from './config-delete.js';
 import ExportCmd from './config-export.js';
 import ImportCmd from './config-import.js';
+import ResetCmd from './config-reset.js';
 
 export default function setup() {
   const program = new FrodoStubCommand('config')
     .withAlias('config-manager', 'transition')
     .description(
-      'Manage configuration: export and import it as JSON, or pull, push, migrate and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).'
+      'Manage configuration: export and import it as JSON, pull, push, migrate and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager), or reset the settings to their default.'
     );
 
   // hidden from every help listing until the baseline of platform defaults
@@ -24,6 +25,7 @@ export default function setup() {
   program.addCommand(PushCmd().name('push'));
   program.addCommand(MigrateCmd().name('migrate'));
   program.addCommand(PromoteCMD().name('promote'));
+  program.addCommand(ResetCmd().name('reset'));
 
   return program;
 }
