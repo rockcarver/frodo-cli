@@ -28,6 +28,12 @@ const {
  * and that a refused apply call, a tenant without the API and a state of ERROR
  * end with exit code 1.
  *
+ * The check of whether Direct Configuration Changes (DCC) applies, which runs
+ * before each of these calls, is proved here with the real library: the reads
+ * of `/environment/info` and `/environment/feature`, a service account that
+ * holds `fr:idc:feature:read` only and is asked for it, and the scopes that a
+ * failure, or `--verbose`, names. Every branch of the check is DccAvailability.test.js.
+ *
  * Only two tests really wait, because the command polls every 10 seconds and
  * has no option to shorten it: the one with two reads (20 seconds) and the one
  * with a state of ERROR (10 seconds). Everything else answers at once (the
@@ -48,7 +54,10 @@ const SESSION = '/environment/direct-configuration/session/';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
-const APPLIED = { editable: false, status: 'SESSION_APPLIED' };
+// the answers of the tenant: a status and how far it is, and no `editable`
+const APPLYING = { percentComplete: 50, status: 'SESSION_APPLYING' };
+const APPLIED = { percentComplete: 100, status: 'SESSION_APPLIED' };
+const INITIALISED = { percentComplete: 100, status: 'SESSION_INITIALISED' };
 
 suite('dcc session apply through the CLI', () => {
   let home;
@@ -167,14 +176,16 @@ suite('dcc session apply through the CLI', () => {
 
   describe('apply without --wait', () => {
     it(
-      'sends one apply call, reads no state, says so on stderr, and exits 0',
+      'sends one apply call, reads no state, says that it is being applied, and exits 0',
       async () => {
-        const server = await fake({ apply: { editable: false } });
+        const server = await fake({});
 
         const { code, stdout, stderr } = await session(server, ['apply']);
 
         expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
-        expect(stderr).toContain('Configuration applied and direct');
+        expect(stderr).toContain(
+          'is being applied (Status: SESSION_APPLYING)'
+        );
         expect(stdout).toBe('');
         expect(code).toBe(0);
       },
@@ -184,7 +195,7 @@ suite('dcc session apply through the CLI', () => {
     it(
       'exits 1 when the tenant still reports the session as active',
       async () => {
-        const server = await fake({ apply: { editable: true } });
+        const server = await fake({ apply: INITIALISED });
 
         const { code, stderr } = await session(server, ['apply']);
 
@@ -199,7 +210,7 @@ suite('dcc session apply through the CLI', () => {
       'exits 1 when the apply call is refused',
       async () => {
         const server = await fake(
-          { apply: { editable: false } },
+          {},
           { failRequests: [{ method: 'PUT', path: `${SESSION}apply` }] }
         );
 
@@ -262,7 +273,9 @@ suite('dcc session apply through the CLI', () => {
         ]);
 
         expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
-        expect(stdout).toBe("{ editable: false, status: 'SESSION_APPLIED' }\n");
+        expect(stdout).toBe(
+          "{ percentComplete: 100, status: 'SESSION_APPLIED' }\n"
+        );
         expect(stderr).not.toContain('Configuration applied');
         expect(code).toBe(0);
       },
@@ -273,7 +286,7 @@ suite('dcc session apply through the CLI', () => {
       'exits 1 when the apply call is refused, and waits for nothing',
       async () => {
         const server = await fake(
-          { apply: { editable: false }, states: [APPLIED] },
+          { states: [APPLIED] },
           { failRequests: [{ method: 'PUT', path: `${SESSION}apply` }] }
         );
 
@@ -289,10 +302,7 @@ suite('dcc session apply through the CLI', () => {
     it(
       'waits for real: 10 seconds before each read, goes round the loop until SESSION_APPLIED, then says so and exits 0',
       async () => {
-        const server = await fake({
-          apply: { editable: false },
-          states: [{ editable: false, status: 'PENDING' }, APPLIED],
-        });
+        const server = await fake({ states: [APPLYING, APPLIED] });
 
         const { code, stdout, stderr, seconds } = await session(server, [
           'apply',
@@ -304,8 +314,8 @@ suite('dcc session apply through the CLI', () => {
           `GET ${SESSION}state`,
           `GET ${SESSION}state`,
         ]);
-        expect(stderr).toContain('Status: PENDING');
-        expect(stderr.indexOf('Status: PENDING')).toBeLessThan(
+        expect(stderr).toContain('Status: SESSION_APPLYING');
+        expect(stderr.indexOf('Status: SESSION_APPLYING')).toBeLessThan(
           stderr.indexOf('Status: SESSION_APPLIED')
         );
         expect(stderr).toContain('Configuration applied and direct');
@@ -321,8 +331,7 @@ suite('dcc session apply through the CLI', () => {
       'a state of ERROR ends the wait with the message and exit code 1, after one read',
       async () => {
         const server = await fake({
-          apply: { editable: false },
-          states: [{ editable: false, status: 'ERROR' }, APPLIED],
+          states: [{ percentComplete: 50, status: 'ERROR' }, APPLIED],
         });
 
         const { code, stdout, stderr } = await session(server, [
@@ -344,6 +353,87 @@ suite('dcc session apply through the CLI', () => {
       },
       TIMEOUT
     );
+
+    it(
+      'does not wait for an apply that did not start: no state read, exit 1',
+      async () => {
+        const server = await fake({ apply: INITIALISED, states: [APPLIED] });
+
+        const { code, stderr } = await session(server, ['apply', '--wait']);
+
+        expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
+        expect(stderr).toContain('still active');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'ends with exit code 1, after one read, when the session goes back to initialised',
+      async () => {
+        const server = await fake({ states: [INITIALISED, APPLIED] });
+
+        const { code, stderr } = await session(server, ['apply', '--wait']);
+
+        expect(sessionCalls()).toEqual([
+          `PUT ${SESSION}apply`,
+          `GET ${SESSION}state`,
+        ]);
+        expect(stderr).toContain(
+          'The configuration was not applied (Status: SESSION_INITIALISED)'
+        );
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('the other commands judge the answer by its status', () => {
+    it.each([
+      ['init', {}, 'is being initialized (Status: SESSION_INITIALISING)'],
+      ['abort', {}, 'is being aborted (Status: SESSION_ABORTING)'],
+      [
+        'state',
+        {},
+        'No active direct configuration session is present (Status: NO_SESSION)',
+      ],
+      [
+        'state',
+        { states: [INITIALISED] },
+        'is active and editable (Status: SESSION_INITIALISED)',
+      ],
+    ])(
+      '%s on %j says so and exits 0',
+      async (verb, tenant, sentence) => {
+        const server = await fake(tenant);
+
+        const { code, stderr } = await session(server, [verb]);
+
+        expect(stderr).toContain(sentence);
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    it.each([
+      ['init', { init: { percentComplete: 100, status: 'NO_SESSION' } }],
+      ['apply', { apply: INITIALISED }],
+      ['abort', { abort: INITIALISED }],
+    ])(
+      '%s that the tenant did not accept exits 1, with and without --json',
+      async (verb, tenant) => {
+        const server = await fake(tenant);
+
+        const text = await session(server, [verb]);
+        const json = await session(server, [verb, '--json']);
+
+        expect(text.code).toBe(1);
+        expect(json.code).toBe(1);
+        // the answer is the one document on stdout
+        expect(json.stdout).toContain('status:');
+      },
+      TIMEOUT
+    );
   });
 
   describe('the other session commands send one call and wait for nothing', () => {
@@ -360,6 +450,296 @@ suite('dcc session apply through the CLI', () => {
 
         expect(sessionCalls()).toEqual([`${method} ${SESSION}${call}`]);
         expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('the check of whether DCC applies', () => {
+    const FEATURE = 'customer-controlled-config';
+    const installed = [{ _id: FEATURE, status: 'installed' }];
+    const uninstalled = [{ _id: FEATURE, status: 'uninstalled' }];
+    const upper = { immutable: true, locked: false };
+    const direct = { immutable: false, locked: false };
+    const NOT_NEEDED = 'takes direct changes';
+    const NOT_ENABLED = 'is not enabled for this environment';
+    const SESSION_SCOPE = 'fr:idc:direct-configuration:session:*';
+    const FEATURE_SCOPE_HINT = 'Could not check whether Direct Configuration';
+
+    /** The requests of the check and of the session, in order. */
+    const calls = () =>
+      readRequests(recordPath)
+        .filter(({ url }) =>
+          /\/environment\/(info|feature|direct-configuration)/.test(url)
+        )
+        .map(
+          ({ method, url }) =>
+            `${method} ${url.slice(url.indexOf('/environment/'))}`
+        );
+    const INFO = 'GET /environment/info';
+    const FEATURES = 'GET /environment/feature';
+
+    describe.each([
+      ['takes direct changes', { info: direct }, NOT_NEEDED, [INFO]],
+      [
+        'has no DCC installed',
+        { info: upper, features: uninstalled },
+        NOT_ENABLED,
+        [INFO, FEATURES],
+      ],
+    ])('on a tenant that %s', (_, tenant, sentence, checks) => {
+      it.each([['init'], ['apply'], ['abort']])(
+        '%s sends nothing to the session, says why on stderr and exits 1',
+        async (verb) => {
+          const server = await fake(tenant);
+
+          const { code, stdout, stderr } = await session(server, [verb]);
+
+          expect(calls()).toEqual(checks);
+          expect(stderr).toContain(sentence);
+          expect(stderr).toContain('Nothing was sent.');
+          expect(stdout).toBe('');
+          expect(code).toBe(1);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'apply --json says why in an object on stderr',
+        async () => {
+          const server = await fake(tenant);
+
+          const { code, stdout, stderr } = await session(server, [
+            'apply',
+            '--json',
+          ]);
+
+          expect(sessionCalls()).toEqual([]);
+          expect(stderr).toContain('{"error":');
+          expect(stderr).toContain(sentence);
+          expect(stdout).toBe('');
+          expect(code).toBe(1);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'state says why and exits 0, without reading a session',
+        async () => {
+          const server = await fake(tenant);
+
+          const { code, stdout, stderr } = await session(server, ['state']);
+
+          expect(calls()).toEqual(checks);
+          expect(stderr).toContain(sentence);
+          expect(stderr).not.toContain('Nothing was sent.');
+          expect(stdout).toBe('');
+          expect(code).toBe(0);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'state --json prints that it does not apply on stdout',
+        async () => {
+          const server = await fake(tenant);
+
+          const { code, stdout } = await session(server, ['state', '--json']);
+
+          const report = JSON.parse(stdout);
+          expect(report).toMatchObject({
+            editable: false,
+            applicable: false,
+          });
+          expect(report.message).toContain(sentence);
+          expect(sessionCalls()).toEqual([]);
+          expect(code).toBe(0);
+        },
+        TIMEOUT
+      );
+    });
+
+    it(
+      'sends the call on an immutable tenant with DCC installed',
+      async () => {
+        const server = await fake({ info: upper, features: installed });
+
+        const { code, stderr } = await session(server, ['init']);
+
+        expect(calls()).toEqual([INFO, FEATURES, `PUT ${SESSION}init`]);
+        expect(stderr).toContain('session is being initialized');
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    describe('a service account that the login gives no feature scope', () => {
+      const tenant = (features, accountScopes) => ({
+        info: upper,
+        features,
+        accountScopes,
+      });
+      /** The scope lists that the token requests asked for. */
+      const asked = () =>
+        readRequests(recordPath)
+          .filter(({ url }) => url.includes('/access_token'))
+          .map(({ body }) => new URLSearchParams(body).get('scope'));
+      /** The bearer of the first request of the check and of the session. */
+      const bearerOf = (path) =>
+        readRequests(recordPath).find(({ url }) => url.includes(path)).headers
+          .authorization;
+
+      it(
+        'is asked for fr:idc:feature:read with fr:am:* when it holds that, and the session call keeps the token of the login',
+        async () => {
+          const server = await fake(
+            tenant(installed, ['fr:am:*', SESSION_SCOPE, 'fr:idc:feature:read']),
+            { recordHeaders: ['authorization'] }
+          );
+
+          const { code, stderr } = await session(server, ['init']);
+
+          expect(stderr).toContain('session is being initialized');
+          expect(code).toBe(0);
+          expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
+          expect(asked().at(-1)).toBe('fr:am:* fr:idc:feature:read');
+          expect(bearerOf('/environment/feature')).toBe(
+            'Bearer fake-service-account-token.feature-read'
+          );
+          expect(bearerOf(`${SESSION}init`)).toBe(
+            'Bearer fake-service-account-token'
+          );
+        },
+        TIMEOUT
+      );
+
+      it(
+        'and the read that it then makes says DCC is not enabled',
+        async () => {
+          const server = await fake(
+            tenant(uninstalled, [
+              'fr:am:*',
+              SESSION_SCOPE,
+              'fr:idc:feature:read',
+            ])
+          );
+
+          const { code, stderr } = await session(server, ['abort']);
+
+          expect(sessionCalls()).toEqual([]);
+          expect(stderr).toContain(NOT_ENABLED);
+          expect(code).toBe(1);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'and that holds none of it is tried anyway, without a word when the call works',
+        async () => {
+          const server = await fake(
+            tenant(uninstalled, ['fr:am:*', SESSION_SCOPE])
+          );
+
+          const { code, stderr } = await session(server, ['init']);
+
+          expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
+          expect(calls()).not.toContain(FEATURES);
+          expect(stderr).not.toContain(FEATURE_SCOPE_HINT);
+          expect(code).toBe(0);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'says with --verbose that the features could not be read, also when the call works',
+        async () => {
+          const server = await fake(
+            tenant(uninstalled, ['fr:am:*', SESSION_SCOPE])
+          );
+
+          const { code, stderr } = await session(server, ['init', '--verbose']);
+
+          expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
+          expect(stderr).toContain(
+            'Could not read the environment features: the login lacks the scope fr:idc:feature:read'
+          );
+          expect(code).toBe(0);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'names the scope that it could not check with when the call then fails',
+        async () => {
+          const server = await fake(
+            tenant(uninstalled, ['fr:am:*', SESSION_SCOPE]),
+            {
+              failRequests: [{ method: 'PUT', path: `${SESSION}init` }],
+            }
+          );
+
+          const { code, stderr } = await session(server, ['init']);
+
+          expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
+          expect(stderr).toContain(FEATURE_SCOPE_HINT);
+          expect(stderr).toContain('fr:idc:feature:read');
+          expect(stderr).not.toContain('that this command needs');
+          expect(code).toBe(1);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'names both scopes when the account lacks the scope of the session too, and sends no session call',
+        async () => {
+          const server = await fake(
+            tenant(installed, ['fr:am:*', 'fr:idm:*'])
+          );
+
+          const { code, stderr } = await session(server, ['apply']);
+
+          expect(sessionCalls()).toEqual([]);
+          expect(stderr).toContain(
+            `The login lacks the scope ${SESSION_SCOPE} that this command needs.`
+          );
+          expect(stderr).toContain(FEATURE_SCOPE_HINT);
+          expect(code).toBe(1);
+        },
+        TIMEOUT
+      );
+    });
+
+    it.each([[['init']], [['init', '--json']]])(
+      '%j names the session scope when the tenant answers 403 for it',
+      async (args) => {
+        const server = await fake(
+          { info: upper, features: installed },
+          {
+            answerRequests: [
+              {
+                method: 'PUT',
+                path: `${SESSION}init`,
+                status: 403,
+                body: {
+                  code: 403,
+                  reason: 'Forbidden',
+                  message: 'The access token does not have sufficient scope',
+                },
+              },
+            ],
+          }
+        );
+
+        const { code, stdout, stderr } = await session(server, args);
+
+        expect(stderr).toContain(
+          `The login lacks the scope ${SESSION_SCOPE} that this command needs.`
+        );
+        expect(stderr).not.toContain(FEATURE_SCOPE_HINT);
+        expect(stderr).toContain('Error initiating direct configuration');
+        if (args.includes('--json')) expect(stderr).toContain('{"error":');
+        expect(stdout).toBe('');
+        expect(code).toBe(1);
       },
       TIMEOUT
     );
