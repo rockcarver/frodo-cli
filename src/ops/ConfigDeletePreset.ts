@@ -410,6 +410,8 @@ function parseDocument(value: unknown): PresetDocument {
   }
   if (schema !== PRESET_SCHEMA) refuse(`its schema is not ${PRESET_SCHEMA}`);
   membersOf(value, 'it', [
+    // for the editor that completes the file from its schema (`schemas/config-preset.schema.json`)
+    '$schema',
     'kind',
     'schema',
     'title',
@@ -429,6 +431,9 @@ function parseDocument(value: unknown): PresetDocument {
     keep: noKeeps(),
     realms: new Map(),
   };
+  if (members.has('$schema') && typeof members.get('$schema') !== 'string') {
+    refuse('its $schema is not text');
+  }
   if (members.has('title')) {
     const title = members.get('title');
     if (typeof title !== 'string' || holdsControlCharacter(title)) {

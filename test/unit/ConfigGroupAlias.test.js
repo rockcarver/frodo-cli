@@ -93,14 +93,14 @@ describe('frodo config, the one group', () => {
     expect(find(groups, ['config-manager'])).toBe(config);
   });
 
-  it('has the seven children: the four verbs, export and import, and the delete of the whole configuration, which is hidden', () => {
+  it('has the eight children: the four verbs, export and import, and the delete of the whole configuration and the presets of it, which are hidden', () => {
     expect(config.commands.map((c) => c.name()).sort()).toEqual(
-      [...VERBS, 'export', 'import', 'delete'].sort()
+      [...VERBS, 'export', 'import', 'delete', 'preset'].sort()
     );
-    // the one delete is the whole-configuration delete and is not listed
+    // the one delete is the whole-configuration delete and is not listed, and neither are its presets
     expect(
       config.commands.filter((c) => c._hidden).map((c) => c.name())
-    ).toEqual(['delete']);
+    ).toEqual(['delete', 'preset']);
   });
 
   it('has a leaf under every verb, so the checks below have something to check', () => {

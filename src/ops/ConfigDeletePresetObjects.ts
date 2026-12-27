@@ -143,6 +143,40 @@ function partsOfPolicy(
 /** The agent types of the plain agents that have a type of their own in a preset. */
 const OWN_AGENT_TYPES = new Set(['AIAgent', 'SoftwarePublisher']);
 
+/** What a pattern of each type is matched against, as the help, the lists and the schema say it. */
+export const PRESET_MATCHED_BY: Readonly<Record<string, string>> =
+  Object.freeze({
+    apps: 'name',
+    'authz-policies': 'name (a resource type also by id)',
+    'oauth-clients': 'id',
+    agents: 'id',
+    saml: 'entity id (a circle of trust by name)',
+    'oauth-cimd-profiles': 'id',
+    'oauth-issuers': 'id',
+    'oauth-software-publishers': 'id',
+    themes: 'id or name',
+    services: 'service id',
+    journeys: 'name',
+    scripts: 'id or name',
+    'secretstore-mappings': 'secret label',
+    'iga-workflows': 'id',
+    schedules: 'name',
+    'connector-mappings': 'name',
+    connectors: 'name',
+    'connector-servers': 'name',
+    'remote-proxies': 'name',
+    nodes: 'id or name',
+    'email-templates': 'name',
+    endpoints: 'name',
+    locales: 'name',
+    'terms-and-conditions': 'version',
+    cors: 'id',
+    telemetry: 'id',
+    'internal-roles': 'id or name',
+    variables: 'ESV id',
+    secrets: 'ESV id',
+  });
+
 /** The singular and plural of the objects of a type, and how they are listed. */
 export const PRESET_OBJECT_LISTERS: PresetListers = Object.freeze({
   apps: {

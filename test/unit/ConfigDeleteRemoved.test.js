@@ -152,7 +152,16 @@ describe('frodo config delete is the delete of the whole configuration and nothi
       ['frodo config delete']
     );
     expect(config.commands.map((command) => command.name()).sort()).toEqual(
-      ['delete', 'export', 'import', 'migrate', 'promote', 'pull', 'push']
+      [
+        'delete',
+        'export',
+        'import',
+        'migrate',
+        'preset',
+        'promote',
+        'pull',
+        'push',
+      ]
     );
     // the old group word reaches no delete either
     expect(

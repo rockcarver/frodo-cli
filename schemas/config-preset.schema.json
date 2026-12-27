@@ -1,0 +1,977 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rockcarver/frodo-cli/raw/main/schemas/config-preset.schema.json",
+  "title": "Preset of frodo config delete",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "preset"
+    },
+    "schema": {
+      "const": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "extends": {
+      "enum": [
+        "standard",
+        "sandbox"
+      ],
+      "description": "The built-in preset that this one is put on. Default: standard."
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "apps",
+          "authz-policies",
+          "oauth-clients",
+          "agents",
+          "saml",
+          "oauth-cimd-profiles",
+          "oauth-issuers",
+          "oauth-software-publishers",
+          "themes",
+          "services",
+          "journeys",
+          "scripts",
+          "secretstore-mappings",
+          "iga-workflows",
+          "schedules",
+          "connector-mappings",
+          "connectors",
+          "connector-servers",
+          "remote-proxies",
+          "nodes",
+          "email-templates",
+          "endpoints",
+          "locales",
+          "terms-and-conditions",
+          "cors",
+          "telemetry",
+          "internal-roles",
+          "variables",
+          "authn",
+          "org-privileges",
+          "password-policy",
+          "kba",
+          "ui-config",
+          "access-config",
+          "audit",
+          "cookie-domains",
+          "csp",
+          "email-provider",
+          "idm-authentication",
+          "config-metadata"
+        ]
+      },
+      "description": "Types that the run includes, as --include does."
+    },
+    "exclude": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "apps",
+          "authz-policies",
+          "oauth-clients",
+          "agents",
+          "saml",
+          "oauth-cimd-profiles",
+          "oauth-issuers",
+          "oauth-software-publishers",
+          "themes",
+          "services",
+          "journeys",
+          "scripts",
+          "secretstore-mappings",
+          "iga-workflows",
+          "schedules",
+          "connector-mappings",
+          "connectors",
+          "connector-servers",
+          "remote-proxies",
+          "nodes",
+          "email-templates",
+          "endpoints",
+          "locales",
+          "terms-and-conditions",
+          "cors",
+          "telemetry",
+          "internal-roles",
+          "variables",
+          "secrets",
+          "authn",
+          "org-privileges",
+          "password-policy",
+          "kba",
+          "ui-config",
+          "access-config",
+          "audit",
+          "cookie-domains",
+          "csp",
+          "email-provider",
+          "idm-authentication",
+          "config-metadata"
+        ]
+      },
+      "description": "Types that the run leaves alone."
+    },
+    "keep": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "objects": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "apps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of apps, matched by name. * is the only wildcard."
+            },
+            "authz-policies": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of authz-policies, matched by name (a resource type also by id). * is the only wildcard."
+            },
+            "oauth-clients": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of oauth-clients, matched by id. * is the only wildcard."
+            },
+            "agents": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of agents, matched by id. * is the only wildcard."
+            },
+            "saml": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of saml, matched by entity id (a circle of trust by name). * is the only wildcard."
+            },
+            "oauth-cimd-profiles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of oauth-cimd-profiles, matched by id. * is the only wildcard."
+            },
+            "oauth-issuers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of oauth-issuers, matched by id. * is the only wildcard."
+            },
+            "oauth-software-publishers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of oauth-software-publishers, matched by id. * is the only wildcard."
+            },
+            "themes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of themes, matched by id or name. * is the only wildcard."
+            },
+            "services": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of services, matched by service id. * is the only wildcard."
+            },
+            "journeys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of journeys, matched by name. * is the only wildcard."
+            },
+            "scripts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of scripts, matched by id or name. * is the only wildcard."
+            },
+            "secretstore-mappings": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of secretstore-mappings, matched by secret label. * is the only wildcard."
+            },
+            "iga-workflows": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of iga-workflows, matched by id. * is the only wildcard."
+            },
+            "schedules": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of schedules, matched by name. * is the only wildcard."
+            },
+            "connector-mappings": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of connector-mappings, matched by name. * is the only wildcard."
+            },
+            "connectors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of connectors, matched by name. * is the only wildcard."
+            },
+            "connector-servers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of connector-servers, matched by name. * is the only wildcard."
+            },
+            "remote-proxies": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of remote-proxies, matched by name. * is the only wildcard."
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of nodes, matched by id or name. * is the only wildcard."
+            },
+            "email-templates": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of email-templates, matched by name. * is the only wildcard."
+            },
+            "endpoints": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of endpoints, matched by name. * is the only wildcard."
+            },
+            "locales": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of locales, matched by name. * is the only wildcard."
+            },
+            "terms-and-conditions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of terms-and-conditions, matched by version. * is the only wildcard."
+            },
+            "cors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of cors, matched by id. * is the only wildcard."
+            },
+            "telemetry": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of telemetry, matched by id. * is the only wildcard."
+            },
+            "internal-roles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of internal-roles, matched by id or name. * is the only wildcard."
+            },
+            "variables": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of variables, matched by ESV id. * is the only wildcard."
+            },
+            "secrets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names or patterns of secrets, matched by ESV id. * is the only wildcard."
+            }
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of cors whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key). Only urlPatterns and initParams.<name>."
+            },
+            "kba": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of kba whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "ui-config": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of ui-config whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "access-config": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of access-config whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "audit": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of audit whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "authn": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of authn whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "cookie-domains": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of cookie-domains whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "csp": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of csp whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "email-provider": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of email-provider whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "idm-authentication": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of idm-authentication whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "org-privileges": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of org-privileges whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            },
+            "password-policy": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Key paths of password-policy whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+            }
+          }
+        },
+        "realms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "objects": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "apps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of apps, matched by name. * is the only wildcard."
+                  },
+                  "authz-policies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of authz-policies, matched by name (a resource type also by id). * is the only wildcard."
+                  },
+                  "oauth-clients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of oauth-clients, matched by id. * is the only wildcard."
+                  },
+                  "agents": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of agents, matched by id. * is the only wildcard."
+                  },
+                  "saml": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of saml, matched by entity id (a circle of trust by name). * is the only wildcard."
+                  },
+                  "oauth-cimd-profiles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of oauth-cimd-profiles, matched by id. * is the only wildcard."
+                  },
+                  "oauth-issuers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of oauth-issuers, matched by id. * is the only wildcard."
+                  },
+                  "oauth-software-publishers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of oauth-software-publishers, matched by id. * is the only wildcard."
+                  },
+                  "themes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of themes, matched by id or name. * is the only wildcard."
+                  },
+                  "services": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of services, matched by service id. * is the only wildcard."
+                  },
+                  "journeys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of journeys, matched by name. * is the only wildcard."
+                  },
+                  "scripts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of scripts, matched by id or name. * is the only wildcard."
+                  },
+                  "secretstore-mappings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Names or patterns of secretstore-mappings, matched by secret label. * is the only wildcard."
+                  }
+                }
+              },
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "authn": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Key paths of authn whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+                  },
+                  "org-privileges": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Key paths of org-privileges whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+                  },
+                  "password-policy": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Key paths of password-policy whose value of the tenant a reset keeps (dot separated, \\. for a dot in a key)."
+                  }
+                }
+              }
+            }
+          },
+          "description": "By realm name: added to the entries of every realm."
+        }
+      }
+    },
+    "require": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of apps, matched by name. * is the only wildcard."
+        },
+        "authz-policies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of authz-policies, matched by name (a resource type also by id). * is the only wildcard."
+        },
+        "oauth-clients": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of oauth-clients, matched by id. * is the only wildcard."
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of agents, matched by id. * is the only wildcard."
+        },
+        "saml": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of saml, matched by entity id (a circle of trust by name). * is the only wildcard."
+        },
+        "oauth-cimd-profiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of oauth-cimd-profiles, matched by id. * is the only wildcard."
+        },
+        "oauth-issuers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of oauth-issuers, matched by id. * is the only wildcard."
+        },
+        "oauth-software-publishers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of oauth-software-publishers, matched by id. * is the only wildcard."
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of themes, matched by id or name. * is the only wildcard."
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of services, matched by service id. * is the only wildcard."
+        },
+        "journeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of journeys, matched by name. * is the only wildcard."
+        },
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of scripts, matched by id or name. * is the only wildcard."
+        },
+        "secretstore-mappings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of secretstore-mappings, matched by secret label. * is the only wildcard."
+        },
+        "iga-workflows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of iga-workflows, matched by id. * is the only wildcard."
+        },
+        "schedules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of schedules, matched by name. * is the only wildcard."
+        },
+        "connector-mappings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of connector-mappings, matched by name. * is the only wildcard."
+        },
+        "connectors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of connectors, matched by name. * is the only wildcard."
+        },
+        "connector-servers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of connector-servers, matched by name. * is the only wildcard."
+        },
+        "remote-proxies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of remote-proxies, matched by name. * is the only wildcard."
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of nodes, matched by id or name. * is the only wildcard."
+        },
+        "email-templates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of email-templates, matched by name. * is the only wildcard."
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of endpoints, matched by name. * is the only wildcard."
+        },
+        "locales": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of locales, matched by name. * is the only wildcard."
+        },
+        "terms-and-conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of terms-and-conditions, matched by version. * is the only wildcard."
+        },
+        "cors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of cors, matched by id. * is the only wildcard."
+        },
+        "telemetry": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of telemetry, matched by id. * is the only wildcard."
+        },
+        "internal-roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of internal-roles, matched by id or name. * is the only wildcard."
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of variables, matched by ESV id. * is the only wildcard."
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Names or patterns of secrets, matched by ESV id. * is the only wildcard."
+        },
+        "realms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "apps": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of apps, matched by name. * is the only wildcard."
+              },
+              "authz-policies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of authz-policies, matched by name (a resource type also by id). * is the only wildcard."
+              },
+              "oauth-clients": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of oauth-clients, matched by id. * is the only wildcard."
+              },
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of agents, matched by id. * is the only wildcard."
+              },
+              "saml": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of saml, matched by entity id (a circle of trust by name). * is the only wildcard."
+              },
+              "oauth-cimd-profiles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of oauth-cimd-profiles, matched by id. * is the only wildcard."
+              },
+              "oauth-issuers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of oauth-issuers, matched by id. * is the only wildcard."
+              },
+              "oauth-software-publishers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of oauth-software-publishers, matched by id. * is the only wildcard."
+              },
+              "themes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of themes, matched by id or name. * is the only wildcard."
+              },
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of services, matched by service id. * is the only wildcard."
+              },
+              "journeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of journeys, matched by name. * is the only wildcard."
+              },
+              "scripts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of scripts, matched by id or name. * is the only wildcard."
+              },
+              "secretstore-mappings": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Names or patterns of secretstore-mappings, matched by secret label. * is the only wildcard."
+              }
+            }
+          },
+          "description": "By realm name: added to the entries of every realm."
+        }
+      }
+    }
+  },
+  "required": [
+    "kind",
+    "schema"
+  ]
+}

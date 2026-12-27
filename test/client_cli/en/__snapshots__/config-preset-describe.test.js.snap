@@ -1,0 +1,20 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'config preset describe' should be expected english 1`] = `
+"Usage: frodo config preset describe [options]
+
+[Experimental] Describe a preset of config delete, with what the built-in
+presets that it extends put under it.
+
+Options:
+  --json                    Output in JSON format: a preset file that says the
+                            same.
+  --preset <built-in|file>  The name of a built-in preset (standard, sandbox) or
+                            the file of one (a file called sandbox is
+                            ./sandbox). (prompts if missing)
+  -h, --help                Help
+  -hh, --help-more          Help with all options.
+  -hhh, --help-all          Help with all options, environment variables, and
+                            usage examples.
+"
+`;

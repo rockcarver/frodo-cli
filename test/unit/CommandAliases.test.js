@@ -542,6 +542,7 @@ describe('the old words of the planned renames (cli#1264)', () => {
         'export',
         'import',
         'migrate',
+        'preset',
         'promote',
         'pull',
         'push',

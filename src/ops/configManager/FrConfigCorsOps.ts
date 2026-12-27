@@ -311,6 +311,24 @@ export async function configManagerResetCorsFilter(
 }
 
 /**
+ * The IDM CORS filter as the tenant has it, for the list of the values that a preset can keep.
+ * @returns {Promise<Record<string, unknown> | undefined>} the filter, or nothing on a deployment or a tenant without it
+ */
+export async function configManagerReadCorsFilter(): Promise<
+  Record<string, unknown> | undefined
+> {
+  if (state.getDeploymentType() === CLASSIC_DEPLOYMENT_TYPE_KEY) {
+    return undefined;
+  }
+  try {
+    return await readConfigEntity(IDM_CORS_FILTER_ID);
+  } catch (error) {
+    if (isNotFoundError(error)) return undefined;
+    throw error;
+  }
+}
+
+/**
  * The kept paths of a preset that neither the filter of the tenant nor the default holds, read before a run writes
  * anything.
  * @param {string[][]} keep the key paths, as parts

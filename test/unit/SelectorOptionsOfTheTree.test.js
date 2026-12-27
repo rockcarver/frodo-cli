@@ -880,11 +880,13 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
   it('checks what the commands that are not under config pull, push, promote and migrate have, and nothing under them', () => {
     const under = selectors.filter((s) => s.path.startsWith('frodo config '));
     expect(under.filter((s) => s.config).length).toBeGreaterThan(200);
-    // `config delete`, `config export` and `config import` are not left out
+    // `config delete`, `config export`, `config import` and `config preset` are not left out
     expect(
       under
         .filter((s) => !s.config)
-        .every((s) => /^frodo config (delete|export|import)/.test(s.path))
+        .every((s) =>
+          /^frodo config (delete|export|import|preset)/.test(s.path)
+        )
     ).toBe(true);
   });
 });

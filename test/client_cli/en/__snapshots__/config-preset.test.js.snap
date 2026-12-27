@@ -1,0 +1,36 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'config preset' should be expected english 1`] = `
+"Usage: frodo config preset [options] [command]
+
+Help to write a preset of config delete: list and describe presets, list the
+types, objects and values that one can name, and check a preset file.
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  check             [Experimental] Check a preset file: without a tenant for
+                    mistakes in it, with one for what each entry matches and
+                    which are not found there. Nothing is changed.
+  describe          [Experimental] Describe a preset of config delete, with what
+                    the built-in presets that it extends put under it.
+  list              [Experimental] List the built-in presets of config delete.
+  object            List the objects that a preset can keep.
+  type              List the types that a preset names.
+  value             List the values of settings that a preset can keep on a
+                    reset.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;
