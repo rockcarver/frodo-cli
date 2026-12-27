@@ -11,13 +11,6 @@ export const DCC_FEATURE_ID = 'customer-controlled-config';
 /** The scope that reading the environment features needs (`fr:idc:feature:*` holds it too). */
 export const FEATURE_READ_SCOPE = 'fr:idc:feature:read';
 /**
- * What the second login asks for. A login reads the server version with its
- * token, which needs `fr:am:*`, so the read scope alone would not get through;
- * the library drops what the account lacks and asks again.
- */
-const SECOND_LOGIN_SCOPE = `fr:am:* ${FEATURE_READ_SCOPE}`;
-
-/**
  * - `applies`: the environment is immutable and DCC is installed
  * - `direct-changes`: the tenant takes changes directly (`immutable: false`)
  * - `not-enabled`: the environment is immutable and DCC is not installed
@@ -62,60 +55,6 @@ export function isMissingScope(error: unknown, depth = 0): boolean {
   );
 }
 
-/**
- * Read the environment features with a token of their own that asks for the
- * read scope. A login asks a service account for `fr:idc:feature:*`, and an
- * account that was granted `fr:idc:feature:read` alone gets neither.
- */
-async function readFeaturesWithReadScope() {
-  const reader = frodo.createInstance({
-    host: state.getHost(),
-    serviceAccountId: state.getServiceAccountId(),
-    serviceAccountJwk: state.getServiceAccountJwk(),
-    serviceAccountScope: SECOND_LOGIN_SCOPE,
-    deploymentType: frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY,
-    allowInsecureConnection: state.getAllowInsecureConnection(),
-    authenticationHeaderOverrides: state.getAuthenticationHeaderOverrides(),
-    // the features do not depend on these, and asking costs a request each
-    isIGA: false,
-    isPingFed: false,
-  });
-  // a token for this one read: it must not take the place of the cached token
-  reader.state.setUseTokenCache(false);
-  reader.state.setDebug(state.getDebug());
-  reader.state.setCurlirize(state.getCurlirize());
-  reader.state.setCurlirizeSecrets(state.getCurlirizeSecrets());
-  await reader.login.getTokens(
-    false,
-    false,
-    [frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY],
-    null,
-    false,
-    undefined,
-    'svcacct'
-  );
-  return reader.cloud.env.readEnvFeatures();
-}
-
-async function readFeatures() {
-  try {
-    return await frodo.cloud.env.readEnvFeatures();
-  } catch (error) {
-    if (
-      !isMissingScope(error) ||
-      state.getActiveCredentialSource() !== 'svcacct'
-    ) {
-      throw error;
-    }
-    try {
-      return await readFeaturesWithReadScope();
-    } catch {
-      // the account does not hold the read scope either: say what was missing
-      throw error;
-    }
-  }
-}
-
 async function readImmutable(): Promise<unknown> {
   // not frodo.info.getInfo(): it also reads the service account over IDM, which
   // an account that only has the scopes of DCC cannot
@@ -136,7 +75,9 @@ async function readAvailability(): Promise<DccAvailability> {
   if (immutable === false) return { verdict: 'direct-changes' };
   if (immutable !== true) return { verdict: 'unknown' };
   try {
-    const feature = (await readFeatures()).find(
+    // for an account that was granted the read scope alone, the library asks
+    // for a token with that scope
+    const feature = (await frodo.cloud.env.readEnvFeatures()).find(
       ({ _id }) => _id === DCC_FEATURE_ID
     );
     if (!feature || feature.status === 'uninstalled') {
