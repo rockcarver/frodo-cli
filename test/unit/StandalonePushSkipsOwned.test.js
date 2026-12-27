@@ -13,6 +13,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { fakePushClients } from '../utils/FakeOAuth2ClientFileSets.js';
 import {
   fakePushCircles,
   fakePushProviders,
@@ -81,8 +82,30 @@ const referencesOf = (record) => [
 
 const realLib = await import('@rockcarver/frodo-lib');
 
-// the agents of every type but the OAuth2 client are the library's push: as far as these tests see, one importAgent for each file
+// the agents of every type are the library's push: as far as these tests see, one importAgent for each file
 const importAgent = jest.fn();
+// the OAuth2 clients are the library's push of the clients: each file that the reader lists, filled from the environment (a
+// placeholder without a value is the error of its file)
+const pushOAuth2ClientsConfig = jest.fn(
+  fakePushClients({
+    skips: (realm) => realm === '/' && deployment === 'cloud',
+    write: (_realm, client) => {
+      const missing = [
+        ...JSON.stringify(client).matchAll(/\$\{([A-Z0-9_]+)\}/g),
+      ]
+        .map((match) => match[1])
+        .find((name) => process.env[name] === undefined);
+      if (missing) {
+        throw new Error(`No value found for placeholder "${missing}"`);
+      }
+      return importAgent(
+        client._id,
+        { agent: { [client._id]: client } },
+        false
+      );
+    },
+  })
+);
 // the SAML providers and circles of trust are the library's push: as far as these tests see, one importSaml2Providers for each
 // provider file that the reader lists and one importCirclesOfTrust for each circle of trust
 const importSaml2Providers = jest.fn();
@@ -292,6 +315,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         }),
       },
       agent: { importAgent, pushAgentsConfig },
+      oauth2oidc: { client: { pushOAuth2ClientsConfig } },
       saml2: {
         entityProvider: { importSaml2Providers, pushSaml2ProvidersConfig },
         circlesOfTrust: { importCirclesOfTrust, pushCirclesOfTrustConfig },

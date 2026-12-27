@@ -28730,6 +28730,7 @@ exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2
     "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
     "userinfoResponseFormat": "JSON",
   },
+  "userpassword": "\${APP_ALPHA_TESTAPP_CLIENT_SECRET}",
 }
 `;
 
@@ -40757,6 +40758,7 @@ exports[`frodo config-manager pull all "frodo config-manager pull all -C test/e2
     "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
     "userinfoResponseFormat": "JSON",
   },
+  "userpassword": "\${APP_BRAVO_TESTAPP_CLIENT_SECRET}",
 }
 `;
 

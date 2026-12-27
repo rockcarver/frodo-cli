@@ -3,7 +3,10 @@ import { configManagerExportOAuth2Agents } from '../../../configManagerOps/FrCon
 import * as s from '../../../help/SampleData';
 import { ownedObjectsHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { KEY_SET_PULL_SENTENCE } from '../../../utils/domain/PlaceholderValues';
+import {
+  CLIENT_SECRET_PULL_SENTENCE,
+  KEY_SET_PULL_SENTENCE,
+} from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -80,7 +83,8 @@ export default function setup() {
         '  "bravo": {}\n' +
         '}\n' +
         '* -------------------------------------------------------------------------------------------- \n' +
-        `${KEY_SET_PULL_SENTENCE}\n` +
+        `${CLIENT_SECRET_PULL_SENTENCE} ${KEY_SET_PULL_SENTENCE}\n` +
+        'The list of the clients of a realm is read page by page, and each page of files is written as it arrives; a page that cannot be read fails the command, also with --allow-failures.\n' +
         'An entry you write is a request: if the OAuth2 client does not exist, that entry fails with the text of the server, the other entries are still pulled, and the command exits with 1 unless --allow-failures is given.\n'
     )
     .addHelpText('after', ownedObjectsHelp('OAuth2 clients'))

@@ -23,15 +23,15 @@ in the file as they are, and a number there is an error, with no file for what
 holds it. Any other secret of the application or of its OAuth2 client is written
 as a variable, \${APPLICATIONS_<REALM>_<NAME>_...}, and a warning names it. The
 secret of the OAuth2 client of a confidential application is the placeholder
-\${APP_<REALM>_<NAME>_CLIENT_SECRET} (the realm and the name of the application
-in upper case; a checksum ends it when the name holds anything but letters,
-digits and hyphens, the realm anything but letters and digits, or it would be
-longer than 100 characters). Members, owners and roles of an application, and
-the glossary values and request forms of Identity Governance tenants, are not
-exported. A key set of the OAuth2 client that holds a private or secret key is
-not written: oauth2-client.json has \${APP_<REALM>_<NAME>_JWKSET} in its place
-(as the variable of the client secret is named) and a warning says so.
-(formerly: applications)
+\${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET} (the realm and the client id in upper
+case; a checksum ends it when the id holds anything but letters, digits and
+hyphens, the realm anything but letters and digits, or it would be longer than
+100 characters). Members, owners and roles of an application, and the glossary
+values and request forms of Identity Governance tenants, are not exported. A key
+set of the OAuth2 client that holds a private or secret key is not written:
+oauth2-client.json has \${APP_<REALM>_<CLIENT ID>_JWKSET} in its place (as the
+variable of the client secret is named) and a warning says so. (formerly:
+applications)
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
