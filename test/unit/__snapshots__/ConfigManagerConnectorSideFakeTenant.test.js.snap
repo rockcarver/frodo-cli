@@ -241,7 +241,8 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a secret that the tenant has encrypted, and one in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
+connector mappings 'zionToMatrix': The value of password is not written: the file has \${CONNECTOR_MAPPINGS_ZIONTOMATRIX_PASSWORD_D24A4BE3} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
@@ -263,7 +264,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
     "file": "zionToMatrix.onCreate.js",
     "type": "text/javascript"
   },
-  "password": "clear-zion-value",
+  "password": "\${CONNECTOR_MAPPINGS_ZIONTOMATRIX_PASSWORD_D24A4BE3}",
   "policies": [
     {
       "action": "ASYNC",

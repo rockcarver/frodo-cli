@@ -54,6 +54,7 @@ import {
   type PanelRow,
 } from './NavigationMenu';
 import { usePagination } from './Pagination';
+import { forgetPromptInterrupt } from './PromptInterrupt';
 import { useTerminalWidth } from './TerminalWidth';
 
 /** `stripAnsi` as a single-argument helper for the panelRow discipline: every framed row carries its honest {text, plain} pair. */
@@ -1034,15 +1035,21 @@ export async function runJourneyDebugPrompt(
     });
     // Double-ESC resolved with the exit-all sentinel: throw the unwind
     // signal so app.ts's top-level handler exits the whole session
-    // cleanly (same convention as the pickers' wrappers).
-    if (result === EXIT_ALL) throw EXIT_ALL_SIGNAL;
+    // cleanly (same convention as the pickers' wrappers). Quitting a live
+    // view is its normal end: exit code 0 (record 0074).
+    if (result === EXIT_ALL) {
+      process.exitCode ??= 0;
+      throw EXIT_ALL_SIGNAL;
+    }
   } catch (error) {
     // Ctrl+C (SIGINT) rejects the prompt with @inquirer/core's
     // ExitPromptError; with erase-on-conclude having already restored the
-    // screen, the clean exit is silence -- not app.ts's error print +
-    // exit 1 (same treatment as PromptGate's gap-fill wrappers, which
-    // degrade ExitPromptError instead of surfacing it).
-    if (error instanceof ExitPromptError) return;
+    // screen, the clean exit is silence -- not app.ts's error print. It
+    // quits the view like Escape, so it is no interrupted run.
+    if (error instanceof ExitPromptError) {
+      forgetPromptInterrupt();
+      return;
+    }
     throw error;
   }
 }

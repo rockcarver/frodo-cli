@@ -51,8 +51,11 @@ import Variables from './config-manager-push-variables';
 export default function setup() {
   const program = new FrodoStubCommand('push')
     .withStability('experimental')
-    .description(
+    .summary(
       'Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).'
+    )
+    .description(
+      'Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).\n\nA ${NAME} placeholder inside a string of a file is filled as the content of that string: a value that is escaped as JSON escapes it (`ab\\"cd`, `line1\\nline2`) is read as escaped, as the imports read it, and any other value is taken as it is. `config-metadata`, `oauth-clients`, `raw` and the OAuth2 client files of `oauth2-agents` put a value into the text of the file, where it has to be escaped.'
     );
   program.addCommand(Themes().name('themes'));
   program.addCommand(TermsAndConditions().name('terms-and-conditions'));

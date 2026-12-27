@@ -429,7 +429,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     test(
-      'a write that the tenant refuses exits 1, names the mapping in the summary, and leaves it in the sync configuration; --allow-failures keeps the exit code at 0',
+      'a write that the tenant refuses exits 1, names the mapping in the summary, and leaves it in the sync configuration, also with --allow-failures: it names one object',
       async () => {
         const failing = [{ method: 'PUT', path: '/openidm/config/sync' }];
 
@@ -447,10 +447,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
             tenant: { failRequests: failing },
           }
         );
-        expect(allowed.code).toBe(0);
-        expect(allowed.output).toContain(
-          'The exit code stays 0 because --allow-failures was given.'
-        );
+        // a named delete that is not done is not done (record 0074)
+        expect(allowed.code).toBe(1);
+        expect(allowed.output).not.toContain('--allow-failures was given');
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
       },
       TIMEOUT

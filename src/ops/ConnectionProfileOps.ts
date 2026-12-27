@@ -206,7 +206,7 @@ export async function describeConnectionProfile(
     // routing fields only -- the (optionally redacted) full profile is
     // what this function returns/renders below.
     debugMessage(
-      `ConnectionProfileOps.describeConnectionProfile: profile for host '${profile.tenant ?? host}', username '${profile.username ?? ''}', svcacctId '${profile.svcacctId ?? ''}', logApiKey '${profile.logApiKey ?? ''}'`
+      `ConnectionProfileOps.describeConnectionProfile: profile for host '${removeUserInfo(profile.tenant ?? host)}', username '${profile.username ?? ''}', svcacctId '${profile.svcacctId ?? ''}', logApiKey '${profile.logApiKey ?? ''}'`
     );
     const present = '[present]';
     const jwk = profile.svcacctJwk;
@@ -340,7 +340,13 @@ export async function describeConnectionProfile(
     const table = createObjectTable(
       showSecrets
         ? profile
-        : { ...profile, tenant: removeUserInfo(profile.tenant) },
+        : {
+            ...profile,
+            tenant: removeUserInfo(profile.tenant),
+            ...(profile.idmHost
+              ? { idmHost: removeUserInfo(profile.idmHost) }
+              : {}),
+          },
       keyMap
     );
     printMessage(table.toString(), 'data');

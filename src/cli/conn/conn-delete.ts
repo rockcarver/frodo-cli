@@ -22,7 +22,9 @@ export default function setup() {
           `Deleted connection profile ${removeUserInfo(profile.tenant)}`
         );
       } catch (error) {
+        // a named profile that is not there is a failure, as for any object
         printError(error);
+        process.exitCode = 1;
       }
     }
     // end command logic inside action handler

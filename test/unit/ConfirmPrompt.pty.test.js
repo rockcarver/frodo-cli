@@ -180,6 +180,11 @@ suite('the confirm of a delete, on a real terminal', () => {
       expect(asked).toContain(QUESTION);
       // the question is the last thing on the screen and the cursor waits after it
       expect(asked.trimEnd().endsWith('(y/N)')).toBe(true);
+      // directly after it, with no blank in between: the last sequence places
+      // the cursor in the column that follows the question (columns count from 1)
+      expect(
+        result.captures.asked.raw.endsWith(`\x1b[${QUESTION.length + 1}G`)
+      ).toBe(true);
       // the warning is the line above it
       const lines = asked.split('\n');
       expect(lines[lines.findIndex((line) => line.startsWith('? ')) - 1]).toBe(
@@ -397,13 +402,14 @@ suite('the confirm of a delete, on a real terminal', () => {
 
   // what a key that leaves does to the command and to the terminal
   test.each([
-    ['Ctrl+C', 'ctrl_c', 'SIGINT'],
-    ['Ctrl+D', 'ctrl_d', 'EOF'],
+    ['Ctrl+C', 'ctrl_c', 'SIGINT', 130],
+    ['Ctrl+D', 'ctrl_d', 'EOF', 1],
   ])(
-    '%s leaves: the command says the prompt was force closed and exits 1, nothing is deleted, and the terminal is left with a cursor',
-    (_name, keyName, reason) => {
+    '%s leaves: the command says the prompt was force closed, nothing is deleted, and the terminal is left with a cursor',
+    (_name, keyName, reason, exitCode) => {
       const result = ask([key(keyName)]);
-      expect(result.exitCode).toBe(1);
+      // Ctrl+C is an interrupt (record 0074), the end of input is no answer
+      expect(result.exitCode).toBe(exitCode);
       expect(result.exitSignal).toBeNull();
       expect(result.plainOutput).toContain(
         `${QUESTION}\nUser force closed the prompt with ${reason}`
@@ -505,7 +511,7 @@ suite('the confirm of a delete, on a real terminal', () => {
         expect(result.plainOutput).toContain(
           `${PRUNE_QUESTION}\nUser force closed the prompt with SIGINT`
         );
-        expect(result.exitCode).toBe(1);
+        expect(result.exitCode).toBe(130);
         expect(pruned()).toEqual([]);
       },
       TIMEOUT

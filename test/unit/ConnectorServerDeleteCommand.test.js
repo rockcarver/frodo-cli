@@ -225,7 +225,7 @@ describe('the options', () => {
     );
     // what --allow-failures does not turn into exit code 0 is said in the help of the command itself
     expect(help).toContain(
-      '--allow-failures keeps the exit code at 0 for a write that failed, but never for a refusal, a connector server that does not exist, or a configuration that changed while it was being deleted or did not read back as it was written.'
+      '--allow-failures keeps the exit code at 0 for a write that failed in a delete of all connector servers, never with -i, and never for a refusal, a connector server that does not exist, or a configuration that changed while it was being deleted or did not read back as it was written.'
     );
   });
 

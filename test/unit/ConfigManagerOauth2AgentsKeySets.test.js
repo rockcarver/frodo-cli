@@ -163,6 +163,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       isBase64Encoded: jest.fn(),
       json: { mergeDeep },
       assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+      secrets: realLib.frodo.utils.secrets,
     },
     realm: { readRealms: jest.fn(async () => []) },
     agent: {

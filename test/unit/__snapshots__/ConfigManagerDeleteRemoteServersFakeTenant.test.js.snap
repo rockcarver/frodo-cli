@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`connector server delete (fake tenant) the requests of a named delete, in order a check before the write that cannot be read is a failed delete, which --allow-failures forgives 1`] = `
+exports[`connector server delete (fake tenant) the requests of a named delete, in order a check before the write that cannot be read is a failed delete, also with --allow-failures 1`] = `
 [
   "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",
   "GET /openidm/config/provisioner.openicf.connectorinfoprovider {"content-type":"application/json"}",

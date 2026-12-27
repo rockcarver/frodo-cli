@@ -1,5 +1,4 @@
-import confirm from '@inquirer/confirm';
-import { frodo } from '@rockcarver/frodo-lib';
+import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
@@ -12,6 +11,10 @@ import {
   pruneVersionsOfSecret,
   summarizePrunePlan,
 } from '../../ops/cloud/SecretsOps';
+import {
+  checkBulkDelete,
+  confirmBulkDelete,
+} from '../../utils/BulkDeleteGuard';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
@@ -45,27 +48,6 @@ export function pruneTarget(options: {
   if (options.all) return { kind: 'all' };
   if (options.secretId) return { kind: 'secret', secretId: options.secretId };
   return { kind: 'none', reason: 'nothing-selected' };
-}
-
-/** What to do with a prune plan once it has been shown. */
-export type PruneGate = 'dry-run' | 'proceed' | 'ask' | 'refuse';
-
-/**
- * Decides whether a plan may be carried out. A dry run never deletes, even with
- * `--yes`. Otherwise `--yes` proceeds, a terminal is asked, and anything else
- * is refused: nothing is ever deleted without either a yes on the command line
- * or an answer from a person.
- * @param options the parsed `--yes` and `--dry-run` options and whether stdin is a terminal
- * @returns the gate
- */
-export function pruneGate(options: {
-  yes?: boolean;
-  dryRun?: boolean;
-  interactive: boolean;
-}): PruneGate {
-  if (options.dryRun) return 'dry-run';
-  if (options.yes) return 'proceed';
-  return options.interactive ? 'ask' : 'refuse';
 }
 
 export default function setup() {
@@ -167,21 +149,16 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
-        const interactive = !!process.stdin.isTTY;
         // Fail before reading the tenant when the run could never be allowed
         // to delete: all secrets, no --yes, and nobody to ask.
         if (
           requested.kind === 'all' &&
-          pruneGate({
+          !checkBulkDelete({
+            what: 'the old versions of all secrets',
             yes: options.yes,
             dryRun: options.dryRun,
-            interactive,
-          }) === 'refuse'
+          })
         ) {
-          printMessage(
-            'Refusing to prune all secrets without confirmation: there is no interactive terminal to ask. Pass -y/--yes to prune without asking, or --dry-run to only show what would be deleted.',
-            'error'
-          );
           process.exitCode = 1;
           return;
         }
@@ -261,30 +238,32 @@ export default function setup() {
           end();
           return;
         }
-        const gate = pruneGate({
-          yes: options.yes,
-          dryRun: options.dryRun,
-          interactive,
-        });
-        if (gate === 'dry-run') {
+        if (options.dryRun) {
           printMessage('\nDry run: nothing was deleted.', 'info');
           end();
           return;
         }
+        // all secrets: the shared guard of a delete of many asks (record 0037),
+        // and a secret that could not be checked is said above its question
         const gap = check.notChecked.length;
+        const what =
+          gap === 0
+            ? `${versions} ${versions === 1 ? 'version' : 'versions'} of ${affected} ${affected === 1 ? 'secret' : 'secrets'}`
+            : `the ${versions} ${versions === 1 ? 'version' : 'versions'} found in the other ${check.plan.length} ${check.plan.length === 1 ? 'secret' : 'secrets'}`;
         if (
-          gate === 'ask' &&
-          !(await confirm({
-            message:
+          !(await confirmBulkDelete({
+            what,
+            yes: options.yes,
+            warning:
               gap === 0
-                ? `\nPermanently delete ${versions} ${versions === 1 ? 'version' : 'versions'} from ${affected} ${affected === 1 ? 'secret' : 'secrets'}?`
-                : `\nCould not check ${gap} ${gap === 1 ? 'secret' : 'secrets'} (listed above). Permanently delete the ${versions} ${versions === 1 ? 'version' : 'versions'} found in the other ${check.plan.length} ${check.plan.length === 1 ? 'secret' : 'secrets'}?`,
-            default: false,
+                ? undefined
+                : `Could not check ${gap} ${gap === 1 ? 'secret' : 'secrets'} (listed above). This permanently deletes ${what} from ${state.getHost()}.`,
           }))
         ) {
-          // declining is not a failure; the secrets that could not be checked still are
-          printMessage('Nothing was deleted.', 'info');
-          end();
+          // a no is not done; the secrets that could not be checked are still named,
+          // without the line that says the exit code stays 0
+          process.exitCode = 1;
+          finishPrune(check, { forgive: false });
           return;
         }
         if (

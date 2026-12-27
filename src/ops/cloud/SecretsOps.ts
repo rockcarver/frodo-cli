@@ -1116,10 +1116,14 @@ export function createPruneRun(allowFailures = false): OperationRun {
  * End the run of a prune with its one summary, for a command that does not
  * delete (a dry run, a declined question, nothing to delete).
  * @param {SecretPruneCheck} check what the check of the secrets found
+ * @param {object} settings `forgive`: false after a no, which is exit code 1 whatever `--allow-failures` says. Default: true
  * @returns {boolean} true if the command succeeded: nothing failed, or something failed and `--allow-failures` was given
  */
-export function finishPrune(check: SecretPruneCheck): boolean {
-  return check.run.finish();
+export function finishPrune(
+  check: SecretPruneCheck,
+  settings?: { forgive?: boolean }
+): boolean {
+  return check.run.finish(settings);
 }
 
 /**

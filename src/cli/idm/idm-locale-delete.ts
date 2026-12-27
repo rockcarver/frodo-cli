@@ -62,7 +62,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `A locale is the IDM configuration uilocale/<name>. Only configuration whose id starts with uilocale/ is selected, and none of the locales is spared, the default one included: the user interface falls back to its own text for a language that has no locale.\n` +
-        `A locale that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
+        `A locale that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them in a delete of all (-a), never with -i.\n\n` +
         `Usage Examples:\n` +
         `  Delete the locale en, and log in with AM base URL, realm, username and password:\n` +
         c.command(
