@@ -442,3 +442,77 @@ describe('the values to keep on a reset', () => {
     expect(none.refusal).toContain('cannot be read');
   });
 });
+
+describe('applications that are left alone', () => {
+  const applications = (answer) => {
+    const list = jest.fn(async () => {
+      if (answer instanceof Error) throw answer;
+      return [{ names: ['My App'], shown: 'My App' }];
+    });
+    return {
+      list,
+      listers: {
+        apps: {
+          one: 'application',
+          many: 'applications',
+          list,
+          derive: (app, _all, how) => [
+            {
+              type: 'connectors',
+              id: 'zion',
+              one: 'connector',
+              shown: 'zion',
+              reason: `part of application '${app.shown}', ${how}`,
+            },
+          ],
+        },
+      },
+    };
+  };
+  const resolveApps = (members, answer, overrides) => {
+    const apps = applications(answer);
+    return resolvePreset(preset(members), facts(overrides), {
+      listers: apps.listers,
+      setRealm,
+    }).then((result) => ({ ...result, list: apps.list }));
+  };
+
+  test('keep what they own, without being listed as kept by name', async () => {
+    const { resolution, list } = await resolveApps({ exclude: ['apps'] });
+
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(resolution.kept).toEqual([]);
+    expect(resolution.derived).toEqual([
+      expect.objectContaining({
+        type: 'connectors',
+        id: 'zion',
+        reason: "part of application 'My App', which the preset leaves alone",
+      }),
+    ]);
+  });
+
+  test('are not read when the run touches nothing of theirs', async () => {
+    const { resolution, list } = await resolveApps({
+      exclude: [
+        'apps',
+        'journeys',
+        'oauth-clients',
+        'saml',
+        'connectors',
+        'connector-mappings',
+      ],
+    });
+
+    expect(list).not.toHaveBeenCalled();
+    expect(resolution.derived).toEqual([]);
+  });
+
+  test('refuse the run when they cannot be read', async () => {
+    const { refusal } = await resolveApps(
+      { exclude: ['apps'] },
+      new Error('no')
+    );
+
+    expect(refusal).toContain('cannot be read');
+  });
+});
