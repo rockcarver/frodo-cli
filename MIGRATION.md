@@ -13,6 +13,14 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: `frodo feature` lists and manages the features of IDM and of the environment (cloud)** (frodo-lib 5.0.0-79, [one list and install for the features of both frameworks](https://github.com/rockcarver/frodo-lib/pull/1349)). The features of the environment are the platform side of an Advanced Identity Cloud tenant, for example `remote-mcp`; reading them needs a service account with the scope `fr:idc:feature:read`, and installing or uninstalling one needs `fr:idc:feature:*`.
+
+- **`feature list`** lists both sources, IDM first. Each line of the plain form names the source, as in `groups (idm)` and `remote-mcp (cloud, not installed)`; `--long` has the new columns `Source` and `Status` (`-` for IDM, which has none). A login that cannot read the cloud features lists the IDM features and says so in one line on stderr, with exit code 0. `--source idm` and `--source cloud` list one source and read no other; with `--source idm` the lines are the ones `feature list` printed before. `--json` is new.
+- **`feature describe`** prints a heading and label rows where it printed the object of IDM as JSON. `--json` prints JSON again, and its shape is new: `id` (was `_id`), `source`, `status` (cloud only), `installedVersion` (absent when not installed) and `availableVersions`.
+- **`feature install`** and the new **`feature uninstall`** work for cloud features; `--wait` and `--timeout <seconds>` wait for the new status. `uninstall` refuses an IDM feature, whose install cannot be undone.
+- **`feature validate`** checks IDM features only; for the id of a cloud feature it says so and exits with code 0.
+- **What to change**: a script that reads the lines of `feature list` adds `--source idm`; a script that parses `feature describe` adds `--json` and reads `id` instead of `_id`.
+
 **Added: `frodo security mitigate` and `frodo security revert`** change the tenant: `mitigate` makes findings go away, after you approve each change, and records it in a journal file; `revert` puts back what that journal records. `frodo security` is an experimental feature. Frodo makes one change today, the HttpOnly flag of the sign-in cookie of a realm on a Cloud tenant; every other change is shown and refused. The guide is [the security workflow](docs/SECURITY_WORKFLOW.md#fix-a-finding-with-mitigate-and-revert-it).
 
 **Breaking change: a push fails on a link that leads nowhere or round in a loop** ([a link is not a missing folder](https://github.com/rockcarver/frodo-cli/issues/1646)): `config push`, `config push all-static` and `config import -A` left such a folder or file out with exit code 0, or said that it was not there. They now name the link (`The link 'realms/alpha/realm-config/agents' leads nowhere.`), do the rest of the run, and exit with 1 (`--allow-failures` acts as for any failed item). A tree without links is pushed as before. What else changes for a tree with links:

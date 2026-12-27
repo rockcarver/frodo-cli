@@ -15,6 +15,11 @@ import type {
   FeatureRepairStep,
   FeatureRepairStepResult,
 } from './FeatureRepairTypes';
+import {
+  cloudValidateMessage,
+  isUnknownToIdm,
+  lookUpCloudFeature,
+} from './FeatureSources';
 
 const { diagnoseIdmFeature, planIdmFeatureRepair, repairIdmFeature } =
   frodo.cloud.idmFeature;
@@ -455,6 +460,14 @@ export async function repairFeature(
   try {
     const diagnosis = await diagnoseIdmFeature(featureId);
     if (!diagnosis.supported) {
+      // an id that IDM does not know may be a cloud feature, which is not checked
+      if (
+        isUnknownToIdm(diagnosis) &&
+        (await lookUpCloudFeature(featureId)) === 'listed'
+      ) {
+        printMessage(cloudValidateMessage(featureId), 'info');
+        return true;
+      }
       printMessage(`No repair is known for feature "${featureId}".`, 'error');
       return false;
     }

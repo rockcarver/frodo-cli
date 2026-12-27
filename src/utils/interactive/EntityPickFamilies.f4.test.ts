@@ -113,27 +113,100 @@ describe('the provider picker of admin federation', () => {
 describe('the feature picker', () => {
   const FEATURE = '-i, --feature-id <id>';
 
-  it('belongs to describe, validate and install', () => {
-    for (const verb of ['describe', 'validate', 'install']) {
+  const ROWS = [
+    {
+      id: 'zion',
+      source: 'idm',
+      availableVersions: ['1.0'],
+    },
+    {
+      id: 'matrix',
+      source: 'cloud',
+      status: 'installed',
+      installedVersion: '2.1',
+      availableVersions: ['2.1'],
+    },
+    {
+      id: 'nebuchadnezzar',
+      source: 'cloud',
+      status: 'installing',
+      availableVersions: ['1'],
+    },
+  ];
+
+  /** The command of a `feature` verb, as the pick is given it. */
+  const commandOf = (verb: string, opts: Record<string, string> = {}) =>
+    ({ name: () => verb, opts: () => opts }) as never;
+
+  const spies = () => ({
+    both: jest
+      .spyOn(frodo.cloud.feature, 'readFeatures')
+      .mockResolvedValue({ rows: ROWS, outcomes: [] } as never),
+    idm: jest
+      .spyOn(frodo.cloud.idmFeature, 'readIdmFeatures')
+      .mockResolvedValue([
+        { _id: 'zion', installedVersion: null, availableVersions: ['1.0'] },
+      ] as never),
+    cloud: jest.spyOn(frodo.cloud.env, 'readEnvFeatures').mockResolvedValue([
+      {
+        _id: 'matrix',
+        status: 'installed',
+        installedVersion: '2.1',
+        availableVersions: ['2.1'],
+      },
+      { _id: 'oracle', status: 'uninstalled', availableVersions: ['1'] },
+    ] as never),
+  });
+
+  const offered = async (verb: string, opts: Record<string, string> = {}) => {
+    const pick = pickOf(['feature', verb], FEATURE);
+    const features = await pick.loadFor!(commandOf(verb, opts));
+    return features.map((feature) => [
+      pick.label(feature),
+      pick.description?.(feature),
+    ]);
+  };
+
+  it('belongs to describe, validate, install and uninstall', () => {
+    for (const verb of ['describe', 'validate', 'install', 'uninstall']) {
       expect(picksOf(['feature', verb], FEATURE)).toEqual(['featureId']);
     }
   });
 
-  it('offers the features by id, in order, with their install status', async () => {
-    jest.spyOn(frodo.cloud.idmFeature, 'readIdmFeatures').mockResolvedValue([
-      { _id: 'zion', installedVersion: null, availableVersions: ['1.0'] },
-      { _id: 'matrix', installedVersion: '2.1', availableVersions: ['2.1'] },
-    ] as never);
-    const pick = pickOf(['feature', 'describe'], FEATURE);
-    const features = await pick.load();
-    expect(features.map((feature) => pick.label(feature))).toEqual([
-      'matrix',
-      'zion',
+  it('offers the features of both sources by id, in order, with their source and state', async () => {
+    const read = spies();
+    expect(await offered('describe')).toEqual([
+      ['matrix', 'cloud, installed 2.1'],
+      ['nebuchadnezzar', 'cloud, installing'],
+      ['zion', 'idm, not installed'],
     ]);
-    expect(features.map((feature) => pick.description?.(feature))).toEqual([
-      'installed 2.1',
-      'not installed',
+    expect(read.both).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads and offers only the source that --source names', async () => {
+    const read = spies();
+    expect(await offered('install', { source: 'idm' })).toEqual([
+      ['zion', 'idm, not installed'],
     ]);
+    expect(read.both).not.toHaveBeenCalled();
+    expect(read.cloud).not.toHaveBeenCalled();
+  });
+
+  it('offers validate the IDM features only, whatever --source says', async () => {
+    const read = spies();
+    expect(await offered('validate', { source: 'cloud' })).toEqual([
+      ['zion', 'idm, not installed'],
+    ]);
+    expect(read.cloud).not.toHaveBeenCalled();
+  });
+
+  it('offers uninstall the cloud features that are not uninstalled', async () => {
+    const read = spies();
+    expect(await offered('uninstall')).toEqual([
+      ['matrix', 'cloud, installed 2.1'],
+    ]);
+    expect(read.idm).not.toHaveBeenCalled();
+    expect(read.both).not.toHaveBeenCalled();
   });
 });
 
