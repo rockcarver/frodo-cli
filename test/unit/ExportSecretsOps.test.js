@@ -3,17 +3,37 @@
  * its callers and the search of `src/utils/Config.ts`): a part that is extracted to a file of its own, a description, and a search that reads an export. The
  * entries are made by the real library with a key of this file, so none of it is read or written with a real key.
  */
-import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, jest, test } from '@jest/globals';
 import { generateKeyPairSync, randomBytes } from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from '@jest/globals';
 import { frodo, state } from '@rockcarver/frodo-lib';
 
 // the event that `describe` reads, in place of the tenant's
 const exportEvent = jest.spyOn(frodo.cloud.iga.event, 'exportEvent');
+// the export that a journey description reads, and what the import of a relationship reads and sends
+const exportJourney = jest.spyOn(frodo.authn.journey, 'exportJourney');
+const readRelationship = jest.spyOn(
+  frodo.idm.managed.schema,
+  'readManagedObjectSchemaRelationshipPropertyOrNull'
+);
+const updateProperty = jest.spyOn(
+  frodo.idm.managed.schema,
+  'updateManagedObjectSchemaProperty'
+);
 
-const { describeEvent } = await import('../../src/ops/cloud/iga/IgaEventOps.ts');
+const { describeEvent } =
+  await import('../../src/ops/cloud/iga/IgaEventOps.ts');
 const { extractWorkflowScriptsToFiles } =
   await import('../../src/ops/cloud/iga/IgaWorkflowOps.ts');
 const { getWithOpenedSecrets, isEncryptedSecret } =
@@ -22,8 +42,11 @@ const { getFullExportConfigForSearch } =
   await import('../../src/utils/Config.ts');
 const { readWithoutEncryptionNotice } =
   await import('../../src/utils/terminal/ExportNotice.ts');
-const { extractIdmScriptsToDirectory } =
-  await import('../../src/ops/IdmOps.ts');
+const {
+  extractIdmScriptsToDirectory,
+  importManagedObjectSchemaRelationshipPropertyFromFile,
+} = await import('../../src/ops/IdmOps.ts');
+const { describeJourneys } = await import('../../src/ops/JourneyOps.ts');
 const { extractMappingScriptsToDirectory } =
   await import('../../src/ops/MappingOps.ts');
 const { extractCustomNodeScriptsToFiles } =
@@ -53,6 +76,9 @@ beforeEach(() => {
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-export-secrets-'));
   state.setDirectory(work);
   exportEvent.mockReset();
+  exportJourney.mockReset();
+  readRelationship.mockReset();
+  updateProperty.mockReset();
 });
 
 afterEach(() => {
@@ -135,6 +161,11 @@ describe('an extraction writes no file of an encrypted value', () => {
                 name: 'Clear',
                 scriptTask: { language: 'javascript', script: CLEAR },
               },
+              {
+                type: 'approvalTask',
+                name: 'Approval',
+                approvalTask: { actors: { isExpression: true, value: PEM } },
+              },
             ],
           },
         },
@@ -143,8 +174,9 @@ describe('an extraction writes no file of an encrypted value', () => {
 
     expect(extractWorkflowScriptsToFiles(data)).toBe(true);
 
-    const [secret, clear] = data.workflow.matrix.draft.steps;
+    const [secret, clear, approval] = data.workflow.matrix.draft.steps;
     expect(isEncryptedSecret(secret.scriptTask.script)).toBe(true);
+    expect(isEncryptedSecret(approval.approvalTask.actors.value)).toBe(true);
     expect(clear.scriptTask.script).toMatch(/^file:\/\//);
     expect(Object.keys(written())).toHaveLength(1);
     expectNoKeyIn(written());
@@ -177,7 +209,9 @@ describe('an extraction writes no file of an encrypted value', () => {
 
     expect(isEncryptedSecret(object.first.source)).toBe(true);
     expect(object.second.source).toMatch(/^file:\/\//);
-    expect(Object.values(written()).map((text) => text.trim())).toEqual([CLEAR]);
+    expect(Object.values(written()).map((text) => text.trim())).toEqual([
+      CLEAR,
+    ]);
   });
 });
 
@@ -221,6 +255,46 @@ describe('a description', () => {
     expect(text).toContain('plain=value');
     expect(text).toContain('hidden=(encrypted secret)');
     expect(text).not.toContain('[object Object]');
+  });
+});
+
+describe('an import of a relationship from a file', () => {
+  test('sends the tenant the value that the file holds encrypted', async () => {
+    // the export encrypts the property under its name, so the import opens it there
+    const { properties } = frodo.utils.secrets.encryptSecrets({
+      properties: {
+        boss: {
+          type: 'relationship',
+          onRetrieve: { type: 'text/javascript', source: PEM },
+        },
+      },
+    });
+    expect(isEncryptedSecret(properties.boss.onRetrieve.source)).toBe(true);
+    fs.writeFileSync(
+      path.join(work, 'boss.json'),
+      JSON.stringify(properties.boss)
+    );
+    readRelationship.mockResolvedValue(null);
+    updateProperty.mockResolvedValue({});
+
+    await expect(
+      importManagedObjectSchemaRelationshipPropertyFromFile(
+        'alpha_user',
+        'boss',
+        'boss.json'
+      )
+    ).resolves.toBe(true);
+
+    expect(updateProperty.mock.calls).toEqual([
+      [
+        'alpha_user',
+        'boss',
+        {
+          type: 'relationship',
+          onRetrieve: { type: 'text/javascript', source: PEM },
+        },
+      ],
+    ]);
   });
 });
 
@@ -299,6 +373,33 @@ describe('a search that reads an export', () => {
 });
 
 describe('a read through an export of the library', () => {
+  test('of a journey description says nothing of the encryption', async () => {
+    const before = state.getPrintHandler();
+    const said = [];
+    state.setPrintHandler((message) => said.push(String(message)));
+    exportJourney.mockImplementation(async () => {
+      state.getPrintHandler()(
+        'Encrypted 2 secrets of the export (2 in nodes) with the key.',
+        'warn'
+      );
+      state.getPrintHandler()('Another thing to know.', 'warn');
+      return { trees: {} };
+    });
+    const out = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(describeJourneys({ journeyId: 'Matrix' })).resolves.toBe(
+        false
+      );
+    } finally {
+      out.mockRestore();
+      state.setPrintHandler(before);
+    }
+
+    expect(exportJourney).toHaveBeenCalledTimes(1);
+    expect(said).toContain('Another thing to know.');
+    expect(said.join('\n')).not.toContain('Encrypted 2 secrets');
+  });
+
   test('says nothing of the encryption, keeps every other message and puts the handler back', async () => {
     const before = state.getPrintHandler();
     const said = [];

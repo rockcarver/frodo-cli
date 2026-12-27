@@ -67,3 +67,26 @@ describe('the Log API key and secret in the help', () => {
     );
   });
 });
+
+describe('the key of export files in the help', () => {
+  // an ESV command encrypts nothing of its own, but its search (-u) reads an export file
+  test.each([
+    ['frodo frodo esv variable list'],
+    ['frodo frodo esv variable describe'],
+    ['frodo frodo esv secret list'],
+    ['frodo frodo esv secret describe'],
+    ['frodo frodo script list'],
+    ['frodo frodo journey export'],
+  ])('%s lists it', (path) => {
+    expect(listed(path)).toContain('FRODO_EXPORT_KEY');
+  });
+
+  test.each([
+    ['frodo frodo esv variable export'],
+    ['frodo frodo esv secret import'],
+    ['frodo frodo esv secret create'],
+    ['frodo frodo journey list'],
+  ])('%s does not', (path) => {
+    expect(listed(path)).not.toContain('FRODO_EXPORT_KEY');
+  });
+});

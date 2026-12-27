@@ -556,7 +556,7 @@ describe('what belongs to no realm', () => {
     expect(stderr()).not.toContain('The exit code stays 0');
   });
 
-  it('that fails is named in the summary of the failures', async () => {
+  it('that fails is named beside the realms, and is not counted as one', async () => {
     const real = frodo.security.scan;
     scanSpy = jest
       .spyOn(frodo.security, 'scan')
@@ -566,8 +566,46 @@ describe('what belongs to no realm', () => {
         return real(scanOptions);
       });
     expect(await scanSecurity(everywhere())).toBe(1);
-    expect(stderr()).toContain('- no realm: synthetic outside failure');
+    expect(stderr()).toContain(
+      'What has no realm could not be scanned: synthetic outside failure'
+    );
+    expect(stderr()).not.toContain('realms failed');
+    expect(stderr()).not.toContain('The exit code stays 0');
   });
+
+  it.each([
+    ['nothing but it failed', false, {}, 1, 0],
+    ['nothing but it failed, forgiven', false, { allowFailures: true }, 0, 1],
+    ['a realm failed too', true, {}, 1, 0],
+    ['a realm failed too, forgiven', true, { allowFailures: true }, 0, 1],
+  ])(
+    'is counted apart from the realms: %s',
+    async (_label, realmFails, more, code, forgiven) => {
+      const real = frodo.security.scan;
+      scanSpy = jest
+        .spyOn(frodo.security, 'scan')
+        .mockImplementation(async (scanOptions) => {
+          if (!scanOptions.realm)
+            throw new FrodoError('synthetic outside failure');
+          if (realmFails && scanOptions.realm.includes('bravo'))
+            throw new FrodoError('synthetic realm failure');
+          return real(scanOptions);
+        });
+
+      expect(
+        await scanSecurity(everywhere({ checks: [DATED, IDM], ...more }))
+      ).toBe(code);
+
+      expect(count(stderr(), 'What has no realm could not be scanned')).toBe(1);
+      expect(count(stderr(), 'The exit code stays 0')).toBe(forgiven);
+      expect(stderr()).not.toContain('3 realms');
+      expect(stderr()).not.toContain('- no realm');
+      if (realmFails) {
+        expect(stderr()).toContain('1 of 2 realms failed:');
+        expect(stderr()).toContain('- /bravo: synthetic realm failure');
+      } else expect(stderr()).not.toContain('realms failed');
+    }
+  );
 
   it('is written to a baseline of every realm', async () => {
     expect(await createSecurityBaseline(everywhere())).toBe(true);
@@ -639,6 +677,41 @@ describe('a baseline write for a named realm', () => {
     clear();
     await updateSecurityBaseline(run());
     expect(stderr()).not.toContain('Not written');
+  });
+
+  it('counts a finding of no realm that is reopened among what it did not write', async () => {
+    const resolved = (name) => (name === 'idm-access' ? [] : source(name));
+    await createSecurityBaseline(run({ includeNoneRealm: true }));
+    await updateSecurityBaseline(
+      run({ includeNoneRealm: true, readSource: resolved })
+    );
+    clear();
+    await updateSecurityBaseline(run());
+    expect(stderr()).toContain(
+      'Not written: 1 new or reopened finding with no realm (IDM).'
+    );
+    // and it is a reopened one, not a new one
+    clear();
+    await scanSecurity(run({ json: true }));
+    expect(
+      JSON.parse(stdout()).findings.find((finding) => finding.check === IDM)
+        .status
+    ).toBe('reopened');
+  });
+
+  it('says of a refused write what an unreadable source needs', async () => {
+    const readSource = (name) => {
+      if (name === 'secret-mapping-targets')
+        throw new Error('synthetic refusal');
+      return source(name);
+    };
+    expect(
+      await createSecurityBaseline(
+        options({ checks: [MISSING_SECRET], readSource })
+      )
+    ).toBe(false);
+    expect(existsSync(join(work, 'baseline.json'))).toBe(false);
+    expect(count(stderr(), 'fr:idc:esv:read')).toBe(1);
   });
 
   it('is never a preview: --as-of has no part in it', async () => {
@@ -1031,4 +1104,206 @@ describe('a secret mapping to a missing ESV secret', () => {
     // nothing of it belongs to no realm, so that way out is not offered
     expect(stderr()).not.toContain('--realm-only');
   });
+});
+
+describe('a policy value that is not the default', () => {
+  const SIGNING = 'oauth2.access-token-signing-quantum-vulnerable';
+  const run = (check, data, more = {}) =>
+    options({
+      checks: [check],
+      readSource: (name) => {
+        reads.push(name);
+        return structuredClone(data[name] ?? DATA[name]);
+      },
+      ...more,
+    });
+  const warning = (from, path, value) =>
+    `WARNING ${from} sets policy ${path} to ${value}, which is not the default`;
+
+  // each threshold, a published value that the default finds, and a value of a profile that no longer finds it
+  it.each([
+    [
+      'crypto.minRsaBits',
+      'oauth2.jwks-rsa-key-short',
+      {
+        'oauth2-jwks': [
+          { _id: 'sig RSA 1536', use: 'sig', kty: 'RSA', bits: 1536 },
+        ],
+      },
+      { crypto: { minRsaBits: 1024 } },
+      '1024',
+    ],
+    [
+      'session.maxIdleMinutes',
+      'session.idle-timeout-long',
+      { 'session-service': { maxIdleTime: 60, maxSessionTime: 100 } },
+      { session: { maxIdleMinutes: 600 } },
+      '600',
+    ],
+    [
+      'session.maxSessionMinutes',
+      'session.max-time-long',
+      { 'session-service': { maxIdleTime: 10, maxSessionTime: 480 } },
+      { session: { maxSessionMinutes: 600 } },
+      '600',
+    ],
+    [
+      'password.minLength',
+      'password.min-length',
+      {
+        'password-policy': {
+          validator: [
+            { type: 'length-based', enabled: true, minPasswordLength: 8 },
+          ],
+        },
+      },
+      { password: { minLength: 8 } },
+      '8',
+    ],
+    [
+      'crypto.jws.quantumVulnerable',
+      SIGNING,
+      {},
+      { crypto: { jws: { quantumVulnerable: ['ES256'] } } },
+      'ES256',
+    ],
+  ])(
+    '%s of a profile that drops a finding is said',
+    async (path, check, data, policy, value) => {
+      inFolder(profile({ schedules: {}, policy }));
+      const found = async (more) => {
+        clear();
+        await scanSecurity(run(check, data, { json: true, ...more }));
+        return JSON.parse(stdout()).findings.length;
+      };
+
+      expect(await found()).toBe(1);
+      expect(stderr()).not.toContain('sets policy');
+
+      expect(await found({ profile: 'acme.strict' })).toBe(0);
+      expect(count(stderr(), warning('profile acme.strict', path, value))).toBe(
+        1
+      );
+      expect(count(stderr(), 'sets policy')).toBe(1);
+    }
+  );
+
+  it('is said of a list that holds more than the default, and of an empty one', async () => {
+    inFolder(
+      profile({
+        policy: {
+          crypto: { jwe: { weak: ['RSA1_5', 'dir'] }, xml: { weak: [] } },
+        },
+      })
+    );
+    await scanSecurity(options({ profile: 'acme.strict' }));
+    expect(stderr()).toContain(
+      warning('profile acme.strict', 'crypto.jwe.weak', 'RSA1_5, dir')
+    );
+    expect(stderr()).toContain(
+      warning('profile acme.strict', 'crypto.xml.weak', 'an empty list')
+    );
+  });
+
+  it('says nothing of a value that is the default', async () => {
+    inFolder(
+      profile({
+        policy: {
+          crypto: { minRsaBits: 2048, jwe: { weak: ['RSA1_5'] } },
+          session: { maxIdleMinutes: 15 },
+        },
+      })
+    );
+    await scanSecurity(options({ profile: 'acme.strict' }));
+    expect(stderr()).not.toContain('sets policy');
+  });
+
+  it('is said of the policy file, and of it alone where it sets what the profile sets', async () => {
+    inFolder(
+      profile({
+        policy: { session: { maxIdleMinutes: 600 }, crypto: { minRsaBits: 9 } },
+      })
+    );
+    write('policy.json', {
+      session: { maxIdleMinutes: 30 },
+      crypto: { minRsaBits: 2048 },
+      password: { minLength: 10 },
+    });
+    await scanSecurity(
+      options({ profile: 'acme.strict', policy: 'policy.json' })
+    );
+    const file = 'the policy file policy.json';
+    expect(stderr()).toContain(warning(file, 'session.maxIdleMinutes', '30'));
+    expect(stderr()).toContain(warning(file, 'password.minLength', '10'));
+    // the file sets the default again over the value of the profile
+    expect(count(stderr(), 'sets policy')).toBe(2);
+  });
+
+  it('is not said of a key of a layer of your own, which has no default', async () => {
+    write('.frodo/security-scan/layers/acme.json', {
+      schema: 1,
+      catalogue: 'acme',
+      namespace: 'acme',
+      checks: [],
+    });
+    write('.frodo/security-scan/policy.json', {
+      acme: { threshold: 5 },
+      session: { maxIdleMinutes: 30 },
+    });
+    expect(await scanSecurity(options())).toBe(0);
+    expect(count(stderr(), 'sets policy')).toBe(1);
+    expect(stderr()).toContain('sets policy session.maxIdleMinutes to 30');
+  });
+
+  it('is said once for a run over every realm', async () => {
+    inFolder(profile({ policy: { crypto: { minRsaBits: 1024 } } }));
+    await scanSecurity(everywhere({ profile: 'acme.strict' }));
+    expect(count(stderr(), 'sets policy crypto.minRsaBits')).toBe(1);
+  });
+
+  it.each([
+    ['check list', () => listSecurityChecks(weakened())],
+    ['check describe', () => describeSecurityCheck(SIGNING, weakened())],
+    ['check status', () => statusSecurityChecks(weakened())],
+    [
+      'diff',
+      async () => {
+        await createSecurityBaseline(options());
+        clear();
+        await diffSecurityBaseline(weakened());
+      },
+    ],
+    ['baseline create', () => createSecurityBaseline(weakened())],
+    [
+      'baseline update',
+      async () => {
+        await createSecurityBaseline(options());
+        clear();
+        await updateSecurityBaseline(weakened());
+      },
+    ],
+    [
+      'describe',
+      async () => {
+        const { report } = await scanned();
+        clear();
+        await describeSecurityFinding(
+          weakened({ findingId: report.findings[0].id })
+        );
+      },
+    ],
+  ])('is said by %s', async (_command, command) => {
+    inFolder(
+      profile({ schedules: {}, policy: { crypto: { minRsaBits: 1024 } } })
+    );
+    await command();
+    expect(
+      count(
+        stderr(),
+        warning('profile acme.strict', 'crypto.minRsaBits', '1024')
+      )
+    ).toBe(1);
+  });
+
+  const weakened = (more = {}) => options({ profile: 'acme.strict', ...more });
 });

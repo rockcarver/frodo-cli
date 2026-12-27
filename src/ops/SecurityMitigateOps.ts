@@ -285,7 +285,7 @@ async function selectByIds(
   if ('refused' in run) return undefined;
   if (run.reports.length) {
     // what a scan says besides its findings, the profile and the deployment type: a scan of no check reads nothing
-    printRunNotes(
+    await printRunNotes(
       [
         await frodo.security.scan({
           ...scanArguments(
@@ -296,6 +296,7 @@ async function selectByIds(
           checks: [],
         }),
       ],
+      options as SecurityOptions,
       local
     );
   }
@@ -370,7 +371,7 @@ async function selectAll(
     }
   );
   if ('refused' in run) return undefined;
-  printRunNotes(run.reports, local);
+  await printRunNotes(run.reports, options as SecurityOptions, local);
   const selection = nothing;
   for (const report of run.reports) {
     for (const source of report.coverage.sourcesUnreadable) {
