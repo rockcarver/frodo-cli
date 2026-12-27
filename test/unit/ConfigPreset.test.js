@@ -91,10 +91,10 @@ describe('without a tenant', () => {
   });
 
   test('describe says what sandbox keeps, and --json is a preset file that says the same', () => {
-    const table = offline('config preset describe --preset sandbox');
+    const table = offline('config preset describe -i sandbox');
     expect(table.status).toBe(0);
     expect(table.stdout).toContain('keep services: baseurl');
-    const json = offline('config preset describe --preset sandbox --json');
+    const json = offline('config preset describe -i sandbox --json');
     const document = JSON.parse(json.stdout);
     expect(document).toEqual({
       kind: 'preset',
@@ -107,7 +107,7 @@ describe('without a tenant', () => {
     const home = json.home;
     fs.writeFileSync(path.join(home, 'again.json'), json.stdout);
     const again = offline(
-      'config preset describe --preset ./again.json --json',
+      'config preset describe -f ./again.json --json',
       home
     );
     expect(JSON.parse(again.stdout)).toEqual({
@@ -202,27 +202,27 @@ describe('with a tenant', () => {
   };
 
   test('object list names what a delete matches, and --json prints a keep block', () => {
-    expect(stdoutJson('config preset object list --object-type journeys --json')).toEqual({
+    expect(stdoutJson('config preset object list -i journeys --json')).toEqual({
       keep: {
         realms: {
           alpha: { objects: { journeys: ['Checkout', 'Login', 'Payment'] } },
         },
       },
     });
-    expect(stdoutJson('config preset object list --object-type schedules --json')).toEqual(
+    expect(stdoutJson('config preset object list -i schedules --json')).toEqual(
       { keep: { objects: { schedules: ['s1'] } } }
     );
     expect(tenant.writes()).toEqual([]);
   });
 
   test('value list names the key paths of a setting, with secrets masked', () => {
-    const block = stdoutJson('config preset value list --setting ui-config --json');
+    const block = stdoutJson('config preset value list -i ui-config --json');
     expect(block.keep.values['ui-config']).toEqual([
       'configuration.lang',
       'configuration.platformSettings.loginUrl',
       'configuration.list',
     ]);
-    const table = tenant.run('config preset value list --setting email-provider');
+    const table = tenant.run('config preset value list -i email-provider');
     expect(table.status).toBe(0);
     expect(table.stdout).toContain('auth.password');
     expect(table.output).not.toContain('not-to-be-printed');

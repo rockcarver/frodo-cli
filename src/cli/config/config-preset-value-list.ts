@@ -33,7 +33,7 @@ export default function setup() {
     .withStability('experimental')
     .addOption(
       new Option(
-        '--setting <setting>',
+        '-i, --setting-id <setting>',
         'The settings type, as config delete and frodo config preset type list name it.'
       )
         .choices([...PRESET_VALUE_TYPES])
@@ -51,11 +51,11 @@ export default function setup() {
         `Usage Examples:\n` +
         `  List the key paths of the UI configuration with their values:\n` +
         c.command(
-          `  $ frodo config preset value list --setting ui-config ${s.connId}\n`
+          `  $ frodo config preset value list -i ui-config ${s.connId}\n`
         ) +
         `  Print those of the authentication settings of one realm as a keep block:\n` +
         c.command(
-          `  $ frodo config preset value list --setting authn --json ${s.connId} alpha\n`
+          `  $ frodo config preset value list -i authn --json ${s.connId} alpha\n`
         )
     )
     .action(async (host, realm, user, password, options, command) => {
@@ -73,7 +73,7 @@ export default function setup() {
       }
       const named =
         realm && realm !== DEFAULT_REALM_KEY ? (realm as string) : undefined;
-      const outcome = await listPresetValues(options.setting, {
+      const outcome = await listPresetValues(options.settingId, {
         realm: named,
         asJson: options.json,
       });

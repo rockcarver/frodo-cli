@@ -7,14 +7,19 @@ exports[`CLI help interface for 'config preset describe' should be expected engl
 presets that it extends put under it.
 
 Options:
-  --json                    Output in JSON format: a preset file that says the
-                            same.
-  --preset <built-in|file>  The name of a built-in preset (standard, sandbox) or
-                            the file of one (a file called sandbox is
-                            ./sandbox). (prompts if missing)
-  -h, --help                Help
-  -hh, --help-more          Help with all options.
-  -hhh, --help-all          Help with all options, environment variables, and
-                            usage examples.
+  -f, --file <file>     The file of a preset of your own, to describe. Cannot be
+                        used with -i.
+  -i, --preset-id <id>  The built-in preset to describe. Cannot be used with -f.
+                        (choices: "standard", "sandbox") (pick from built-in
+                        preset)
+  --json                Output in JSON format: a preset file that says the same.
+  -h, --help            Help
+  -hh, --help-more      Help with all options.
+  -hhh, --help-all      Help with all options, environment variables, and usage
+                        examples.
+
+Rule:
+  one of -i, --preset-id <id> | -f, --file <file> is required -- choose which preset
+
 "
 `;

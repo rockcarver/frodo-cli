@@ -48,9 +48,13 @@ import { configManagerReadCorsFilter } from './configManager/FrConfigCorsOps';
  * readers), so that they cannot name what a run would not find.
  */
 
-const loadedOrSay = (argument: string): ConfigDeletePreset | undefined => {
+const loadedOrSay = (
+  argument: string,
+  option?: string
+): ConfigDeletePreset | undefined => {
   const loaded = loadPreset(argument, {
     resolvePath: (path) => frodo.utils.getFilePath(path, false),
+    option,
   });
   if (Object.hasOwn(loaded, 'refusal')) {
     printMessage((loaded as { refusal: string }).refusal, 'error');
@@ -156,8 +160,12 @@ export function presetDocument(
 }
 
 /** `frodo config preset describe`: a preset with what it extends put under it. */
-export function describePreset(argument: string, asJson = false): boolean {
-  const preset = loadedOrSay(argument);
+export function describePreset(
+  argument: string,
+  asJson = false,
+  option?: string
+): boolean {
+  const preset = loadedOrSay(argument, option);
   if (preset === undefined) return false;
   const document = presetDocument(preset);
   if (asJson) {
@@ -524,7 +532,7 @@ export async function checkPreset(
     asJson = false,
   }: { online?: boolean; asJson?: boolean } = {}
 ): Promise<boolean> {
-  const preset = loadedOrSay(fileArgument(file));
+  const preset = loadedOrSay(fileArgument(file), '--file');
   if (preset === undefined) return false;
   if (!online) {
     if (asJson) json({ preset: presetDocument(preset) });

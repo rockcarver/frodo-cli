@@ -7,42 +7,39 @@ exports[`CLI help interface for 'config preset object list' should be expected e
 that its keep.objects and require match.
 
 Arguments:
-  host                         AM base URL, e.g.:
-                               https://cdk.iam.example.com/am. To use a
-                               connection profile, just specify a unique
-                               substring or alias.
-  realm                        Realm. Specify realm as '/' for the root realm or
-                               'realm' or '/parent/child' otherwise. (default:
-                               "alpha" for Identity Cloud tenants, "/"
-                               otherwise.)
-  username                     Username to login with. Must be an admin user
-                               with appropriate rights to manage authentication
-                               journeys/trees. If given without a password, and
-                               it matches the username already stored in the
-                               connection profile for the target host, frodo
-                               uses that profile's stored password instead of
-                               requiring it on the command line.
-  password                     Password.
+  host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                        use a connection profile, just specify a unique
+                        substring or alias.
+  realm                 Realm. Specify realm as '/' for the root realm or
+                        'realm' or '/parent/child' otherwise. (default: "alpha"
+                        for Identity Cloud tenants, "/" otherwise.)
+  username              Username to login with. Must be an admin user with
+                        appropriate rights to manage authentication
+                        journeys/trees. If given without a password, and it
+                        matches the username already stored in the connection
+                        profile for the target host, frodo uses that profile's
+                        stored password instead of requiring it on the command
+                        line.
+  password              Password.
 
 Options:
-  --json                       Output in JSON format: the keep block to paste
-                               into a preset.
-  --object-type <object-type>  The type, as config delete and frodo config
-                               preset type list name it. (choices: "apps",
-                               "authz-policies", "oauth-clients", "agents",
-                               "saml", "oauth-cimd-profiles", "oauth-issuers",
-                               "oauth-software-publishers", "themes",
-                               "services", "journeys", "scripts",
-                               "secretstore-mappings", "iga-workflows",
-                               "schedules", "connector-mappings", "connectors",
-                               "connector-servers", "remote-proxies", "nodes",
-                               "email-templates", "endpoints", "locales",
-                               "terms-and-conditions", "cors", "telemetry",
-                               "internal-roles", "variables", "secrets")
-                               (prompts if missing)
-  -h, --help                   Help
-  -hh, --help-more             Help with all options.
-  -hhh, --help-all             Help with all options, environment variables, and
-                               usage examples.
+  -i, --type-id <type>  The type, as config delete and frodo config preset type
+                        list name it. (choices: "apps", "authz-policies",
+                        "oauth-clients", "agents", "saml",
+                        "oauth-cimd-profiles", "oauth-issuers",
+                        "oauth-software-publishers", "themes", "services",
+                        "journeys", "scripts", "secretstore-mappings",
+                        "iga-workflows", "schedules", "connector-mappings",
+                        "connectors", "connector-servers", "remote-proxies",
+                        "nodes", "email-templates", "endpoints", "locales",
+                        "terms-and-conditions", "cors", "telemetry",
+                        "internal-roles", "variables", "secrets") (pick from
+                        type) (prompts if missing)
+  --json                Output in JSON format: the keep block to paste into a
+                        preset.
+  -h, --help            Help
+  -hh, --help-more      Help with all options.
+  -hhh, --help-all      Help with all options, environment variables, and usage
+                        examples.
 "
 `;

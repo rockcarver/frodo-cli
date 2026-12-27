@@ -33,7 +33,7 @@ export default function setup() {
     .withStability('experimental')
     .addOption(
       new Option(
-        '--object-type <object-type>',
+        '-i, --type-id <type>',
         'The type, as config delete and frodo config preset type list name it.'
       )
         .choices([...PRESET_OBJECT_TYPES.realm, ...PRESET_OBJECT_TYPES.tenant])
@@ -51,11 +51,11 @@ export default function setup() {
         `Usage Examples:\n` +
         `  List the journeys that a preset can keep, of every realm:\n` +
         c.command(
-          `  $ frodo config preset object list --object-type journeys ${s.connId}\n`
+          `  $ frodo config preset object list -i journeys ${s.connId}\n`
         ) +
         `  Print them as a keep block for one realm:\n` +
         c.command(
-          `  $ frodo config preset object list --object-type scripts --json ${s.connId} alpha\n`
+          `  $ frodo config preset object list -i scripts --json ${s.connId} alpha\n`
         )
     )
     .action(async (host, realm, user, password, options, command) => {
@@ -73,7 +73,7 @@ export default function setup() {
       }
       const named =
         realm && realm !== DEFAULT_REALM_KEY ? (realm as string) : undefined;
-      const outcome = await listPresetObjects(options.objectType, {
+      const outcome = await listPresetObjects(options.typeId, {
         realm: named,
         asJson: options.json,
       });

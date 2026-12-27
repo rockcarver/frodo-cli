@@ -1,6 +1,6 @@
 import { Option } from 'commander';
 import { BUILT_IN_PRESETS } from '../../ops/ConfigDeletePreset';
-import { describePreset } from '../../ops/ConfigPresetOps';
+import { describePreset, fileArgument } from '../../ops/ConfigPresetOps';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -18,10 +18,22 @@ export default function setup() {
     .withStability('experimental')
     .addOption(
       new Option(
-        '--preset <built-in|file>',
-        `The name of a built-in preset (${BUILT_IN_PRESETS.join(', ')}) or the file of one (a file called sandbox is ./sandbox).`
-      ).makeOptionMandatory()
+        '-i, --preset-id <id>',
+        'The built-in preset to describe. Cannot be used with -f.'
+      )
+        .choices([...BUILT_IN_PRESETS])
+        .conflicts(['file'])
     )
+    .addOption(
+      new Option(
+        '-f, --file <file>',
+        'The file of a preset of your own, to describe. Cannot be used with -i.'
+      ).conflicts(['presetId'])
+    )
+    .requireOneOf({
+      options: ['presetId', 'file'],
+      purpose: 'which preset',
+    })
     .addOption(
       new Option(
         '--json',
@@ -32,15 +44,17 @@ export default function setup() {
       'after',
       `Usage Examples:\n` +
         `  Describe the built-in preset sandbox:\n` +
-        c.command(`  $ frodo config preset describe --preset sandbox\n`) +
+        c.command(`  $ frodo config preset describe -i sandbox\n`) +
         `  Describe the preset of a file, with what it extends:\n` +
         c.command(
-          `  $ frodo config preset describe --preset ./sandbox.preset.json --json\n`
+          `  $ frodo config preset describe -f ./sandbox.preset.json --json\n`
         )
     )
     .action(async (options, command) => {
       command.handleDefaultArgsAndOpts(options, command);
-      if (!describePreset(options.preset, options.json)) process.exitCode = 1;
+      // one of the two is there: -i names a built-in, -f is read as a file whatever its name is
+      const preset = options.presetId ?? fileArgument(options.file);
+      if (!describePreset(preset, options.json, '--file')) process.exitCode = 1;
     });
   return program;
 }

@@ -692,6 +692,7 @@ export type LoadedPreset = { preset: ConfigDeletePreset } | { refusal: string };
  * @param {object} [options] how a file is found and read
  * @param {(path: string) => string} [options.resolvePath] the path of a typed file name (the working directory)
  * @param {(path: string) => Buffer} [options.read] reads a file. Default: {@link readPresetFile}
+ * @param {string} [options.option] the option that the argument came from, named when it is refused
  * @returns {LoadedPreset} the preset or the refusal
  */
 export function loadPreset(
@@ -699,19 +700,24 @@ export function loadPreset(
   {
     resolvePath = (path: string) => path,
     read = readPresetFile,
+    option = '--preset',
   }: {
     resolvePath?: (path: string) => string;
     read?: (path: string) => Buffer;
+    option?: string;
   } = {}
 ): LoadedPreset {
   const names = BUILT_IN_PRESETS.join(', ');
   if (typeof argument !== 'string' || argument === '') {
     return {
-      refusal: `--preset needs the name of a built-in preset (${names}) or the file of a preset.`,
+      refusal:
+        option === '--preset'
+          ? `--preset needs the name of a built-in preset (${names}) or the file of a preset.`
+          : `${option} needs the file of a preset.`,
     };
   }
   if (holdsControlCharacter(argument)) {
-    return { refusal: '--preset holds a control character.' };
+    return { refusal: `${option} holds a control character.` };
   }
   if (isBuiltIn(argument)) return { preset: builtInPreset(argument) };
   try {
