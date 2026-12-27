@@ -98,14 +98,15 @@ export interface RevertOptions {
 }
 
 /**
- * Why the library makes no write for a check, whatever its plan says, before it asks the tenant anything. `--all` uses
- * them to leave out what it cannot change; a sentence that the library words differently is then shown as a failure of
+ * Why the library makes no write for a check, or for the level that was asked for, whatever its plan says, before it asks
+ * the tenant anything. `--all` uses them to leave out what it cannot change; a sentence that the library words differently is then shown as a failure of
  * that finding, never as a write. `test/unit/SecurityMitigate.test.js` pins them against the library.
  */
 export const NEVER_WRITTEN_REASONS = [
   'The check is not on the list of checks that the library may write',
   'A check of a customer layer is never written by the library',
   'The change has not been shown to work on this type of deployment',
+  'This level has not been shown to work yet',
 ];
 
 /** The reason of the library when the environment information of a tenant could not be had. */

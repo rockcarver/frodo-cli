@@ -89,6 +89,8 @@ suite('security mitigate and security revert ask before each change', () => {
           body: { immutable: false, locked: false },
         },
       ],
+      // `-a` reads the journeys as well, as the library writes them too: a realm without journeys lists none
+      emptyCollections: true,
       ...options,
     });
   }
@@ -305,13 +307,14 @@ suite('security mitigate and security revert ask before each change', () => {
   test(
     'a revert asks nothing when the plan of a later entry cannot be read',
     async () => {
-      // the mitigation reads the settings five times, then each entry once
+      // the mitigation with -a reads the settings six times (the scan twice: for the cookie check and for the default
+      // journey), then each entry once
       const { ids } = await twoEntries({
         failRequests: [
           {
             method: 'GET',
             path: '/realms/alpha/realm-config/authentication',
-            nth: 7,
+            nth: 8,
           },
         ],
       });
@@ -326,10 +329,11 @@ suite('security mitigate and security revert ask before each change', () => {
     TIMEOUT
   );
 
-  // the reads of alpha: the scan, then the plan, then the plan that the library makes to say whether it would write
+  // the reads of alpha: the scan (twice, for the cookie check and for the default journey), then the plan, then the plan
+  // that the library makes to say whether it would write
   test.each([
-    ['the plan', 2],
-    ['the question to the library whether it would write', 3],
+    ['the plan', 3],
+    ['the question to the library whether it would write', 4],
   ])(
     'a finding for which the read of %s fails is not asked about, and neither is any other',
     async (_what, nth) => {

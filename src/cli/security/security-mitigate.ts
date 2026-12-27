@@ -21,7 +21,7 @@ const DESCRIPTION =
   'Change the tenant so that findings go away. Each change is shown and asked about before it is made, is written only when the tenant still holds what was shown, and is recorded in a journal. The changes are made after the last question is answered.';
 
 const WHAT_CAN_CHANGE =
-  'Frodo can make one change today: it makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly), on a Cloud tenant that accepts direct changes. The levels of the journey checks are shown and refused, and so is every other change, which you make by hand.';
+  'Frodo can change two things today, each on a Cloud tenant that accepts direct changes. It makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*), level 1 makes the journey inner tree only, so that it can no longer be started by its name, and the hard stop disables it. Level 2 of the journey checks (no session) is shown and refused, and so is every other change, which you make by hand. -a takes the findings of the journey checks too, at level 1 unless --level says otherwise: with -y their journeys are made inner tree only without a question.';
 
 const EXIT_CODES =
   'Exit code 0: every selected change was made, or there was none to make. Exit code 1: something was not made, was refused or was not approved. With --allow-failures the failures that the run lists do not set the exit code. A dry run cannot foresee a write that the platform refuses.';

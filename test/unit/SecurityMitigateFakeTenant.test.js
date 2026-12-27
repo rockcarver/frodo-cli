@@ -127,6 +127,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
             ],
           }),
       ...(failRequests ? { failRequests } : {}),
+      // `-a` reads the journeys as well, as the library writes them too: a realm without journeys lists none
+      emptyCollections: true,
       ...options,
     });
     fakes.push(fake);
@@ -431,15 +433,12 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'the levels of a journey finding are shown and each is refused: the library writes no journey',
+      'the levels of a journey finding are shown, and each is refused on a deployment that is not Cloud: the library writes a journey on a Cloud tenant only',
       async () => {
         // the library reads what names a journey before it plans a change of it; the fake answers that for Classic
         const fake = await tenant({
           classic: true,
-          options: {
-            journeyStore: { alpha: USERNAME_ONLY },
-            emptyCollections: true,
-          },
+          options: { journeyStore: { alpha: USERNAME_ONLY } },
         });
         const ids = await findingIds(fake);
         const id = ids['journey.session-not-gated'];
@@ -456,7 +455,9 @@ suite('security mitigate and security revert against a fake tenant', () => {
           ]);
           expect(result.code).toBe(1);
           expect(result.stdout).toContain(change);
-          expect(result.stderr).toContain(NOT_LISTED);
+          expect(result.stderr).toContain(
+            'The change has not been shown to work on this type of deployment'
+          );
         }
         // no journey calls this one, so it has no level 1, and no higher level is taken in its place
         const first = await frodo('mitigate', fake, ['-i', id, '-y']);
@@ -564,14 +565,15 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const changed = settings();
         changed.trees[FLAG] = true;
         changed.security.keyAlias = 'zion';
-        // the reads of alpha before its write: the scan, the plan, the rehearsal and the apply, then the read-back
+        // the reads of alpha before its write: the scan (twice, for the cookie check and for the default journey), the plan,
+        // the rehearsal and the apply, then the read-back
         const fake = await tenant({
           realms: ['alpha', 'bravo'],
           answerRequests: [
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 5,
+              nth: 6,
               body: changed,
             },
           ],
@@ -763,7 +765,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 5,
+              nth: 6,
               body: changed,
             },
           ],
@@ -786,7 +788,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 5,
+              nth: 6,
             },
           ],
         });
@@ -814,7 +816,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             {
               method: 'GET',
               path: '/realms/alpha/realm-config/authentication',
-              nth: 4,
+              nth: 5,
               body: gone,
             },
           ],
@@ -1025,19 +1027,19 @@ suite('security mitigate and security revert against a fake tenant', () => {
     }
 
     test.each([
-      ['the object of the second entry', ['-y'], 'settings', 7],
-      ['the object of the second entry, in a dry run', ['-d'], 'settings', 7],
+      ['the object of the second entry', ['-y'], 'settings', 8],
+      ['the object of the second entry, in a dry run', ['-d'], 'settings', 8],
       [
         'the object of the second entry, with failures allowed',
         ['-y', '--allow-failures'],
         'settings',
-        7,
+        8,
       ],
       ['the environment for the second entry', ['-y'], 'environment', 4],
     ])(
       'when %s cannot be read, nothing is put back and the run fails',
       async (_what, args, what, nth) => {
-        // a mitigation reads the settings five times and the environment twice; then each entry reads each once
+        // a mitigation with -a reads the settings six times and the environment twice; then each entry reads each once
         const { fake, entry } = await mitigated({
           failRequests: [
             {
@@ -1229,13 +1231,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
     test.each([['-y'], ['-d']])(
       'when an entry of one realm cannot be read, nothing of any realm is put back (%s)',
       async (answer) => {
-        // bravo is read by the scan, the plan, the rehearsal, the apply and the read-back, then by the revert
+        // bravo is read by the scan (twice), the plan, the rehearsal, the apply and the read-back, then by the revert
         const { fake, both } = await mitigatedRealms({
           failRequests: [
             {
               method: 'GET',
               path: '/realms/bravo/realm-config/authentication',
-              nth: 6,
+              nth: 7,
             },
           ],
         });

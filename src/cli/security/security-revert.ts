@@ -12,7 +12,7 @@ import { findingIdsOption } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
-  'Put back what security mitigate changed, from its journal. The findings come back with it. Each change is shown and asked about, and is put back only while the tenant still holds what the mitigation gave it.';
+  'Put back what security mitigate changed, from its journal. The findings come back with it. Each change is shown and asked about, and is put back only while the tenant still holds what the mitigation gave it. A journey that a hard stop disabled is turned on again, like any other change.';
 
 const WHICH_REALM =
   'Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. Without --run-id, the last entry of each finding that -i names is the one that is put back.';
