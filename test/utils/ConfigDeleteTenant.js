@@ -107,6 +107,8 @@ export function tenantData({
     realms,
     emptyCollections: true,
     enforceJourneyReferences: true,
+    // an export of a journey reads its nodes, which a reset of the authentication settings does for `Login`
+    journeyNodeReads: true,
     journeys: {
       Login: { n1: 'ScriptedDecisionNode' },
       Checkout: { n2: 'ScriptedDecisionNode' },
@@ -146,6 +148,8 @@ export function tenantData({
         WebAgent: webAgents,
       },
       bravo: { SoftwarePublisher: [{ _id: 'pub-b' }] },
+      // the admin client of the root realm, which the default of the UI configuration names
+      '/': { OAuth2Client: [{ _id: 'idmAdminClient' }] },
     },
     aiAgents,
     // policies name their set and their resource type, and a set names its types; the root realm holds a set that no run deletes

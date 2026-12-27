@@ -365,6 +365,7 @@ exports[`frodo config-manager pull oauth2-agents "frodo config-manager pull oaut
     "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
     "userinfoResponseFormat": "JSON",
   },
+  "userpassword": "\${APP_ALPHA_TESTAPP_CLIENT_SECRET}",
 }
 `;
 
@@ -916,6 +917,7 @@ exports[`frodo config-manager pull oauth2-agents "frodo config-manager pull oaut
     "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
     "userinfoResponseFormat": "JSON",
   },
+  "userpassword": "\${APP_BRAVO_TESTAPP_CLIENT_SECRET}",
 }
 `;
 
@@ -1467,6 +1469,7 @@ exports[`frodo config-manager pull oauth2-agents "frodo config-manager pull oaut
     "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
     "userinfoResponseFormat": "JSON",
   },
+  "userpassword": "\${APP_ROOT_TESTAPP_CLIENT_SECRET}",
 }
 `;
 

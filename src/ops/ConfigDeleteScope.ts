@@ -74,6 +74,7 @@ export type RealmSelection = {
  * @param {boolean} what.singleRealm true with `--realm-only`
  * @param {string} what.named the realm that was named on the command line, if one was
  * @param {string} what.active the realm the login ended in
+ * @param {'delete' | 'reset'} [what.verb] what the run does, as a refusal words it. Default: `delete`
  * @returns {RealmSelection} the realms and what was left out
  */
 export function realmsToVisit({
@@ -82,12 +83,14 @@ export function realmsToVisit({
   singleRealm,
   named,
   active,
+  verb = 'delete',
 }: {
   available: string[];
   cloud: boolean;
   singleRealm: boolean;
   named?: string;
   active?: string;
+  verb?: 'delete' | 'reset';
 }): RealmSelection {
   if (!singleRealm) {
     const realms = available.filter((realm) => !isRootRealm(realm));
@@ -101,8 +104,7 @@ export function realmsToVisit({
     return {
       realms: [],
       skipped: [],
-      refusal:
-        'No realm to delete in: name the realm after the host, as --realm-only needs one.',
+      refusal: `No realm to ${verb} in: name the realm after the host, as --realm-only needs one.`,
     };
   }
   if (isRootRealm(realm)) {

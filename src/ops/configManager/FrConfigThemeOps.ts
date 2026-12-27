@@ -12,6 +12,7 @@ import { realmList } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import { folderNamesOf, isThere } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf, trimRealmSlashes } from '../../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -414,7 +415,8 @@ export async function configManagerDeleteThemes(
   realm?: string,
   dryRun: boolean = false,
   allowFailures: boolean = false,
-  id?: string
+  id?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
   // what the command line names: an id, or a name (an empty name means all themes)
   const selected = id ?? (name || undefined);
@@ -441,7 +443,13 @@ export async function configManagerDeleteThemes(
             ? [await readTheme(id)]
             : name
               ? [await readThemeByName(name)]
-              : await readThemes()
+              : withoutKept(
+                  await readThemes(),
+                  'theme',
+                  keep,
+                  (theme) => ({ id: theme._id, name: theme.name }),
+                  ` in realm '${currentRealm}'`
+                )
           : id !== undefined
             ? [await deleteTheme(id)]
             : name

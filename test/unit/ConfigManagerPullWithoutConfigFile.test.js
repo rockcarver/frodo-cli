@@ -11,6 +11,10 @@ import {
   test,
 } from '@jest/globals';
 import {
+  fakeClientPages,
+  fakePullClients,
+} from '../utils/FakeOAuth2ClientFileSets.js';
+import {
   fakePullCircles,
   fakePullProviders,
 } from '../utils/FakeSamlFileSets.js';
@@ -33,10 +37,9 @@ import {
  *   their own are not listed, key sets with private keys are replaced, objects that an
  *   application owns are skipped in a tree that uses the application layout.
  *
- * `pull oauth2-agents` is two things since the agents family moved onto the library: the agents of
- * every type that no other command pulls are the library's `pullAgentsConfig` (a fake here, that
- * returns the files of the world), and only the OAuth2 clients are listed, read and written by
- * this command. The names that a pull of the library refuses (ids and types of agents that are
+ * `pull oauth2-agents` is two pulls of the library: `pullAgentsConfig` for the agents of every type that no other command
+ * pulls, and `pullOAuth2ClientsConfig` for the OAuth2 clients, page by page (fakes here, that give the files of the world).
+ * The names that a pull of the library refuses (ids and types of agents that are
  * not one name) and what it says about them are rows of ConfigManagerAgentsFamilyFakeTenant.test.js.
  * `pull authz-policies` runs on the file-set functions of the library: its pulls without a file and
  * its selectors are rows of ConfigManagerAuthzPoliciesFakeTenant.test.js, which run the real command.
@@ -74,6 +77,8 @@ const listing = (name) => {
     throw new Error(`cannot read the lists of realm ${currentRealm}`);
   }
 };
+/** The read of one OAuth2 client, by id. */
+const readClient = jest.fn();
 
 // the library as it is: its `getFilePath` rewrites a path (a backslash is a slash, every `C:` goes) and puts the working directory first
 const realLib = await import('@rockcarver/frodo-lib');
@@ -131,10 +136,6 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           listing('agents');
           return structuredClone(world.agents[currentRealm] ?? []);
         }),
-        readAgentByTypeAndId: jest.fn(async (type, id) => {
-          const own = world.agentFiles[`${type}/${id}`];
-          return structuredClone(own ?? { _id: id, type });
-        }),
         importAgent: jest.fn(),
         // the library's pull of the agents that no other command pulls: for each realm (the one that was given, or every
         // realm of the tenant) the agents of the world, or exactly the ones that `select` names, as the files that a pull writes
@@ -184,12 +185,25 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         }),
       },
       oauth2oidc: {
-        client: {
-          readOAuth2Clients: jest.fn(async () => {
+        client: (() => {
+          const listed = async () => {
             listing('clients');
             return (world.clients[currentRealm] ?? []).map((_id) => ({ _id }));
-          }),
-        },
+          };
+          return {
+            readOAuth2ClientPages: fakeClientPages(listed),
+            pullOAuth2ClientsConfig: fakePullClients({
+              list: async (realm) => {
+                currentRealm = realm;
+                return (await listed()).map((client) => client._id);
+              },
+              read: (realm, id) => {
+                currentRealm = realm;
+                return readClient(id);
+              },
+            }),
+          };
+        })(),
       },
       saml2: {
         entityProvider: {
@@ -263,10 +277,6 @@ const { configManagerExportOAuth2Agents } = await import(
 );
 const { frodo } = await import('@rockcarver/frodo-lib');
 
-// what a case that changes one of these puts back before the next case
-const readAgentByTypeAndId =
-  frodo.agent.readAgentByTypeAndId.getMockImplementation();
-
 // ---- helpers --------------------------------------------------------------
 
 /** Every file below the working directory: relative path to content, in the order of the paths. */
@@ -334,7 +344,14 @@ beforeEach(() => {
     .mockImplementation(async (realm, id) =>
       (world.circles[realm] ?? []).includes(id) ? { _id: id } : undefined
     );
-  frodo.agent.readAgentByTypeAndId.mockImplementation(readAgentByTypeAndId);
+  readClient.mockImplementation(async (id) =>
+    structuredClone(
+      world.agentFiles[`OAuth2Client/${id}`] ?? {
+        _id: id,
+        type: 'OAuth2Client',
+      }
+    )
+  );
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-no-file-'));
   realLib.state.setDirectory(tmp);
   deployment = 'forgeops';
@@ -726,17 +743,14 @@ describe('pull oauth2-agents without a config file', () => {
       await configManagerExportOAuth2Agents(null, false, undefined, 'alpha')
     ).toBe(true);
 
-    // the library is asked for the realm, and the OAuth2 clients are the only objects that this command reads itself
+    // the library is asked for the realm, for its agents and then for its OAuth2 clients
     expect(frodo.agent.pullAgentsConfig).toHaveBeenCalledTimes(1);
     expect(frodo.agent.pullAgentsConfig).toHaveBeenCalledWith(
       'alpha',
       undefined,
       undefined
     );
-    const read = frodo.agent.readAgentByTypeAndId.mock.calls.map(
-      ([type]) => type
-    );
-    expect(read).toEqual(['OAuth2Client']);
+    expect(readClient.mock.calls).toEqual([['zion-client']]);
     expect(
       paths().some((p) =>
         /TrustedJwtIssuer|CIMDProfile|SoftwarePublisher/.test(p)
@@ -750,7 +764,7 @@ describe('pull oauth2-agents without a config file', () => {
       await configManagerExportOAuth2Agents(null, false, undefined, 'bravo')
     ).toBe(true);
 
-    // the library lists the agents itself: this command reads the list of the OAuth2 clients only
+    // the library lists the agents itself; the list of the OAuth2 clients is the one that its pull of them reads
     expect(listCalls).toEqual(['clients@bravo']);
     expect(frodo.agent.pullAgentsConfig).toHaveBeenCalledTimes(1);
     expect(frodo.agent.pullAgentsConfig).toHaveBeenCalledWith(
@@ -799,55 +813,6 @@ describe('pull oauth2-agents without a config file', () => {
     expect(paths().filter((p) => p.startsWith('realms/root/'))).toEqual([]);
   });
 
-  // an agent of another type is the library's: it refuses an id and a type that are not one name (the fake-tenant table of the
-  // agents family pins that). The OAuth2 clients are this command's own.
-  test.each([
-    ['a/b'],
-    ['..'],
-    ['.'],
-    [''],
-    ['a\\b'],
-    ['a\u0000b'],
-    ['../../outside'],
-    ['..C:'],
-    ['.C:.'],
-    ['C:'],
-    ['ABC:x'],
-  ])(
-    'an OAuth2 client with the id %j is skipped with a warning that names the id, the type and the realm, and nothing is written for it',
-    async (id) => {
-      world.agents.alpha = [];
-      world.clients.alpha = ['zion-client', id];
-
-      expect(
-        await configManagerExportOAuth2Agents(null, false, undefined, 'alpha')
-      ).toBe(true);
-
-      expect(warnings()).toEqual([
-        `Skipping agent '${id}' of type 'OAuth2Client' of realm 'alpha': its type or its id is not one name that a file can have.`,
-      ]);
-      expect(frodo.agent.readAgentByTypeAndId).toHaveBeenCalledTimes(1);
-      expect(paths()).toEqual([
-        'realms/alpha/realm-config/agents/OAuth2Client/zion-client.json',
-      ]);
-      expect(printedErrors()).toEqual([]);
-      expect(summaries()).toEqual([]);
-    }
-  );
-
-  test('a colon that the library does not rewrite is an ordinary character: an OAuth2 client `urn:x:y` is pulled under its own id', async () => {
-    world.agents.alpha = [];
-    world.clients.alpha = ['zion-client', 'urn:x:y'];
-
-    await configManagerExportOAuth2Agents(null, false, undefined, 'alpha');
-
-    expect(warnings()).toEqual([]);
-    expect(paths()).toEqual([
-      'realms/alpha/realm-config/agents/OAuth2Client/urn:x:y.json',
-      'realms/alpha/realm-config/agents/OAuth2Client/zion-client.json',
-    ]);
-  });
-
   test('a realm whose name is not a name or a path of names is one failed operation, named in the summary, and the others are pulled', async () => {
     world.realms = ['alpha', '..', 'bravo'];
 
@@ -884,30 +849,37 @@ describe('pull oauth2-agents without a config file', () => {
     }
   );
 
-  test('a realm whose agents cannot be read is one failed operation named in the summary, and the others are pulled', async () => {
+  test('a realm whose list of OAuth2 clients cannot be read is one failed operation named in the summary, and the others are pulled', async () => {
     world.unreadable.add('alpha');
 
     expect(await configManagerExportOAuth2Agents(null)).toBe(false);
 
     expect(summaries()).toHaveLength(1);
     expect(summaries()[0]).toContain('realm alpha');
-    expect(paths().filter((p) => p.startsWith('realms/alpha/'))).toEqual([]);
+    expect(printedErrors().join('\n')).toContain(
+      "Error exporting the OAuth2 clients of realm 'alpha'"
+    );
+    expect(
+      paths().filter((p) =>
+        p.startsWith('realms/alpha/realm-config/agents/OAuth2Client/')
+      )
+    ).toEqual([]);
     expect(paths().filter((p) => p.startsWith('realms/bravo/'))).not.toEqual(
       []
     );
   });
 
-  test('--allow-failures keeps the result true for a realm that cannot be read', async () => {
+  test('--allow-failures does not keep the result true for a list of clients that could not be read to its end: nobody counted what is missing', async () => {
     world.unreadable.add('alpha');
 
-    expect(await configManagerExportOAuth2Agents(null, true)).toBe(true);
+    expect(await configManagerExportOAuth2Agents(null, true)).toBe(false);
   });
 
   test('an OAuth2 client that cannot be read is one failed operation and the others are pulled, the agents of the library included, as with a file', async () => {
     world.clients.alpha = ['zion-client', 'matrix-client'];
-    frodo.agent.readAgentByTypeAndId.mockImplementation(async (type, id) => {
+    readClient.mockImplementation(async (id) => {
       if (id === 'zion-client') throw new Error('refused');
-      return { _id: id, type };
+      return { _id: id };
     });
 
     expect(
@@ -915,37 +887,13 @@ describe('pull oauth2-agents without a config file', () => {
     ).toBe(false);
 
     expect(summaries()).toHaveLength(1);
-    expect(summaries()[0]).toContain('alpha/OAuth2Client/zion-client');
+    expect(summaries()[0]).toContain('alpha/zion-client');
     expect(paths()).toContain(
       'realms/alpha/realm-config/agents/OAuth2Client/matrix-client.json'
     );
     expect(paths()).toContain(
       'realms/alpha/realm-config/agents/WebAgent/zion-web.json'
     );
-  });
-
-  test('a key set with private key material is replaced by a variable, as with a file', async () => {
-    world.agentFiles['OAuth2Client/zion-client'] = {
-      _id: 'zion-client',
-      signEncOAuth2ClientConfig: {
-        jwkSet: JSON.stringify({
-          keys: [{ kty: 'RSA', n: 'x', e: 'AQAB', d: 'secret' }],
-        }),
-      },
-    };
-
-    await configManagerExportOAuth2Agents(null, false, undefined, 'alpha');
-
-    const written = fs.readFileSync(
-      path.join(
-        tmp,
-        'realms/alpha/realm-config/agents/OAuth2Client/zion-client.json'
-      ),
-      'utf8'
-    );
-    expect(written).not.toContain('secret');
-    expect(written).toContain('${ZION_CLIENT_JWKSET}');
-    expect(warnings().join('\n')).toContain('ZION_CLIENT_JWKSET');
   });
 
   test('in a tree that uses the application layout a client that an application owns is named and skipped, as with a file', async () => {
@@ -993,11 +941,7 @@ describe('pull oauth2-agents without a config file', () => {
 
     await configManagerExportOAuth2Agents(null, false, undefined, 'alpha');
 
-    expect(
-      frodo.agent.readAgentByTypeAndId.mock.calls.map(
-        ([type, id]) => `${type}/${id}`
-      )
-    ).toEqual(['OAuth2Client/x-client', 'OAuth2Client/y-client']);
+    expect(readClient.mock.calls).toEqual([['x-client'], ['y-client']]);
   });
 });
 
@@ -1322,7 +1266,7 @@ describe('a selector of pull oauth2-agents', () => {
     ]);
     expect(listCalls).toEqual(['agents@alpha', 'clients@alpha']);
     // the lists found the type of the agent; the library reads exactly that agent, by its type and its id
-    expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalled();
+    expect(readClient).not.toHaveBeenCalled();
     expect(frodo.agent.pullAgentsConfig).toHaveBeenCalledTimes(1);
     expect(frodo.agent.pullAgentsConfig).toHaveBeenCalledWith(
       undefined,
@@ -1389,7 +1333,7 @@ describe('a selector of pull oauth2-agents', () => {
         "More than one object of realm 'alpha' has the id 'zion-web': OAuth2Client, WebAgent. None is pulled; name the one you mean, with its type, in a config file.",
       ]);
       expect(paths()).toEqual([]);
-      expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalled();
+      expect(readClient).not.toHaveBeenCalled();
       expect(frodo.agent.pullAgentsConfig).not.toHaveBeenCalled();
     }
   });
@@ -1439,7 +1383,7 @@ describe('a selector of pull oauth2-agents', () => {
           `Agent or OAuth2 client '${id}' not found in realm 'alpha'.`
         );
         expect(paths()).toEqual([]);
-        expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalled();
+        expect(readClient).not.toHaveBeenCalled();
         expect(frodo.agent.pullAgentsConfig).not.toHaveBeenCalled();
       }
     }
@@ -1511,7 +1455,7 @@ describe('a selector of pull oauth2-agents', () => {
         ]);
         expect(warnings()).toEqual([]);
         expect(paths()).toEqual([]);
-        expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalled();
+        expect(readClient).not.toHaveBeenCalled();
       }
     }
   );
@@ -1564,7 +1508,7 @@ describe('a selector of pull oauth2-agents', () => {
           `Agent or OAuth2 client '${id}' not found in realm 'alpha'.`
         );
         expect(paths()).toEqual([]);
-        expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalled();
+        expect(readClient).not.toHaveBeenCalled();
       }
     }
   });

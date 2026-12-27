@@ -10,6 +10,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { fakePullClients } from '../utils/FakeOAuth2ClientFileSets.js';
 import {
   fakePullCircles,
   fakePullProviders,
@@ -46,6 +47,13 @@ const dir = (rel) => {
 
 const realLib = await import('@rockcarver/frodo-lib');
 
+// the OAuth2 clients are the library's pull of the clients: for each id that `select` names one file
+const pullOAuth2ClientsConfig = jest.fn(
+  fakePullClients({
+    list: async () => [],
+    read: async (_realm, id) => ({ _id: id }),
+  })
+);
 // the agents of every type but the OAuth2 client are the library's pull: for each entry that `select` names one file
 const pullAgentsConfig = jest.fn(async (_realm, select) => ({
   fileSet: {
@@ -112,13 +120,10 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           ).map((owner) => ({ ...owner })),
       },
       agent: {
-        readAgentByTypeAndId: jest.fn(async (type, id) => ({
-          _id: id,
-          type,
-        })),
         importAgent: jest.fn(),
         pullAgentsConfig,
       },
+      oauth2oidc: { client: { pullOAuth2ClientsConfig } },
       saml2: {
         entityProvider: {
           pullSaml2ProvidersConfig: jest.fn(
@@ -337,10 +342,10 @@ describe('pull oauth2-agents', () => {
     expect(messages()).toContain(
       'OAuth2 client portal-client is owned by application "Zion Portal" and is pulled by "pull apps".'
     );
-    expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalledWith(
-      'OAuth2Client',
-      'portal-client'
-    );
+    // the library is not asked for the owned client at all
+    expect(pullOAuth2ClientsConfig.mock.calls).toEqual([
+      ['alpha', { alpha: ['other-client', 'shared-client'] }, undefined],
+    ]);
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
     expect(errors()).toBe('');
   });

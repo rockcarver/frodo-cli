@@ -77,7 +77,7 @@ export type StepContext = {
   leftAlone: ReadonlySet<string>;
   /** For the step that resets the CORS filter: the key paths, as parts, whose values a preset keeps. */
   filterKeeps: string[][];
-  /** Why an object of this step is kept (its id, and its name where it has one), or nothing: what a preset keeps and, for a step that deletes ESVs, what uses them. A step that can keep asks it for each one. For a step that deletes ESVs it is absent when what uses them was not looked up, and then none is deleted. */
+  /** Why an object of this step is kept (its id, and its name where it has one), or nothing. A step that can keep asks it for each one. For the steps before the ESVs it is what a default that the run writes names, with what that needs to work. For a step that deletes ESVs it is what uses them, and it is absent when that was not looked up, and then none is deleted. */
   spare?: (candidate: { id: string; name?: string }) => Spared | undefined;
 };
 
@@ -139,6 +139,16 @@ const ESV_SECRET_STORE_ID = 'ESV';
 const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
 
 /**
+ * Why a step keeps an object, as the delete commands ask it: what `spare` says. None without a `spare`, so that the
+ * delete commands are called as a run that keeps nothing calls them.
+ */
+function keepOf({ spare }: StepContext): KeepRule | undefined {
+  return spare === undefined
+    ? undefined
+    : (id, name) => spare({ id, name })?.reason;
+}
+
+/**
  * A step that deletes ESVs: it deletes none that the look-up says is used, or may
  * be used where the configuration could not be read, and none at all without a
  * look-up. An ESV that is kept on doubt fails the step, which no option
@@ -186,12 +196,13 @@ export const STEP_RUNS: Record<string, StepRun> = {
     ),
   'authz-policies': ({ realm, dryRun, allowFailures }) =>
     deleteAuthzOfRealm({ realm: realm as string, dryRun, allowFailures }),
-  'oauth-clients': ({ realm, dryRun, allowFailures, self }) =>
+  'oauth-clients': (context) =>
     deleteOAuth2ClientsOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      self,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      self: context.self,
+      keep: keepOf(context),
     }),
   agents: ({ realm, dryRun, allowFailures, self }) =>
     deleteAgentsOfRealm({
@@ -200,12 +211,13 @@ export const STEP_RUNS: Record<string, StepRun> = {
       allowFailures,
       self,
     }),
-  saml: ({ realm, dryRun, allowFailures, force }) =>
+  saml: (context) =>
     deleteSamlProvidersOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      force,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      force: context.force,
+      keep: keepOf(context),
     }),
   'oauth-cimd-profiles': ({ dryRun, allowFailures }) =>
     deleteCIMDProfiles(allowFailures, dryRun),
@@ -213,38 +225,32 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteOAuth2TrustedJwtIssuers(allowFailures, dryRun),
   'oauth-software-publishers': ({ dryRun, allowFailures }) =>
     deleteSoftwarePublishers(undefined, dryRun, allowFailures),
-  themes: ({ dryRun, allowFailures }) =>
-    dryRun ? previewThemeDelete() : deleteThemes(allowFailures),
-  services: ({ dryRun, allowFailures, spare }) => {
-    const keep = (serviceId: string) => spare?.({ id: serviceId })?.reason;
-    return dryRun
+  themes: (context) =>
+    context.dryRun
+      ? previewThemeDelete(undefined, undefined, keepOf(context))
+      : deleteThemes(context.allowFailures, keepOf(context)),
+  services: (context) => {
+    const keep = keepOf(context);
+    return context.dryRun
       ? previewServiceDelete(undefined, false, false, keep)
-      : deleteRealmServices(undefined, allowFailures, keep);
+      : deleteRealmServices(undefined, context.allowFailures, keep);
   },
-  journeys: ({
-    realm,
-    dryRun,
-    allowFailures,
-    force,
-    before,
-    stillThere,
-    self,
-    leftAlone,
-  }) =>
+  journeys: (context) =>
     deleteJourneysOfRealm({
-      realm: realm as string,
-      dryRun,
-      allowFailures,
-      force,
-      before,
-      stillThere,
-      self,
-      leftAlone,
+      realm: context.realm as string,
+      dryRun: context.dryRun,
+      allowFailures: context.allowFailures,
+      force: context.force,
+      before: context.before,
+      stillThere: context.stillThere,
+      self: context.self,
+      keep: keepOf(context),
+      leftAlone: context.leftAlone,
     }),
-  scripts: ({ dryRun, allowFailures }) =>
-    dryRun
-      ? printScriptDeletePlan({}, [])
-      : deleteAllScripts({}, allowFailures, []),
+  scripts: (context) =>
+    context.dryRun
+      ? printScriptDeletePlan({}, [], keepOf(context))
+      : deleteAllScripts({}, context.allowFailures, [], keepOf(context)),
   'secretstore-mappings': ({ dryRun, allowFailures }) =>
     dryRun
       ? printSecretStoreMappingDeletePlan(
@@ -275,12 +281,14 @@ export const STEP_RUNS: Record<string, StepRun> = {
     configManagerDeleteRemoteServers(undefined, dryRun, allowFailures),
   'remote-proxies': ({ dryRun, allowFailures }) =>
     deleteRemoteProxiesOfTenant({ dryRun, allowFailures }),
-  nodes: ({ dryRun, allowFailures }) =>
-    dryRun ? printCustomNodesDeletePlan() : deleteCustomNodes(allowFailures),
-  'email-templates': ({ dryRun, allowFailures }) =>
-    dryRun
-      ? previewEmailTemplateDelete()
-      : deleteEmailTemplates(undefined, allowFailures),
+  nodes: (context) =>
+    context.dryRun
+      ? printCustomNodesDeletePlan(keepOf(context))
+      : deleteCustomNodes(context.allowFailures, keepOf(context)),
+  'email-templates': (context) =>
+    context.dryRun
+      ? previewEmailTemplateDelete(undefined, keepOf(context))
+      : deleteEmailTemplates(undefined, context.allowFailures, keepOf(context)),
   endpoints: ({ dryRun, allowFailures }) =>
     deleteEndpoints(undefined, dryRun, allowFailures),
   locales: ({ dryRun, allowFailures }) =>

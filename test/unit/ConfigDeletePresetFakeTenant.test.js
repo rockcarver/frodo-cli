@@ -396,9 +396,7 @@ describe('the ESVs of what a preset leaves', () => {
       keep: { values: { 'email-provider': ['host'] } },
     });
     const plan = tenant.run(`config delete --all --reset --preset ${file} -d`);
-    expect(plan.output).toContain(
-      "Keeping variable 'esv-by-email'"
-    );
+    expect(plan.output).toContain("Keeping variable 'esv-by-email'");
     const result = tenant.run(
       `config delete --all --reset --preset ${file} -y`
     );
@@ -416,5 +414,41 @@ describe('the ESVs of what a preset leaves', () => {
 
     expect(result.status).toBe(1);
     expect(result.output).toContain('which this version cannot do yet');
+  });
+});
+
+describe('a sign-in journey that a kept value names', () => {
+  const tenant = useTenant(() => {
+    const data = tenantData();
+    data.authnSettings.alpha = {
+      _id: '',
+      core: { adminAuthModule: 'Payment', orgConfig: 'Payment' },
+    };
+    return data;
+  });
+  const keepValues = {
+    keep: {
+      values: { authn: ['core.adminAuthModule', 'core.orgConfig'] },
+    },
+  };
+
+  test('stays when the reset writes the rest of the settings', () => {
+    const file = tenant.preset(keepValues);
+    const result = tenant.run(
+      `config delete --all --reset --include authn --preset ${file} -y`
+    );
+
+    const writes = tenant.writes().join('\n');
+    expect(writes).not.toContain('/trees/Payment');
+    expect(writes).toContain('/trees/Checkout');
+    expect(result.output).toContain(
+      'the sign-in journey Payment, which a value that the preset keeps names'
+    );
+  });
+
+  test('goes when nothing keeps the value', () => {
+    tenant.run('config delete --all --reset --include authn -y');
+
+    expect(tenant.writes().join('\n')).toContain('/trees/Payment');
   });
 });

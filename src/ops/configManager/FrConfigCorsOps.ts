@@ -94,7 +94,7 @@ const CORS_SERVICE_ID = 'CorsService';
 type ListedCorsConfiguration = { _id?: string; _type?: { _id?: string } };
 
 /** How the IDM CORS filter part of a run ended. */
-type IdmFilterOutcome =
+export type IdmFilterOutcome =
   'reset' | 'already' | 'classic' | 'not-found' | 'failed';
 
 /**
@@ -304,8 +304,7 @@ const IDM_CLOSING: Record<IdmFilterOutcome, string> = {
 export async function configManagerResetCorsFilter(
   dryRun: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'CORS operation' });
-  const outcome = await resetIdmCorsFilter(run, dryRun, false);
+  const outcome = await configManagerResetCorsFilterOutcome(dryRun);
   return outcome === 'reset' || outcome === 'already';
 }
 
@@ -328,6 +327,19 @@ export async function configManagerUnknownCorsKeeps(
     throw error;
   }
   return filterTarget(entity, keep).missing;
+}
+
+/**
+ * The same reset of the IDM CORS filter, answering how it ended, for `frodo config reset`: a filter that the tenant does
+ * not have is not a failure there.
+ * @param {boolean} dryRun true to only read and say what would be reset. Default: false
+ * @returns {Promise<IdmFilterOutcome>} how it ended
+ */
+export async function configManagerResetCorsFilterOutcome(
+  dryRun: boolean = false
+): Promise<IdmFilterOutcome> {
+  const run = new OperationRun({ unit: 'CORS operation' });
+  return resetIdmCorsFilter(run, dryRun, false);
 }
 
 /**

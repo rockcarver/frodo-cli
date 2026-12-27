@@ -8,10 +8,14 @@ and asked about before it is made, is written only when the tenant still holds
 what was shown, and is recorded in a journal. The changes are made after the
 last question is answered.
 
-Frodo can make one change today: it makes the sign-in cookie of a realm HttpOnly
-(check authn.tree-cookie-not-httponly), on a Cloud tenant that accepts direct
-changes. The levels of the journey checks are shown and refused, and so is every
-other change, which you make by hand.
+Frodo can change two things today, each on a Cloud tenant that accepts direct
+changes. It makes the sign-in cookie of a realm HttpOnly (check
+authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*),
+level 1 makes the journey inner tree only, so that it can no longer be started
+by its name, and the hard stop disables it. Level 2 of the journey checks (no
+session) is shown and refused, and so is every other change, which you make by
+hand. With -a a journey is changed only when --level is given: without it the
+journey findings are listed and left as they are.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.
@@ -49,7 +53,8 @@ Arguments:
 
 Options:
   -a, --all                  Mitigate every finding of the checks that frodo can
-                             change, asking about each. A finding that the
+                             change, asking about each. A journey is changed
+                             only when --level is given. A finding that the
                              baseline holds as accepted is left as it is. Cannot
                              be used with -i.
   --allow-failures           Report operations that fail, but still exit with
@@ -72,11 +77,13 @@ Options:
                              prints it. Give it once for each finding. Cannot be
                              used with -a.
   --level <level>            The level of the mitigation, for every finding of
-                             the run. The last level of a journey check is its
-                             hard stop, which is chosen with the word hard-stop
-                             and never with its number, and only for findings
-                             that -i names. (choices: "1", "2", "3", "4", "5",
-                             "hard-stop", default: "1")
+                             the run. For a journey check, level 1 makes the
+                             journey inner tree only, and the last level is its
+                             hard stop, which disables it. The hard stop is
+                             chosen with the word hard-stop and never with its
+                             number, and only for findings that -i names.
+                             (choices: "1", "2", "3", "4", "5", "hard-stop",
+                             default: "1")
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
   --param <assignment>       Set a parameter of a mitigation, as
                              <check>.<name>=<value>, within the bounds of the

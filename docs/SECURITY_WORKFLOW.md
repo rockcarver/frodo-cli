@@ -209,7 +209,14 @@ An acceptance does not last for ever: the finding is `reopened` the day after `-
 
 `frodo security mitigate` changes the tenant so that a finding goes away, and `frodo security revert` puts back what it changed.
 
-**Frodo can make one change today:** it makes the sign-in cookie of a realm HttpOnly (check `authn.tree-cookie-not-httponly`), on a Cloud tenant that says that it accepts direct changes. A journey check lists its mitigation in levels, the last of which is its hard stop; `mitigate` shows them and refuses them, as it refuses every other change, which you make by hand. On a ForgeOps or Classic deployment no change is made.
+**Frodo can make these changes today,** on a Cloud tenant that says that it accepts direct changes:
+
+| Check | What `mitigate` can do |
+| - | - |
+| `authn.tree-cookie-not-httponly` | Level 1 makes the sign-in cookie of a realm HttpOnly. |
+| `journey.session-not-gated`, `journey.gate-outcome-reaches-success`, `journey.session-not-gated-no-subject` | Level 1 makes the journey inner tree only: it can no longer be started by its name, and a journey that evaluates it keeps working. The platform may take about two minutes to refuse a start by name. The hard stop (`--level hard-stop`) disables the journey: within seconds a start by name is refused and a journey that evaluates it fails. |
+
+Level 2 of the journey checks (no session) is shown and refused, and so is every other change, which you make by hand. A finding of the first two journey checks on a journey that no journey calls has no level 1. On a ForgeOps or Classic deployment no change is made. The platform checks no revision of a journey, so a change that somebody else makes to it while it is written is lost without notice; what was written is read back.
 
 ```console
 $ frodo security mitigate -a -d matrix
@@ -217,7 +224,7 @@ $ frodo security mitigate -i SEC-ATH-012ABCDE matrix
 $ frodo security mitigate -a -y matrix /alpha
 ```
 
-- **What is changed.** `-i, --finding-id` names a finding, once for each finding. `-a, --all` takes every finding of the checks that frodo can change, and only those checks are run; a finding that the baseline holds as accepted is left as it is. A finding that `-i` names is changed also when the baseline accepts it, and the command says so. Without a realm every realm is looked at.
+- **What is changed.** `-i, --finding-id` names a finding, once for each finding. `-a, --all` takes every finding of the checks that frodo can change, and only those checks are run; a finding that the baseline holds as accepted is left as it is. **A journey is changed by `-a` only when `--level` is given**, because inner tree only refuses whatever starts the journey by its name, a login page included. Without `--level` the journey findings are listed and left as they are, with how to include them (`--level 1`, or `-i` with the finding), in a dry run too; they do not make the run incomplete or set the exit code. A finding that `-i` names is changed also when the baseline accepts it, and the command says so. Without a realm every realm is looked at.
 - **What you approve.** For each finding the change is shown (what the property holds and what it gets, and the consequences of it), then you are asked; the default is no. `-y, --yes` answers every question, and without a terminal it is required. A tenant of another type than Cloud, which does not say whether it accepts direct changes, is named as such among the consequences. The changes are made after the last question is answered, so a run that you stop with Ctrl+C at a question has changed nothing. A change is written only when the tenant still holds what was shown.
 - **Dry run.** `-d, --dry-run` reads what a run reads, says for each finding whether frodo would change it, and changes nothing and writes no file. It ends with the exit code of the run that it previews, except for a write that the platform would refuse.
 - **Levels and parameters.** `--level` chooses the level, 1 by default; the hard stop is chosen with `--level hard-stop`, never with its number, and only for findings that `-i` names: with `-a` it is refused. `--param <check>.<name>=<value>` sets a parameter of a mitigation.
@@ -234,7 +241,7 @@ $ frodo security revert -i SEC-ATH-012ABCDE -d matrix
 $ frodo security revert --run-id 7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35 matrix
 ```
 
-`mitigate` prints the `revert` command of each run in which a change was applied. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. The finding comes back with the change.
+`mitigate` prints the `revert` command of each run in which a change was applied. A journey that was made inner tree only, or disabled by the hard stop, is put back like any other change: `revert` turns a disabled journey on again. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. The finding comes back with the change.
 
 ## The baseline file
 

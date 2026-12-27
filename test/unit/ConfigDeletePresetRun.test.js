@@ -673,6 +673,7 @@ describe('the values that a reset keeps', () => {
     };
 
     const answer = await writer({
+      step: { type: 'ui-config' },
       row,
       dryRun: false,
       keep: [['configuration', 'a'], ['gone']],
