@@ -347,6 +347,7 @@ const PINNED_OBJECT_ROWS = {
 const PINNED_SLASH_ROWS = {
   'frodo feature describe::featureId': 4,
   'frodo feature install::featureId': 4,
+  'frodo feature uninstall::featureId': 4,
   'frodo feature validate::featureId': 4,
   'frodo idm delete::entityId': 2,
   'frodo idm export::entityId': 2,
