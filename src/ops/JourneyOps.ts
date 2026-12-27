@@ -28,6 +28,7 @@ import {
   updateProgressIndicator,
   verboseMessage,
 } from '../utils/terminal/Console';
+import { readWithoutEncryptionNotice } from '../utils/terminal/ExportNotice';
 import * as CirclesOfTrust from './CirclesOfTrustOps';
 import * as EmailTemplate from './EmailTemplateOps';
 import * as Idp from './IdpOps';
@@ -1123,7 +1124,9 @@ async function describeJourneyOfTenant(
   resetOutputFile: () => void
 ): Promise<boolean> {
   // Keep live export pinned to the detected/runtime AM version so endpoint selection remains valid.
-  const multiTreeData = await exportJourney(journeyId);
+  const multiTreeData = await readWithoutEncryptionNotice(() =>
+    exportJourney(journeyId)
+  );
   const treeData = multiTreeData.trees[journeyId];
   if (!treeData) {
     throw new Error(`Journey '${journeyId}' not found in export response`);

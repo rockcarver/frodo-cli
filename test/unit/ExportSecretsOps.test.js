@@ -20,6 +20,8 @@ const { getWithOpenedSecrets, isEncryptedSecret } =
   await import('../../src/ops/ExportSecretsOps.ts');
 const { getFullExportConfigForSearch } =
   await import('../../src/utils/Config.ts');
+const { readWithoutEncryptionNotice } =
+  await import('../../src/utils/terminal/ExportNotice.ts');
 const { extractIdmScriptsToDirectory } =
   await import('../../src/ops/IdmOps.ts');
 const { extractMappingScriptsToDirectory } =
@@ -292,6 +294,39 @@ describe('a search that reads an export', () => {
     } finally {
       spy.mockRestore();
       error.mockRestore();
+    }
+  });
+});
+
+describe('a read through an export of the library', () => {
+  test('says nothing of the encryption, keeps every other message and puts the handler back', async () => {
+    const before = state.getPrintHandler();
+    const said = [];
+    const handler = (message) => said.push(message);
+    state.setPrintHandler(handler);
+    const say = (message) => state.getPrintHandler()(message, 'warn');
+    try {
+      // two reads that overlap, as the log debugger makes them
+      let release;
+      const slow = readWithoutEncryptionNotice(
+        () => new Promise((resolve) => (release = resolve))
+      );
+      const quick = readWithoutEncryptionNotice(async () => {
+        say('Encrypted 2 secrets of the export (2 in nodes) with the key.');
+        say('Only that key opens them: an import without it leaves them.');
+        say('A new master key file was made at a path.');
+        return 'quick';
+      });
+      await expect(quick).resolves.toBe('quick');
+      say('Encrypted 1 secret of the export (1 in nodes) with the key.');
+      release('slow');
+      await expect(slow).resolves.toBe('slow');
+      expect(said).toEqual(['A new master key file was made at a path.']);
+      expect(state.getPrintHandler()).toBe(handler);
+      say('Encrypted 1 secret of the export (1 in nodes) with the key.');
+      expect(said).toHaveLength(2);
+    } finally {
+      state.setPrintHandler(before);
     }
   });
 });
