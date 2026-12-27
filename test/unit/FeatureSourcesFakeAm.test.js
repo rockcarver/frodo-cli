@@ -5,6 +5,11 @@ import { createRequire } from 'module';
 import os from 'os';
 import path from 'path';
 import { readRequests } from '../utils/FakeAmLog.js';
+import {
+  createShellTestHome,
+  removeShellTestHome,
+  runShellScenario,
+} from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 const require = createRequire(import.meta.url);
@@ -17,19 +22,25 @@ const {
  * `frodo feature` over IDM features and the features of the environment,
  * driven through the REAL CLI of this checkout against the fake AM of
  * test/utils/FakeAm.mjs in a separate process, with no tenant and no
- * recording. The list of the environment, its install and uninstall actions
- * and the scope of the token are scripted answers of the fake.
+ * recording. The list of the environment and its install and uninstall actions
+ * are scripted answers of the fake. A test of a missing scope says which scopes
+ * the service account holds, and the token endpoint then refuses any other, as
+ * the platform does.
  *
  * What it proves that the tests with a stubbed library cannot: the options of
  * the command line and what is refused before the login, that the pinned
  * library sends what these commands expect (the request log), the refusal of a
- * login without the scope, and the exit code of the process.
+ * login without the scope, that such a login asks for no code on a terminal,
+ * and the exit code of the process.
  *
  * Skipped on Windows: the CLI binary shim is a shell script.
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
 const TIMEOUT = 120000;
+
+/** The terminal test needs python3 with `pty`. */
+const hasPty = cp.spawnSync('python3', ['-c', 'import pty']).status === 0;
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
@@ -71,17 +82,14 @@ const CONFLICT = (action, message) =>
     body: { code: 409, reason: 'Conflict', message },
   });
 
-/** A token answer that says which scopes the token carries. */
-const TOKEN = (scope) => ({
-  method: 'POST',
-  path: '/access_token',
-  body: {
-    access_token: 'fake-service-account-token',
-    token_type: 'Bearer',
-    expires_in: 3600,
-    scope,
-  },
-});
+/** A service account that was granted these scopes and no other. */
+const ACCOUNT = (...accountScopes) => ({ accountScopes });
+
+/** The scope lists that the token requests asked for. */
+const askedScopes = (requests) =>
+  requests
+    .filter(({ url }) => url.includes('/access_token'))
+    .map(({ body }) => new URLSearchParams(body).get('scope'));
 
 /** The requests that change the environment. */
 const actionsOf = (requests) =>
@@ -117,12 +125,13 @@ suite('feature through the CLI, IDM and cloud features', () => {
   });
 
   /** Starts a fake AM that is stopped when the suite ends. */
-  async function fake(answerRequests = []) {
+  async function fake(answerRequests = [], directConfiguration) {
     const started = await startFakeAm({
       journey: 'service-account',
       recordPath,
       features: IDM_FEATURES,
       answerRequests,
+      directConfiguration,
     });
     fakes.push(started);
     return started;
@@ -230,9 +239,9 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'list with a token without the feature scope: the IDM rows, one note, exit 0, and the environment is not asked',
+    'list with an account without the feature scope: the IDM rows, one note, exit 0, and the environment is not asked',
     async () => {
-      const server = await fake([TOKEN('fr:am:* fr:idm:*'), LIST()]);
+      const server = await fake([LIST()], ACCOUNT('fr:am:*', 'fr:idm:*'));
 
       const { code, stdout, stderr } = await run(server, ['list']);
 
@@ -254,9 +263,9 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'list --source cloud with a token without the scope: says so and exits 1',
+    'list --source cloud with an account without the scope: says so and exits 1',
     async () => {
-      const server = await fake([TOKEN('fr:am:* fr:idm:*'), LIST()]);
+      const server = await fake([LIST()], ACCOUNT('fr:am:*', 'fr:idm:*'));
 
       const { code, stdout, stderr } = await run(server, [
         'list',
@@ -267,6 +276,81 @@ suite('feature through the CLI, IDM and cloud features', () => {
       expect(stdout).toBe('');
       expect(stderr).toContain('Cloud features are not listed');
       expect(code).toBe(1);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'list with an account that holds the read scope alone: the cloud rows too, read with a token of that scope',
+    async () => {
+      const server = await fake(
+        [LIST('installed')],
+        ACCOUNT('fr:am:*', 'fr:idm:*', 'fr:idc:feature:read')
+      );
+
+      const { code, stdout } = await run(server, ['list']);
+
+      expect(stdout.trim().split('\n')).toEqual([
+        'groups (idm)',
+        'am/2fa/profiles (idm, not installed)',
+        'remote-mcp (cloud)',
+      ]);
+      expect(code).toBe(0);
+      expect(askedScopes(readRequests(recordPath)).at(-1)).toBe(
+        'fr:idc:feature:read'
+      );
+    },
+    TIMEOUT
+  );
+
+  /**
+   * The same account with a user name and password as well. A user login never
+   * gets a feature scope, and this tenant asks a user for a code, so a sign-in
+   * as the user would stop the command at a prompt for nothing.
+   */
+  (hasPty ? test : test.skip)(
+    'list on a terminal, with a user name and password too: no sign-in as the user, so no code is asked for',
+    async () => {
+      const server = await fake([LIST()], ACCOUNT('fr:am:*', 'fr:idm:*'));
+      const terminalHome = createShellTestHome();
+      try {
+        const { plainOutput } = runShellScenario({
+          homeDir: terminalHome,
+          allowPrompting: true,
+          args: [
+            'feature',
+            'list',
+            `http://127.0.0.1:${server.port}/am`,
+            'someone@example.com',
+            'secret',
+            '--type',
+            'cloud',
+          ],
+          env: {
+            FRODO_SA_ID: 'test-account',
+            FRODO_SA_JWK: serviceAccountJwk,
+          },
+          actions: [
+            // a code prompt would hold the command here, before the list
+            {
+              type: 'wait_plain',
+              regex: 'am/2fa/profiles \\(idm, not installed\\)',
+              timeoutMs: 30000,
+            },
+            { type: 'sleep', ms: 800 },
+          ],
+        });
+
+        expect(plainOutput).toContain('Cloud features are not listed');
+        expect(plainOutput).not.toContain('verification code');
+        const requests = readRequests(recordPath);
+        expect(askedScopes(requests)).toContain('fr:idc:feature:read');
+        expect(
+          requests.filter(({ url }) => url.includes('/authenticate'))
+        ).toEqual([]);
+      } finally {
+        removeShellTestHome(terminalHome);
+      }
     },
     TIMEOUT
   );
