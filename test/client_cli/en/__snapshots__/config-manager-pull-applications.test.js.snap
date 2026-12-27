@@ -26,12 +26,14 @@ secret of the OAuth2 client of a confidential application is the placeholder
 \${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET} (the realm and the client id in upper
 case; a checksum ends it when the id holds anything but letters, digits and
 hyphens, the realm anything but letters and digits, or it would be longer than
-100 characters). Members, owners and roles of an application, and the glossary
-values and request forms of Identity Governance tenants, are not exported. A key
-set of the OAuth2 client that holds a private or secret key is not written:
-oauth2-client.json has \${APP_<REALM>_<CLIENT ID>_JWKSET} in its place (as the
-variable of the client secret is named) and a warning says so. (formerly:
-applications)
+100 characters). A client that signs in with a key or a certificate
+(private_key_jwt, tls_client_auth or self_signed_tls_client_auth) and signs and
+encrypts no token with its secret gets no such variable. Members, owners and
+roles of an application, and the glossary values and request forms of Identity
+Governance tenants, are not exported. A key set of the OAuth2 client that holds
+a private or secret key is not written: oauth2-client.json has
+\${APP_<REALM>_<CLIENT ID>_JWKSET} in its place (as the variable of the client
+secret is named) and a warning says so. (formerly: applications)
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To

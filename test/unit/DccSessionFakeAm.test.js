@@ -590,7 +590,7 @@ suite('dcc session apply through the CLI', () => {
           .authorization;
 
       it(
-        'is asked for fr:idc:feature:read with fr:am:* when it holds that, and the session call keeps the token of the login',
+        'is asked for fr:idc:feature:read alone when it holds that, and the session call keeps the token of the login',
         async () => {
           const server = await fake(
             tenant(installed, ['fr:am:*', SESSION_SCOPE, 'fr:idc:feature:read']),
@@ -602,9 +602,13 @@ suite('dcc session apply through the CLI', () => {
           expect(stderr).toContain('session is being initialized');
           expect(code).toBe(0);
           expect(sessionCalls()).toEqual([`PUT ${SESSION}init`]);
-          expect(asked().at(-1)).toBe('fr:am:* fr:idc:feature:read');
+          // one token request of the library after the login, with that scope alone
+          expect(asked().filter((scope) => !scope.includes(' '))).toEqual([
+            'fr:idc:feature:read',
+          ]);
+          expect(asked().at(-1)).toBe('fr:idc:feature:read');
           expect(bearerOf('/environment/feature')).toBe(
-            'Bearer fake-service-account-token.feature-read'
+            'Bearer fake-service-account-token.feature-read.no-am'
           );
           expect(bearerOf(`${SESSION}init`)).toBe(
             'Bearer fake-service-account-token'

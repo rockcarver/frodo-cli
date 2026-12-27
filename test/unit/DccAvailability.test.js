@@ -3,8 +3,7 @@ import { jest } from '@jest/globals';
 /**
  * Whether Direct Configuration Changes (DCC) applies to the tenant of the
  * session: what `readDccAvailability` answers for every shape of the two reads,
- * the second login that asks for `fr:idc:feature:read` (with `fr:am:*`, which a
- * login needs), and what it leaves as it was. The library is mocked, so the test sees every call.
+ * and what it leaves as it was. The library is mocked, so the test sees every call.
  *
  * `frodo dcc session` against a fake tenant, with the real library, is
  * DccSessionFakeAm.test.js.
@@ -38,15 +37,8 @@ const httpError = (status, data) => {
 
 const calls = [];
 let escalationHandler;
-let credentialSource;
 let info;
 let features;
-let readerFeatures;
-let readerLoginError;
-let readerConfig;
-let readerState;
-let readerLogin;
-let readerFeatureReads;
 let escalationDuringReads;
 
 const exportRawConfig = jest.fn(async (options) => {
@@ -61,52 +53,16 @@ const readEnvFeatures = jest.fn(async () => {
   if (features instanceof Error) throw features;
   return features;
 });
-const createInstance = jest.fn((config) => {
-  calls.push('createInstance');
-  readerConfig = config;
-  readerState = {
-    setUseTokenCache: jest.fn(),
-    setDebug: jest.fn(),
-    setCurlirize: jest.fn(),
-    setCurlirizeSecrets: jest.fn(),
-  };
-  readerLogin = jest.fn(async () => {
-    calls.push('reader login');
-    if (readerLoginError) throw readerLoginError;
-  });
-  readerFeatureReads = jest.fn(async () => {
-    calls.push('reader features');
-    if (readerFeatures instanceof Error) throw readerFeatures;
-    return readerFeatures;
-  });
-  return {
-    state: readerState,
-    login: { getTokens: readerLogin },
-    cloud: { env: { readEnvFeatures: readerFeatureReads } },
-  };
-});
-
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
-    utils: { constants: { CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud' } },
     rawConfig: { exportRawConfig },
     cloud: { env: { readEnvFeatures } },
-    createInstance,
   },
   state: {
     getPrivilegeEscalationHandler: () => escalationHandler,
     setPrivilegeEscalationHandler: (handler) => {
       escalationHandler = handler;
     },
-    getActiveCredentialSource: () => credentialSource,
-    getHost: () => 'https://openam-tenant.example.com/am',
-    getServiceAccountId: () => 'sa-id',
-    getServiceAccountJwk: () => ({ kid: 'sa-key' }),
-    getAllowInsecureConnection: () => false,
-    getAuthenticationHeaderOverrides: () => ({ 'x-proxy': 'yes' }),
-    getDebug: () => true,
-    getCurlirize: () => false,
-    getCurlirizeSecrets: () => false,
   },
 }));
 
@@ -122,12 +78,8 @@ beforeEach(() => {
   calls.length = 0;
   escalationDuringReads = [];
   escalationHandler = theHandler;
-  credentialSource = 'svcacct';
   info = { immutable: true, locked: false };
   features = installed;
-  readerFeatures = installed;
-  readerLoginError = undefined;
-  readerConfig = undefined;
 });
 
 describe('the answer of the environment info', () => {
@@ -201,90 +153,27 @@ describe('the feature list of an immutable environment', () => {
       verdict: 'unknown',
       featureScopeMissing: false,
     });
-    expect(createInstance).not.toHaveBeenCalled();
   });
 });
 
-describe('a service account that the login gave no feature scope', () => {
-  beforeEach(() => {
-    features = scopeError();
-  });
-
-  test('is asked for the read scope and fr:am:*, with a login of its own that no token cache sees', async () => {
-    readerFeatures = installed;
-
-    expect(await readDccAvailability()).toEqual({ verdict: 'applies' });
-    expect(calls).toEqual([
-      'raw environment/info',
-      'features',
-      'createInstance',
-      'reader login',
-      'reader features',
-    ]);
-    expect(readerConfig).toEqual({
-      host: 'https://openam-tenant.example.com/am',
-      serviceAccountId: 'sa-id',
-      serviceAccountJwk: { kid: 'sa-key' },
-      serviceAccountScope: 'fr:am:* fr:idc:feature:read',
-      deploymentType: 'cloud',
-      allowInsecureConnection: false,
-      authenticationHeaderOverrides: { 'x-proxy': 'yes' },
-      isIGA: false,
-      isPingFed: false,
-    });
-    expect(readerState.setUseTokenCache).toHaveBeenCalledWith(false);
-    expect(readerState.setDebug).toHaveBeenCalledWith(true);
-    // the credential is the service account's and nothing else: not a browser session that is cached
-    expect(readerLogin).toHaveBeenCalledWith(
-      false,
-      false,
-      ['cloud'],
-      null,
-      false,
-      undefined,
-      'svcacct'
-    );
-  });
-
-  test('that holds the read scope and finds the feature uninstalled: DCC is not enabled', async () => {
-    readerFeatures = uninstalled;
-
-    expect(await readDccAvailability()).toEqual({ verdict: 'not-enabled' });
-  });
-
+describe('a session that cannot read the feature list', () => {
   test.each([
-    ['the second login is refused', () => (readerLoginError = new Error('x'))],
-    ['the second read fails', () => (readerFeatures = new Error('x'))],
-  ])('that has neither (%s): unknown, and the scope is what is missing', async (_, arrange) => {
-    arrange();
+    ['the library refusing before it sends', scopeError()],
+    [
+      'a tenant that answers 403 for the scope',
+      httpError(403, {
+        message: 'The access token does not have sufficient scope',
+      }),
+    ],
+  ])('for want of a scope (%s): unknown, after one read', async (_, error) => {
+    features = error;
 
     expect(await readDccAvailability()).toEqual({
       verdict: 'unknown',
       featureScopeMissing: true,
     });
-  });
-
-  test('a tenant that answers 403 for the scope is asked the same way', async () => {
-    features = httpError(403, {
-      message: 'The access token does not have sufficient scope',
-    });
-
-    expect(await readDccAvailability()).toEqual({ verdict: 'applies' });
-    expect(createInstance).toHaveBeenCalledTimes(1);
-  });
-
-  test.each([
-    ['a user', 'user'],
-    ['a browser', 'browser'],
-    ['no', undefined],
-  ])('a session of %s gets no second login: unknown, the scope missing', async (_, source) => {
-    credentialSource = source;
-
-    expect(await readDccAvailability()).toEqual({
-      verdict: 'unknown',
-      featureScopeMissing: true,
-    });
-    expect(createInstance).not.toHaveBeenCalled();
+    // no login of the CLI's own: the library asks for the read scope itself
+    expect(calls).toEqual(['raw environment/info', 'features']);
   });
 });
 

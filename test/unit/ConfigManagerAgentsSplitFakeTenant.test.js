@@ -600,6 +600,49 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
     );
 
     it(
+      'a client that signs in with a key gets no variable for a secret, and is pushed with a userpassword of null',
+      async () => {
+        const run = await tenant({
+          agents: {
+            alpha: {
+              OAuth2Client: [
+                agent('key-client', {
+                  coreOAuth2ClientConfig: { clientType: 'Confidential' },
+                  advancedOAuth2ClientConfig: {
+                    tokenEndpointAuthMethod: 'private_key_jwt',
+                  },
+                }),
+              ],
+            },
+          },
+        });
+
+        const pulled = await pull(run, 'oauth-clients', ...target());
+
+        expect(pulled.code).toBe(0);
+        const file = JSON.parse(
+          fs.readFileSync(
+            path.join(
+              work,
+              'realms/alpha/realm-config/agents/OAuth2Client/key-client.json'
+            ),
+            'utf8'
+          )
+        );
+        expect(file).not.toHaveProperty('userpassword');
+        expect(pulled.output).not.toContain('CLIENT_SECRET');
+
+        taken();
+        const pushed = await push(run, 'oauth-clients');
+
+        expect(pushed.code).toBe(0);
+        const [sent] = bodies();
+        expect(sent.coreOAuth2ClientConfig.userpassword).toBeNull();
+      },
+      TIMEOUT
+    );
+
+    it(
       'a push fills the variables from the environment of the process too, and the deprecated oauth2-agents does the same',
       async () => {
         const run = await tenant({ agents: confidential() });

@@ -3685,7 +3685,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile #8f9930b3ec": {
+      "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile #d81f532713": {
         "_type": {
           "_id": "OAuth2Client",
           "collection": true,
@@ -3693,6 +3693,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
         },
         "coreOAuth2ClientConfig": {
           "clientType": "Public",
+          "userpassword": null,
         },
         "overrideOAuth2ClientConfig": {
           "accessTokenModificationScript": "claims-script",
@@ -3830,7 +3831,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
     "PUT /json/realms/root/realms/alpha/scripts/lib-script #dbdfdbcb94",
     "GET /json/realms/root/realms/alpha/scripts/claims-script",
     "PUT /json/realms/root/realms/alpha/scripts/claims-script #ac9fe31bec",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile #8f9930b3ec",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-mobile #d81f532713",
     "PUT /openidm/managed/alpha_application/<uuid-4> #7f869b065d",
     "PUT /openidm/config/provisioner.openicf/ZionHR #e9c141c28c",
     "PUT /openidm/managed/alpha_application/<uuid-5> #dfa1215ef7",

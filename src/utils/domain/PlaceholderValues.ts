@@ -26,15 +26,24 @@ export const KEY_SET_PUSH_SENTENCE =
   'A file that has a variable as its key set (a pull writes ${APP_<REALM>_<ID>_JWKSET} for a key set with a private or secret key) is filled from that variable, which holds the key set as JSON text.';
 
 /**
+ * Which confidential clients a pull gives no variable for a secret (the library's rule), for the help of the commands
+ * that pull OAuth2 client files.
+ */
+export const CLIENT_WITHOUT_SECRET_SENTENCE =
+  'A client that signs in with a key or a certificate (private_key_jwt, tls_client_auth or self_signed_tls_client_auth) and signs and encrypts no token with its secret gets no such variable.';
+
+/**
  * What a pull does with the secret of an OAuth2 client, for the help of the commands that pull the OAuth2 client files
  * (core record 0013: no secret is written in the clear).
  */
-export const CLIENT_SECRET_PULL_SENTENCE =
-  'The secret of a confidential OAuth2 client is not written: the file has ${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET} as its userpassword (the realm and the client id in upper case; an override with a placeholder of your own stays) and a warning says so.';
+export const CLIENT_SECRET_PULL_SENTENCE = `The secret of a confidential OAuth2 client is not written: the file has \${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET} as its userpassword (the realm and the client id in upper case; an override with a placeholder of your own stays) and a warning says so. ${CLIENT_WITHOUT_SECRET_SENTENCE}`;
+
+/** What a push does with a client whose file holds no secret and that needs none. */
+export const CLIENT_WITHOUT_SECRET_PUSH_SENTENCE =
+  'A file without a secret, of a client that needs none, is sent with a userpassword of null: Cloud keeps the secret that it has stored, and a new client is created without one.';
 
 /** What a push does with the secret of an OAuth2 client, for the help of the commands that push those files. */
-export const CLIENT_SECRET_PUSH_SENTENCE =
-  'The OAuth2 client secret of a file is filled in the same way (a pull writes ${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}); a confidential client whose file holds no secret is not pushed, because the write replaces the client.';
+export const CLIENT_SECRET_PUSH_SENTENCE = `The OAuth2 client secret of a file is filled in the same way (a pull writes \${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}); a confidential client that needs its secret and whose file holds none is not pushed, because the write replaces the client. ${CLIENT_WITHOUT_SECRET_PUSH_SENTENCE}`;
 
 /**
  * What `pull apps` does with a key set of the OAuth2 client of an application that holds a
