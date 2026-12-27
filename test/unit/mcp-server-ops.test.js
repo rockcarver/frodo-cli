@@ -4407,8 +4407,49 @@ describe('startHttpTransport serves many requests to one running server', () => 
       expect(printed.filter((p) => p.type === 'error')).toEqual([]);
       // what happened is in the log at the level for it
       expect(
-        printed.some((p) => p.type === 'debug' && p.msg.startsWith('sdk: "'))
+        printed.some(
+          (p) =>
+            p.type === 'debug' &&
+            p.msg === 'the client disconnected before its request was read'
+        )
       ).toBe(true);
+    }, 30000);
+
+    test('a failure after the client has left is no error of the server', async () => {
+      const service = identityService(new Map());
+      const listTools = service.listTools;
+      let leave;
+      service.listTools = () => {
+        if (leave) {
+          leave();
+          throw new Error('listing failed');
+        }
+        return listTools();
+      };
+      const listen = jest.spyOn(net.Server.prototype, 'listen');
+      let port;
+      let server;
+      try {
+        port = await startWith(service, MODES['no token']);
+        server = listen.mock.contexts.at(-1);
+      } finally {
+        listen.mockRestore();
+      }
+      // the connection goes while the server is busy with the request
+      server.once('connection', (socket) => {
+        leave = () => socket.destroy();
+      });
+      await expect(
+        post(port, 'legacy', 'tools/call', 1, callWho('call-1'))
+      ).rejects.toThrow();
+      await pollUntil(() =>
+        printed.some(
+          (p) =>
+            p.type === 'debug' &&
+            p.msg === 'answered 500 to a client that had disconnected'
+        )
+      );
+      expect(printed.filter((p) => p.type === 'error')).toEqual([]);
     }, 30000);
 
     test('a 2026-era subscriptions/listen is acknowledged and ends at once, so it never holds a slot or the shutdown', async () => {

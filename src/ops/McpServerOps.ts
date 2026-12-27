@@ -2542,6 +2542,12 @@ async function handleHttpRequest(
       requestWithAuth.auth = oauthAuthInfo;
     }
     await serve(requestWithAuth, res);
+    if (res.statusCode === 499) {
+      // The client left before its request was read. The SDK adapter does not
+      // report that as a failure (it calls no onerror), so this is the one
+      // line the log has of it.
+      debug?.('the client disconnected before its request was read');
+    }
     if (res.statusCode === 500) {
       if (!req.complete || req.socket?.destroyed) {
         // The client left (its body was not all there, or its connection is
