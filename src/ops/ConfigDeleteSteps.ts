@@ -431,12 +431,14 @@ export const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set([
  * @param {Deployment} deployment the deployment type
  * @param {DeleteScope} scope what the scope words select
  * @param {ReadonlySet<string>} include the names that were included (`--include`); without it the run leaves out every step that needs its name, which deletes less
+ * @param {ReadonlySet<string>} exclude the types that a preset leaves alone: their steps are not run
  * @returns {DeleteStep[]} the steps
  */
 export function stepsFor(
   deployment: Deployment,
   scope: DeleteScope,
-  include: ReadonlySet<string> = new Set<string>()
+  include: ReadonlySet<string> = new Set<string>(),
+  exclude: ReadonlySet<string> = new Set<string>()
 ): DeleteStep[] {
   const steps = Object.hasOwn(deploymentMapDelete, deployment)
     ? deploymentMapDelete[deployment]
@@ -447,7 +449,8 @@ export function stepsFor(
         ? scope.includeStatic
         : scope.includeDynamic) &&
       (step.phase === 'realm' ? scope.includeRealms : scope.includeGlobal) &&
-      (!STEPS_THAT_NEED_THEIR_NAME.has(step.name) || include.has(step.name))
+      (!STEPS_THAT_NEED_THEIR_NAME.has(step.name) || include.has(step.name)) &&
+      !exclude.has(step.name)
   );
 }
 

@@ -209,6 +209,8 @@ const NOT_AN_OBJECT = {
   '--password [password]': 'a credential',
   '--policy <file>': 'a local security policy override file',
   '--port <port>': 'a number',
+  '--preset <built-in|file>':
+    'the name of a built-in preset or the file of one, read and checked before the login; never an object of the tenant',
   '--private-key <file>': 'a file',
   '--profile <name|file>':
     'the id of a bundled or local security profile, or a local profile file: nothing of it is put into a request',

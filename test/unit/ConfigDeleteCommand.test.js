@@ -80,6 +80,7 @@ jest.unstable_mockModule('../../src/ops/ConfigDeleteSelf', () => ({
 }));
 jest.unstable_mockModule('../../src/ops/ConfigDeleteStepRuns', () => ({
   STEP_RUNS: {},
+  PRESET_CHECKS: {},
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,

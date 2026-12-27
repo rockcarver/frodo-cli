@@ -1,3 +1,4 @@
+import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerDeleteApplications } from './ApplicationConfigDeleteOps';
 import { deleteCIMDProfiles } from './CIMDProfileOps';
 import { deleteSecrets, previewSecretDelete } from './cloud/SecretsOps';
@@ -13,9 +14,12 @@ import {
   deleteSamlProvidersOfRealm,
 } from './ConfigDeleteHolders';
 import { deleteJourneysOfRealm } from './ConfigDeleteJourneys';
+import type { PresetListers } from './ConfigDeletePresetResolve';
+import type { MissingPath } from './ConfigDeleteResetCore';
 import type { SelfIdentity } from './ConfigDeleteSelf';
 import { configManagerDeleteConnectorDefinitions } from './configManager/FrConfigConnectorDefinitionsOps';
 import { showMappingDeletePlan } from './configManager/FrConfigConnectorMappingOps';
+import { configManagerUnknownCorsKeeps } from './configManager/FrConfigCorsOps';
 import { configManagerDeleteRemoteServers } from './configManager/FrConfigRemoteServersOps';
 import { deleteCors } from './CorsOps';
 import {
@@ -67,6 +71,12 @@ export type StepContext = {
   self: SelfIdentity[];
   /** True when `--reset` is on and the step resets a settings type as well as it deletes (the step `cors` returns the IDM CORS filter to its default). */
   deep: boolean;
+  /** The types that a preset leaves alone: their objects stay, and nothing of them is deleted as a part of another. */
+  leftAlone: ReadonlySet<string>;
+  /** Why a preset keeps an object of this step (its id, and its name where it has one), or undefined. A step that can keep named objects asks it for each one. */
+  spare: (object: { id: string; name?: string }) => string | undefined;
+  /** For the step that resets the CORS filter: the key paths, as parts, whose values a preset keeps. */
+  filterKeeps: string[][];
 };
 
 /**
@@ -94,13 +104,37 @@ export type StepResult =
 
 export type StepRun = (context: StepContext) => Promise<StepResult>;
 
+/** The type that an object that an application owns belongs to, and why the application keeps it when a preset leaves that type alone. */
+const OWNED_TYPES = {
+  oauth2Client: ['oauth-clients', 'OAuth2 clients'],
+  saml2Provider: ['saml', 'SAML providers'],
+  mapping: ['connector-mappings', 'connector mappings'],
+  connector: ['connectors', 'connectors'],
+} as const;
+
+const ownedSpared =
+  (leftAlone: ReadonlySet<string>) =>
+  ({ kind }: { kind: keyof typeof OWNED_TYPES }): string | undefined => {
+    const [type, label] = OWNED_TYPES[kind];
+    return leftAlone.has(type)
+      ? `the preset leaves the ${label} alone`
+      : undefined;
+  };
+
 /** The secret store of the Cloud tenant that holds the mappings of the ESVs. */
 const ESV_SECRET_STORE_ID = 'ESV';
 const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
 
 export const STEP_RUNS: Record<string, StepRun> = {
-  apps: ({ realm, dryRun, allowFailures }) =>
-    configManagerDeleteApplications(undefined, realm, dryRun, allowFailures),
+  apps: ({ realm, dryRun, allowFailures, leftAlone }) =>
+    configManagerDeleteApplications(
+      undefined,
+      realm,
+      dryRun,
+      allowFailures,
+      undefined,
+      ownedSpared(leftAlone)
+    ),
   'authz-policies': ({ realm, dryRun, allowFailures }) =>
     deleteAuthzOfRealm({ realm: realm as string, dryRun, allowFailures }),
   'oauth-clients': ({ realm, dryRun, allowFailures, self }) =>
@@ -132,10 +166,12 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteSoftwarePublishers(undefined, dryRun, allowFailures),
   themes: ({ dryRun, allowFailures }) =>
     dryRun ? previewThemeDelete() : deleteThemes(allowFailures),
-  services: ({ dryRun, allowFailures }) =>
-    dryRun
-      ? previewServiceDelete(undefined, false)
-      : deleteRealmServices(undefined, allowFailures),
+  services: ({ dryRun, allowFailures, spare }) => {
+    const keep = (serviceId: string) => spare({ id: serviceId });
+    return dryRun
+      ? previewServiceDelete(undefined, false, false, keep)
+      : deleteRealmServices(undefined, allowFailures, keep);
+  },
   journeys: ({
     realm,
     dryRun,
@@ -144,6 +180,7 @@ export const STEP_RUNS: Record<string, StepRun> = {
     before,
     stillThere,
     self,
+    leftAlone,
   }) =>
     deleteJourneysOfRealm({
       realm: realm as string,
@@ -153,6 +190,7 @@ export const STEP_RUNS: Record<string, StepRun> = {
       before,
       stillThere,
       self,
+      leftAlone,
     }),
   scripts: ({ dryRun, allowFailures }) =>
     dryRun
@@ -200,8 +238,11 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteLocales(undefined, dryRun, allowFailures),
   'terms-and-conditions': ({ dryRun, allowFailures }) =>
     deleteTermsAndConditions(undefined, dryRun, allowFailures),
-  cors: ({ dryRun, allowFailures, deep }) =>
-    deleteCors(undefined, dryRun, allowFailures, { deep: deep === true }),
+  cors: ({ dryRun, allowFailures, deep, filterKeeps }) =>
+    deleteCors(undefined, dryRun, allowFailures, {
+      deep: deep === true,
+      keep: filterKeeps,
+    }),
   telemetry: ({ dryRun, allowFailures }) =>
     deleteLogExporters(undefined, undefined, dryRun, allowFailures),
   // the regular `role delete -a`: it keeps the internal system roles and says so; a role whose id is not a plain name is refused
@@ -212,4 +253,27 @@ export const STEP_RUNS: Record<string, StepRun> = {
     dryRun ? previewVariableDelete() : deleteVariables(allowFailures),
   secrets: ({ dryRun, allowFailures }) =>
     dryRun ? previewSecretDelete() : deleteSecrets(allowFailures),
+};
+
+/**
+ * What the checks of a preset read before a run writes anything: the objects of the types that a preset can keep by
+ * name, listed as their steps list them, and the CORS filter of a reset.
+ */
+export const PRESET_CHECKS: {
+  listers: PresetListers;
+  unknownFilterKeeps: (keep: string[][]) => Promise<MissingPath[]>;
+} = {
+  listers: {
+    services: {
+      one: 'service',
+      many: 'services',
+      // the id of a service is the id of its type, which is what the delete of the step compares
+      list: async () =>
+        (await frodo.service.getListOfServices(false)).map((service) => {
+          const id = String(service._type?._id ?? service._id);
+          return { names: [id], shown: id };
+        }),
+    },
+  },
+  unknownFilterKeeps: configManagerUnknownCorsKeeps,
 };

@@ -24,6 +24,8 @@ export type ResetContext = {
   row: SettingsRow;
   /** True for a dry run: the writer makes the same reads and writes nothing. */
   dryRun: boolean;
+  /** The key paths, as parts, whose values of the tenant a preset keeps. */
+  keep?: string[][];
 };
 
 /**
@@ -36,10 +38,22 @@ export type ResetContext = {
  * - `not-found`: the tenant holds no such object, and a reset never creates one.
  * - `failed`: a read or a write failed. `message` is a fixed text of the writer: it holds no value of a settings object and
  *   nothing that the tenant answered.
+ *
+ * `kept` of `reset` and `already` names the kept paths (`keep`) that made a difference, and `missing` the ones that
+ * neither the tenant object nor the default holds, where there is nothing to keep.
  */
 export type ResetResult =
-  | { outcome: 'reset'; paths: string[] }
-  | { outcome: 'already' }
+  | {
+      outcome: 'reset';
+      paths: string[];
+      kept?: string[];
+      missing?: { path: string; near?: string }[];
+    }
+  | {
+      outcome: 'already';
+      kept?: string[];
+      missing?: { path: string; near?: string }[];
+    }
   | { outcome: 'not-applicable'; reason: string }
   | { outcome: 'not-found' }
   | { outcome: 'failed'; message: string };

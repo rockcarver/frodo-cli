@@ -262,6 +262,8 @@ export type KeptJourney = {
   unreadable: boolean;
   /** The holders among `because` that are the identity of the run, which the run never deletes and never clears, so `--force` does not delete a journey that one of them names. */
   identity: string[];
+  /** The holders among `because` that a preset keeps, when there are any: the journey is then expected to stay, and `--force` never clears it out of them. */
+  preset?: string[];
 };
 
 /**
@@ -281,13 +283,15 @@ export type KeptJourney = {
  * @param {ReadonlySet<string>} deletedBefore the steps this run has run before the journeys
  * @param {SelfIdentity[]} self the identities of the run: a holder that is one of them is named in `identity`
  * @param {ReadonlySet<string>} stillThere the holders that the steps before the journeys spared, as `<step>:<id>`
+ * @param {ReadonlySet<string>} leftAlone the steps that a preset leaves alone: their objects are kept holders
  * @returns {Promise<KeptJourney[]>} the journeys that are kept, in the order of the list
  */
 export async function keptJourneys(
   journeyIds: string[],
   deletedBefore: ReadonlySet<string>,
   self: SelfIdentity[] = [],
-  stillThere: ReadonlySet<string> = new Set()
+  stillThere: ReadonlySet<string> = new Set(),
+  leftAlone: ReadonlySet<string> = new Set()
 ): Promise<KeptJourney[]> {
   const kept: KeptJourney[] = [];
   for (const id of journeyIds) {
@@ -295,6 +299,10 @@ export async function keptJourneys(
       const references = await frodo.authn.journey.findJourneyReferences(id);
       const keeping = keepingReferences(references, deletedBefore, stillThere);
       if (keeping.length > 0) {
+        const preset = keeping.filter((reference) => {
+          const step = HOLDER_STEP[reference.source];
+          return step !== undefined && leftAlone.has(step);
+        });
         kept.push({
           id,
           because: keeping.map(describeReference),
@@ -306,6 +314,9 @@ export async function keptJourneys(
                 self.some((identity) => identity.id === reference.id)
             )
             .map(describeReference),
+          ...(preset.length > 0
+            ? { preset: preset.map(describeReference) }
+            : {}),
         });
       }
     } catch (error) {
