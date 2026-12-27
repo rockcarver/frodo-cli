@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo email provider reset "frodo email provider reset -d": should say what a reset of the email provider configuration would change 1`] = `""`;
+
+exports[`frodo email provider reset "frodo email provider reset -d": should say what a reset of the email provider configuration would change 2`] = `
+"Settings email-provider: already at the default
+"
+`;
+
+exports[`frodo email provider reset "frodo email provider reset": should return the email provider configuration to the default 1`] = `""`;
+
+exports[`frodo email provider reset "frodo email provider reset": should return the email provider configuration to the default 2`] = `
+"Settings email-provider: already at the default
+"
+`;

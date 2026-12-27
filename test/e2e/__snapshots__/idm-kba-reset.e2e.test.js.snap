@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm kba reset "frodo idm kba reset -d": should say what a reset of the knowledge-based authentication settings would change 1`] = `""`;
+
+exports[`frodo idm kba reset "frodo idm kba reset -d": should say what a reset of the knowledge-based authentication settings would change 2`] = `
+"Settings kba: already at the default
+"
+`;
+
+exports[`frodo idm kba reset "frodo idm kba reset": should return the knowledge-based authentication settings to the default 1`] = `""`;
+
+exports[`frodo idm kba reset "frodo idm kba reset": should return the knowledge-based authentication settings to the default 2`] = `
+"Settings kba: already at the default
+"
+`;

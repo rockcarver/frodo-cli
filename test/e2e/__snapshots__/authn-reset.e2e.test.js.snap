@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo authn reset "frodo authn reset -d": should say what a reset of the authentication settings of the realm would change 1`] = `""`;
+
+exports[`frodo authn reset "frodo authn reset -d": should say what a reset of the authentication settings of the realm would change 2`] = `
+"Settings authn (realm alpha): already at the default
+"
+`;
+
+exports[`frodo authn reset "frodo authn reset": should return the authentication settings of the realm to the default 1`] = `""`;
+
+exports[`frodo authn reset "frodo authn reset": should return the authentication settings of the realm to the default 2`] = `
+"Settings authn (realm alpha): already at the default
+"
+`;

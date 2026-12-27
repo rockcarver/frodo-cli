@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm org-privilege reset "frodo idm org-privilege reset -d": should say what a reset of the organization privileges of the realm would change 1`] = `""`;
+
+exports[`frodo idm org-privilege reset "frodo idm org-privilege reset -d": should say what a reset of the organization privileges of the realm would change 2`] = `
+"Settings org-privileges (realm alpha): already at the default
+"
+`;
+
+exports[`frodo idm org-privilege reset "frodo idm org-privilege reset": should return the organization privileges of the realm to the default 1`] = `""`;
+
+exports[`frodo idm org-privilege reset "frodo idm org-privilege reset": should return the organization privileges of the realm to the default 2`] = `
+"Settings org-privileges (realm alpha): already at the default
+"
+`;
