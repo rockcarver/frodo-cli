@@ -1445,14 +1445,15 @@ export function replayEditorOptionStates(command: Command): void {
 
 /**
  * Whether a command writes or reads export files, whose secrets are encrypted: the export and import commands, and the
- * commands that search an export file. The ESV commands are not among them: the values of ESV secrets are encrypted
- * with the keys of the tenant.
+ * commands that search an export file. Of the ESV commands only those with a search (`-u, --usage`) are among them:
+ * the values of ESV secrets are encrypted with the keys of the tenant.
  * @param command Command whose help is rendered.
  * @returns True if the key of export files means something to the command.
  */
 function usesExportFiles(command: Command): boolean {
   const path = getCommandPath(command);
-  if (path.startsWith('frodo esv ')) return false;
+  if (path.startsWith('frodo esv '))
+    return command.options.some((option) => option.long === '--usage');
   return (
     / (export|import)$/.test(path) ||
     path === 'frodo script list' ||
