@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of custom nodes, behind `frodo node delete`
- * (configManagerDeleteCustomNodes in src/configManagerOps/FrConfigCustomNodesOps.ts)
+ * (configManagerDeleteCustomNodes in src/ops/configManager/FrConfigCustomNodesOps.ts)
  * with a selector: a custom node is deleted by its display name or, new, by its
  * id (`_id`). The facade and the console are mocked before the module is
  * imported (the bundled ESM of frodo-lib cannot load under jest's ESM runtime).
@@ -67,7 +67,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -78,12 +78,12 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator: () => {},
 }));
 
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   fileFilter: () => true,
 }));
 
 const { configManagerDeleteCustomNodes } =
-  await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
+  await import('../../src/ops/configManager/FrConfigCustomNodesOps.ts');
 
 beforeEach(() => {
   printed.length = 0;

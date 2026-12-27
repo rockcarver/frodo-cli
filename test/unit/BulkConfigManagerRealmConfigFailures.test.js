@@ -13,13 +13,20 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `push` of
- * `authz-policies`, `journeys` and `oauth2-agents`. When one item fails, the
+ * `oauth2-agents`. When one item fails, the
  * others still run, one summary names the failed one, and the command fails,
  * unless --allow-failures was given. A failure to read what there is to export
  * or the files to import fails the command whatever the flag says. The
  * authentication settings and the organization privileges are the library's
  * file-set functions now: their rows are in
- * ConfigManagerStaticTypesFakeTenant.test.js.
+ * ConfigManagerStaticTypesFakeTenant.test.js. So are the authorization policies: the rows of
+ * ConfigManagerAuthzPoliciesFakeTenant.test.js run their failures, with and without --allow-failures. So are the journeys: the rows of
+ * ConfigManagerJourneysFakeTenant.test.js run the failures of `pull journeys` and `push journeys`
+ * (`pull: the tree of one journey cannot be read`,
+ * `pull: the folder of the journeys is a file`, `push: one journey of three cannot be read, the others are pushed, nothing is
+ * deleted`, `push: the tenant fails one journey of two`, `push: the tenant cannot list the journeys of one realm of two`,
+ * `pull: a journey by its id that no realm has` and `pull: the tree of the journey that is named cannot be read`), with and
+ * without --allow-failures.
  *
  * Same technique as ConfigManagerDeleteFailures.test.js: the library is a deep
  * stub and every relative import of the modules under test is a set of spies,
@@ -58,6 +65,8 @@ class FrodoError extends Error {
         : [];
   }
 }
+// the mask of the key sets is the library's own: a pull writes what it gives
+const realSecrets = (await import('@rockcarver/frodo-lib')).frodo.utils.secrets;
 const frodo = deepStub();
 const state = deepStub();
 // the modules read these constants when they are loaded
@@ -67,6 +76,7 @@ frodo.utils.constants = {
   CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud',
   FORGEOPS_DEPLOYMENT_TYPE_KEY: 'forgeops',
 };
+frodo.utils.secrets = realSecrets;
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo,
   state,
@@ -122,60 +132,6 @@ function arrangeCommon() {
  */
 const CASES = [
   {
-    name: 'config-manager pull authz-policies',
-    file: 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts',
-    summaryName: (id) => `alpha/${id}`,
-    unit: 'policy set',
-    arrange({ failing, attempted }) {
-      write('authz-policies.json', { alpha: IDS });
-      frodo.authz.policySet.readPolicySet
-        .mockReset()
-        .mockImplementation(async (setName) => {
-          attempted.push(setName);
-          if (failing.has(setName)) throw boom(setName);
-          return { name: setName };
-        });
-      frodo.authz.policy.readPoliciesByPolicySet
-        .mockReset()
-        .mockResolvedValue([]);
-    },
-    empty: () => write('authz-policies.json', {}),
-    failToRead: () => fs.rmSync(path.join(folder, 'authz-policies.json')),
-    run: (m, allowFailures) =>
-      m.configManagerExportAuthzPolicySets(
-        path.join(folder, 'authz-policies.json'),
-        allowFailures
-      ),
-  },
-  {
-    name: 'config-manager push authz-policies',
-    file: 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts',
-    summaryName: nameOf,
-    unit: 'realm',
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        fs.mkdirSync(path.join(folder, 'realms', id, 'authorization'), {
-          recursive: true,
-        });
-      }
-      frodo.authz.resourceType.importResourceTypes
-        .mockReset()
-        .mockImplementation(async () => {
-          attempted.push(currentRealm);
-          if (failing.has(currentRealm)) throw boom(currentRealm);
-          return [];
-        });
-      frodo.authz.policySet.importPolicySets.mockReset().mockResolvedValue([]);
-      frodo.authz.policy.importPolicies.mockReset().mockResolvedValue([]);
-    },
-    empty: () => emptyFolder('realms'),
-    failMessage: /No realms folder found to import policy sets from/,
-    failToRead: () =>
-      fs.rmSync(path.join(folder, 'realms'), { recursive: true }),
-    run: (m, allowFailures) =>
-      m.configManagerImportAuthzPolicies(allowFailures),
-  },
-  {
     name: 'config-manager pull oauth2-agents',
     file: 'src/configManagerOps/FrConfigOauth2AgentOps.ts',
     summaryName: (id) => `alpha/OAuth2Client/${id}`,
@@ -225,147 +181,6 @@ const CASES = [
       fs.rmSync(path.join(folder, 'realms'), { recursive: true }),
     run: (m, allowFailures) => m.configManagerImportAgents(allowFailures),
   },
-  {
-    name: 'config-manager pull journeys (a journey that cannot be read)',
-    file: 'src/configManagerOps/FrConfigJourneysOps.ts',
-    summaryName: (id) => `Error exporting the alpha realm journey ${id}`,
-    unit: 'journey',
-    arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig').realmList.mockResolvedValue(['alpha']);
-      frodo.authn.journey.exportJourneys
-        .mockReset()
-        .mockImplementation(async (options, callback) => {
-          const trees = {};
-          for (const id of IDS) {
-            attempted.push(id);
-            if (failing.has(id)) {
-              callback(
-                new FrodoError(
-                  `Error exporting the alpha realm journey ${id}`,
-                  boom(id)
-                ),
-                undefined
-              );
-            } else {
-              trees[id] = { tree: { _id: id, nodes: {} }, nodes: {} };
-              callback(undefined, trees[id]);
-            }
-          }
-          return { trees };
-        });
-    },
-    empty: () =>
-      frodo.authn.journey.exportJourneys
-        .mockReset()
-        .mockResolvedValue({ trees: {} }),
-    failToRead: () =>
-      frodo.authn.journey.exportJourneys
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    notFound: (m) =>
-      m.configManagerExportJourneys('zzz', undefined, false, false, false),
-    notFoundAttempted: IDS, // the journeys of the realm are read before the name is looked for
-    run: (m, allowFailures) =>
-      m.configManagerExportJourneys(
-        undefined,
-        undefined,
-        false,
-        false,
-        allowFailures
-      ),
-  },
-  {
-    name: 'config-manager pull journeys (a journey that cannot be written)',
-    file: 'src/configManagerOps/FrConfigJourneysOps.ts',
-    summaryName: (id) => `alpha/${id}`,
-    unit: 'journey',
-    arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig').realmList.mockResolvedValue(['alpha']);
-      frodo.authn.journey.exportJourneys
-        .mockReset()
-        .mockImplementation(async (options, callback) => {
-          const trees = {};
-          for (const id of IDS) {
-            trees[id] = { tree: { _id: id, nodes: {} }, nodes: {} };
-            callback(undefined, trees[id]);
-          }
-          return { trees };
-        });
-      frodo.utils.saveJsonToFile.mockImplementation((data) => {
-        attempted.push(data._id);
-        if (failing.has(data._id)) throw boom(data._id);
-      });
-    },
-    failToRead: () =>
-      frodo.authn.journey.exportJourneys
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportJourneys(
-        undefined,
-        undefined,
-        false,
-        false,
-        allowFailures
-      ),
-  },
-  {
-    name: 'config-manager push journeys',
-    file: 'src/configManagerOps/FrConfigJourneysOps.ts',
-    summaryName: (id) => `Error importing the alpha realm journey ${id}`,
-    unit: 'journey',
-    arrange({ failing, attempted }) {
-      for (const id of IDS)
-        write(`realms/alpha/journeys/${id}/${id}.json`, { _id: id });
-      frodo.authn.journey.createSingleTreeExportTemplate
-        .mockReset()
-        .mockImplementation(() => ({ nodes: {}, innerNodes: {}, scripts: {} }));
-      frodo.authn.journey.importJourneys
-        .mockReset()
-        .mockImplementation(async ({ trees }, options, callback) => {
-          for (const id of Object.keys(trees)) {
-            attempted.push(id);
-            if (failing.has(id)) {
-              callback(
-                new FrodoError(
-                  `Error importing the alpha realm journey ${id}`,
-                  boom(id)
-                ),
-                undefined
-              );
-            } else {
-              callback(undefined, { _id: id });
-            }
-          }
-          return [];
-        });
-    },
-    // no journey file at all is still a failure of this command (the message says so)
-    emptyFails: true,
-    empty: () =>
-      fs.rmSync(path.join(folder, 'realms/alpha/journeys'), {
-        recursive: true,
-      }),
-    failMessage: /No journey files found to import\./,
-    failToRead: () =>
-      fs.rmSync(path.join(folder, 'realms'), { recursive: true }),
-    notFound: (m) =>
-      m.configManagerImportJourneys(
-        'zzz',
-        DEFAULT_REALM_KEY,
-        false,
-        true,
-        false
-      ),
-    run: (m, allowFailures) =>
-      m.configManagerImportJourneys(
-        undefined,
-        DEFAULT_REALM_KEY,
-        false,
-        true,
-        allowFailures
-      ),
-  },
 ];
 
 // every relative import of the modules under test becomes spies, except the
@@ -388,7 +203,7 @@ for (const file of new Set(CASES.map((c) => c.file))) {
     if (
       modulesUnderTest.has(target) ||
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause') ||
+      target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ConfigTreePath') ||
       target.endsWith('/utils/PlainName') ||
       target.endsWith('/ops/AgentFamilies') ||
@@ -412,7 +227,7 @@ for (const file of new Set(CASES.map((c) => c.file))) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])
@@ -522,22 +337,13 @@ describe.each(CASES)('$name', (c) => {
     });
   }
 
-  if (c.empty && !c.emptyFails) {
+  if (c.empty) {
     test('nothing to process is a success', async () => {
       c.empty(ctx());
 
       expect(await run()).toBe(true);
       expect(printError).not.toHaveBeenCalled();
       expect(summaries()).toHaveLength(0);
-    });
-  }
-
-  if (c.emptyFails) {
-    test('no journey files at all still fails, and says so', async () => {
-      c.empty(ctx());
-
-      expect(await run()).toBe(false);
-      expect(messages()).toContain('No journey files found to import.');
     });
   }
 
@@ -552,221 +358,6 @@ describe.each(CASES)('$name', (c) => {
       expect(summaries()).toHaveLength(0);
     });
   }
-});
-
-describe('config-manager push authz-policies', () => {
-  const file = 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts';
-  let order;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    arrangeCommon();
-    order = [];
-    for (const id of IDS) {
-      fs.mkdirSync(path.join(folder, 'realms', id, 'authorization'), {
-        recursive: true,
-      });
-    }
-    frodo.authz.resourceType.importResourceTypes
-      .mockReset()
-      .mockImplementation(async () => {
-        order.push(`${currentRealm}:types`);
-        if (currentRealm === 'b') throw boom('b');
-        return [];
-      });
-    frodo.authz.policySet.importPolicySets
-      .mockReset()
-      .mockImplementation(async () => {
-        order.push(`${currentRealm}:sets`);
-        return [];
-      });
-    frodo.authz.policy.importPolicies
-      .mockReset()
-      .mockImplementation(async () => {
-        order.push(`${currentRealm}:policies`);
-        return [];
-      });
-  });
-
-  test('a realm whose resource types failed does not import its policy sets or policies, and the other realms still do', async () => {
-    expect(await modules[file].configManagerImportAuthzPolicies()).toBe(false);
-
-    expect(order).toEqual([
-      'a:types',
-      'a:sets',
-      'a:policies',
-      'b:types',
-      'c:types',
-      'c:sets',
-      'c:policies',
-    ]);
-  });
-});
-
-describe('config-manager push journeys', () => {
-  const file = 'src/configManagerOps/FrConfigJourneysOps.ts';
-  let imported;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    arrangeCommon();
-    imported = [];
-    frodo.authn.journey.createSingleTreeExportTemplate
-      .mockReset()
-      .mockImplementation(() => ({ nodes: {}, innerNodes: {}, scripts: {} }));
-    frodo.authn.journey.importJourneys
-      .mockReset()
-      .mockImplementation(async ({ trees }, options, callback) => {
-        for (const id of Object.keys(trees)) {
-          imported.push(`${currentRealm}:${id}`);
-          callback(undefined, { _id: id });
-        }
-        return [];
-      });
-  });
-
-  const writeJourney = (realm, id) =>
-    write(`realms/${realm}/journeys/${id}/${id}.json`, { _id: id });
-
-  test('a realm whose batch the library rejects fails, and the other realms are still imported', async () => {
-    for (const realm of ['alpha', 'bravo', 'charlie']) writeJourney(realm, 'x');
-    frodo.authn.journey.importJourneys.mockImplementation(
-      async ({ trees }, options, callback) => {
-        if (currentRealm === 'bravo') {
-          throw new FrodoError(
-            '1 bravo realm journeys with unresolved dependencies:',
-            [new Error('x requires y')]
-          );
-        }
-        for (const id of Object.keys(trees)) {
-          imported.push(`${currentRealm}:${id}`);
-          callback(undefined, { _id: id });
-        }
-        return [];
-      }
-    );
-
-    expect(
-      await modules[file].configManagerImportJourneys(
-        undefined,
-        DEFAULT_REALM_KEY,
-        false,
-        true,
-        false
-      )
-    ).toBe(false);
-
-    expect(imported).toEqual(['alpha:x', 'charlie:x']);
-    expect(printError).toHaveBeenCalled();
-    expect(summary()).toMatch(
-      /^1 of 3 journeys failed:\n {2}- bravo realm: x requires y/
-    );
-  });
-
-  test('a journey whose files cannot be read fails, and the others are still imported', async () => {
-    writeJourney('alpha', 'a');
-    write('realms/alpha/journeys/b/b.json', {});
-    fs.writeFileSync(
-      path.join(folder, 'realms/alpha/journeys/b/b.json'),
-      '{ not json'
-    );
-    writeJourney('alpha', 'c');
-
-    expect(
-      await modules[file].configManagerImportJourneys(
-        undefined,
-        DEFAULT_REALM_KEY,
-        false,
-        true,
-        false
-      )
-    ).toBe(false);
-
-    expect(imported).toEqual(['alpha:a', 'alpha:c']);
-    expect(summary()).toMatch(/^1 of 3 journeys failed:\n {2}- alpha\/b: /);
-  });
-
-  test('a journey that is only named fails when no realm has it, whatever --allow-failures says', async () => {
-    writeJourney('alpha', 'a');
-
-    expect(
-      await modules[file].configManagerImportJourneys(
-        'zzz',
-        DEFAULT_REALM_KEY,
-        false,
-        true,
-        true
-      )
-    ).toBe(false);
-
-    expect(imported).toEqual([]);
-    expect(messages()).toContain('No journey files found to import.');
-  });
-});
-
-describe('config-manager pull journeys', () => {
-  const file = 'src/configManagerOps/FrConfigJourneysOps.ts';
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    arrangeCommon();
-    spy('src/utils/FrConfig').realmList.mockResolvedValue(['alpha']);
-    frodo.authn.journey.exportJourneys
-      .mockReset()
-      .mockImplementation(async (options, callback) => {
-        const trees = {
-          a: { tree: { _id: 'a', nodes: {} }, nodes: {} },
-          b: { tree: { _id: 'b', nodes: {} }, nodes: {} },
-        };
-        for (const tree of Object.values(trees)) callback(undefined, tree);
-        return { trees };
-      });
-  });
-
-  test('-n exports only the named journey', async () => {
-    const saved = [];
-    frodo.utils.saveJsonToFile.mockImplementation((data) =>
-      saved.push(data._id)
-    );
-
-    expect(
-      await modules[file].configManagerExportJourneys(
-        'b',
-        undefined,
-        false,
-        false
-      )
-    ).toBe(true);
-
-    expect(saved).toEqual(['b']);
-  });
-
-  test('says that the named journey is not found, but does not say so for one that failed to be read', async () => {
-    frodo.authn.journey.exportJourneys
-      .mockReset()
-      .mockImplementation(async (options, callback) => {
-        callback(
-          new FrodoError(
-            'Error exporting the alpha realm journey b',
-            boom('b')
-          ),
-          undefined
-        );
-        return { trees: {} };
-      });
-
-    expect(
-      await modules[file].configManagerExportJourneys(
-        'b',
-        undefined,
-        false,
-        false
-      )
-    ).toBe(false);
-
-    expect(messages()).not.toContain("Journey 'b' not found.");
-    expect(summary()).toMatch(/^1 of 1 journey failed:/);
-  });
 });
 
 describe('config-manager push oauth2-agents on a Cloud tenant', () => {

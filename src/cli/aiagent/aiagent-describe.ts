@@ -2,7 +2,7 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { describeAIAgent } from '../../ops/AgentOps.js';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 /**
@@ -14,7 +14,9 @@ export default function setup(legacy = false) {
 
   program
     .description('Describe AI agents.')
-    .addOption(new Option('-i, --agent-id <agent-id>', 'Agent id.'))
+    .addOption(
+      new Option('-i, --agent-id <agent-id>', 'Agent id.').makeOptionMandatory()
+    )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .action(
       // implement command logic inside action handler

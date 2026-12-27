@@ -4,6 +4,7 @@ import {
   accessNoticeLines,
   isInteractiveFlow,
 } from '../utils/AccessProfileText';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import {
   createObjectTable,
   createTable,
@@ -13,7 +14,7 @@ import {
   printMessage,
   showSpinner,
   succeedSpinner,
-} from '../utils/Console';
+} from '../utils/terminal/Console';
 import { readCachedAccessProfile } from './CachedAccessProfileOps';
 
 const { validateServiceAccount } = frodo.cloud.serviceAccount;
@@ -109,7 +110,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         ]);
         Object.keys(connectionsData).forEach((c) => {
           table.push([
-            c,
+            removeUserInfo(c),
             connectionsData[c].alias,
             connectionsData[c].svcacctName || connectionsData[c].svcacctId,
             connectionsData[c].username,
@@ -120,7 +121,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         printMessage(table.toString(), 'data');
       } else {
         Object.keys(connectionsData).forEach((c) => {
-          printMessage(`${c}`, 'data');
+          printMessage(removeUserInfo(c), 'data');
         });
         // getUniqueNames(5, Object.keys(connectionsData));
       }
@@ -205,7 +206,7 @@ export async function describeConnectionProfile(
     // routing fields only -- the (optionally redacted) full profile is
     // what this function returns/renders below.
     debugMessage(
-      `ConnectionProfileOps.describeConnectionProfile: profile for host '${profile.tenant ?? host}', username '${profile.username ?? ''}', svcacctId '${profile.svcacctId ?? ''}', logApiKey '${profile.logApiKey ?? ''}'`
+      `ConnectionProfileOps.describeConnectionProfile: profile for host '${removeUserInfo(profile.tenant ?? host)}', username '${profile.username ?? ''}', svcacctId '${profile.svcacctId ?? ''}', logApiKey '${profile.logApiKey ?? ''}'`
     );
     const present = '[present]';
     const jwk = profile.svcacctJwk;
@@ -335,7 +336,19 @@ export async function describeConnectionProfile(
       browserLoginClientId: 'Browser Login Client Id',
       browserLoginScope: 'Browser Login Scope',
     };
-    const table = createObjectTable(profile, keyMap);
+    // an earlier version saved a host with the user information that was typed
+    const table = createObjectTable(
+      showSecrets
+        ? profile
+        : {
+            ...profile,
+            tenant: removeUserInfo(profile.tenant),
+            ...(profile.idmHost
+              ? { idmHost: removeUserInfo(profile.idmHost) }
+              : {}),
+          },
+      keyMap
+    );
     printMessage(table.toString(), 'data');
     if (showSecrets && jwk) {
       printMessage(JSON.stringify(jwk), 'data');

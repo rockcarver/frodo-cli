@@ -2,7 +2,11 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { provisionCreds } from '../../ops/LogOps';
-import { printError, printMessage, verboseMessage } from '../../utils/Console';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { createLogApiKey } = frodo.cloud.log;

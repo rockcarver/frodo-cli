@@ -24,7 +24,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 }));
 
 // every colour is the text itself
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
@@ -32,7 +32,7 @@ const {
   createProgressIndicator,
   stopProgressIndicator,
   updateProgressIndicator,
-} = await import('../../src/utils/Console.ts');
+} = await import('../../src/utils/terminal/Console.ts');
 
 let errorOutput;
 

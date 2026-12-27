@@ -1,5 +1,5 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { ESV_PLACEHOLDER_RECOVERY_DOC } from '../../utils/EsvPlaceholderHint';
+import { ESV_PLACEHOLDER_RECOVERY_DOC } from '../../utils/advice/EsvPlaceholderHint';
 import { FrodoStubCommand } from '../FrodoCommand';
 import ApplyCmd from './esv-apply.js';
 import SecretCmd from './esv-secret.js';

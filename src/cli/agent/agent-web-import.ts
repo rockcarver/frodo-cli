@@ -6,7 +6,7 @@ import {
   importWebAgentsFromFiles,
 } from '../../ops/AgentOps.js';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { verboseMessage } from '../../utils/Console.js';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

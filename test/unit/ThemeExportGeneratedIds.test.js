@@ -23,9 +23,12 @@ jest.unstable_mockModule('node:crypto', () => ({ ...realCrypto, randomUUID }));
 
 // ThemeOps.ts also reaches the delete code of the themes,
 // which this test does not run: the mock stands in for it
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigThemeOps', () => ({
-  configManagerDeleteThemes: jest.fn(),
-}));
+jest.unstable_mockModule(
+  '../../src/ops/configManager/FrConfigThemeOps',
+  () => ({
+    configManagerDeleteThemes: jest.fn(),
+  })
+);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
@@ -43,14 +46,15 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     },
   },
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
+  exportedFilePath: (file) => file,
   extractDataToFile: jest.fn(),
   getExtractedData: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(() => 'indicator'),
   createTable: jest.fn(),
   printError: jest.fn(),

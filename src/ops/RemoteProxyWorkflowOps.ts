@@ -11,7 +11,10 @@ import {
   confirmBulkDelete,
   confirmProceed,
 } from '../utils/BulkDeleteGuard';
-import c from '../utils/ColorTheme';
+import { trimRealmSlashes } from '../utils/ConfigTreePath';
+import { findSavedProfileByHostName } from '../utils/connection/SavedProfiles';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
   failSpinner,
@@ -19,9 +22,7 @@ import {
   printMessage,
   showSpinner,
   succeedSpinner,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
-import { findSavedProfileByHostName } from '../utils/SavedProfiles';
+} from '../utils/terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { remoteProxy } = frodo.idm;
@@ -282,7 +283,7 @@ export async function setupRemoteProxy(
   const timeout = options.timeout ?? DEFAULT_TIMEOUT_SECONDS;
   const apply = options.apply !== false;
   const wait = options.wait !== false;
-  const targetRealm = options.targetRealm ?? 'alpha';
+  const targetRealm = trimRealmSlashes(options.targetRealm ?? 'alpha');
   try {
     const receiver = await openTenant(options.target);
     const senderHost = state.getHost();

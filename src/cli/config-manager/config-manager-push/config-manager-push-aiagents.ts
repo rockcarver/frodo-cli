@@ -1,14 +1,14 @@
 import * as s from '../../../help/SampleData';
 import { configManagerImportAiAgents } from '../../../ops/AiAgentConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
-import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
-import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import {
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_SENTENCE,
-} from '../../../utils/PlaceholderValues';
+} from '../../../utils/domain/PlaceholderValues';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

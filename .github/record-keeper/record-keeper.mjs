@@ -652,7 +652,11 @@ export function runGit(args, { cwd, env = {}, input } = {}) {
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
   const result = spawnSync('git', args, { cwd, input, env: { ...inherited, GIT_TERMINAL_PROMPT: '0', ...env }, maxBuffer: 1 << 30 });
   if (result.error) throw new Unreadable(`cannot run git: ${result.error.message}`);
-  if (result.status !== 0) throw new Unreadable(`git ${args[args[0] === '-C' ? 2 : 0]} failed: ${result.stderr.toString('utf8').trim()}`);
+  if (result.status !== 0) {
+    let command = 0;
+    while (args[command] === '-C' || args[command] === '-c') command += 2;
+    throw new Unreadable(`git ${args[command]} failed: ${result.stderr.toString('utf8').trim()}`);
+  }
   return result.stdout;
 }
 
@@ -686,6 +690,7 @@ export function emptyCommit() {
     empty: true,
     attributeFiles: false,
     kind: () => undefined,
+    state: () => undefined,
     children: () => [],
     prefetch: () => {},
     leaves: () => new Map(),
@@ -711,7 +716,7 @@ export function openCommit(repo, rev) {
     const slash = entryPath.lastIndexOf('/');
     const parent = slash < 0 ? '' : entryPath.slice(0, slash);
     const name = entryPath.slice(slash + 1);
-    entries.set(entryPath, { kind, id: match[2] });
+    entries.set(entryPath, { kind, id: match[2], mode: match[1] });
     byParent.set(parent, [...(byParent.get(parent) ?? []), { name, kind, id: match[2] }]);
     if (name === '.gitattributes') attributeFiles = true;
   }
@@ -724,6 +729,8 @@ export function openCommit(repo, rev) {
     commit,
     attributeFiles,
     kind: (entryPath) => entries.get(entryPath)?.kind,
+    /** What git holds for a path: its mode and object id (a folder has its tree), or undefined when the path is absent (docs/revert.md, "What `undone` is"). */
+    state: (entryPath) => (entries.has(entryPath) ? `${entries.get(entryPath).mode} ${entries.get(entryPath).id}` : undefined),
     children: (dir) => byParent.get(dir) ?? [],
     prefetch: fetch,
     /** Every entry that is not a directory: Map path -> 'kind id'. */
@@ -814,9 +821,10 @@ const SETTINGS = new Map([
   ['approvals', { kind: 'single', form: 'count', field: 'approvals' }],
   ['witnesses', { kind: 'list', form: 'owner', field: 'witnesses' }],
   ['shared-changes', { kind: 'single', form: 'refuse-or-allow', field: 'sharedChanges' }],
+  ['approval-covers', { kind: 'single', form: 'head-or-change', field: 'approvalCovers' }],
 ]);
 
-const defaultSettings = () => ({ folder: 'docs/decisions', sharedFolder: 'shared', extraKeys: [], owners: [], approvals: 2, witnesses: [], sharedChanges: 'refuse' });
+const defaultSettings = () => ({ folder: 'docs/decisions', sharedFolder: 'shared', extraKeys: [], owners: [], approvals: 2, witnesses: [], sharedChanges: 'refuse', approvalCovers: 'head' });
 
 const SETTING_KEY = /^([A-Za-z][A-Za-z0-9_-]*):/;
 const SETTING_ENTRY = /^[A-Za-z][A-Za-z0-9_-]*:(?: +([^]*))?$/;
@@ -933,11 +941,12 @@ const FORMS = {
   owner: (value, before) => isOwner(value) && !before.some((other) => isOwner(other) && ownerOf(other).id === ownerOf(value).id),
   count: (value) => typeof value === 'number' && value >= 1 && value <= 99,
   'refuse-or-allow': (value) => value === 'refuse' || value === 'allow',
+  'head-or-change': (value) => value === 'head' || value === 'change',
 };
 
 /**
  * Reads the bytes of a settings file. Returns { settings, problems }: `settings` is { folder, sharedFolder, extraKeys, owners,
- * approvals, witnesses, sharedChanges } (an owner and a witness are { login, id }), each at its default when the file does not set it or has a problem with it, and `problems` are { line, rule, detail } in the
+ * approvals, witnesses, sharedChanges, approvalCovers } (an owner and a witness are { login, id }), each at its default when the file does not set it or has a problem with it, and `problems` are { line, rule, detail } in the
  * order of the lines (line is null when a problem has none).
  */
 export function parseSettings(bytes) {
@@ -1024,13 +1033,17 @@ export const PIN_PATH = '.github/record-keeper.yml';
  * guarded in both places they can stand: at the root, where the kit keeps them, and in `.github/record-keeper/`, where a repository that installs
  * the kit keeps them (docs/install.md). The workflows stand at the same paths in both.
  */
+/** The workflow that runs the check again when an owner reviews (docs/rerun.md). */
+const RERUN_WORKFLOW = '.github/workflows/records-rerun.yml';
 export const WORKFLOW_FILES = [
   '.github/workflows/records-integrity.yml',
   '.github/workflows/records-audit.yml',
   '.github/workflows/records-setup-check.yml',
   '.github/workflows/records-updater.yml',
+  '.github/workflows/records-review-signal.yml',
+  RERUN_WORKFLOW,
 ];
-const PROGRAMS = ['record-keeper.mjs', 'check-pull-request.mjs', 'run-audit.mjs', 'setup-check.mjs', 'updater.mjs'];
+const PROGRAMS = ['record-keeper.mjs', 'check-pull-request.mjs', 'run-audit.mjs', 'setup-check.mjs', 'updater.mjs', 'rerun.mjs'];
 export const CODE_FILES = [...PROGRAMS, ...PROGRAMS.map((name) => `.github/record-keeper/${name}`)];
 /**
  * The files that agents read (docs/agent-files.md): the skill, which is a managed file and guarded like a workflow file, and AGENTS.md, of which only the block between the
@@ -1327,6 +1340,7 @@ function judgeErratum(before, after, { since, now, needs, assume }) {
   }
   if (seal(after.bytes) !== before.seal) {
     needs.clock = true;
+    needs.erratum = true;
     const elapsed = since === undefined ? null : Math.max(0, now - since);
     if (assume === true) { /* the audit without evidence cannot read when the head was first seen */ } else if (elapsed === null) found.push({ rule: 'P-13', detail: 'no clock' });
     else if (elapsed < WAIT_MS) found.push({ rule: 'P-13', detail: `${Math.floor(elapsed / 3_600_000)}h of 48h` });
@@ -1423,6 +1437,40 @@ function isAncestor(repo, ancestor, descendant) {
   throw new Unreadable(`git merge-base failed: ${result.stderr.toString('utf8').trim()}`);
 }
 
+/**
+ * Which commits carry an approval (docs/approvals.md, "When an approval is carried"). `named` is the commit the reviews must name, `headLeaves` the
+ * leaves of the head that is judged (`openCommit(...).leaves()`), `changed` the paths in which that head differs from the base, and `ids` the distinct
+ * full lower case ids of the commits that approving reviews of the owners name. A commit carries when it is in the repository, is an ancestor of
+ * `named` and is not `named`, and holds for every path of `changed` the leaf that the head holds (a path that one has not, the other has not
+ * either). Returns the Set of the commits that carry. A commit that is not in the repository does not carry, and is no error: as a rule that is
+ * the reviewed commit of a squash or a rebase merge, which the clone of an audit (the default branch) does not hold.
+ */
+function carriedCommits(repo, { named, headLeaves, changed, ids }) {
+  const carried = new Set();
+  const candidates = ids.filter((id) => id !== named && FULL_COMMIT_ID.test(id));
+  if (candidates.length === 0 || !FULL_COMMIT_ID.test(named) || !commitExists(repo, named)) return carried;
+  for (const id of candidates) {
+    if (!commitExists(repo, id) || !isAncestor(repo, id, named)) continue;
+    const there = openCommit(repo, id).leaves();
+    if (changed.every((entry) => there.get(entry) === headLeaves.get(entry))) carried.add(id);
+  }
+  return carried;
+}
+
+const MAX_SAME_CHANGE = 100;
+
+/**
+ * The commits of the pull request that have the same change as the head (docs/errata-and-deviations.md, "The 48 hours"): of the commits that the
+ * head has and the base has not, those that `carriedCommits` says hold the files of the change as the head holds them. At most
+ * 100 commits are looked at; a pull request with more has none (the 48 hours then count from the head, as without the setting).
+ * Returns the ids, in byte order, without the head.
+ */
+function sameChangeCommits(repo, base, head, headLeaves, changed) {
+  const own = runGit(['-C', repo, 'rev-list', `${base.commit}..${head.commit}`]).toString('utf8').split('\n').filter((id) => id !== '');
+  if (own.length > MAX_SAME_CHANGE) return [];
+  return [...carriedCommits(repo, { named: head.commit, headLeaves, changed, ids: own.filter((id) => id !== head.commit) })].sort(byBytes);
+}
+
 const sameDetail = ({ rule, detail }) => (rule.startsWith('V-') ? '' : detail ?? '');
 const identity = (problem) => JSON.stringify([problem.file, problem.rule, sameDetail(problem)]);
 
@@ -1431,7 +1479,12 @@ const identity = (problem) => JSON.stringify([problem.file, problem.rule, sameDe
  * folder, the problems of the settings of the base (and of the head, when the change touches them), the problems of the records, the
  * acts that need the owners' approval, and the count of that approval (docs/approvals.md; null unless `reviews`, as `readReviews`
  * returns them, and the ID of the `author` of the pull request are given), and what the caller could still look up (`needs`:
- * the cited issues and pull requests, and whether the time since the head was first seen matters). `cases` is what exists, as
+ * the cited issues and pull requests, and whether the time since the head was first seen matters). With the setting `approval-covers: change`
+ * in the settings of the base, and reviews are given, `approval` counts the approvals that are carried too (docs/approvals.md); the amendment
+ * bar and the act `owners` count the approvals of the head commit only, whatever the setting. `sinceChange` (milliseconds) is when the check
+ * first ran on a commit of the pull request that has the same change as the head: with `change` the 48 hours of an erratum count from it when it
+ * is earlier than `since` (docs/errata-and-deviations.md); the seven days of the bar never do. With `change` and an erratum that changes the seal
+ * the `needs` have one more key, `sameChange`, when there are such commits: the commits of the pull request whose first run the caller should look up. `cases` is what exists, as
  * `readCases` returns it; `since` and `now` are milliseconds (docs/errata-and-deviations.md). Throws Unreadable.
  */
 export function checkChange(repo, baseRev, headRev, options = {}) {
@@ -1445,16 +1498,25 @@ export function checkChange(repo, baseRev, headRev, options = {}) {
  * docs/audit-effects.md). `reviewed` is the commit the reviews must name, when it is not `head`: the head of the pull request that was
  * squashed or rebased onto the branch.
  */
-export function judgeChange(repo, base, head, { author, reviews, reviewed, cases, since, now = Date.now(), assume = false, cache = new Map() } = {}) {
+export function judgeChange(repo, base, head, { author, reviews, reviewed, cases, since, sinceChange, now = Date.now(), assume = false, cache = new Map() } = {}) {
   const read = readSettings(base);
-  const { folder, sharedFolder, extraKeys, sharedChanges } = read.settings;
+  const { folder, sharedFolder, extraKeys, sharedChanges, approvalCovers } = read.settings;
   const named = reviewed ?? head.commit;
-  const approval = reviews === undefined ? null : countApprovals({ owners: read.settings.owners, needed: read.settings.approvals, head: named, author, reviews });
-  const needs = { cases: new Map(), clock: false };
-  if (!base.empty && !isAncestor(repo, base.commit, head.commit)) return { folder, settings: [], problems: [{ file: null, rule: 'P-09' }], acts: [], approval, bars: [], needs: { cases: [], clock: false } };
+  const countOf = (carried) => (reviews === undefined ? null : countApprovals({ owners: read.settings.owners, needed: read.settings.approvals, head: named, author, reviews, carried }));
+  const approvalAtHead = countOf(undefined);
+  // The 48 hours of an erratum follow the change, with `change` in the settings of the base: they count from the earliest first run on a commit of
+  // the pull request that has the same change as the head, when that is earlier than the first run on the head. The seven days of the bar do not.
+  const eratumSince = approvalCovers === 'change' && sinceChange !== undefined ? (since === undefined ? sinceChange : Math.min(since, sinceChange)) : since;
+  const needs = { cases: new Map(), clock: false, erratum: false };
+  if (!base.empty && !isAncestor(repo, base.commit, head.commit)) return { folder, settings: [], problems: [{ file: null, rule: 'P-09' }], acts: [], approval: approvalAtHead, bars: [], needs: { cases: [], clock: false } };
   const leavesOfBase = base.leaves();
   const leavesOfHead = head.leaves();
   const changed = [...new Set([...leavesOfBase.keys(), ...leavesOfHead.keys()])].filter((path) => leavesOfBase.get(path) !== leavesOfHead.get(path)).sort(byBytes);
+  const owned = new Set(read.settings.owners.map(({ id }) => id));
+  const carrying = reviews !== undefined && approvalCovers === 'change';
+  const approval = !carrying
+    ? approvalAtHead
+    : countOf(carriedCommits(repo, { named, headLeaves: leavesOfHead, changed, ids: [...new Set(reviews.filter((review) => review.state === 'APPROVED' && owned.has(review.user) && review.commit !== null).map((review) => review.commit.toLowerCase()))] }));
   const settingsTouched = changed.some((path) => isRelated(path, SETTINGS_PATH));
   const headRead = settingsTouched ? readSettings(head) : null;
   const headProblems = headRead ? headRead.problems : [];
@@ -1492,7 +1554,7 @@ export function judgeChange(repo, base, head, { author, reviews, reviewed, cases
     }
     additions.set(name, kind);
     const found = kind === 'erratum'
-      ? judgeErratum(before.get(name), after.get(name), { since, now, needs, assume })
+      ? judgeErratum(before.get(name), after.get(name), { since: eratumSince, now, needs, assume })
       : judgeDeviation(before.get(name), after.get(name), { repo, base: base.empty ? null : base.commit, cases, needs, assume });
     for (const problem of found) problems.push({ file: name, ...problem });
   }
@@ -1595,7 +1657,8 @@ export function judgeChange(repo, base, head, { author, reviews, reviewed, cases
   acts.sort((a, b) => ACT_ORDER.indexOf(a.kind) - ACT_ORDER.indexOf(b.kind) || byBytes(a.path, b.path));
   bars.sort((a, b) => ACT_ORDER.indexOf(a.kind) - ACT_ORDER.indexOf(b.kind) || byBytes(a.path, b.path));
   const wanted = [...needs.cases.values()].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'issue' ? -1 : 1) || a.number - b.number);
-  return { folder, settings, problems, acts, approval, bars, needs: { cases: wanted, clock: needs.clock } };
+  const sameChange = approvalCovers === 'change' && needs.erratum && !base.empty ? sameChangeCommits(repo, base, head, leavesOfHead, changed) : undefined;
+  return { folder, settings, problems, acts, approval, bars, needs: { cases: wanted, clock: needs.clock, ...(sameChange === undefined || sameChange.length === 0 ? {} : { sameChange }) } };
 }
 
 // ---- the owners' approval: docs/approvals.md --------------------------------------------------------------------------------
@@ -1638,11 +1701,38 @@ function refuseShallow(repo) {
   }
 }
 
+/** The paths in which a commit differs from its first parent (the net change of a merge commit), sorted by bytes. */
+function changedPaths(base, commit) {
+  const before = base.leaves();
+  const after = commit.leaves();
+  return [...new Set([...before.keys(), ...after.keys()])].filter((entryPath) => before.get(entryPath) !== after.get(entryPath)).sort(byBytes);
+}
+
+/**
+ * The paths that a problem of a commit concerns, from what the audit knows and never from its detail (docs/revert.md, "The paths of a violation"), sorted by bytes.
+ * `changed` is the paths that the commit changed against its first parent and `folder` the records folder of that first parent. P-15 has the workflow file that it
+ * names and T-03 the paths of the commit under the other folder; any other rule has its file when the commit changed it. T-02 (a git attribute) has, when the commit
+ * did not change the record, the attribute files that it changed, at any depth; and the rest have every path that the commit changed in the records folder.
+ * (An act, a problem of the settings and a violation of the register have their paths where they are found.)
+ */
+function pathsOfProblem({ file, rule, detail }, changed, folder) {
+  if (rule === 'P-15') return [detail];
+  if (rule === 'T-03') return changed.filter((entryPath) => entryPath.startsWith(`${detail}/`));
+  if (file !== null && changed.includes(`${folder}/${file}`)) return [`${folder}/${file}`];
+  if (rule === 'T-02') {
+    const attributes = changed.filter((entryPath) => entryPath.slice(entryPath.lastIndexOf('/') + 1) === '.gitattributes');
+    if (attributes.length > 0) return attributes;
+  }
+  return changed.filter((entryPath) => entryPath.startsWith(`${folder}/`));
+}
+
 /**
  * Audits the history of a repository up to `headRev` (docs/audit.md). `from` is the full id of the commit where the protocol began and
  * `since` that of the last commit audited; neither is judged. With `evidence` (readEvidence, docs/audit-effects.md) the acts of each
- * commit are judged against the reviews of the pull request that brought them in (rule A-03). Returns
- * { head, from, folder, judged, violations, excused, acts, cases }. Throws Unreadable.
+ * commit are judged against the reviews of the pull request that brought them in (rule A-03). Every violation has `paths`. A violation
+ * that a note excuses is in `excused`; of the rest, one of a commit or of the register whose paths are, at the tip, as they were at the first
+ * parent of its commit is in `undone` (docs/revert.md, "What `undone` is"), and the others are in `violations`. Returns
+ * { head, from, folder, judged, violations, excused, undone, acts, cases }. Throws Unreadable.
  */
 export function audit(repo, headRev, { from, since, evidence } = {}) {
   const tip = openCommit(repo, headRev);
@@ -1652,10 +1742,11 @@ export function audit(repo, headRev, { from, since, evidence } = {}) {
   for (const [which, id] of [['from', from], ['since', since]]) {
     if (id === undefined) continue;
     if (commitExists(repo, id) && isAncestor(repo, id, tip.commit)) bounds.push(id);
-    else found.push({ commit: tip.commit, kind: 'history', file: null, rule: 'A-01', detail: `${which} ${id}` });
+    else found.push({ commit: tip.commit, kind: 'history', file: null, rule: 'A-01', detail: `${which} ${id}`, paths: [] });
   }
   const listing = gitLines(repo, ['rev-list', '--first-parent', '--reverse', '--parents', tip.commit, ...bounds.map((id) => `^${id}`)]);
   const order = new Map(listing.map((line, index) => [line.split(' ')[0], index]));
+  const parentOf = new Map(listing.map((line) => line.split(' ')).map(([id, parent]) => [id, parent]));
 
   const cache = new Map();
   const acts = [];
@@ -1683,13 +1774,14 @@ export function audit(repo, headRev, { from, since, evidence } = {}) {
         }
       }
     }
+    const changed = refused.length + result.settings.length + result.problems.length === 0 ? [] : changedPaths(base, commit);
     for (const { act, reason } of refused) {
       const named = RECORD_ACTS.has(act.kind) && act.path.startsWith(`${result.folder}/`) ? act.path.slice(result.folder.length + 1) : null;
-      found.push({ commit: id, kind: 'commit', file: named !== null && RECORD_FILE.test(named) ? named : null, rule: 'A-03', detail: `${act.kind} ${act.path}: ${reason}` });
+      found.push({ commit: id, kind: 'commit', file: named !== null && RECORD_FILE.test(named) ? named : null, rule: 'A-03', detail: `${act.kind} ${act.path}: ${reason}`, paths: [act.path] });
     }
-    for (const problem of result.settings) found.push({ commit: id, kind: 'commit', file: null, rule: problem.rule, detail: problem.detail ?? '', line: problem.line });
-    for (const problem of result.problems) found.push({ commit: id, kind: 'commit', file: problem.file, rule: problem.rule, detail: problem.detail ?? '' });
-    for (const act of result.acts) acts.push({ commit: id, kind: act.kind, path: act.path });
+    for (const problem of result.settings) found.push({ commit: id, kind: 'commit', file: null, rule: problem.rule, detail: problem.detail ?? '', line: problem.line, paths: [SETTINGS_PATH] });
+    for (const problem of result.problems) found.push({ commit: id, kind: 'commit', file: problem.file, rule: problem.rule, detail: problem.detail ?? '', paths: pathsOfProblem({ ...problem, detail: problem.detail ?? '' }, changed, result.folder) });
+    for (const act of result.acts) acts.push({ commit: id, kind: act.kind, path: act.path, ...(act.kind === 'erratum' && result.needs.sameChange !== undefined ? { sameChange: result.needs.sameChange } : {}) });
     for (const cited of result.needs.cases) cases.push({ commit: id, kind: cited.kind, number: cited.number });
     previous = commit;
   }
@@ -1711,22 +1803,10 @@ export function audit(repo, headRev, { from, since, evidence } = {}) {
     if (name.includes('/') || !RECORD_FILE.test(name)) continue;
     const number = Number(name.slice(0, 4));
     if (!names.has(number)) names.set(number, name);
-    else if (names.get(number) !== name && order.has(at)) found.push({ commit: at, kind: 'register', file: name, rule: 'A-02', detail: `${name.slice(0, 4)}: ${names.get(number)} -> ${name}` });
+    else if (names.get(number) !== name && order.has(at)) found.push({ commit: at, kind: 'register', file: name, rule: 'A-02', detail: `${name.slice(0, 4)}: ${names.get(number)} -> ${name}`, paths: [`${folder}/${name}`] });
   }
 
   const records = recordsOf(tip, folder, cache);
-  const seen = new Set(found.filter(({ kind }) => kind === 'commit').map(({ file, rule, detail }) => JSON.stringify([file, rule, detail])));
-  for (const problem of stateProblems(records)) {
-    if (!seen.has(JSON.stringify([problem.file, problem.rule, problem.detail ?? '']))) found.push({ commit: tip.commit, kind: 'state', file: problem.file, rule: problem.rule, detail: problem.detail ?? '' });
-  }
-  const files = regularFiles(tip.leaves());
-  for (const [name, record] of records) {
-    if (!record.sealed || record.status !== 'accepted') continue;
-    for (const item of appliesToItems(record)) {
-      const pattern = appliesToPattern(item);
-      if (!files.some((file) => pattern.test(file)) && !seen.has(JSON.stringify([name, 'P-18', item]))) found.push({ commit: tip.commit, kind: 'state', file: name, rule: 'P-19', detail: item });
-    }
-  }
 
   const messages = new Map();
   const message = (id) => {
@@ -1747,22 +1827,48 @@ export function audit(repo, headRev, { from, since, evidence } = {}) {
     }
     return notes.get(name);
   };
+  // A note excuses first. Of the rest, a violation of a commit or of the register is undone when it has paths and each of them, at the tip, has the mode and the object
+  // that it had at the first parent of its commit (absent is equal to absent): nothing else is read, not a message and not who made the commit (docs/revert.md).
+  const parents = new Map();
+  const atParent = (id) => {
+    if (!parents.has(id)) parents.set(id, parentOf.get(id) === undefined ? emptyCommit() : openCommit(repo, parentOf.get(id)));
+    return parents.get(id);
+  };
+  const isUndone = (violation) => (violation.kind === 'commit' || violation.kind === 'register') && violation.paths.length > 0
+    && violation.paths.every((entryPath) => tip.state(entryPath) === atParent(violation.commit).state(entryPath));
   const violations = [];
   const excused = [];
+  const undone = [];
   for (const violation of found) {
     const note = (violation.kind === 'commit' || violation.kind === 'register') && violation.file !== null && RECORD_FILE.test(violation.file)
       ? notesOf(violation.file).find(({ cited }) => namesCommit(cited, violation.commit, message(violation.commit)))
       : undefined;
     if (note) excused.push({ ...violation, note: { file: violation.file, number: note.number, case: note.case } });
+    else if (isUndone(violation)) undone.push(violation);
     else violations.push(violation);
+  }
+
+  // A problem of the tip that a commit already reported is not repeated: it is the same violation, with that commit's excuse. A violation that is undone does not stand in for it.
+  const seen = new Set([...violations, ...excused].filter(({ kind }) => kind === 'commit').map(({ file, rule, detail }) => JSON.stringify([file, rule, detail])));
+  for (const problem of stateProblems(records)) {
+    if (!seen.has(JSON.stringify([problem.file, problem.rule, problem.detail ?? '']))) violations.push({ commit: tip.commit, kind: 'state', file: problem.file, rule: problem.rule, detail: problem.detail ?? '', paths: [] });
+  }
+  const files = regularFiles(tip.leaves());
+  for (const [name, record] of records) {
+    if (!record.sealed || record.status !== 'accepted') continue;
+    for (const item of appliesToItems(record)) {
+      const pattern = appliesToPattern(item);
+      if (!files.some((file) => pattern.test(file)) && !seen.has(JSON.stringify([name, 'P-18', item]))) violations.push({ commit: tip.commit, kind: 'state', file: name, rule: 'P-19', detail: item, paths: [] });
+    }
   }
 
   const position = (violation) => (violation.kind === 'history' ? -1 : violation.kind === 'state' ? Infinity : order.get(violation.commit));
   const sorter = (a, b) => (position(a) === position(b) ? 0 : position(a) < position(b) ? -1 : 1) || byBytes(a.file, b.file) || byBytes(a.rule, b.rule) || byBytes(a.detail, b.detail) || (a.line ?? 0) - (b.line ?? 0);
   violations.sort(sorter);
   excused.sort(sorter);
+  undone.sort(sorter);
   for (const act of acts) act.pull = pullOf(subjectOf(message(act.commit)));
-  return { head: tip.commit, from: from ?? null, folder, judged: listing.length, violations, excused, acts, cases };
+  return { head: tip.commit, from: from ?? null, folder, judged: listing.length, violations, excused, undone, acts, cases };
 }
 
 /** The oldest commit of the first-parent history of `headRev` whose tree holds the settings file as a regular file, or null (docs/audit-effects.md). */
@@ -1820,7 +1926,7 @@ function reviewsOf(document) {
   });
 }
 
-/** How one owner counts: 'author' and 'approved' count; 'none', 'changes', 'dismissed', 'other' and 'earlier' do not. */
+/** How one owner counts: 'author', 'approved' and 'carried' count; 'none', 'changes', 'dismissed', 'other' and 'earlier' do not. */
 const MAX_CASE = 999_999_999;
 const MAX_CASES = 1000;
 
@@ -1851,7 +1957,7 @@ export function readTime(text) {
   return Number.isNaN(at) || new Date(at).toISOString() !== `${text.slice(0, -1)}.000Z` ? null : at;
 }
 
-function howOwnerCounts(id, { head, author, reviews }) {
+function howOwnerCounts(id, { head, author, reviews, carried }) {
   if (id === author) return 'author';
   const decisive = reviews.filter((review) => review.user === id && review.state !== 'COMMENTED' && review.state !== 'PENDING');
   if (decisive.length === 0) return 'none';
@@ -1861,16 +1967,21 @@ function howOwnerCounts(id, { head, author, reviews }) {
   if (states.has('CHANGES_REQUESTED')) return 'changes';
   if (states.has('DISMISSED')) return 'dismissed';
   if (states.size !== 1 || !states.has('APPROVED')) return 'other';
-  return latest.every((review) => review.commit !== null && review.commit.toLowerCase() === head) ? 'approved' : 'earlier';
+  const named = latest.map((review) => review.commit?.toLowerCase() ?? null);
+  if (named.every((commit) => commit === head)) return 'approved';
+  return carried !== undefined && named.every((commit) => commit === head || (commit !== null && carried.has(commit))) ? 'carried' : 'earlier';
 }
 
 /**
  * Counts the owners that approve (docs/approvals.md): `owners` as the settings give them, `needed` approvals, the id of the `head`
- * commit, the `author` of the pull request and its `reviews`. Returns { have, needed, met, owners: [{ login, id, how }] }.
+ * commit, the `author` of the pull request and its `reviews`. `carried` is the set of the full lower case ids of the commits whose approval
+ * still counts, because the change is the same there (docs/approvals.md; `carriedCommits` decides which): without it only an approval of the
+ * head commit counts, as before. Returns { have, needed, met, owners: [{ login, id, how }] }.
  */
-export function countApprovals({ owners, needed, head, author, reviews }) {
-  const counted = owners.map(({ login, id }) => ({ login, id, how: howOwnerCounts(id, { head, author, reviews }) }));
-  const have = counted.filter(({ how }) => how === 'author' || how === 'approved').length;
+export function countApprovals({ owners, needed, head, author, reviews, carried }) {
+  const carrying = carried === undefined ? undefined : new Set(carried);
+  const counted = owners.map(({ login, id }) => ({ login, id, how: howOwnerCounts(id, { head, author, reviews, carried: carrying }) }));
+  const have = counted.filter(({ how }) => how === 'author' || how === 'approved' || how === 'carried').length;
   return { have, needed, met: have >= needed, owners: counted };
 }
 
@@ -1977,11 +2088,22 @@ const BOT_LOGIN = 'github-actions[bot]';
 const BOT_TYPE = 'Bot';
 const INCIDENT_KEY = '(?:[0-9]{4}|other|-):[A-Z]-[0-9]{2}';
 const INCIDENT_MARKER = new RegExp(`^<!-- record-keeper:incident (${INCIDENT_KEY}) -->$`);
-const INCIDENT_INTRO = 'The audit of the default branch found this. It is updated on every run and closed when the violation no longer stands. '
-  + 'To resolve it: revert the commit, add an erratum to the record, or add a note to its Known deviations that names the commit.';
-// For a record that says it is accepted and has no seal line at all: none of the three ways is its answer, its first seal is (docs/install.md, adopting with records that already exist).
-const INCIDENT_FIRST_SEAL = 'A record that has never been sealed gets its first seal from `seal --adopt` in a pull request instead '
+// What the line that says what the issue is says about a way out depends on where the audit found each violation (docs/audit-effects.md, "What resolves a violation").
+const INCIDENT_INTRO = 'The audit of the default branch found this. It is updated on every run and closed when the violation no longer stands.';
+// At a commit of a record (or of the register): the commit is judged again every night against its first parent. It is undone when its paths are back as they were before it, and a note excuses it.
+const INCIDENT_AT_COMMIT = 'A violation found at a commit is undone when the paths it concerns are, at the tip, as they were before that commit: a pull request that reverts the commit does that where the check accepts the revert. '
+  + 'A note that names the commit, in the Known deviations of the record, excuses it while the record is in the tip. '
+  + 'A seal or an erratum that comes later does not resolve it, and a revert that removes a record is a violation of its own (P-01: a record is never removed).';
+// At the tip only: no commit reported it, a note excuses nothing, and it is gone when the tip no longer has it.
+const INCIDENT_AT_TIP = 'A violation found at the tip is not at a commit, so no note excuses it';
+const INCIDENT_AT_TIP_CLOSES = `${INCIDENT_AT_TIP}: it closes when the tip no longer has it.`;
+// For a record that says it is accepted and has no seal line at all at the tip: its first seal is the answer (docs/install.md, adopting with records that already exist).
+const INCIDENT_AT_TIP_FIRST_SEAL = `${INCIDENT_AT_TIP}. A record that has never been sealed gets its first seal from \`seal --adopt\` in a pull request `
   + '([adopting with records that already exist](https://github.com/gearsnlevers/record-keeper/blob/main/docs/install.md#adopting-with-records-that-already-exist)); the audit closes this issue when the seals are merged.';
+// At a commit, and not of a record (the settings, the pin, a workflow, the code, the folder or the index): no note can hold the excuse and the kit has no other waiver, so the only way out is to put the change back.
+const INCIDENT_NO_EXIT = 'A violation that is not of a record cannot be excused by a note, and the kit has no other waiver for it: it is undone when the paths it concerns are, at the tip, as they were before that commit, so the only way out is to put the change back. '
+  + 'An approved pull request that makes the same change again brings the violation back, and a violation that has no path cannot be undone.';
+const INCIDENT_LATE_APPROVAL = 'An approval that comes after the merge does not count.';
 const INCIDENT_RESOLVED = 'No violation of this kind stands. Closed by the audit.';
 const marker = (key) => `<!-- record-keeper:incident ${key} -->`;
 
@@ -2005,14 +2127,39 @@ const detailOf = ({ rule, detail }) => (rule.startsWith('V-') ? '' : detail);
 const placeOf = ({ rule, file, line }, folder) => (rule.startsWith('S-') ? `${SETTINGS_PATH}${line ? `:${line}` : ''}` : file === null ? folder : `${folder}/${file}`);
 
 /**
- * What to do with the incident issues, the log and the record of the run, from the result of `audit`, the issues of the repository
- * (readIssues) and the time of the run as text (docs/audit-effects.md). Returns { run, failed, issues, log }.
+ * The line of an incident that says what the issue is, and what resolves the violations of its key (docs/audit-effects.md, "What resolves a violation"):
+ * it follows from where the audit found each violation. At a commit of a record a note excuses it, and it is undone when its paths are back as they were; at the tip only,
+ * it closes when the tip is fixed and no note excuses it; at a commit with no record file only the undoing resolves it; the history (A-01) has no sentence.
+ * Only A-03 adds that an approval after the merge does not count.
  */
-export function planAudit(result, issues, now) {
+function incidentLine(rule, violations) {
+  const atCommit = violations.some(({ kind, file }) => (kind === 'commit' || kind === 'register') && file !== null && RECORD_FILE.test(file));
+  const atTip = violations.some(({ kind }) => kind === 'state');
+  const noExit = violations.some(({ kind, file }) => (kind === 'commit' || kind === 'register') && (file === null || !RECORD_FILE.test(file)));
+  // Every violation is the tip of a record that says it is accepted and has no seal line at all (P-06, `no seal`): its first seal is the answer. At a commit the same words are a violation that stays.
+  const unsealed = violations.every(({ kind, rule: ruleOf, detail }) => kind === 'state' && ruleOf === 'P-06' && detail === 'no seal');
+  return [INCIDENT_INTRO, ...(atCommit ? [INCIDENT_AT_COMMIT] : []), ...(atTip ? [unsealed ? INCIDENT_AT_TIP_FIRST_SEAL : INCIDENT_AT_TIP_CLOSES] : []),
+    ...(noExit ? [INCIDENT_NO_EXIT] : []), ...(rule === 'A-03' && (atCommit || noExit) ? [INCIDENT_LATE_APPROVAL] : [])].join(' ');
+}
+
+/**
+ * What to do with the incident issues, the log and the record of the run, from the result of `audit`, the issues of the repository
+ * (readIssues) and the time of the run as text (docs/audit-effects.md). Only the violations that stand keep an incident open and make the
+ * run fail; the ones that are undone are written to the log, with their key, and counted in the record of the run
+ * (docs/revert.md, "What the audit does with an undone violation"). `lines` (incidentLines of the revert plan) is the text that follows the violation lines of
+ * an issue, by key: with none, the body is the violation lines and nothing more. Returns { run, failed, issues, log }.
+ */
+export function planAudit(result, issues, now, lines = new Map()) {
   const incidents = new Map();
   for (const violation of result.violations) {
     const key = incidentKey(violation);
     incidents.set(key, [...(incidents.get(key) ?? []), violation]);
+  }
+  const undone = result.undone ?? [];
+  const undoneOf = new Map();
+  for (const violation of undone) {
+    const key = incidentKey(violation);
+    undoneOf.set(key, [...(undoneOf.get(key) ?? []), violation]);
   }
   const trusted = new Map();
   for (const issue of issues) {
@@ -2031,7 +2178,7 @@ export function planAudit(result, issues, now) {
   const log = [];
   const act = (action, key, number, title, text, extra, violations) => {
     issuesOut.push({ action, key, ...(number === undefined ? {} : { number }), ...(title === undefined ? {} : { title }), body: text });
-    log.push({ at: now, event: { open: 'opened', reopen: 'reopened', update: 'changed', close: 'closed' }[action], key, ...extra, violations: violations.map(shown) });
+    log.push({ at: now, event: { open: 'opened', reopen: 'reopened', update: 'changed', close: 'closed' }[action], key, ...extra, violations: violations.map(shown), ...(undoneOf.has(key) ? { undone: undoneOf.get(key).map(shown) } : {}) });
   };
   for (const key of [...keys].sort(byBytes)) {
     const found = (trusted.get(key) ?? []).sort((a, b) => a.number - b.number);
@@ -2043,9 +2190,7 @@ export function planAudit(result, issues, now) {
     }
     const [subject, rule] = key.split(':');
     const title = `Records: ${subject === '-' ? 'the repository' : subject === 'other' ? 'other files' : subject}: [${rule}] ${ruleText(rule)}`;
-    // The sentence is for a key whose every violation is a record with no seal (P-06, `no seal`); the intro stays whole, for a record that lost its seal in a change is still reverted or corrected.
-    const unsealed = violations.every(({ rule, detail }) => rule === 'P-06' && detail === 'no seal');
-    const text = `${marker(key)}\n${INCIDENT_INTRO}${unsealed ? ` ${INCIDENT_FIRST_SEAL}` : ''}\n\n${violations.map(line).join('')}`;
+    const text = `${marker(key)}\n${incidentLine(rule, violations)}\n\n${violations.map(line).join('')}${lines.get(key) ?? ''}`;
     if (found.length === 0) act('open', key, undefined, title, text, {}, violations);
     else if (open.length === 0) act('reopen', key, found[0].number, title, text, {}, violations);
     else {
@@ -2054,11 +2199,239 @@ export function planAudit(result, issues, now) {
     }
   }
   return {
-    run: { at: now, head: result.head, from: result.from, judged: result.judged, violations: result.violations.length, excused: result.excused.length },
+    run: { at: now, head: result.head, from: result.from, judged: result.judged, violations: result.violations.length, excused: result.excused.length, ...(undone.length > 0 ? { undone: undone.length } : {}) },
     failed: result.violations.length !== 0,
     issues: issuesOut,
     log,
   };
+}
+
+// ---- the revert plan: docs/revert.md --------------------------------------------------------------------------------------------
+
+const REVERT_LINK = 'https://github.com/gearsnlevers/record-keeper/blob/main/docs/revert.md#making-a-revert-pull-request-by-hand';
+const REVERT_NO_PATH = 'the violation names no path of the commit';
+const REVERT_CANNOT_BUILD = 'git cannot build it in this repository';
+/** How many commits of a key have a line in the body of an incident issue: the newest ones (docs/revert.md, "The lines in the incident issue"). The body of an issue is at most 65,536 characters. */
+export const REVERT_LINES_MAX = 25;
+const REVERT_BAR = 'it would change the owners or the protocol, which needs every owner and seven days (the amendment bar)';
+const REVERT_MADE_BY = { name: 'github-actions[bot]', email: '41898282+github-actions[bot]@users.noreply.github.com' };
+/** The most paths (and acts) that a text names before it says `and N more`. */
+const REVERT_NAMED = 10;
+/** What git reads from the repository and the machine, and a revert must not: signing, hooks, a changed index format, a case-folding index, a file system monitor. */
+const REVERT_GIT_CONFIG = ['-c', 'commit.gpgsign=false', '-c', 'i18n.commitEncoding=utf-8', '-c', 'core.ignorecase=false', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false',
+  '-c', 'core.splitIndex=false', '-c', 'core.untrackedCache=false', '-c', 'core.protectNTFS=true', '-c', 'core.protectHFS=true', '-c', 'gc.auto=0'];
+
+/** A text of the repository as the plan writes it: as `printable` writes it, a backtick as \u{60} and an @ as \u{40} (docs/revert.md, "The revert plan"). */
+const revertSafe = (text) => printable(text).replaceAll('`', '\\u{60}').replaceAll('@', '\\u{40}');
+/** A path in a text of the plan: in a code span. */
+const revertSpan = (text) => `\`${revertSafe(text)}\``;
+/** The words with which GitHub closes an issue (a pull request that holds them closes the issue that follows): a detail that has one is written in a code span, where it does nothing. */
+const CLOSING_KEYWORD = /(?<![A-Za-z0-9_])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?![A-Za-z0-9_])/i;
+const revertDetail = (detail) => (CLOSING_KEYWORD.test(detail) ? revertSpan(detail) : revertSafe(detail));
+/** The first ten items joined with ", ", and ` and N more` for the rest. */
+const revertNamed = (items) => `${items.slice(0, REVERT_NAMED).join(', ')}${items.length > REVERT_NAMED ? ` and ${items.length - REVERT_NAMED} more` : ''}`;
+const revertPaths = (paths) => revertNamed(paths.map(revertSpan));
+const revertActs = (acts) => revertNamed(acts.map(({ kind, path: actPath }) => `${kind} ${revertSpan(actPath)}`));
+/** A problem as the check words it, without the place: [rule] what is wrong (detail). The detail of a rule of the format is left out, as the log of the audit leaves it out. */
+const revertProblem = ({ rule, detail }) => `[${rule}] ${ruleText(rule)}${detailOf({ rule, detail }) ? ` (${revertDetail(detailOf({ rule, detail }))})` : ''}`;
+
+/** The time at which the committer of a commit made it, as git writes it (seconds and the time zone), read from the object itself (`git log` would read the configuration of the user too: a signature to show, a date format). */
+function committerTime(repo, commit) {
+  const header = runGit(['-C', repo, 'cat-file', 'commit', commit]).toString('utf8').split('\n\n')[0];
+  const found = /^committer .*> ([0-9]+ [+-][0-9]{4})$/m.exec(header);
+  if (found === null) throw new Unreadable(`the commit ${commit} has no committer time`);
+  return found[1];
+}
+
+/**
+ * Builds the commit that sets each of `settings` ([path, state] where the state is the mode and the object that the first parent has, or undefined for a path that it has
+ * not, which is taken out) and returns its tree and id. Nothing of the repository
+ * changes but new loose objects: a temporary index file in a private folder of the git directory (removed whatever happens), `read-tree` of the tip, `update-index`, `write-tree` and
+ * `commit-tree` with the date of the tip, the identity of the bot and the subject `revert: <12 hex digits>`. No work tree, no checkout, no hook, no filter; a configuration of the
+ * repository or of the user that would sign the commit, run a hook or fold the case of a name is set aside.
+ */
+function buildRevert(repo, tip, settings, commit) {
+  const gitDir = path.resolve(repo, runGit(['-C', repo, 'rev-parse', '--absolute-git-dir']).toString('utf8').trim());
+  let scratch;
+  try {
+    scratch = fs.mkdtempSync(path.join(gitDir, 'record-keeper-revert-'));
+  } catch (error) {
+    throw new Unreadable(`cannot make a temporary folder in the git directory: ${error.code ?? 'error'}`);
+  }
+  try {
+    // The configuration of the user and of the machine is not set aside as a whole (a repository that a global `safe.directory` allows would be refused): the settings that
+    // could change what is written are pinned on the command line, which beats every file.
+    const neutral = { GIT_INDEX_FILE: path.join(scratch, 'index'), GIT_ATTR_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' };
+    const git = (args, extra = {}) => runGit(['-C', repo, ...REVERT_GIT_CONFIG, ...args], { env: { ...neutral, ...extra.env }, input: extra.input });
+    git(['read-tree', tip.commit]);
+    const absent = `0 ${'0'.repeat(tip.commit.length)}`;
+    const removed = [];
+    const added = [];
+    for (const [leaf, state] of settings) {
+      // The state of a leaf is its mode and its object (`100644 <id>`); a path that the first parent does not have is taken out. The removals come first only so that the stream is the same for the same input: `--index-info` replaces a file that is in the way of a folder (or a folder in the way of a file) by itself, in either order.
+      if (state === undefined) removed.push(`${absent}\t${leaf}\0`);
+      else added.push(`${state}\t${leaf}\0`);
+    }
+    git(['update-index', '-z', '--index-info'], { input: [...removed, ...added].join('') });
+    const tree = git(['write-tree']).toString('utf8').trim();
+    const date = `@${committerTime(repo, tip.commit)}`;
+    const identity = { GIT_AUTHOR_NAME: REVERT_MADE_BY.name, GIT_AUTHOR_EMAIL: REVERT_MADE_BY.email, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: REVERT_MADE_BY.name, GIT_COMMITTER_EMAIL: REVERT_MADE_BY.email, GIT_COMMITTER_DATE: date };
+    const id = git(['commit-tree', tree, '-p', tip.commit, '-m', `revert: ${commit.slice(0, 12)}`], { env: identity }).toString('utf8').trim();
+    return { tree, id };
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The entries of the revert plan, newest commit first, for the result of `audit` (docs/revert.md, "When a revert is offered" and "The revert plan"): one for each commit that has a
+ * violation of the kind `commit` or `register`, standing, undone or excused. Reads the repository and writes loose objects only; makes no audit of its own. Throws Unreadable.
+ * With `onlyNewest` (a number), a commit that has a violation that stands is built and judged only when it is one of the `onlyNewest` newest commits of one of its keys: the
+ * others are entries with the status `not-built`, which the lines of an incident issue count and give no line, so that the time of `audit-plan` has a bound. `revert-plan` asks for all.
+ */
+export function planReverts(repo, result, { onlyNewest = Infinity } = {}) {
+  const grouped = new Map();
+  for (const [state, list] of [['standing', result.violations], ['excused', result.excused], ['undone', result.undone ?? []]]) {
+    for (const violation of list) if (violation.kind === 'commit' || violation.kind === 'register') grouped.set(violation.commit, [...(grouped.get(violation.commit) ?? []), { state, violation }]);
+  }
+  if (grouped.size === 0) return [];
+  const history = gitLines(repo, ['rev-list', '--first-parent', '--parents', result.head]).map((line) => line.split(' '));
+  const parentOf = new Map(history.map(([id, parent]) => [id, parent ?? null]));
+  const tip = openCommit(repo, result.head);
+  const tipLeaves = [...tip.leaves().keys()];
+  const entries = [];
+  // the commits that a line is written for: for each key, the `onlyNewest` newest commits of it that have a violation that stands
+  const needed = new Set();
+  if (onlyNewest !== Infinity) {
+    const seen = new Map();
+    for (const [id] of history) {
+      for (const key of new Set((grouped.get(id) ?? []).filter(({ state }) => state === 'standing').map(({ violation }) => incidentKey(violation)))) {
+        seen.set(key, (seen.get(key) ?? 0) + 1);
+        if (seen.get(key) <= onlyNewest) needed.add(id);
+      }
+    }
+  }
+  for (const [id] of history) {
+    if (!grouped.has(id)) continue;
+    const parentId = parentOf.get(id);
+    const listed = grouped.get(id).sort((a, b) => byBytes(a.violation.file, b.violation.file) || byBytes(a.violation.rule, b.violation.rule) || byBytes(a.violation.detail, b.violation.detail) || (a.violation.line ?? 0) - (b.violation.line ?? 0));
+    const violations = listed.map(({ state, violation }) => ({
+      rule: violation.rule, kind: violation.kind, file: violation.file, detail: detailOf(violation), paths: violation.paths, state, ...(state === 'excused' ? { note: violation.note } : {}),
+    }));
+    const entry = { commit: id, parent: parentId };
+    const standing = listed.filter(({ state }) => state === 'standing').map(({ violation }) => violation);
+    if (standing.length === 0) {
+      entries.push({ ...entry, status: listed.some(({ state }) => state === 'undone') ? 'undone' : 'excused', violations });
+      continue;
+    }
+    if (onlyNewest !== Infinity && !needed.has(id)) {
+      entries.push({ commit: id, parent: parentId, status: 'not-built', violations });
+      continue;
+    }
+    // 1. There is something to restore: the union of the paths of the violations that stand.
+    const restore = [...new Set(standing.flatMap(({ paths }) => paths))].sort(byBytes);
+    const commit = openCommit(repo, id);
+    const parent = parentId === null ? emptyCommit() : openCommit(repo, parentId);
+    const parentLeaves = new Set(parent.leaves().keys());
+    // What the revert sets: each path, what is under it at the tip or at the first parent, and, when the first parent has the path, the files at the tip that stand in the way of it.
+    const closure = new Set(restore);
+    for (const target of restore) {
+      const under = (leaf) => leaf === target || leaf.startsWith(`${target}/`);
+      for (const leaf of [...tipLeaves, ...parentLeaves]) if (under(leaf)) closure.add(leaf);
+      if ([...parentLeaves].some(under)) for (const leaf of tipLeaves) if (target.startsWith(`${leaf}/`)) closure.add(leaf);
+    }
+    const leftAlone = changedPaths(parent, commit).filter((leaf) => !closure.has(leaf));
+    const shown = { ...entry, status: 'offered', violations, restore, leftAlone };
+    const refuse = (reason, built) => entries.push({ commit: id, parent: parentId, status: 'not-possible', violations, restore, leftAlone, ...(built === undefined ? {} : { built }), reason });
+    if (restore.length === 0) {
+      refuse({ code: 'no-path', text: REVERT_NO_PATH });
+      continue;
+    }
+    // 2. Nothing changed it since: the state of each path at the tip is the state at the commit.
+    const later = restore.filter((target) => tip.state(target) !== commit.state(target));
+    if (later.length > 0) {
+      refuse({ code: 'later-change', text: `later commits changed ${revertPaths(later)}`, paths: later });
+      continue;
+    }
+    // 3. The check accepts it: the built commit, judged against the tip, with no reviews. When git cannot build it here (a name that the index refuses, a disk that is full), the
+    // plan says so and goes on: the text is a fixed one, never the message of git, which can hold a name of the tree. Only what the build and the judging of the built commit read
+    // is meant: the reads that the audit made too (the history, the commit and its first parent) have been made above, and an error there stays an error.
+    let made;
+    let judged;
+    try {
+      made = buildRevert(repo, tip, [...closure].sort(byBytes).map((leaf) => [leaf, parentLeaves.has(leaf) ? parent.state(leaf) : undefined]), id);
+      judged = judgeChange(repo, tip, openCommit(repo, made.id), { now: 0 });
+    } catch (error) {
+      if (!(error instanceof Unreadable)) throw error;
+      refuse({ code: 'cannot-be-built', text: REVERT_CANNOT_BUILD });
+      continue;
+    }
+    const problems = [
+      ...judged.settings.map(({ rule, detail }) => ({ file: null, rule, detail: detailOf({ rule, detail: detail ?? '' }) })),
+      ...judged.problems.map(({ file, rule, detail }) => ({ file, rule, detail: detailOf({ rule, detail: detail ?? '' }) })),
+    ];
+    const acts = judged.acts.map(({ kind, path: actPath }) => ({ kind, path: actPath }));
+    const built = { tree: made.tree, problems: problems.length, acts };
+    if (problems.length > 0) {
+      refuse({ code: 'refused', text: `the check refuses it: ${revertProblem(problems[0])}${problems.length > 1 ? ` (and ${problems.length - 1} more)` : ''}`, problems }, built);
+      continue;
+    }
+    // 4. No act of the bar.
+    const bar = acts.filter(({ kind }) => BAR_KINDS.has(kind));
+    if (bar.length > 0) {
+      refuse({ code: 'needs-the-bar', text: REVERT_BAR, acts: bar }, built);
+      continue;
+    }
+    // 5. Only then.
+    entries.push({ ...shown, built });
+  }
+  return entries;
+}
+
+/** The words that follow `- <id>: ` in an incident issue, for an entry that is offered or not possible (docs/revert.md, "The lines in the incident issue"). */
+function revertWords(entry) {
+  if (entry.status === 'not-possible') return `No revert pull request can be made: ${entry.reason.text}`;
+  const { restore, leftAlone, built } = entry;
+  const where = entry.parent === null ? 'in the empty tree, which a commit with no first parent is judged against' : `at ${entry.parent.slice(0, 12)}, the first parent of the commit`;
+  let words = `A revert pull request can be made: it puts ${revertPaths(restore)} back as ${restore.length === 1 ? 'it was' : 'they were'} ${where}.`;
+  if (leftAlone.length > 0) words += ` It leaves ${revertPaths(leftAlone)} alone.`;
+  words += ` The check accepts it, and ${built.acts.length === 0 ? 'it carries no act' : `it carries the act${built.acts.length === 1 ? '' : 's'} ${revertActs(built.acts)}, which the owners must approve`}.`;
+  if (entry.violations.filter(({ state }) => state === 'standing').every(({ file }) => file !== null && RECORD_FILE.test(file))) {
+    words += ' If the change was meant, do not make the revert: add a note that names the commit to the Known deviations of the record.';
+  }
+  return `${words} By hand: ${REVERT_LINK}`;
+}
+
+/**
+ * The lines that follow the violation lines of an incident issue, by the key of the issue: an empty line, and one line for each commit of the key that has an entry offered or
+ * not possible, the oldest commit first (docs/revert.md, "The lines in the incident issue"). A key with no such commit is not in the map, and its issue is as it was.
+ */
+export function incidentLines(entries, violations) {
+  const byCommit = new Map(entries.map((entry) => [entry.commit, entry]));
+  const position = new Map(entries.map((entry, index) => [entry.commit, index]));
+  const commitsOf = new Map();
+  for (const violation of violations) {
+    if (violation.kind !== 'commit' && violation.kind !== 'register') continue;
+    const key = incidentKey(violation);
+    commitsOf.set(key, new Set([...(commitsOf.get(key) ?? []), violation.commit]));
+  }
+  const lines = new Map();
+  for (const [key, commits] of commitsOf) {
+    // a commit that the plan did not build (`not-built`) is a commit of the key that has a violation that stands: it counts, and it has no line, being older than all that have
+    const asked = [...commits].filter((id) => ['offered', 'not-possible', 'not-built'].includes(byCommit.get(id)?.status)).sort((a, b) => position.get(b) - position.get(a));
+    if (asked.length === 0) continue;
+    // The newest REVERT_LINES_MAX commits have a line, the oldest of them first; for the others one line says how many there are.
+    const shown = asked.slice(-REVERT_LINES_MAX);
+    const older = asked.length - shown.length;
+    const count = older === 0 ? '' : `- ${older} older commit${older === 1 ? '' : 's'} of this key ${older === 1 ? 'has' : 'have'} no line here. The command \`revert-plan\` lists every commit.\n`;
+    lines.set(key, `\n${shown.map((id) => `- ${id}: ${revertWords(byCommit.get(id))}\n`).join('')}${count}`);
+  }
+  return lines;
+}
+
+/** The result of `audit` and the revert plan of it: the lines of the incident issues, by key. */
+function revertLines(repo, result) {
+  return incidentLines(planReverts(repo, result, { onlyNewest: REVERT_LINES_MAX }), result.violations);
 }
 
 // ---- announcements: docs/announcements.md -----------------------------------------------------------------------------------------------
@@ -2108,7 +2481,7 @@ const joinAnd = (items) => (items.length === 1 ? items[0] : `${items.slice(0, -1
  * witnesses } and diff(parent, commit, path) -> text. Returns { announcements, log, lookups }.
  */
 export function planAnnouncements(result, evidence, issues, logins, now, facts) {
-  const unapproved = [...result.violations, ...result.excused].filter(({ rule }) => rule === 'A-03');
+  const unapproved = [...result.violations, ...result.excused, ...(result.undone ?? [])].filter(({ rule }) => rule === 'A-03');
   const approved = (act) => {
     const prefix = `${act.kind} ${act.path}: `;
     return !unapproved.some(({ commit, detail }) => commit === act.commit && (detail ?? '').startsWith(prefix));
@@ -2223,12 +2596,15 @@ const USAGE = `Usage:
   record-keeper.mjs config --commit <revision> [--repo <path>]
                                             print the settings of a commit and what is wrong with its settings file
   record-keeper.mjs check-pr --base <revision> --head <revision> [--repo <path>] [--reviews <file> --author <id>]
-                             [--cases <file>] [--since <time>]
+                             [--cases <file>] [--since <time>] [--since-change <time>]
                                             judge the records folder of the head against the base, with the settings of the base;
                                             with the reviews of the pull request (a JSON file) and the ID of its author, also
                                             say whether the owners have approved the acts; with the issues and pull requests
                                             that exist (a JSON file) and the time the head was first seen (UTC, like
-                                            2026-11-07T15:50:34Z), also judge the deviation notes and the 48 hours of an erratum
+                                            2026-11-07T15:50:34Z), also judge the deviation notes and the 48 hours of an erratum;
+                                            with approval-covers: change in the settings of the base, --since-change is the time
+                                            a commit of the pull request with the same change was first seen, which the 48 hours
+                                            count from when it is earlier
   record-keeper.mjs audit --head <revision> [--from <commit> | --adopted] [--since <commit>] [--repo <path>] [--evidence <file>] [--json]
                                             read the whole history up to the head and report what the rules say of it:
                                             the commits after --from and --since are judged one by one, and the tip as it is;
@@ -2237,6 +2613,10 @@ const USAGE = `Usage:
   record-keeper.mjs audit-plan --head <revision> [--from <commit> | --adopted] [--since <commit>] [--repo <path>]
                                [--evidence <file>] --issues <file> --now <time>
                                             print as JSON what to do with the incident issues, the log and the record of the run
+  record-keeper.mjs revert-plan --head <revision> [--from <commit> | --adopted] [--since <commit>] [--repo <path>] [--evidence <file>]
+                                            print as JSON, for each commit that has a violation, whether a revert pull request
+                                            can be made and what it would be (the commit is built in the repository, which only
+                                            gets new loose objects), or why not
   record-keeper.mjs announce-plan --head <revision> --adopted [--repo <path>] --evidence <file> --issues <file> --logins <file> --now <time>
                                             print as JSON the issues to open for the acts that the owners approved, the lines for
                                             the log, and the ids of the accounts whose login has still to be looked up
@@ -2404,14 +2784,20 @@ function runConfig(args) {
     if (!(error instanceof Unreadable)) throw error;
     return { code: 2, stdout: '', stderr: `record-keeper: ${error.message}\n` };
   }
-  const { folder, sharedFolder, extraKeys, owners, approvals, witnesses, sharedChanges } = read.settings;
-  const shown = `folder: ${folder}\nshared-folder: ${sharedFolder}\nextra-keys: [${extraKeys.join(', ')}]\nowners: [${owners.map(({ login, id }) => `${login}/${id}`).join(', ')}]\napprovals: ${approvals}\nwitnesses: [${witnesses.map(({ login, id }) => `${login}/${id}`).join(', ')}]\nshared-changes: ${sharedChanges}\n`;
+  const { folder, sharedFolder, extraKeys, owners, approvals, witnesses, sharedChanges, approvalCovers } = read.settings;
+  const shown = `folder: ${folder}\nshared-folder: ${sharedFolder}\nextra-keys: [${extraKeys.join(', ')}]\nowners: [${owners.map(({ login, id }) => `${login}/${id}`).join(', ')}]\napprovals: ${approvals}\nwitnesses: [${witnesses.map(({ login, id }) => `${login}/${id}`).join(', ')}]\nshared-changes: ${sharedChanges}\napproval-covers: ${approvalCovers}\n`;
   const count = `${SETTINGS_PATH}: ${problemWord(read.problems.length)}\n`;
   return read.problems.length === 0 ? { code: 0, stdout: shown + count, stderr: '' } : { code: 1, stdout: shown, stderr: read.problems.map(settingLine).join('') + count };
 }
 
+/**
+ * What a failed check says last when an approval is missing: the pull request check starts on no review, so the owner's approval is read by the next run only.
+ * Not said where the base has the workflow of the re-run, which runs the check again when an owner reviews (docs/rerun.md).
+ */
+const REVIEW_HINT = 'a review does not start this check: after the approval, press Re-run on this run, or push, or edit the pull request\n';
+
 function runCheckPr(args, readFile, now) {
-  const options = readOptions(args, ['--base', '--head', '--repo', '--reviews', '--author', '--cases', '--since']);
+  const options = readOptions(args, ['--base', '--head', '--repo', '--reviews', '--author', '--cases', '--since', '--since-change']);
   if (!options || options.rest.length > 0 || !options.values.has('--base') || !options.values.has('--head')) return usageError;
   const only = (name) => options.values.get(name)?.at(-1);
   const reviewsFile = only('--reviews');
@@ -2423,6 +2809,12 @@ function runCheckPr(args, readFile, now) {
     const since = readTime(sinceText);
     if (since === null) return usageError;
     given.since = since;
+  }
+  const sinceChangeText = only('--since-change');
+  if (sinceChangeText !== undefined) {
+    const sinceChange = readTime(sinceChangeText);
+    if (sinceChange === null) return usageError;
+    given.sinceChange = sinceChange;
   }
   const casesFile = only('--cases');
   if (casesFile !== undefined) {
@@ -2467,15 +2859,20 @@ function runCheckPr(args, readFile, now) {
     ...problems.map(({ file, rule, detail }) => problemLine(where(file), rule, detail)),
   ];
   const unmet = acts.filter((act) => !actApproved(act, approval, bars));
-  const actLines = unmet.map(({ kind, path: actPath }) => (BAR_KINDS.has(kind)
-    ? `${printable(actPath)}: needs the amendment bar (${kind}): ${bars.find((bar) => bar.kind === kind && bar.path === actPath).reason}\n`
-    : `${printable(actPath)}: needs the owners' approval (${kind})\n`));
+  const barOf = ({ kind, path: actPath }) => bars.find((bar) => bar.kind === kind && bar.path === actPath);
+  const actLines = unmet.map((act) => (BAR_KINDS.has(act.kind)
+    ? `${printable(act.path)}: needs the amendment bar (${act.kind}): ${barOf(act).reason}\n`
+    : `${printable(act.path)}: needs the owners' approval (${act.kind})\n`));
+  // The last line, when what is missing is an approval or the end of the seven days, and an owner could still give it: a review starts no run, unless the re-run is installed (docs/approvals.md).
+  const waiting = approval !== null && approval.owners.length > 0 && unmet.some((act) => !BAR_KINDS.has(act.kind) || barOf(act).reason !== 'no clock');
+  // The base is read through git, as the settings are: a regular file at the path of the workflow is the re-run; a folder, a link or nothing is not.
+  const rerunInstalled = waiting && ['file', 'executable'].includes(openCommit(only('--repo') ?? '.', only('--base')).kind(RERUN_WORKFLOW));
   const waiverLines = bars.filter((bar) => bar.met && bar.waived).map((bar) => `${printable(bar.path)}: the seven days were waived by the record (emergency)\n`);
   const owners = approval?.owners.map(({ login, id, how }) => `${printable(login)}/${id}: ${how}`).join(', ');
   const approvalLine = approval && acts.length > 0 ? `approvals: ${approval.have} of ${approval.needed} (${owners === '' ? 'no owners' : owners})\n` : '';
   const count = `${folder}: ${problemWord(lines.length)}${acts.length > 0 ? `, ${acts.length} act${acts.length === 1 ? '' : 's'}${unmet.length === 0 ? ' approved' : ''}` : ''}\n`;
   if (lines.length === 0 && unmet.length === 0) return { code: 0, stdout: approvalLine + waiverLines.join('') + count, stderr: '' };
-  return { code: 1, stdout: '', stderr: lines.join('') + actLines.join('') + approvalLine + waiverLines.join('') + count };
+  return { code: 1, stdout: '', stderr: lines.join('') + actLines.join('') + approvalLine + waiverLines.join('') + count + (waiting && !rerunInstalled ? REVIEW_HINT : '') };
 }
 
 function runNeeds(args) {
@@ -2491,6 +2888,7 @@ function runNeeds(args) {
   }
   const lines = result.needs.cases.map(({ kind, number }) => `case ${kind} ${number}\n`);
   if (result.needs.clock) lines.push('clock\n');
+  for (const id of result.needs.sameChange ?? []) lines.push(`same-change ${id}\n`);
   return { code: 0, stdout: lines.join(''), stderr: '' };
 }
 
@@ -2550,7 +2948,7 @@ function runAudit(args, readFile) {
   if (options.flags.has('--json')) return { code: 0, stdout: `${JSON.stringify(result)}\n`, stderr: '' };
   const place = ({ kind, commit }) => (kind === 'history' ? 'history' : kind === 'state' ? 'tip' : commit.slice(0, 12));
   const lines = result.violations.map((violation) => `${place(violation)}: ${printable(placeOf(violation, result.folder))}: [${violation.rule}] ${ruleText(violation.rule)}${violation.detail ? ` (${printable(violation.detail)})` : ''}\n`);
-  const count = `audit: ${result.violations.length} violation${result.violations.length === 1 ? '' : 's'}, ${result.excused.length} excused, ${result.judged} commit${result.judged === 1 ? '' : 's'} judged\n`;
+  const count = `audit: ${result.violations.length} violation${result.violations.length === 1 ? '' : 's'}, ${result.excused.length} excused, ${result.undone.length > 0 ? `${result.undone.length} undone, ` : ''}${result.judged} commit${result.judged === 1 ? '' : 's'} judged\n`;
   return result.violations.length === 0 ? { code: 0, stdout: count, stderr: '' } : { code: 1, stdout: '', stderr: lines.join('') + count };
 }
 
@@ -2572,7 +2970,35 @@ function runAuditPlan(args, readFile) {
     if (!(error instanceof Unreadable)) throw error;
     return { code: 2, stdout: '', stderr: `record-keeper: ${error.message}\n` };
   }
-  return { code: 0, stdout: `${JSON.stringify(planAudit(result, issues.value, only('--now')))}\n`, stderr: '' };
+  let lines;
+  try {
+    lines = revertLines(only('--repo') ?? '.', result);
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    return { code: 2, stdout: '', stderr: `record-keeper: ${error.message}\n` };
+  }
+  return { code: 0, stdout: `${JSON.stringify(planAudit(result, issues.value, only('--now'), lines))}\n`, stderr: '' };
+}
+
+function runRevertPlan(args, readFile) {
+  const options = readOptions(args, ['--head', '--from', '--since', '--repo', '--evidence'], ['--adopted']);
+  if (!options || options.rest.length > 0 || !options.values.has('--head')) return usageError;
+  const only = (name) => options.values.get(name)?.at(-1);
+  for (const name of ['--from', '--since']) if (only(name) !== undefined && !FULL_COMMIT_ID.test(only(name))) return usageError;
+  if (options.flags.has('--adopted') && only('--from') !== undefined) return usageError;
+  const input = auditInput(options, readFile);
+  if (input.error) return input.error;
+  const repo = only('--repo') ?? '.';
+  let result;
+  let reverts;
+  try {
+    result = audit(repo, only('--head'), { from: startOf(options), since: only('--since'), evidence: input.evidence });
+    reverts = planReverts(repo, result);
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    return { code: 2, stdout: '', stderr: `record-keeper: ${error.message}\n` };
+  }
+  return { code: 0, stdout: `${JSON.stringify({ head: result.head, from: result.from, reverts })}\n`, stderr: '' };
 }
 
 function runAnnouncePlan(args, readFile) {
@@ -2609,6 +3035,7 @@ export function run(argv, { readFile = fs.readFileSync, now = Date.now, writeFil
   if (command === 'needs') return runNeeds(args);
   if (command === 'audit') return runAudit(args, readFile);
   if (command === 'audit-plan') return runAuditPlan(args, readFile);
+  if (command === 'revert-plan') return runRevertPlan(args, readFile);
   if (command === 'announce-plan') return runAnnouncePlan(args, readFile);
   return usageError;
 }

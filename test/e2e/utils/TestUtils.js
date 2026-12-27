@@ -448,6 +448,7 @@ export function getEnv(connection = undefined, options = {}) {
 
   return {
     env: {
+      FRODO_NO_UPDATE_CHECK: '1',
       ...baseEnv,
       PATH: pinnedPath,
       ...pathOverrides,

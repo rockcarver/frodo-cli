@@ -25,9 +25,13 @@
  * exports are mutable ordinary objects, and node's ESM named exports for
  * builtins delegate to that same object, so @inquirer's
  * require('node:readline') sees the replacement.
+ *
+ * The same shim watches the terminal interfaces (the prompts) for Ctrl+C, so
+ * that no prompt can forget it: see PromptInterrupt.ts.
  */
 import { createRequire } from 'node:module';
 import type { Interface as ReadLine, ReadLineOptions } from 'node:readline';
+import { notePromptInterrupt } from './PromptInterrupt';
 
 export const ESCAPE_CODE_TIMEOUT_MS = 50;
 
@@ -56,9 +60,12 @@ export function applyEscapeSequenceTimeout(): void {
   rl.createInterface = function patchedCreateInterface(
     options?: ReadLineOptions
   ): ReadLine {
-    return original({
+    const created = original({
       escapeCodeTimeout: ESCAPE_CODE_TIMEOUT_MS,
       ...options,
     });
+    // only a prompt reads a terminal through this function
+    if (options?.terminal) created.on('SIGINT', notePromptInterrupt);
+    return created;
   };
 }

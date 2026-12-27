@@ -3,11 +3,11 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { parseHeaderOverrides } from '../../ops/ConnectionProfileOps';
-import c from '../../utils/ColorTheme';
-import { printError, printMessage } from '../../utils/Console';
 import type { CredentialOverrideType } from '../../utils/interactive/ConnectionProfilePickers';
 import { positionalValue } from '../../utils/interactive/PositionalArgs';
 import { markSecret } from '../../utils/interactive/SecretOptions';
+import c from '../../utils/terminal/ColorTheme';
+import { printError, printMessage } from '../../utils/terminal/Console';
 import {
   FrodoCommand,
   preferredCredentialOption,

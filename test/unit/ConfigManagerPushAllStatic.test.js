@@ -10,6 +10,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * `config-manager push all-static` runs the import of every step of `deploymentMapAllStatic` that the pull
@@ -38,12 +39,13 @@ const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 );
-const allOps = path.resolve(root, 'src/configManagerOps/FrConfigAllOps.ts');
+const allOps = path.resolve(root, 'src/ops/configManager/FrConfigAllOps.ts');
 
 let deploymentType = 'cloud';
 let workingDirectory = '.';
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       getWorkingDirectory: () => workingDirectory,
       constants: {
@@ -95,7 +97,7 @@ spies.set(runnerTarget, {
   pushFromFolder: jest.fn(byLabel('pushFromFolder')),
 });
 // the real run tracker prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 spies.set(consoleTarget, {
   ...spies.get(consoleTarget),
   printError: jest.fn(),
@@ -107,6 +109,7 @@ for (const [target, exports] of spies) {
 }
 const { printError, printMessage } = spies.get(consoleTarget);
 const spyOf = (file, name) =>
+  spies.get(path.resolve(root, 'src/ops/configManager', file))?.[name] ??
   spies.get(path.resolve(root, 'src/configManagerOps', file))?.[name] ??
   spies.get(path.resolve(root, 'src/ops', file))[name];
 

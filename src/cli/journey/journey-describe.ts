@@ -8,8 +8,8 @@ import {
   describeJourneyMd,
   describeJourneys,
 } from '../../ops/JourneyOps';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { saveTextToFile } = frodo.utils;
@@ -23,7 +23,10 @@ export default function setup() {
       'If -h is supplied, describe the journey/tree indicated by -i, or all journeys/trees in the realm if no -i is supplied, otherwise describe the journey/tree export file indicated by -f.'
     )
     .addOption(
-      new Option('-i, --journey-id <journey>', 'Name of a journey/tree.')
+      new Option(
+        '-i, --journey-id <journey>',
+        'Name of a journey/tree. Without it all journeys are described.'
+      )
     )
     .addOption(
       new Option(

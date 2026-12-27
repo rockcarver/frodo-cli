@@ -2,7 +2,7 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { showGenericExtensionAttributes } from '../../ops/AdminOps';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { printMessage } from '../../utils/Console.js';
+import { printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -25,10 +25,10 @@ export default function setup() {
       ).default(false, 'false')
     )
     .addOption(
-      new Option('--dry-run', 'Dry-run only, do not perform changes.').default(
-        false,
-        'false'
-      )
+      new Option(
+        '-d, --dry-run',
+        'Dry-run only, do not perform changes.'
+      ).default(false, 'false')
     )
     .action(
       // implement command logic inside action handler

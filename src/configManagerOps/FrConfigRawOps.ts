@@ -7,19 +7,22 @@ import {
   FrodoError,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { clearOperationalAttributes } from '../utils/configtree/FrConfig';
+import {
+  isPushApiVersion,
+  type PushApiVersion,
+} from '../utils/configtree/PushApiVersion';
 import { pulledFilePath, PulledPaths } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
+import { readStdinToEndSync } from '../utils/StdinSync';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
   verboseMessage,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { clearOperationalAttributes } from '../utils/FrConfig';
-import { OperationRun } from '../utils/OperationRun';
-import { isPushApiVersion, type PushApiVersion } from '../utils/PushApiVersion';
-import { readStdinToEndSync } from '../utils/StdinSync';
+} from '../utils/terminal/Console';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;
@@ -98,8 +101,11 @@ export async function configManagerExportRaw(
       return false;
     }
 
-    // Create export json file for every item to export
-    const run = new OperationRun({ unit: 'raw config', allowFailures });
+    // Create export json file for every item to export; the one item of --path is not forgiven
+    const run = new OperationRun({
+      unit: 'raw config',
+      allowFailures: allowFailures && path === undefined,
+    });
     const pulledPaths = new PulledPaths();
     const printed: IdObjectSkeletonInterface[] = [];
     for (const config of itemsToPull(list, path, pushApiVersion)) {
@@ -223,14 +229,21 @@ export async function configManagerImportRaw(
       );
       return false;
     }
-    const run = new OperationRun({ unit: 'raw config', allowFailures });
-    let matched = false;
-    const files = getJsonFiles(rawDir);
-    for (const filePath of files) {
-      const rawPath = filePath
+    const rawPathOf = (filePath: string) =>
+      filePath
         .slice(rawDir.length)
         .replace(/\.json$/, '')
         .replace(/\\/g, '/');
+    const files = getJsonFiles(rawDir);
+    // a path that is the path of a file names that object, which is not forgiven; a part of a path selects files, as a filter does
+    const named = files.some((filePath) => rawPathOf(filePath) === path);
+    const run = new OperationRun({
+      unit: 'raw config',
+      allowFailures: allowFailures && !named,
+    });
+    let matched = false;
+    for (const filePath of files) {
+      const rawPath = rawPathOf(filePath);
       if (path && !rawPath.startsWith(path)) {
         continue;
       }

@@ -16,9 +16,10 @@ import ts from 'typescript';
  * that is reached by a computed name, is not seen. A path that holds a value from the tenant (the
  * id of a journey, the realm of an object) is built with the functions of
  * `src/utils/ConfigTreePath.ts`, and the entry of such a place also says which call of them the
- * module has to hold anywhere in it. The behaviour of the two places that remove what the tenant
- * names is in ConfigManagerPullJourneysStayInside.test.js and
- * ApplicationMigrateHostileRealm.test.js.
+ * module has to hold anywhere in it. The behaviour of the place that removes what the tenant
+ * names is in ApplicationMigrateHostileRealm.test.js; the clean of `pull journeys --clean` is the one of the shared
+ * writer of file sets now (`FsFileSetWriter`, its own tests), and its rows with hostile ids are in
+ * ConfigManagerJourneysFakeTenant.test.js.
  *
  * The scan looks at the syntax of the source, not at its text, so a reformatted call, or a call
  * in a comment or a string, is not mistaken for another. The text that an entry holds is compared
@@ -62,16 +63,6 @@ const SHELL_REMOVAL =
  */
 const ALLOWED = [
   {
-    module: 'src/configManagerOps/FrConfigJourneysOps.ts',
-    call: 'fs.rmSync(getFilePath(pulledFilePath(nodeDir, pulledPaths)), { recursive: true, force: true })',
-    via: [
-      'const journeyDir = objectFolderPath(journeysDir, treeId);',
-      'const nodeDir = `${journeyDir}/nodes`;',
-      '() => realmFolderOf(realmName),',
-    ],
-    why: 'the `nodes` folder of a journey that `pull journeys --clean` pulls: the realm is `realmFolderOf` and the id of the journey is `objectFolderPath`, one name each, and the path passes the gate of a pull',
-  },
-  {
     module: 'src/ops/ApplicationMigrateOps.ts',
     call: 'fs.rmSync(path.join(treeDir, pulledFilePath(file)))',
     via: ['realmDir = realmFolderOf(object.realm);'],
@@ -92,19 +83,19 @@ const ALLOWED = [
     why: 'the private folder that `mkdtempSync` made in the temporary folder of the machine, for the text of standard input',
   },
   {
-    module: 'src/utils/TreeLayout.ts',
+    module: 'src/utils/settings/TreeLayout.ts',
     call: 'fs.rmSync(temporary, { force: true })',
     via: ['const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;'],
     why: 'the temporary file next to the layout marker, named from the process and the time',
   },
   {
-    module: 'src/utils/TreeLayout.ts',
+    module: 'src/utils/settings/TreeLayout.ts',
     call: 'fs.renameSync(temporary, file)',
     via: ['const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;'],
     why: 'the temporary file next to the layout marker is renamed over the marker: both names are made from the folder of the tree and constants',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.rename(temporary, target)',
     via: [
       'frodo.utils.assertFileSetPath(file?.path);',
@@ -113,13 +104,13 @@ const ALLOWED = [
     why: 'the temporary file that the writer made next to a file of the set (a random name in the folder that the walk of the root checked) is renamed onto the path of that file, which passed the gate of the library; a link at that path is replaced, not followed',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.rm(temporary, { force: true })',
     via: ["`.frodo-${crypto.randomBytes(4).toString('hex')}.tmp`"],
     why: 'the temporary file that the writer made itself, with a random name, when writing the file failed',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.unlink(stale)',
     via: [
       'frodo.utils.assertFileSetPath(file?.path);',
@@ -128,7 +119,7 @@ const ALLOWED = [
     why: 'the entry of a folder that is the file about to be written under another spelling of its name (case or Unicode form, found by the real path of the entry on a file system that ignores the difference); the folder was walked from the root of the set and the path passed the gate of the library; unlink removes a link and does not follow it',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.rm(full, { recursive: true, force: true })',
     via: [
       'if (options.clean && result.failed.length === 0) {',
@@ -142,6 +133,12 @@ const ALLOWED = [
     call: 'fs.rmdirSync(`${baseDirectory}/${fileType}`)',
     via: ['if (!fs.readdirSync(`${baseDirectory}/${fileType}`).length) {'],
     why: 'the folder of `config export` that its own listing found empty: the directory is typed by the person, the folder name is a constant of the command, and a folder that is not empty is not removed',
+  },
+  {
+    module: 'src/ops/McpServerToken.ts',
+    call: 'fs.unlinkSync(temporary)',
+    via: [],
+    why: 'the temporary file that the module made itself, with a random name, next to the token file in the config directory',
   },
   {
     module: 'src/ops/McpServerLockfile.ts',
@@ -179,7 +176,7 @@ const ALLOWED = [
   {
     module: 'src/ops/ShellHistoryOps.unit.test.ts',
     call: 'fs.rmSync(home, { recursive: true, force: true })',
-    count: 3,
+    count: 4,
     why: 'the temporary folder that the test made with `mkdtempSync` in the temporary folder of the machine',
   },
   {

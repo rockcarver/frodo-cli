@@ -26,7 +26,7 @@ Deployment: Cloud-only
 Options:
   --config-file <file>  The CSP_OVERRIDES json file. ex:
                         "/home/trivir/Documents/csp-overrides.json", or
-                        "csp-overrides.json"
+                        "csp-overrides.json".
   -h, --help            Help
   -hh, --help-more      Help with all options.
   -hhh, --help-all      Help with all options, environment variables, and usage

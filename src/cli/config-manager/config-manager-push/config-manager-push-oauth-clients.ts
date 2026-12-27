@@ -2,12 +2,12 @@ import { configManagerImportAgents } from '../../../configManagerOps/FrConfigOau
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
 import {
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
-} from '../../../utils/PlaceholderValues';
+} from '../../../utils/domain/PlaceholderValues';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 export default function setup() {

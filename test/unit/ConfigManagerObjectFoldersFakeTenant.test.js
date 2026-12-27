@@ -303,6 +303,26 @@ for (const spec of Object.values(SPECS)) {
     isNodes ? '/json/node-designer/node-type' : `/openidm/config/${spec.idOf(name)}`;
   const writeMethod = (name) => (isNodes ? 'POST' : 'PUT');
 
+  if (isEndpoints) {
+    // in an environment with Identity Governance (the fake tenant that holds workflows is one) its endpoints are built in
+    // and are not pulled (frodo-lib 5.0.0-93)
+    const governed = {
+      world: worldOf(spec, [first]).concat(spec.tenant('iga-api')),
+      fake: { igaWorkflows: [] },
+    };
+    SCENARIOS.push(
+      {
+        id: `${k} pull: an endpoint of Identity Governance is left out`,
+        args: ['pull', k],
+        ...governed,
+      },
+      {
+        id: `${k} pull: an endpoint of Identity Governance that is named`,
+        args: ['pull', k, '-i', 'iga-api'],
+        ...governed,
+      }
+    );
+  }
   // the pull
   SCENARIOS.push(
     { id: `${k} pull: every object`, args: ['pull', k] },
@@ -1014,7 +1034,8 @@ for (const spec of Object.values(SPECS)) {
   }
   if (!isEmail) {
     // a file that is JSON only once a value has filled a placeholder that stands where a number does: the push decides which
-    // object a folder holds on the text as the library will parse it, filled
+    // object a folder holds on the text as the library will parse it, filled. Changed with frodo-lib 5.0.0-90: an endpoint or
+    // a schedule with such a file is sent, as a custom node was before (from the move to that version the library refused it)
     const unquoted = (text) =>
       text.replace(/\n}\n$/, ',\n  "zz": ${ZION_NUM}\n}\n');
     const filledFiles = (...names) => {

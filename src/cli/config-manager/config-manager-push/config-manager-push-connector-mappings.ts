@@ -1,12 +1,12 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerImportMappings } from '../../../configManagerOps/FrConfigConnectorMappingOps';
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../../utils/Console';
-import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
+import { configManagerImportMappings } from '../../../ops/configManager/FrConfigConnectorMappingOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

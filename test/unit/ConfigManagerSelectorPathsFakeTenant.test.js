@@ -368,7 +368,7 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
               [],
             ]);
             expect(output).toContain(
-              `command-argument value '${realm}' is invalid for argument 'realm'`
+              "command-argument value is invalid for argument 'realm'"
             );
             expect(code).toBe(1);
           }
@@ -389,7 +389,7 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
 
         expect(requests()).toEqual([]);
         expect(output).toContain(
-          "command-argument value '../../alpha' is invalid for argument 'realm'"
+          "the value of FRODO_REALM is invalid for argument 'realm'"
         );
         expect(code).toBe(1);
       },

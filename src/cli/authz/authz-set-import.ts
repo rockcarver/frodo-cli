@@ -7,8 +7,9 @@ import {
   importPolicySetsFromFile,
   importPolicySetsFromFiles,
 } from '../../ops/PolicySetOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
@@ -41,9 +42,11 @@ export default function setup() {
       ).conflicts(['setId', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not include any dependencies (policies, scripts).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not include any dependencies (policies, scripts).'
+        )
       )
     )
     .addOption(

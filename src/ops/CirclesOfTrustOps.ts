@@ -6,7 +6,12 @@ import {
   type CircleOfTrustSkeleton,
   type CirclesOfTrustExportInterface,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
+import { importItemsOfFile } from '../utils/operation/ImportItems';
+import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -15,12 +20,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { importItemsOfFile } from '../utils/ImportItems';
-import { refuseListedId } from '../utils/ListedId';
-import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 
 const {
   getRealmName,

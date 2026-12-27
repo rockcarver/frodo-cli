@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, type ConnectorSkeleton } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { secondsToMilliseconds } from '../utils/operation/SecondsOption';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -13,9 +15,7 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
-import { secondsToMilliseconds } from '../utils/SecondsOption';
+} from '../utils/terminal/Console';
 
 const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
   frodo.utils;

@@ -6,8 +6,8 @@ import {
   exportCIMDProfilesToFiles,
   exportCIMDProfileToFile,
 } from '../../ops/CIMDProfileOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

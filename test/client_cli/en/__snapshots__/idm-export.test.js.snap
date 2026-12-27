@@ -27,17 +27,17 @@ Arguments:
 Options:
   -a, --all                            Export all IDM configuration objects into
                                        a single file in directory -D. Cannot be
-                                       used with -i or -A.
+                                       used with -i, -A, -x or --raw.
   -A, --all-separate                   Export all IDM configuration objects into
                                        separate JSON files in directory -D.
-                                       Cannot be used with -i or -a.
+                                       Cannot be used with -i, -a, -f or --raw.
   --allow-failures                     Report operations that fail, but still
                                        exit with code 0. Without this option the
                                        command runs every operation, prints a
                                        summary of what failed and exits with
                                        code 1.
   -e, --entities-file <entities-file>  Name of the entity file. Cannot be used
-                                       with -i.
+                                       with -i or --raw.
   -f, --file [file]                    Export file if -x or -a is provided.
                                        Cannot be used with -A.
   -i, --entity-id <id>                 Config entity id/name. E.g. "managed",
@@ -46,8 +46,8 @@ Options:
                                        (pick from config entity)
   -M, --modified-properties            Include modified properties in export
                                        (e.g. lastModifiedDate, lastModifiedBy,
-                                       createdBy, creationDate, etc.) (default:
-                                       false)
+                                       createdBy, creationDate, etc.). Cannot be
+                                       used with --raw. (default: false)
   -N, --no-metadata                    Does not include metadata in the export
                                        file.
   -r, --raw                            Export the configuration object as IDM

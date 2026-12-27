@@ -28,7 +28,7 @@ Deployment: Cloud-only
 
 Options:
   -a, --all                        Export all workflows to a single file. Cannot
-                                   be used with -i or -A.
+                                   be used with -i, -A or --no-extract.
   -A, --all-separate               Export all workflows as separate files
                                    <workflow-id>.workflow.json. Cannot be used
                                    with -i, -f or -a.

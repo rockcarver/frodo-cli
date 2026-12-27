@@ -6,6 +6,12 @@ exports[`CLI help interface for 'config pull' should be expected english 1`] = `
 [Experimental] Export configuration optimized for CI/CD pipelines (format
 compatible with fr-config-manager).
 
+Where an object holds a secret that the tenant answers in the clear, its file
+holds a variable, \${TYPE_REALM_OBJECT_MEMBER}, in its place and a warning names
+it; a push fills it from the variable of that name. The OAuth2 client files of
+\`oauth-clients\` and \`oauth2-agents\` do this for key sets only, and \`raw\` writes
+what the tenant answers.
+
 Options:
   -h, --help                 Help
   -hh, --help-more           Help with all options.
@@ -42,7 +48,9 @@ Commands:
                              policy.
   email-provider             [Experimental] Export email provider configuration.
   email-templates            [Experimental] Export email-templates objects.
-  endpoints                  [Experimental] Export custom endpoints.
+  endpoints                  [Experimental] Export custom endpoints. The
+                             built-in endpoints of Identity Governance are not
+                             exported.
   idm-authentication         [Experimental] Export idm authentication config.
   iga-workflows              [Experimental] [Cloud-only] Export iga-workflows.
   internal-roles             [Experimental] Export internal roles.

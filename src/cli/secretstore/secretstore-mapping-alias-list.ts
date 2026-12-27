@@ -2,8 +2,8 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { listSecretStoreMappingAliases } from '../../ops/SecretStoreOps';
-import { printMessage, verboseMessage } from '../../utils/Console';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const {
@@ -45,7 +45,7 @@ export default function setup() {
       new Option('-s, --secret-id <secret-id>', 'Secret label of the mapping.')
     )
     .addOption(
-      new Option('-l, --long', 'Long with active statuses').default(
+      new Option('-l, --long', 'Long with active statuses.').default(
         false,
         'false'
       )

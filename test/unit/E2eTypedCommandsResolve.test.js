@@ -36,7 +36,7 @@ const COLLECTED_FILE =
   /^(config-manager-.+\.test\.js|service-import\.e2e\.test\.js|config-import\.e2e\.test\.js|iga-workflow-delete\.e2e\.test\.js)$/;
 
 /** Fewer files or commands than this means the collector found too little. */
-const FLOOR = { files: 98, commands: 249 };
+const FLOOR = { files: 97, commands: 248 };
 
 /** The renamed commands (verb and old name) that no e2e test types: they have no e2e test. */
 const NOT_TYPED_BY_AN_E2E_TEST = [

@@ -7,12 +7,16 @@ import {
   type SecretSkeleton,
   type VersionOfSecretSkeleton,
 } from '@rockcarver/frodo-lib';
-import {
-  configManagerDeleteSecrets,
-  showSecretDeletePlan,
-} from '../../configManagerOps/FrConfigSecretOps';
-import c from '../../utils/ColorTheme';
+import { causeOf } from '../../utils/advice/ErrorCause';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import { refuseListedId } from '../../utils/ListedId';
+import {
+  countItems,
+  recordImportOfFile,
+} from '../../utils/operation/ImportItems';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import c from '../../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -26,12 +30,11 @@ import {
   succeedSpinner,
   updateProgressIndicator,
   warnSpinner,
-} from '../../utils/Console';
-import { causeOf } from '../../utils/ErrorCause';
-import { countItems, recordImportOfFile } from '../../utils/ImportItems';
-import { refuseListedId } from '../../utils/ListedId';
-import { OperationRun } from '../../utils/OperationRun';
-import { printable } from '../../utils/PlainName';
+} from '../../utils/terminal/Console';
+import {
+  configManagerDeleteSecrets,
+  showSecretDeletePlan,
+} from '../configManager/FrConfigSecretOps';
 import wordwrap from '../utils/Wordwrap';
 
 const { resolveUserName } = frodo.idm.managed;
@@ -1113,10 +1116,14 @@ export function createPruneRun(allowFailures = false): OperationRun {
  * End the run of a prune with its one summary, for a command that does not
  * delete (a dry run, a declined question, nothing to delete).
  * @param {SecretPruneCheck} check what the check of the secrets found
+ * @param {object} settings `forgive`: false after a no, which is exit code 1 whatever `--allow-failures` says. Default: true
  * @returns {boolean} true if the command succeeded: nothing failed, or something failed and `--allow-failures` was given
  */
-export function finishPrune(check: SecretPruneCheck): boolean {
-  return check.run.finish();
+export function finishPrune(
+  check: SecretPruneCheck,
+  settings?: { forgive?: boolean }
+): boolean {
+  return check.run.finish(settings);
 }
 
 /**

@@ -6,7 +6,7 @@ import {
   importVariablesFromFile,
   importVariablesFromFiles,
 } from '../../ops/cloud/VariablesOps';
-import { printMessage } from '../../utils/Console';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

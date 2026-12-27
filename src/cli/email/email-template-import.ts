@@ -7,7 +7,7 @@ import {
   importEmailTemplatesFromFiles,
   importFirstEmailTemplateFromFile,
 } from '../../ops/EmailTemplateOps';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -42,8 +42,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Import all email templates from single file. Cannot be used with -i or -A.'
-      ).conflicts(['templateId', 'allSeparate'])
+        'Import all email templates from single file. Cannot be used with -i, -A or --raw.'
+      ).conflicts(['templateId', 'allSeparate', 'raw'])
     )
     .addOption(
       new Option(

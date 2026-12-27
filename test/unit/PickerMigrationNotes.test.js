@@ -17,7 +17,7 @@ const text = migration.replace(/\\\|/g, '|');
 const [upgrading5] = text.split('## Upgrading to 4.x');
 
 const ERRORS = [
-  "error: one of '-i, --id <id> | -a, --all' is required to choose what to delete",
+  "error: one of '-i, --service-id <service-id> | -a, --all' is required to choose what to delete",
   "error: one of '-a, --all | -A, --all-separate | -i, --policy-id <policy-id>' is required to choose what to export",
   "error: all of '-i, --secretstore-id <secretstore-id> + -s, --secret-id <secret-id> + -a, --aliases <aliases>' are required to choose the mapping to create",
   "error: all of '-i, --secretstore-id <secretstore-id> + -s, --secret-id <secret-id> + -a, --alias <alias>' are required to choose the alias to create",

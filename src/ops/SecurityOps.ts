@@ -1,4 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import {
   frodo,
@@ -6,46 +5,65 @@ import {
   state,
   type ScanSecurityOptions,
   type SecurityBaseline,
-  type SecurityCatalogueInput,
   type SecurityCheck,
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
   type SecurityDocumentation,
+  type SecurityFinding,
+  type SecurityMitigation,
+  type SecurityMitigationEntry,
+  type SecurityMitigationPlan,
   type SecurityResolvedWrite,
   type SecurityRisk,
   type SecurityScanReport,
   type SecuritySourceReader,
-  type SecurityVersions,
+  type SecuritySubjectListers,
 } from '@rockcarver/frodo-lib';
 import sanitizeFilename from 'sanitize-filename';
-import packageJson from '../../package.json' with { type: 'json' };
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
+import {
+  normalizedHost,
+  sameHost,
+  savedConnectionProfiles,
+} from '../utils/connection/SavedProfiles';
+import {
+  loadSecurityChecks,
+  localOptions,
+  pathExists,
+  readJson,
+  runtimeVersions,
+  SecurityDirectory,
+  type LocalOptions,
+  type SecurityCatalogueOptions,
+} from '../utils/domain/SecurityCatalogue';
+import { terminalProgress } from '../utils/operation/TerminalProgress';
+import { OperationRun } from '../utils/OperationRun';
+import { printable, shownName } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
+  printDocument,
   printError,
   printMessage,
   verboseMessage,
-  type MessageType,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { fsFileSetWriter } from '../utils/FsFileSetWriter';
-import { OperationRun } from '../utils/OperationRun';
-import { sameHost, savedConnectionProfiles } from '../utils/SavedProfiles';
+} from '../utils/terminal/Console';
+import {
+  displayWidth,
+  neutralise,
+  wrapToWidth,
+  type DocumentPart,
+  type Paint,
+} from '../utils/terminal/PropertyLayout';
 import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
-const SecurityDirectory = '.frodo/security-scan';
-const DefaultConfigFile = `${SecurityDirectory}/config.json`;
-const DefaultLayerDirectory = `${SecurityDirectory}/layers`;
 
-export interface SecurityOptions {
+export interface SecurityOptions extends SecurityCatalogueOptions {
   json?: boolean;
   baseline?: string;
-  policy?: string;
-  catalogue?: string[];
-  allowCustomAutomatic?: boolean;
-  customLayerWarning?: boolean;
   checks?: string[];
   families?: string[];
   findingId?: string;
@@ -57,8 +75,9 @@ export interface SecurityOptions {
   reason?: string;
   owner?: string;
   expires?: string;
-  config?: string;
   readSource?: SecuritySourceReader;
+  /** Test seam: the lists of the subjects that `describe` searches, as `readSource` stands for what is read of them. */
+  listers?: SecuritySubjectListers;
   /** Test seam for host-independent multi-realm composition. */
   readRealms?: () => Promise<{ name: string; parentPath: string | null }[]>;
   /** The realm to look at. Without one (or with the default that stands for none), every realm is. */
@@ -66,39 +85,6 @@ export interface SecurityOptions {
   skipped?: boolean;
   allowFailures?: boolean;
   references?: boolean;
-  /** Test seam for unreleased catalogue version gates. */
-  versions?: SecurityVersions;
-}
-
-interface LocalConfiguration {
-  customLayerWarnings?: boolean;
-  allowCustomAutomatic?: boolean;
-}
-
-/**
- * Reads a JSON file of the working directory. A byte order mark at the start of the text (an editor
- * on Windows puts one there) is not part of the JSON.
- * @param file the file, relative to the working directory or absolute
- * @returns the parsed JSON
- * @throws {FrodoError} if the file cannot be read or is not JSON; the message names the file
- */
-function readJson<T>(file: string): T {
-  const path = getFilePath(file, false);
-  let text: string;
-  try {
-    text = readFileSync(path, 'utf8');
-  } catch (error) {
-    throw new FrodoError(`Error reading file ${path}`, error);
-  }
-  try {
-    return JSON.parse(text.replace(/^\uFEFF/, '')) as T;
-  } catch (error) {
-    throw new FrodoError(`Error parsing JSON from ${path}`, error);
-  }
-}
-
-function pathExists(file: string): boolean {
-  return existsSync(getFilePath(file, false));
 }
 
 /** The realm that the command was told to look at, or undefined when it was not told one: every realm then. */
@@ -107,16 +93,6 @@ function namedRealm(options: SecurityOptions): string | undefined {
     ? options.realm
     : undefined;
 }
-
-function runtimeVersions(options: SecurityOptions) {
-  if (options.versions)
-    return { ...options.versions, cli: packageJson.version };
-  const versions = frodo.security.checks.status().versions;
-  if (!versions) throw new Error('Unable to determine frodo-lib version');
-  return { ...versions, cli: packageJson.version };
-}
-
-type LocalOptions = ReturnType<typeof localOptions>;
 
 function scanArguments(
   local: LocalOptions,
@@ -132,40 +108,6 @@ function scanArguments(
     families: options.families,
     readSource: options.readSource,
     versions: runtimeVersions(options),
-  };
-}
-
-function localOptions(options: SecurityOptions): {
-  layers: SecurityCatalogueInput[];
-  policy?: Record<string, unknown>;
-  allowCustomAutomatic: boolean;
-  customLayerWarnings: boolean;
-} {
-  const configFile = options.config ?? DefaultConfigFile;
-  const config = pathExists(configFile)
-    ? readJson<LocalConfiguration>(configFile)
-    : {};
-  const defaultPolicy = `${SecurityDirectory}/policy.json`;
-  const policyFile =
-    options.policy ?? (pathExists(defaultPolicy) ? defaultPolicy : undefined);
-  const defaultLayers = pathExists(DefaultLayerDirectory)
-    ? readdirSync(getFilePath(DefaultLayerDirectory, false), {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
-        .map((entry) => `${DefaultLayerDirectory}/${entry.name}`)
-        .sort()
-    : [];
-  return {
-    layers: [...defaultLayers, ...(options.catalogue ?? [])].map((file) =>
-      readJson<SecurityCatalogueInput>(file)
-    ),
-    policy: policyFile ? readJson(policyFile) : undefined,
-    allowCustomAutomatic:
-      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
-    customLayerWarnings:
-      options.customLayerWarning !== false &&
-      config.customLayerWarnings !== false,
   };
 }
 
@@ -288,57 +230,6 @@ function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
   return loaded;
 }
 
-/** The user information of a URL (`https://user:password@host/am`) after its scheme. */
-const USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i;
-
-/**
- * A host as the comparison of environments reads it: the user information is no part of the identity of a tenant
- * (a baseline made with one password is the baseline of the same host typed with another), the case and a trailing
- * slash are none either.
- */
-function normalizedHost(host: string): string {
-  return host.replace(USER_INFO, '$1').trim().replace(/\/+$/, '').toLowerCase();
-}
-
-/**
- * A host without the user information that a URL may carry (`https://user:password@host/am`), which is
- * written `***@` the way the library writes the user information of a redirect URI. A secret that was typed
- * into the host must not reach a report or a baseline, which are made to be shared.
- * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md
- * @param host the host as it was given
- * @returns the host with the user information masked
- */
-function maskedUserInfo(host: string): string {
-  return host.replace(USER_INFO, '$1***@');
-}
-
-/**
- * The report with the host of its environment, and of the baseline that it holds, without user information.
- * The library records the host exactly as given.
- * @param report the report of one realm
- * @returns the same report with the host masked
- */
-function withMaskedHost(report: SecurityScanReport): SecurityScanReport {
-  const masked = <T>(environment: T): T => {
-    const { host } = (environment ?? {}) as { host?: unknown };
-    return typeof host === 'string' && maskedUserInfo(host) !== host
-      ? { ...environment, host: maskedUserInfo(host) }
-      : environment;
-  };
-  return {
-    ...report,
-    environment: masked(report.environment),
-    ...(report.nextBaseline
-      ? {
-          nextBaseline: {
-            ...report.nextBaseline,
-            environment: masked(report.nextBaseline.environment),
-          },
-        }
-      : {}),
-  };
-}
-
 /**
  * Whether a baseline file may be compared with what this run scans. A baseline records the host and
  * the deployment type it was made for; the finding ids do not hold either, so the findings of one
@@ -366,15 +257,11 @@ function belongsToThisEnvironment(
     !!deployment &&
     recorded.deployment !== deployment;
   if (!otherHost && !otherDeployment) return true;
+  // a saved connection profile or a baseline of an earlier version may hold user information, which no message says
   const describe = (where: unknown, kind: unknown) =>
-    `${typeof where === 'string' ? where : 'an unknown host'} (${typeof kind === 'string' ? kind : 'unknown deployment type'})`;
-  const was = describe(
-    typeof recorded?.host === 'string'
-      ? maskedUserInfo(recorded.host)
-      : recorded?.host,
-    recorded?.deployment
-  );
-  const now = describe(host ? maskedUserInfo(host) : host, deployment);
+    `${typeof where === 'string' ? removeUserInfo(where) : 'an unknown host'} (${typeof kind === 'string' ? kind : 'unknown deployment type'})`;
+  const was = describe(recorded?.host, recorded?.deployment);
+  const now = describe(host, deployment);
   if (options.baseline) {
     printMessage(
       `WARNING baseline ${loaded.file} was made for ${was}, not for ${now}; its records are compared anyway`,
@@ -481,15 +368,19 @@ function publicScanReport(
   return output;
 }
 
+/**
+ * One line of the guides of `scan --references`, wrapped at the terminal (80 columns when there is none), with the
+ * hanging indent of its own prefix. The description of a finding or a check lays its guides out with the rest of
+ * the document (`guidesSection`), not with this.
+ */
 function printDetail(
   label: string,
   value: string,
-  options: { indent?: string; type?: MessageType; width?: number } = {}
+  options: { indent?: string } = {}
 ): void {
   const indent = options.indent ?? '';
-  const type = options.type ?? 'data';
   const prefix = `${indent}${label ? `${label}${value ? ': ' : ''}` : ''}`;
-  const width = options.width ?? process.stdout.columns ?? 80;
+  const width = process.stdout.columns ?? 80;
   // Measure uncolored text before Console applies any message styling.
   for (const [index, line] of wrapText(
     value,
@@ -497,10 +388,11 @@ function printDetail(
   ).entries())
     printMessage(
       `${index === 0 ? prefix : ' '.repeat(prefix.length)}${line}`,
-      type
+      'data'
     );
 }
 
+/** The `Guides:` block of `scan --references`. A description prints its guides through `guidesSection`. */
 function printGuides(guides: SecurityDocumentation[] | undefined): void {
   if (!guides?.length) return;
   printMessage('Guides:', 'data');
@@ -515,27 +407,42 @@ function printGuides(guides: SecurityDocumentation[] | undefined): void {
   }
 }
 
-function printManualMitigationRoute(
-  manual: SecurityCheck['mitigation']['manual']
-): void {
-  if (!manual) return;
-  if (manual.console)
-    printDetail('Console route', manual.console, { indent: '  ' });
-  if (manual.rest) printDetail('REST route', manual.rest, { indent: '  ' });
-  // manual.docs and check.guide are already de-duplicated into documentation.
+/** What a mitigation says about the one level it is for: the level, and whether it is the hard stop of its check. */
+type MitigationLevel = Pick<SecurityMitigationPlan, 'level' | 'hardStop'>;
+
+/**
+ * Whether the mitigations of a finding or of a check need their level in what is printed. A check that has one level
+ * prints what it printed before levels existed; a list of several, or a single mitigation that is not level 1 or is a
+ * hard stop, says which level each is for.
+ */
+function showsLevels(mitigations: MitigationLevel[]): boolean {
+  return (
+    mitigations.length > 1 ||
+    mitigations.some(
+      (mitigation) => mitigation.level !== 1 || mitigation.hardStop
+    )
+  );
 }
 
-function printExplanation(
-  subject: Pick<SecurityCheck, 'explanation' | 'risk' | 'riskRationale'>
-): void {
-  if (subject.riskRationale) printDetail('Severity', subject.riskRationale);
-  if (subject.explanation) printDetail('Impact', subject.explanation);
-  else
-    printDetail(
-      'Impact',
-      "No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
-      { type: 'warn' }
-    );
+/**
+ * The label of one mitigation. The hard stop of a check is called by its word and has no number here: it is asked
+ * for by its word and never by its number, and the library refuses a number that names it.
+ */
+function mitigationLabel(mitigation: MitigationLevel, levels: boolean): string {
+  if (!levels) return 'Mitigation';
+  return mitigation.hardStop
+    ? 'Mitigation (hard stop)'
+    : `Mitigation (level ${mitigation.level})`;
+}
+
+/**
+ * The strategy of the mitigation of level 1 of a check, the level that every call uses unless it asks for another,
+ * or a dash for a check that has no mitigation at that level.
+ */
+function levelOneStrategy(mitigations: SecurityMitigationEntry[]): string {
+  return (
+    mitigations.find((mitigation) => mitigation.level === 1)?.strategy ?? '-'
+  );
 }
 
 function formatRisk(risk: SecurityRisk, label: string): string {
@@ -549,28 +456,311 @@ function overrideMark(layer: string | undefined): string {
   return layer ? ` (risk set by custom layer ${layer})` : '';
 }
 
-function printRisk(risk: SecurityRisk, overriddenBy?: string): void {
-  printMessage(
-    `Risk: ${formatRisk(risk, risk.toUpperCase())}${overrideMark(overriddenBy)}`,
-    'data'
-  );
-}
-
 function definitionLabel(origin: SecurityCheck['origin']): string {
   return origin === 'custom'
     ? 'Custom (customer-provided)'
     : 'Bundled with Frodo';
 }
 
+/**
+ * The heading of a group of findings that one check reported, the same in every output that groups findings
+ * (`scan` and `baseline diff`): the name of the check, its id in parentheses and the count, for example
+ * `Account lockout disabled (authn.lockout-disabled) — 1 finding`. The id is the stable name of a check; the id of
+ * a finding starts with the family of the check, which several checks share, and ends with a hash that differs
+ * for every subject. A check without a name (a definition of a customer layer need not have one) is shown by its
+ * id alone, which is then not repeated. The name and the id are shown as {@link printable} shows text, so that a
+ * control or format character in the definition of a customer layer cannot break the line or change what the
+ * terminal shows.
+ */
+function groupHeading(
+  subject: Pick<SecurityComparedFinding, 'name' | 'check'>,
+  count: number
+): string {
+  const id = printable(subject.check);
+  const name =
+    typeof subject.name === 'string' && subject.name.trim()
+      ? printable(subject.name)
+      : '';
+  const label = name && name !== id ? `${name} (${id})` : id;
+  return `${label} — ${count} ${count === 1 ? 'finding' : 'findings'}`;
+}
+
+/** The most characters that the title of a finding takes in the summary of a scan. */
+const SUMMARY_TITLE_LENGTH = 200;
+/**
+ * The most characters that the steps of a path take in the summary of a scan, and that one node name and one outcome
+ * take in it.
+ */
+const SUMMARY_PATH_LENGTH = 160;
+const SUMMARY_NAME_LENGTH = 40;
+const SUMMARY_OUTCOME_LENGTH = 24;
+const STEP_ARROW = ' -> ';
+const CUT_MARK = '...';
+
+/** The outcome of a node that has only one, which a path does not have to say. */
+const SOLE_OUTCOME = 'outcome';
+/**
+ * The node types that have, or whose script or author may give them, this outcome beside others (a configuration
+ * provider, a scripted decision, a custom node): there it is written, because a path does not say how many outcomes a
+ * node has.
+ */
+const HAS_OTHER_OUTCOMES =
+  /^(?:ConfigProviderNode$|ScriptedDecisionNode$|designer-)/;
+/**
+ * The plainly ordinary outcomes by which a journey goes on, in lower case. Only a step that left by one of them may be
+ * cut from a path. Any other outcome, one that nobody knows included, can be what a finding is about, so its step stays.
+ */
+const ORDINARY_OUTCOMES = [SOLE_OUTCOME, 'true', 'success'];
+/** Some nodes end the id of an outcome in `Outcome` (`successOutcome`): the word before it says what it is. */
+const OUTCOME_SUFFIX = /(?<=.)[\s_-]*outcome$/;
+/** A page gives the outcome of a node inside it with the id of that node in front, which tells a reader nothing. */
+const CHILD_NODE_PREFIX = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}-/i;
+
+/**
+ * Text that holds what a tenant says, as one line of the summary of a scan writes it: as `describe` writes it (control
+ * and format characters written out, line breaks among them), and a run of blanks as one space.
+ */
+function oneLine(text: string): string {
+  return neutralise(text).replace(/\s+/g, ' ').trim();
+}
+
+/** A text cut after a number of characters, and marked as cut. */
+function shortened(
+  text: string,
+  length: number
+): { text: string; cut: boolean } {
+  const characters = [...text];
+  return characters.length > length
+    ? { text: `${characters.slice(0, length).join('')}${CUT_MARK}`, cut: true }
+    : { text, cut: false };
+}
+
+/**
+ * A label of a journey path, `name[node type]outcome`, taken apart, or nothing when it is of another shape (a marker, or
+ * anything else). The name and the outcome may hold brackets of their own, so the node type is the last word in brackets
+ * that names a node, and the last word in brackets when none does.
+ */
+function labelParts(
+  label: string
+): { name: string; type: string; outcome: string } | undefined {
+  const groups = [...label.matchAll(/\[([\w.-]+)\]/g)];
+  const group =
+    groups.filter(([, type]) => /Node$|^designer-/.test(type)).pop() ??
+    groups.pop();
+  if (!group) return undefined;
+  return {
+    name: label.slice(0, group.index),
+    type: group[1],
+    outcome: label.slice(group.index + group[0].length),
+  };
+}
+
+/**
+ * One step of a journey path, as the summary of a scan shows it. The library writes a step as
+ * `name[node type]outcome`. The summary writes the name, or the node type when the node has no name, and then the
+ * outcome by which the path leaves the node, unless that is the only one the node has. A step of another shape (the mark
+ * of a path that the library cut) is shown as it is. `ordinary` says that the step may be cut from a path that is too
+ * long.
+ */
+function pathStep(
+  step: string,
+  nameLength = SUMMARY_NAME_LENGTH
+): {
+  text: string;
+  cut: boolean;
+  ordinary: boolean;
+} {
+  const {
+    name: displayName = step,
+    type: nodeType = '',
+    outcome = '',
+  } = labelParts(step) ?? {};
+  const name = shortened(oneLine(displayName) || nodeType, nameLength);
+  const taken = oneLine(outcome.replace(CHILD_NODE_PREFIX, ''));
+  if (!taken || (taken === SOLE_OUTCOME && !HAS_OTHER_OUTCOMES.test(nodeType)))
+    return { ...name, ordinary: true };
+  const way = shortened(taken, SUMMARY_OUTCOME_LENGTH);
+  return {
+    text: `${name.text} (${way.text})`,
+    cut: name.cut || way.cut,
+    ordinary: ORDINARY_OUTCOMES.includes(
+      taken.toLowerCase().replace(OUTCOME_SUFFIX, '')
+    ),
+  };
+}
+
+/**
+ * The path of a CRITICAL journey finding as one line: the steps in order, or nothing for any other finding. A path that
+ * is too long always keeps its first and last steps, which say how the journey is entered and how it reaches Success,
+ * and every step that left by another outcome than an ordinary one, however long the line gets. While it stays short, it
+ * also keeps steps with an ordinary outcome, from both ends.
+ */
+function summaryPath(
+  finding: SecurityFinding
+): { text: string; cut: boolean } | undefined {
+  const path = finding.evidence?.path;
+  if (
+    finding.risk !== 'critical' ||
+    finding.subject.type !== 'journey' ||
+    !Array.isArray(path) ||
+    !path.length
+  )
+    return undefined;
+  const steps = path.map((step) => pathStep(String(step)));
+  const whole = steps.map((step) => step.text).join(STEP_ARROW);
+  if (whole.length <= SUMMARY_PATH_LENGTH)
+    return { text: whole, cut: steps.some((step) => step.cut) };
+  const last = steps.length - 1;
+  const fromBothEnds = steps.map((_, index) =>
+    index % 2 ? last - (index - 1) / 2 : index / 2
+  );
+  const shown = new Set([
+    0,
+    last,
+    ...steps.flatMap((step, index) => (step.ordinary ? [] : [index])),
+  ]);
+  const line = () =>
+    steps
+      .flatMap((step, index) => {
+        if (shown.has(index)) return [step.text];
+        return index === 0 || shown.has(index - 1) ? [CUT_MARK] : [];
+      })
+      .join(STEP_ARROW);
+  for (const index of fromBothEnds) {
+    if (shown.has(index)) continue;
+    shown.add(index);
+    if (line().length > SUMMARY_PATH_LENGTH) {
+      shown.delete(index);
+      break;
+    }
+  }
+  // the steps that are always kept can be all of them, and then only a cut name or outcome is missing
+  return {
+    text: line(),
+    cut: shown.size < steps.length || steps.some((step) => step.cut),
+  };
+}
+
+/** What the library puts before the node by which a journey is entered; that label has no outcome after the node. */
+const ENTRY_STEP = '[entry]';
+
+/**
+ * One new step of a way to Success, as `scan`, `update` and `describe` write it: the node and the outcome by which the
+ * way leaves it, or, for the way into a journey, `start ->` and the first node. The name of an inner journey stands
+ * before its steps. A step is shown with more of its name than in a path, because it is one line of its own.
+ */
+function newStepText(step: string): string {
+  // any other step ends with the outcome by which its node is left, so a node named like the mark is not taken for it
+  const at = step.endsWith(']') ? step.indexOf(ENTRY_STEP) : -1;
+  if (at < 0) return pathStep(step, SUMMARY_PATH_LENGTH).text;
+  const node = pathStep(
+    step.slice(at + ENTRY_STEP.length),
+    SUMMARY_PATH_LENGTH
+  ).text;
+  return `${oneLine(step.slice(0, at))} start${STEP_ARROW}${node}`.trim();
+}
+
+/** What a comparison with the baseline says of a finding beside its status. */
+function baselineMarks(finding: SecurityComparedFinding): string[] {
+  return [
+    ...(finding.reduced ? ['reduced'] : []),
+    ...(finding.changed?.length ? ['changed since you reviewed it'] : []),
+  ];
+}
+
+/** The line of one finding: its id, risk and status, its title, and what the baseline marks. */
+function findingLine(finding: SecurityComparedFinding): string {
+  const severity = formatRisk(
+    finding.risk,
+    `[${finding.risk.toUpperCase()}/${finding.status}]`
+  );
+  const marks = baselineMarks(finding);
+  return `  ${finding.id} ${severity} ${shortened(oneLine(finding.title), SUMMARY_TITLE_LENGTH).text}${overrideMark(finding.riskOverriddenBy)}${marks.length ? ` (${marks.join(', ')})` : ''}`;
+}
+
+/** The lines under a finding line for the new steps of a reopened journey and for the records it takes the place of. */
+function printComparisonDetail(finding: SecurityComparedFinding): void {
+  for (const step of finding.newSteps ?? [])
+    printMessage(`    new step: ${newStepText(step)}`, 'data');
+  if (finding.supersedes?.length)
+    printMessage(
+      `    supersedes: ${finding.supersedes.map(oneLine).join(', ')}`,
+      'data'
+    );
+}
+
+/**
+ * The accepted journey findings that have more than one way to Success, when the baseline takes in their ways: the
+ * acceptance then covers all of them, so they are worth reading once.
+ */
+function printMultipleWays(ids: string[]): void {
+  if (!ids.length) return;
+  printMessage(
+    `  ${ids.length} accepted journey ${ids.length === 1 ? 'finding has' : 'findings have'} more than one way to Success; the acceptance in the baseline covers all of them as they are now: ${ids.map(oneLine).join(', ')}`,
+    'data'
+  );
+}
+
+/** How to accept a reopened finding again: the update comes first, because the baseline still holds what was accepted. */
+function printAcceptAgain(path: string): void {
+  printMessage(
+    c.muted(
+      `  Accept a reopened finding again: frodo security baseline update -b <file> <connection> ${path}, then frodo security baseline accept -i <finding-id> -b <file> --reason <text> --owner <who>`
+    ),
+    'data'
+  );
+}
+
+/**
+ * The counts of the outcome lines: what is new, reopened and resolved, and, when a record is one of them, what is
+ * withdrawn and superseded.
+ */
+function comparisonCounts(
+  count: (status: SecurityComparisonStatus) => number
+): string {
+  return (['new', 'reopened', 'resolved', 'withdrawn', 'superseded'] as const)
+    .filter(
+      (status) =>
+        (status !== 'withdrawn' && status !== 'superseded') || count(status)
+    )
+    .map((status) => `${count(status)} ${status}`)
+    .join(', ');
+}
+
+/** The line of a record that is gone: its key, what became of it, its check and its subject. */
+function goneLine(record: SecurityScanReport['gone'][number]): string {
+  const by = record.gone.check
+    ? `, now reported by ${oneLine(record.gone.check)}`
+    : '';
+  return `${oneLine(record.id)} [${record.gone.outcome}] ${oneLine(record.check)} ${oneLine(subjectText(record.subject))}${by}`;
+}
+
+/** The records of the baseline that no finding is about any more, each with what became of it. */
+function printGoneRecords(records: SecurityScanReport['gone']): void {
+  if (!records.length) return;
+  printMessage(
+    c.heading(
+      `Gone from the scan — ${records.length} ${records.length === 1 ? 'record' : 'records'}`
+    ),
+    'data'
+  );
+  for (const record of records) printMessage(`  ${goneLine(record)}`, 'data');
+}
+
+/**
+ * The report of one realm. `listGone` adds the list of the records that are gone, which `baseline diff` shows and
+ * `scan` only counts.
+ */
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
-  references = false
+  references = false,
+  listGone = false
 ): void {
-  const path = report.environment.realms.join(', ');
+  const path = oneLine(report.environment.realms.join(', '));
   printMessage(c.realmHeading(`Security scan: ${path}`), 'data');
   printMessage(
-    `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
+    `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
     'data'
   );
   const { coverage } = report;
@@ -615,12 +805,7 @@ function printScanReport(
     group.push(finding);
     groups.set(finding.check, group);
   }
-  const severity = (finding: SecurityComparedFinding): string =>
-    formatRisk(
-      finding.risk,
-      `[${finding.risk.toUpperCase()}/${finding.status}]`
-    );
-  for (const [check, findings] of groups) {
+  for (const findings of groups.values()) {
     // --risk hides lines, not counts; a group with no line left has no heading and no guides to show
     const shown = findings.filter(
       (finding) =>
@@ -629,23 +814,30 @@ function printScanReport(
     );
     if (!shown.length) continue;
     const subject = findings[0];
-    const noun = findings.length === 1 ? 'finding' : 'findings';
-    printMessage(
-      c.heading(`${subject.name ?? check} — ${findings.length} ${noun}`),
-      'data'
-    );
+    printMessage(c.heading(groupHeading(subject, findings.length)), 'data');
     if (references)
       printGuides(
         subject.documentation ??
           subject.guide?.map((reference) => ({ reference }))
       );
     for (const finding of shown) {
-      printMessage(
-        `  ${finding.id} ${severity(finding)} ${finding.title}${overrideMark(finding.riskOverriddenBy)}`,
-        'data'
-      );
+      printMessage(findingLine(finding), 'data');
+      const route = summaryPath(finding);
+      if (route) {
+        printMessage(`    path: ${route.text}`, 'data');
+        if (route.cut)
+          printMessage(
+            c.muted(
+              `    Whole path: frodo security describe -i ${finding.id} <connection> ${path}`
+            ),
+            'data'
+          );
+      }
+      printComparisonDetail(finding);
     }
   }
+  printMultipleWays(report.multipleWays);
+  if (listGone) printGoneRecords(report.gone);
   if (
     report.findings.some(
       (finding) => finding.status === 'new' || finding.status === 'reopened'
@@ -658,6 +850,8 @@ function printScanReport(
       'data'
     );
   }
+  if (report.findings.some((finding) => finding.status === 'reopened'))
+    printAcceptAgain(path);
 }
 
 function printOverallScanReport(
@@ -668,7 +862,7 @@ function printOverallScanReport(
     reports.reduce((sum, report) => sum + report.summary.byStatus[status], 0);
   printMessage(c.heading('Overall scan result'), 'data');
   printMessage(
-    `  Realms scanned: ${reports.length}/${discoveredRealms}; findings: ${reports.reduce((sum, report) => sum + report.summary.total, 0)} (${total('new')} new, ${total('reopened')} reopened, ${total('resolved')} resolved); incomplete coverage: ${reports.filter((report) => report.exitCode === 2).length} realm(s)`,
+    `  Realms scanned: ${reports.length}/${discoveredRealms}; findings: ${reports.reduce((sum, report) => sum + report.summary.total, 0)} (${comparisonCounts(total)}); incomplete coverage: ${reports.filter((report) => report.exitCode === 2).length} realm(s)`,
     reports.some((report) => report.exitCode === 2) ? 'warn' : 'data'
   );
 }
@@ -683,14 +877,27 @@ function realmPathOf(realm: {
     : `${realm.parentPath ?? ''}/${realm.name}`.replace(/^\/\//, '/');
 }
 
+/** What a run over the realms needs of the answer of a realm: a scan report holds it, and so does what `describe` asks. */
+type RealmAnswer = Pick<SecurityScanReport, 'findings' | 'exitCode'>;
+
 /** What a run over the realms did. */
-interface RealmRun {
-  /** The report of every realm that was scanned, in the order of the realms. */
-  reports: SecurityScanReport[];
+interface RealmRun<Answer extends RealmAnswer = SecurityScanReport> {
+  /** The answer of every realm that was looked at, in the order of the realms. */
+  reports: Answer[];
   /** How many realms the run was to scan. */
   total: number;
   /** Whether a realm could not be scanned: its error is printed and named in the summary. */
   failed: boolean;
+}
+
+/** What a run over the realms asks of each of them, and when it stops. */
+interface RealmQuestion<Answer extends RealmAnswer> {
+  ask: (path: string) => Promise<Answer>;
+  /** Called with the answer of a realm right after it was given. */
+  onAnswer?: (answer: Answer) => void;
+  /** The run stops after the first realm whose answer this accepts. */
+  stopWhen?: (answer: Answer) => boolean;
+  allowFailures?: boolean;
 }
 
 /** What a run over the realms asks of each scan. */
@@ -714,10 +921,60 @@ interface RealmRunSettings {
   allowFailures?: boolean;
 }
 
+/** What the progress of a run says while the realm is scanned: the realm path is tenant text. */
+function scanning(path: string): string {
+  return `Scanning ${shownName(path)}`;
+}
+
+/** The texts that the message of an error is made of: those that a server answered, and those of the errors under it. */
+function errorTexts(error: unknown, seen = new Set<unknown>()): string[] {
+  if (!error || typeof error !== 'object' || seen.has(error)) return [];
+  seen.add(error);
+  const { message, originalErrors, config, response } = error as {
+    message?: unknown;
+    originalErrors?: unknown;
+    config?: { url?: unknown };
+    response?: { data?: Record<string, unknown> };
+  };
+  const answer = ['error', 'reason', 'message', 'detail', 'error_description'];
+  // the body as the server sent it, and as the library writes it into a message
+  const printed = response?.data
+    ? (frodo.utils.getPrintableResponseData(error) as Record<string, unknown>)
+    : undefined;
+  return [
+    message,
+    config?.url,
+    ...answer.flatMap((member) => [
+      response?.data?.[member],
+      printed?.[member],
+    ]),
+    ...(Array.isArray(originalErrors) ? originalErrors : []).flatMap((under) =>
+      errorTexts(under, seen)
+    ),
+  ].filter((text): text is string => typeof text === 'string' && !!text);
+}
+
 /**
- * Scans the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
- * The scan of one realm is independent of the others: one that fails does not stop the run, and the
- * run ends in one summary of what failed (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+ * Prints an error of a scan as every error is printed, with each text that it is made of written out as `describe`
+ * writes text, so that what a server answered keeps to its own line of the block.
+ */
+function printScanError(error: Error, message?: string): void {
+  // the longer texts first: one can hold another
+  const texts = errorTexts(error).sort((one, two) => two.length - one.length);
+  printError(error, message, (block) =>
+    texts
+      .reduce(
+        (written, text) => written.split(text).join(neutralise(text)),
+        block
+      )
+      .split('\n')
+      .map(neutralise)
+      .join('\n')
+  );
+}
+
+/**
+ * Scans the realms, one after the other (see {@link overRealms}).
  * @param options the options of the command
  * @param local the local files, read once before the run
  * @param settings what each scan asks for
@@ -728,6 +985,37 @@ async function scanRealms(
   local: LocalOptions,
   settings: RealmRunSettings
 ): Promise<RealmRun | { refused: 1 | 2 }> {
+  let baseline = settings.baseline;
+  return overRealms(options, local, {
+    ask: async (path) => {
+      const report = await frodo.security.scan({
+        ...scanArguments(local, options, path),
+        ...settings.scan,
+        baseline,
+      });
+      if (settings.chain) baseline = report.nextBaseline;
+      return report;
+    },
+    onAnswer: settings.onReport,
+    stopWhen: settings.stopWhen,
+    allowFailures: settings.allowFailures,
+  });
+}
+
+/**
+ * Looks at the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
+ * A realm is independent of the others: one that fails does not stop the run, and the
+ * run ends in one summary of what failed (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+ * @param options the options of the command
+ * @param local the local files, read once before the run
+ * @param question what is asked of each realm
+ * @returns what the run did, or the exit code of a run that could not start
+ */
+async function overRealms<Answer extends RealmAnswer>(
+  options: SecurityOptions,
+  local: LocalOptions,
+  question: RealmQuestion<Answer>
+): Promise<RealmRun<Answer> | { refused: 1 | 2 }> {
   const unknown = unknownSelection(options, local);
   if (unknown.length) {
     printMessage(
@@ -744,7 +1032,7 @@ async function scanRealms(
     try {
       discovered = await (options.readRealms ?? frodo.realm.readRealms)();
     } catch (error) {
-      printError(error, 'Error listing realms for security scan');
+      printScanError(error, 'Error listing realms for security scan');
       return { refused: 1 };
     }
     if (!discovered.length) {
@@ -753,30 +1041,45 @@ async function scanRealms(
     }
     paths = discovered.map(realmPathOf);
   }
-  const reports: SecurityScanReport[] = [];
+  const reports: Answer[] = [];
   const outcomes: { path: string; failure?: string }[] = [];
-  let baseline = settings.baseline;
-  for (const path of paths) {
-    try {
-      verboseMessage(`Scanning security configuration in realm "${path}"...`);
-      const report = withMaskedHost(
-        await frodo.security.scan({
-          ...scanArguments(local, options, path),
-          ...settings.scan,
-          baseline,
-        })
+  // One indicator for the run, on stderr, at a terminal and not under --verbose or --debug: a bar over the realms,
+  // or a spinner for the one realm there is. It names the realm that is being scanned and counts those that are
+  // done, and it is stopped before anything is summed up, whatever ended the run.
+  const progress = terminalProgress(
+    paths.length > 1 ? paths.length : undefined,
+    scanning(paths[0])
+  );
+  try {
+    for (const [index, path] of paths.entries()) {
+      const realm = shownName(path);
+      const place = `(${index + 1} of ${paths.length})`;
+      progress.update(scanning(path), index);
+      let scanned = true;
+      try {
+        verboseMessage(
+          `Scanning security configuration in realm "${realm}" ${place}...`
+        );
+        const answer = await question.ask(path);
+        reports.push(answer);
+        question.onAnswer?.(answer);
+        outcomes.push({ path });
+      } catch (error) {
+        // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
+        printScanError(error);
+        outcomes.push({ path, failure: causeOf(error) });
+        scanned = false;
+      }
+      verboseMessage(
+        scanned
+          ? `Scanned realm "${realm}" ${place}.`
+          : `Could not scan realm "${realm}" ${place}.`
       );
-      reports.push(report);
-      if (settings.chain) baseline = report.nextBaseline;
-      settings.onReport?.(report);
-      outcomes.push({ path });
-    } catch (error) {
-      // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
-      printError(error);
-      outcomes.push({ path, failure: causeOf(error) });
+      if (reports.length && question.stopWhen?.(reports[reports.length - 1]))
+        break;
     }
-    if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
-      break;
+  } finally {
+    progress.stop();
   }
   // The summary says that --allow-failures keeps the exit code at 0 only when it does: a realm that failed is
   // forgiven only when another realm was scanned (see exitCodeOf), and a finding or an unreadable source of
@@ -784,13 +1087,13 @@ async function scanRealms(
   const run = new OperationRun({
     unit: 'realm',
     allowFailures:
-      !!settings.allowFailures &&
+      !!question.allowFailures &&
       reports.length > 0 &&
       reports.every((report) => report.exitCode === 0),
   });
   for (const outcome of outcomes)
     if (outcome.failure === undefined) run.recordSuccess();
-    else run.recordFailure(outcome.path, outcome.failure);
+    else run.recordFailure(oneLine(outcome.path), oneLine(outcome.failure));
   run.finish();
   return { reports, total: paths.length, failed: run.hasFailures };
 }
@@ -883,16 +1186,22 @@ function exitCodeOf(run: RealmRun, allowFailures?: boolean): 0 | 1 | 2 {
 
 /**
  * Prints the reports of a run as JSON, by one rule: stdout holds one JSON array with the report of each realm
- * that was scanned, `[]` when none was (the run could not list the realms, there were none, or every one failed);
- * a run for the one realm that is named holds that report as an object, and nothing when it could not be scanned.
+ * that was scanned, and a run for the one realm that is named holds that report as an object. A run that scanned
+ * no realm holds `[]`, whatever stopped it: a local file, the login, the list of realms or every realm.
  * @param options the options of the command
  * @param reports the reports to print, in the order of the realms
  */
 function printJsonReports(options: SecurityOptions, reports: object[]): void {
-  if (namedRealm(options)) {
-    if (reports.length)
-      printMessage(JSON.stringify(reports[0], null, 2), 'data');
-  } else printMessage(JSON.stringify(reports, null, 2), 'data');
+  const one = namedRealm(options) && reports.length === 1;
+  printMessage(JSON.stringify(one ? reports[0] : reports, null, 2), 'data');
+}
+
+/**
+ * Says on stdout that a run with `--json` scanned no realm, for a run that ends before it looks at one.
+ * @param options the options of the command
+ */
+export function printNoJsonReport(options: SecurityOptions): void {
+  if (options.json) printJsonReports(options, []);
 }
 
 /** Scan one realm or compose independent scans across every realm. */
@@ -906,9 +1215,13 @@ export async function scanSecurity(
     baseline = readBaselineIfAny(options);
   } catch (error) {
     printError(error, 'Error scanning security configuration');
+    printNoJsonReport(options);
     return exitCodeOfError(error);
   }
-  if (baseline && !belongsToThisEnvironment(baseline, options)) return 1;
+  if (baseline && !belongsToThisEnvironment(baseline, options)) {
+    printNoJsonReport(options);
+    return 1;
+  }
   const run = await scanRealms(options, local, {
     baseline: baseline?.data ?? null,
     scan: { failOn: options.failOn, strictCatalogue: options.strictCatalogue },
@@ -919,7 +1232,7 @@ export async function scanSecurity(
     allowFailures: options.allowFailures,
   });
   if ('refused' in run) {
-    if (options.json) printJsonReports(options, []);
+    printNoJsonReport(options);
     return run.refused;
   }
   if (options.json) {
@@ -933,16 +1246,27 @@ export async function scanSecurity(
   return exitCodeOf(run, options.allowFailures);
 }
 
+/**
+ * Compact JSON with a space after each comma and colon that is outside a string, so that a line of it can wrap there
+ * (the layout writes the JSON of a value the same way). `undefined` for what JSON cannot show.
+ */
+function spacedJson(value: unknown): string | undefined {
+  return JSON.stringify(value)?.replace(
+    /("(?:[^"\\]|\\.)*")|([,:])/g,
+    (_match, text: string | undefined, mark: string) => text ?? `${mark} `
+  );
+}
+
 /** A condition as one line: `path op value` when it is that simple, else as the library gives it. */
 function predicateText(
   predicate: NonNullable<SecurityResolvedWrite['that']>
 ): string {
   const { path, op, all, any, not } = predicate;
   if (path && op && !all && !any && !not)
-    return [path, op, JSON.stringify(predicate.value)]
+    return [path, op, spacedJson(predicate.value)]
       .filter((part) => part !== undefined)
       .join(' ');
-  return JSON.stringify(predicate);
+  return spacedJson(predicate) ?? '';
 }
 
 /** What a mitigation step does, in the words of the parts it has: its target, its change, its assertion. */
@@ -951,7 +1275,7 @@ function stepText(step: SecurityResolvedWrite): string {
   const target = step.path ?? step.list;
   if (target) parts.push(target);
   if (step.from !== undefined || step.to !== undefined)
-    parts.push(`${JSON.stringify(step.from)} -> ${JSON.stringify(step.to)}`);
+    parts.push(`${spacedJson(step.from)} -> ${spacedJson(step.to)}`);
   if (step.that) parts.push(predicateText(step.that));
   return parts.join(': ');
 }
@@ -963,8 +1287,695 @@ function subjectText(subject: { type: string; id: string }): string {
     : `${subject.type}/${subject.id}`;
 }
 
+// ---- what `describe` and `check describe` print
+//
+// Both commands build the parts of a document (a heading, a block of rows, a section for the evidence, one for each
+// level of the mitigation and one for the guides) and print them with `printDocument`, which wraps them to the
+// terminal, prints them whole when stdout is not one, and writes what a tenant says as text. The functions above
+// decide WHAT is said (`showsLevels`, `mitigationLabel`, `stepText`, `subjectText`, `definitionLabel`); the ones
+// below only put it into rows. A warning is not a row: it is a line of stderr after the document.
+
+/** The rows of a block or a section: a label and its value, in order. A list value is one line for each item. */
+type Rows = Array<[string, unknown]>;
+
+/** The line of a step or a precondition: what it is, and its text when it has one. */
+function labelledLine(label: string, text: string): string {
+  return text ? `${label}: ${text}` : label;
+}
+
+/** The text of the `Risk` row: the risk, and the custom layer that set it when one did. */
+function riskText(risk: SecurityRisk, overriddenBy?: string): string {
+  return `${risk.toUpperCase()}${overrideMark(overriddenBy)}`;
+}
+
 /**
- * Describe one finding in full by rescanning the realm it belongs to: the realm that is named, or every
+ * The colours that `describe` asks of the layout for the lines of a value, after it has laid the text out (the layout
+ * paints labels, bar, heading and section titles itself): the word of the risk, as `scan` paints it, on the first line
+ * of the `Risk` row only, and the note about a custom layer stays plain; the URL of a guide, as `scan --references`
+ * paints it; and the key of an evidence entry in the list form, which is the first line of its item, with the colour
+ * that the layout gives a label. What a tenant says never reaches this as a colour: the layout has written it out as
+ * text already.
+ *
+ * The hook is given the label of a row (the title of the section for the items of a section), not the section itself,
+ * so an evidence row whose key is `Risk` is painted like the real `Risk` row, one whose key is `Guides` and whose value
+ * is a URL like a guide, and one whose key is `Evidence` gets the colour of a key on its first line. This is accepted:
+ * it is a colour and nothing else (no text changes, the layout has written the value out already), and no bundled check
+ * has such a key. A key so long that it wraps (on a terminal narrower than the key) has the colour on its first line
+ * only: the hook cannot tell the other lines of the key from the lines of the value.
+ */
+function describePaint(risk: SecurityRisk): Paint['value'] {
+  const word = risk.toUpperCase();
+  return (line, label, index) => {
+    if (label === 'Risk')
+      return index === 0 && (line === word || line.startsWith(`${word} (`))
+        ? `${formatRisk(risk, word)}${line.slice(word.length)}`
+        : line;
+    if (label === 'Evidence') return index === 0 ? c.heading(line) : line;
+    return label === 'Guides' && /^https?:\/\/\S+$/.test(line)
+      ? c.command(line)
+      : line;
+  };
+}
+
+/** The warning that a check without an explanation prints on stderr: the row `Impact` has nothing to say. */
+const NO_EXPLANATION =
+  "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.";
+
+/** The rows `Severity` and `Impact` of a finding or a check. */
+function explanationRows(
+  subject: Pick<SecurityCheck, 'explanation' | 'riskRationale'>
+): Rows {
+  const rows: Rows = [];
+  if (subject.riskRationale) rows.push(['Severity', subject.riskRationale]);
+  if (subject.explanation) rows.push(['Impact', subject.explanation]);
+  return rows;
+}
+
+/**
+ * A console route of a catalogue layer with its placeholders filled in for one finding: `<journey>`, or the last part
+ * of another subject type (`<client>` for an `oauth2-client`), is the name of the subject, and `<realm>` the realm of
+ * the finding. Any other text in angle brackets stays as it is. The layout writes the result out as text.
+ */
+function filledRoute(route: string, finding: SecurityFinding): string {
+  const { type, id } = finding.subject;
+  return route.replace(
+    /<([a-z0-9]+(?:-[a-z0-9]+)*)>/g,
+    (placeholder: string, word: string) => {
+      if (word === type || type.endsWith(`-${word}`)) return id;
+      if (word === 'realm' && finding.realm) return finding.realm;
+      return placeholder;
+    }
+  );
+}
+
+/**
+ * The rows for the ways to do a mitigation by hand. `manual.docs` and `check.guide` are already in the guides. The
+ * checks that come with Frodo give no console route (menus change); a layer of a customer may, and for a finding its
+ * placeholders are filled in.
+ */
+function routeRows(
+  manual: SecurityMitigation['manual'],
+  finding?: SecurityFinding
+): Rows {
+  const rows: Rows = [];
+  if (manual?.console)
+    rows.push([
+      'In the console',
+      finding && typeof manual.console === 'string'
+        ? filledRoute(manual.console, finding)
+        : manual.console,
+    ]);
+  if (manual?.rest) rows.push(['Via REST', manual.rest]);
+  return rows;
+}
+
+/**
+ * One section for each mitigation of a finding, from the lowest level, with the rows that a single plan always had: its
+ * summary, its steps, its preconditions and its manual routes, and its strategy when levels are shown. The
+ * preconditions are shown as the library gives them (the plan of a hard stop holds the sentence of the library among
+ * them).
+ */
+function planSections(finding: SecurityFinding): DocumentPart[] {
+  const plans = finding.mitigation;
+  const levels = showsLevels(plans);
+  return plans.map((plan) => {
+    const rows: Rows = [['Summary', plan.summary]];
+    if (levels) rows.push(['Strategy', plan.strategy]);
+    if (plan.steps.length)
+      rows.push([
+        'Steps',
+        plan.steps.map((step) => labelledLine(step.op, stepText(step))),
+      ]);
+    if (plan.preconditions?.length)
+      rows.push([
+        'Preconditions',
+        plan.preconditions.map((precondition) =>
+          labelledLine(precondition.kind, precondition.message)
+        ),
+      ]);
+    rows.push(...routeRows(plan.manual, finding));
+    return { section: mitigationLabel(plan, levels), rows };
+  });
+}
+
+/**
+ * One section for each mitigation of a check, from the lowest level. A check that has one level shows its summary and
+ * its manual routes, as it did before levels; a check that has several shows, for each level, its strategy and its
+ * preconditions too, as the check lists them.
+ */
+function entrySections(entries: SecurityMitigationEntry[]): DocumentPart[] {
+  const levels = showsLevels(entries);
+  return entries.map((entry) => {
+    const rows: Rows = [['Summary', entry.summary]];
+    if (levels) {
+      rows.push(['Strategy', entry.strategy]);
+      if (entry.preconditions?.length)
+        rows.push([
+          'Preconditions',
+          entry.preconditions.map((precondition) =>
+            labelledLine(precondition.kind, precondition.message)
+          ),
+        ]);
+    }
+    rows.push(...routeRows(entry.manual));
+    return { section: mitigationLabel(entry, levels), rows };
+  });
+}
+
+/**
+ * The guides: each one is its title and, on a line of its own below it, its URL, which the layout never cuts, so that it
+ * can be copied. A guide that has no title is named by its reference, and one that has no URL says so.
+ */
+function guidesSection(
+  guides: SecurityDocumentation[] | undefined
+): DocumentPart[] {
+  if (!guides?.length) return [];
+  return [
+    {
+      section: 'Guides',
+      items: guides.map(
+        (guide) =>
+          `${guide.title ?? `Unresolved documentation reference: ${guide.reference}`}\n${guide.url || 'No URL is registered for this reference.'}`
+      ),
+    },
+  ];
+}
+
+/**
+ * The widest evidence key that shares its label column with the rest of the document. The key of a finding of a
+ * bundled check can be 50 characters long (`signEncOAuth2ClientConfig.idTokenEncryptionEnabled`): as a label it would
+ * widen the column of every row, or be cut. With a longer key the whole section is a list instead, the key on a line
+ * of its own and its value below it, as the guides are.
+ */
+const EVIDENCE_LABEL_LIMIT = 16;
+
+/** What a value that cannot be written as text is shown as: the layout says the same for a getter that throws. */
+const CANNOT_BE_SHOWN = '[cannot be shown]';
+
+/**
+ * The value of one evidence entry as lines of text (an empty value has none): what the layout shows on a row. What
+ * the library describes is a copy of plain data (a function, a getter or a revoked proxy never gets here), but a
+ * value can still be one that JSON cannot write (a cycle, a big integer): it is said so, it does not stop the
+ * description.
+ */
+function evidenceLines(value: unknown): string[] {
+  try {
+    if (value === undefined || value === null) return [];
+    if (typeof value === 'string') return [value];
+    if (typeof value !== 'object') return [String(value)];
+    if (
+      Array.isArray(value) &&
+      value.every((item) => item === null || typeof item !== 'object')
+    )
+      return value.map((item) => (item === null ? '' : String(item)));
+    return [spacedJson(value) ?? CANNOT_BE_SHOWN];
+  } catch {
+    return [CANNOT_BE_SHOWN];
+  }
+}
+
+/**
+ * An evidence key as it is written: the control characters written out as the layout writes them, the spaces at its
+ * start written as `\x20` (a key that starts with spaces would print at the indentation of a value, or of a nested
+ * row), and a key of nothing as `""`, so that it is a key and not a gap. A key that is written `\x20x` itself reads the
+ * same as the key ` x`: that is inherent to writing a character out, and `--json` tells them apart.
+ */
+function evidenceKey(key: string): string {
+  const written = neutralise(key).replace(/^ +/, (spaces) =>
+    '\\x20'.repeat(spaces.length)
+  );
+  return written === '' ? '""' : written;
+}
+
+/** Whether an item of a list is no object: such a list is shown one item to a line, any other as one JSON text. */
+const isScalar = (item: unknown): boolean =>
+  item === null || typeof item !== 'object';
+
+/**
+ * Whether an item of a list of scalars has no text: `null`, `undefined` and a string that the layout writes as nothing
+ * but spaces and line breaks. A control character is text, because the layout writes it out (`\x0d`, `\u{2028}`,
+ * `\u{feff}`): such an item is kept, as it is on a row.
+ */
+const hasNoText = (item: unknown): boolean =>
+  item === undefined ||
+  item === null ||
+  (typeof item === 'string' &&
+    item.split(/\r\n|\n/).every((line) => neutralise(line).trim() === ''));
+
+/**
+ * A list of scalars without the items at its end that have no text. The layout drops the blank lines at the end of a
+ * value, so the list form cannot show them: the rows form leaves them out too, and both forms say the same. A list that
+ * holds an object is one JSON text, the same as `--json` has: it is left as it is, and so is anything that is no list.
+ */
+function withoutTrailingEmpty(value: unknown): unknown {
+  try {
+    if (!Array.isArray(value) || !value.every(isScalar)) return value;
+    let end = value.length;
+    while (end > 0 && hasNoText(value[end - 1])) end -= 1;
+    return end === value.length ? value : value.slice(0, end);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * The entries of the evidence, in the order of the library, as the two forms of the section show them: the key as it is
+ * written and the value that is read once, in one place, for both forms. A value that cannot be read (a getter that
+ * throws) is `[cannot be shown]` in both, and so is a value that is a cycle (the rows form printed `[circular]` for it
+ * before, the list form did not): the library describes a copy of plain data, so neither can come from a tenant, and the
+ * rows are cut apart from their object, which is where the layout knows what it has met. Nothing when there are no
+ * entries to read because the evidence is no object with keys (`null`, a list, a scalar): the layout shows what it can
+ * of that, as it did. Throws when the evidence is an object that cannot be read at all.
+ */
+function evidenceEntries(
+  evidence: SecurityFinding['evidence']
+): Array<[string, unknown]> | undefined {
+  if (
+    typeof evidence !== 'object' ||
+    evidence === null ||
+    Array.isArray(evidence)
+  )
+    return undefined;
+  return Object.keys(evidence).map((key): [string, unknown] => {
+    try {
+      return [evidenceKey(key), withoutTrailingEmpty(evidence[key])];
+    } catch {
+      return [evidenceKey(key), CANNOT_BE_SHOWN];
+    }
+  });
+}
+
+// ---- the path and the verdict of a journey finding
+//
+// A finding of a journey has its way to Success in the evidence `path`, as the labels of the library,
+// `name[NodeType]outcome` (a long way is cut in the middle by the marker `[n steps not shown]`, and a journey that the
+// analysis could not follow has a marker in brackets instead of a way), and what the analysis concluded in `verdict`.
+// Where other ways are as serious, the library gives up to four of them in `otherPaths`, each like `path`, the number
+// of further ones that it found in `morePaths`, and `morePathsIsMinimum` when there may be still more.
+// The description shows each way as a table, from Start to Success, and says what the verdict means. Only this text
+// changes: the finding, a baseline and `--json` hold what the library says.
+
+/**
+ * The verdicts of the journey analysis of the library (`src/ops/security/Journeys/Analysis.ts`): what each means, and,
+ * for a verdict that has a way to Success, how that way reaches it. `docs/SECURITY_WORKFLOW.md` lists the meanings.
+ */
+const VERDICTS: Record<string, { meaning: string; ending?: string }> = {
+  GATED: {
+    meaning: 'every way to Success passes a step that proves who is asking',
+  },
+  PROBABLY_GATED: {
+    meaning:
+      'every way to Success that no known proof guards passes a custom step that seems to decide',
+    ending:
+      'reached past a custom step that seems to decide, and no known proof',
+  },
+  UNGATED_POSSIBLE: {
+    meaning:
+      'a way to Success that no known proof guards passes a step that the scan cannot judge, or the journey is too large to follow',
+    ending: 'reached past no step that is known to prove who is asking',
+  },
+  UNGATED_DEFINITE: {
+    meaning:
+      'a way reaches Success with no proof of who is asking, through steps that the scan understands',
+    ending: 'reached with no proof of who is asking',
+  },
+  EMAIL_LINK_NOT_BOUND: {
+    meaning:
+      'the only proof on a way to Success is an emailed link that is not shown to belong to the account',
+    ending:
+      'reached with only an emailed link, not shown to belong to the account, as proof',
+  },
+  GATE_CONDITION: {
+    meaning:
+      'Success is reached through a side exit of a proof step, such as for an expired password',
+    ending: 'reached through a side exit of a proof step',
+  },
+  NO_SUCCESS_PATH: { meaning: 'the journey cannot reach Success' },
+};
+
+/** How a way ends that goes through a gate outcome that should deny: the library says so in `denyReachesSuccess`. */
+const DENIED_ENDING =
+  'reached through an outcome of a proof step that should deny';
+
+/** The marker of the steps that the library leaves out of the middle of a long way, and how many they are. */
+const CUT_MARKER = /^\[(\d+) steps not shown\]$/;
+
+/** Whether a label of a path is that marker: a way that was cut is still whole. */
+const isCutMarker = (label: unknown): boolean =>
+  typeof label === 'string' && CUT_MARKER.test(label);
+
+const PATH_HEAD = ['#', 'Node type', 'Node', 'Outcome'];
+/** The columns of that table that wrap on a narrow terminal: the outcome (the comment of `Success`), then the node. */
+const PATH_WRAPS = [3, 2];
+/** The node types of the first and the last row of the table, which are no steps of the path of the library. */
+const ENTRY_NODE_TYPE = 'EntryNode';
+const SUCCESS_NODE_TYPE = 'SuccessOutcomeNode';
+
+/**
+ * One path of a journey finding as a section: a table of the position on the way (`#`), the node type, the node and the
+ * outcome that leaves it, from `Start` to `Success` with how it is reached. A label that is no step (the marker of the
+ * steps left out, or anything else) is a row of its own without a number, and after the marker the positions go on past
+ * the steps that it stands for. `Success` is written only for a path that is whole, every
+ * line a step or that marker, and only when the verdict says that the path reaches it. A path that holds no step at all
+ * (a journey that was not verified or not analysed) is written as it is. On a terminal too narrow for the table, each
+ * node is an item of two lines: its number and name, then its node type and outcome.
+ */
+function journeyPathSection(
+  title: string,
+  labels: readonly unknown[],
+  ending: string | undefined
+): DocumentPart {
+  const lines = labels.map((label): string[] | string => {
+    const step = typeof label === 'string' ? labelParts(label) : undefined;
+    return step
+      ? [
+          step.type,
+          step.name || '(no name)',
+          step.outcome.replace(CHILD_NODE_PREFIX, ''),
+        ].map((cell) => neutralise(cell))
+      : neutralise(evidenceLines(label).join(' '));
+  });
+  if (!lines.some(Array.isArray))
+    return { section: title, text: lines.join('\n') };
+  const whole = labels.every(
+    (label, index) => Array.isArray(lines[index]) || isCutMarker(label)
+  );
+  const nodes = [
+    [ENTRY_NODE_TYPE, 'Start', ''],
+    ...lines,
+    ...(whole && ending ? [[SUCCESS_NODE_TYPE, 'Success', ending]] : []),
+  ];
+  const rows: string[][] = [];
+  const narrow: string[] = [];
+  let number = 0;
+  for (const node of nodes) {
+    if (!Array.isArray(node)) {
+      number += Number(CUT_MARKER.exec(node)?.[1] ?? 0);
+      rows.push(['', '', node, '']);
+      narrow.push(node);
+      continue;
+    }
+    const [type, name, outcome] = node;
+    number += 1;
+    rows.push([String(number), type, name, outcome]);
+    narrow.push(
+      `${number}. ${name}\n${type}${outcome ? ` -> ${outcome}` : ''}`
+    );
+  }
+  return {
+    section: title,
+    table: { head: PATH_HEAD, rows, wraps: PATH_WRAPS, narrow },
+  };
+}
+
+/** The members of the evidence that say what other ways there are than `path`. */
+const OTHER_PATHS_EVIDENCE = ['otherPaths', 'morePaths', 'morePathsIsMinimum'];
+
+/**
+ * The other ways of a journey finding: the ways of `otherPaths`, and the line that says that there are more than are
+ * shown, when there are. Nothing when the evidence has no `otherPaths`, or one of the three members is of another shape
+ * than the library gives: they then stay with the other entries.
+ */
+function otherWays(
+  value: (name: string) => unknown
+): { paths: unknown[]; more?: string } | undefined {
+  const others = value('otherPaths');
+  const counted = value('morePaths') ?? 0;
+  const minimum = value('morePathsIsMinimum') ?? false;
+  if (
+    !Array.isArray(others) ||
+    typeof counted !== 'number' ||
+    !Number.isSafeInteger(counted) ||
+    counted < 0 ||
+    typeof minimum !== 'boolean'
+  )
+    return undefined;
+  // `Array.from`, so that a missing item of a list is no way either
+  const paths = Array.from(others, withoutTrailingEmpty);
+  if (!paths.every((path) => Array.isArray(path) && path.length > 0))
+    return undefined;
+  if (counted > 0)
+    return {
+      paths,
+      more: `and ${minimum ? 'at least ' : ''}${counted} more`,
+    };
+  return { paths, more: minimum ? 'there may be more' : undefined };
+}
+
+/**
+ * The evidence of a journey finding: the meaning of its verdict beside the verdict, and its ways as sections of their
+ * own, `Journey path` when `path` is the only one, else `Path 1` (that of `path`), `Path 2` and so on, with the line
+ * about further ways after the last. Evidence that is not of this shape, and a path that is empty, stay with the other
+ * entries.
+ */
+function journeyEvidence(entries: Array<[string, unknown]>): {
+  entries: Array<[string, unknown]>;
+  paths: DocumentPart[];
+} {
+  const value = (name: string): unknown =>
+    entries.find(([key]) => key === name)?.[1];
+  const verdict = value('verdict');
+  const known =
+    typeof verdict === 'string' && Object.hasOwn(VERDICTS, verdict)
+      ? VERDICTS[verdict]
+      : undefined;
+  const labels = value('path');
+  const described = entries.map(([key, item]): [string, unknown] =>
+    key === 'verdict' && known
+      ? [key, `${verdict}: ${known.meaning}`]
+      : [key, item]
+  );
+  if (!Array.isArray(labels) || labels.length === 0)
+    return { entries: described, paths: [] };
+  const ending =
+    known?.ending && value('denyReachesSuccess') === true
+      ? DENIED_ENDING
+      : known?.ending;
+  const others = otherWays(value);
+  const ways = [labels, ...((others?.paths ?? []) as unknown[][])];
+  // the ways are numbered when there is something to say of another one
+  const numbered = ways.length > 1 || others?.more !== undefined;
+  const paths = ways.map((way, index) =>
+    journeyPathSection(
+      numbered ? `Path ${index + 1}` : 'Journey path',
+      way,
+      ending
+    )
+  );
+  if (others?.more) paths.push({ section: '', text: others.more });
+  const shown = others ? ['path', ...OTHER_PATHS_EVIDENCE] : ['path'];
+  return {
+    entries: described.filter(([key]) => !shown.includes(key)),
+    paths,
+  };
+}
+
+/** The evidence entries as a section: rows with the rest of the document, or a list when a key is too long for a label. */
+function evidenceSection(entries: Array<[string, unknown]>): DocumentPart {
+  if (!entries.some(([key]) => displayWidth(key) > EVIDENCE_LABEL_LIMIT))
+    return { section: 'Evidence', rows: entries };
+  return {
+    section: 'Evidence',
+    items: entries.map(([key, value]) =>
+      [key, ...evidenceLines(value)].join('\n')
+    ),
+  };
+}
+
+/**
+ * The evidence of a finding, and for a journey finding its ways after it. Evidence that cannot be read (a revoked proxy,
+ * keys that throw) is one line that says so; the rest of the finding is printed.
+ */
+function evidenceSections(finding: SecurityFinding): DocumentPart[] {
+  const { evidence } = finding;
+  let entries: Array<[string, unknown]> | undefined;
+  try {
+    entries = evidenceEntries(evidence);
+  } catch {
+    return [{ section: 'Evidence', text: CANNOT_BE_SHOWN }];
+  }
+  if (entries === undefined) return [{ section: 'Evidence', rows: evidence }];
+  if (finding.subject.type !== 'journey') return [evidenceSection(entries)];
+  let shown: ReturnType<typeof journeyEvidence>;
+  try {
+    shown = journeyEvidence(entries);
+  } catch {
+    // a path that cannot be read stays an evidence entry, as the layout shows it
+    return [evidenceSection(entries)];
+  }
+  return [evidenceSection(shown.entries), ...shown.paths];
+}
+
+/**
+ * What a comparison with the baseline says of a finding beside its status, as a section of its own: nothing when it
+ * says nothing more, so that a finding without a baseline is described as before.
+ */
+function baselineSection(finding: SecurityComparedFinding): DocumentPart[] {
+  const rows: Rows = [];
+  if (finding.newSteps?.length)
+    rows.push(['New steps', finding.newSteps.map(newStepText)]);
+  if (finding.changed?.length) rows.push(['Changed', finding.changed]);
+  if (finding.supersedes?.length) rows.push(['Supersedes', finding.supersedes]);
+  if (!finding.reduced && !rows.length) return [];
+  const status = [finding.status, ...baselineMarks(finding)].join(', ');
+  return [{ section: 'Baseline', rows: [['Status', status], ...rows] }];
+}
+
+/** The document of a finding. */
+function findingParts(finding: SecurityComparedFinding): DocumentPart[] {
+  const block: Rows = [['Check', finding.check]];
+  if (finding.familyLabel) block.push(['Family', finding.familyLabel]);
+  block.push(
+    ['Risk', riskText(finding.risk, finding.riskOverriddenBy)],
+    ['Definition', definitionLabel(finding.origin)],
+    ['Subject', subjectText(finding.subject)],
+    ...explanationRows(finding)
+  );
+  return [
+    { heading: `${finding.id}: ${finding.title}` },
+    // a section without a title: the layout puts a block directly under the heading, the mocks leave a blank line
+    { section: '', rows: block },
+    ...baselineSection(finding),
+    ...evidenceSections(finding),
+    ...planSections(finding),
+    ...guidesSection(
+      finding.documentation ??
+        finding.guide?.map((reference) => ({ reference }))
+    ),
+  ];
+}
+
+/** The document of a check. */
+function checkParts(check: SecurityCheck): DocumentPart[] {
+  const block: Rows = [
+    ['Check', check.id],
+    ['Family', check.familyLabel ?? check.family],
+    ['Risk', riskText(check.risk, check.riskOverriddenBy)],
+    ['Definition', definitionLabel(check.origin)],
+    ['Configuration source', check.read],
+    ['Deployments', check.applies.deployments.join(', ')],
+    ['Requires', `frodo-lib >= ${check.requires.lib}`],
+  ];
+  if (check.requires.cli)
+    block.push(['Requires', `frodo-cli >= ${check.requires.cli}`]);
+  block.push(...explanationRows(check));
+  if (check.basis) block.push(['Review note', check.basis]);
+  return [
+    { heading: check.name ?? check.title },
+    { section: '', rows: block },
+    ...entrySections(check.mitigation),
+    ...guidesSection(
+      check.documentation ?? check.guide?.map((reference) => ({ reference }))
+    ),
+  ];
+}
+
+/**
+ * The lines that are not part of the document and go to stderr after it: the missing explanation, and the warning of
+ * each plan. When the plans are listed by level, a warning says which level it is for.
+ */
+function descriptionWarnings(
+  subject: Pick<SecurityCheck, 'explanation'>,
+  plans: SecurityMitigationPlan[] = []
+): string[] {
+  const levels = showsLevels(plans);
+  const warnings = subject.explanation ? [] : [NO_EXPLANATION];
+  for (const plan of plans) {
+    if (plan.warning) {
+      const label = mitigationLabel(plan, levels).replace(
+        /^Mitigation/,
+        'Warning'
+      );
+      warnings.push(`${label}: ${neutralise(plan.warning)}`);
+    }
+  }
+  return warnings;
+}
+
+/**
+ * Print the document of a finding or a check, and its warnings after it. Anything that is not a scalar or a list of
+ * scalars (an object in the evidence) is one wrapped JSON text on its row, never a group of rows: `maxDepth: 0`.
+ */
+function printDescription(
+  parts: DocumentPart[],
+  risk: SecurityRisk,
+  warnings: string[]
+): void {
+  printDocument(parts, {
+    maxDepth: 0,
+    paint: { value: describePaint(risk) },
+  });
+  // stderr is a terminal of its own width, which is not the width of stdout: a warning is broken at its spaces there, as
+  // the document is, and written whole when stderr is a file or a pipe
+  const columns = process.stderr.isTTY ? process.stderr.columns : undefined;
+  for (const warning of warnings)
+    for (const line of wrapToWidth(warning, columns))
+      printMessage(line, 'warn');
+}
+
+/**
+ * Whether the baseline holds a record of another journey check about the journey of this finding that is not gone
+ * yet: the finding may then take the place of that record, which a scan of the realm says (`Supersedes`) and a
+ * search by id does not. The realm is not compared: a record may write it in another way than a finding does
+ * (`alpha`, `/alpha/`), and a record of another realm costs no more than a scan that was not needed.
+ */
+function mayTakeThePlaceOfARecord(
+  finding: SecurityComparedFinding,
+  baseline: SecurityBaseline | null
+): boolean {
+  if (finding.subject.type !== 'journey') return false;
+  return Object.values(baseline?.findings ?? {}).some(
+    (record) =>
+      record.check !== finding.check &&
+      record.subject?.type === 'journey' &&
+      record.subject.id === finding.subject.id &&
+      !record.gone
+  );
+}
+
+/**
+ * What `describe` asks of one realm: the library's `find`, which searches the finding that the id names and reads what
+ * that finding needs, not the whole realm. The finding is the one that a scan makes, with its status against the
+ * baseline; a finding that may take the place of a record of another journey check is taken from a scan instead.
+ */
+async function findInRealm(
+  options: SecurityOptions,
+  local: LocalOptions,
+  realm: string,
+  baseline: SecurityBaseline | null
+): Promise<RealmAnswer> {
+  const found = await frodo.security.find(options.findingId, {
+    realm,
+    baseline,
+    layers: local.layers,
+    policy: local.policy,
+    allowCustomAutomatic: local.allowCustomAutomatic,
+    versions: runtimeVersions(options),
+    readSource: options.readSource,
+    listers: options.listers,
+  });
+  // the findings of exactly this id, as the filter of a scan takes them: digits that fit two findings name neither
+  const findings = found.findings.filter(
+    (finding) => finding.id === options.findingId
+  );
+  // a check of a layer can have subjects that are in no list that the library searches by id: the scan answers then.
+  // A check that comes with Frodo is not searched only when its list cannot be read, which stops a scan too
+  if (
+    findings.some((finding) => mayTakeThePlaceOfARecord(finding, baseline)) ||
+    (!findings.length &&
+      local.layers.length > 0 &&
+      found.located.unsearched?.length)
+  )
+    return frodo.security.scan({
+      ...scanArguments(local, options, realm),
+      baseline,
+      findingIds: [options.findingId],
+    });
+  return { findings, exitCode: 0 };
+}
+
+/**
+ * Describe one finding in full by looking it up in the realm it belongs to: the realm that is named, or every
  * realm in turn when none is (a finding id does not say which realm it is in).
  */
 export async function describeSecurityFinding(
@@ -984,57 +1995,45 @@ export async function describeSecurityFinding(
     return false;
   }
   if (baseline && !belongsToThisEnvironment(baseline, options)) return false;
-  const run = await scanRealms(options, local, {
-    baseline: baseline?.data ?? null,
-    scan: { findingIds: [options.findingId] },
-    stopWhen: (report) => report.findings.length > 0,
+  const run = await overRealms(options, local, {
+    ask: (path) => findInRealm(options, local, path, baseline?.data ?? null),
+    stopWhen: (answer) => answer.findings.length > 0,
   });
   if ('refused' in run) return false;
-  printRunNotes(run.reports, local);
+  if (run.reports.length) {
+    try {
+      // what a scan says besides its findings, the catalogue and the deployment type: a scan of no check reads nothing
+      printRunNotes(
+        [
+          await frodo.security.scan({
+            ...scanArguments(local, options, namedRealm(options)),
+            checks: [],
+          }),
+        ],
+        local
+      );
+    } catch (error) {
+      printScanError(error, `Error describing finding ${options.findingId}`);
+      return false;
+    }
+  }
   const report = run.reports.find((candidate) => candidate.findings.length);
   if (!report) {
     printMessage(`Finding not found: ${options.findingId}`, 'error');
     return false;
   }
   try {
-    const description = frodo.security.describe(report.findings[0]);
+    // the description is a copy of the finding, with what the comparison with the baseline said of it
+    const description = frodo.security.describe(
+      report.findings[0]
+    ) as SecurityComparedFinding;
     if (options.json)
       printMessage(JSON.stringify(description, null, 2), 'data');
     else {
-      printDetail(description.id, description.title, { indent: '' });
-      printDetail('Check', description.check, { indent: '' });
-      if (description.familyLabel)
-        printDetail('Family', description.familyLabel, { indent: '' });
-      printRisk(description.risk, description.riskOverriddenBy);
-      printDetail('Definition', definitionLabel(description.origin), {
-        indent: '',
-      });
-      printDetail('Subject', subjectText(description.subject), {
-        indent: '',
-      });
-      printDetail('Evidence', JSON.stringify(description.evidence), {
-        indent: '',
-      });
-      printExplanation(description);
-      printDetail('Mitigation', description.mitigation.summary);
-      for (const step of description.mitigation.steps) {
-        const text = stepText(step);
-        if (text) printDetail(step.op, text, { indent: '  ' });
-        else printMessage(`  ${step.op}`, 'data');
-      }
-      for (const precondition of description.mitigation.preconditions ?? []) {
-        printDetail(precondition.kind, precondition.message, { indent: '  ' });
-      }
-      if (description.mitigation.warning) {
-        printDetail('Warning', description.mitigation.warning, {
-          indent: '',
-          type: 'warn',
-        });
-      }
-      printManualMitigationRoute(description.mitigation.manual);
-      printGuides(
-        description.documentation ??
-          description.guide?.map((reference) => ({ reference }))
+      printDescription(
+        findingParts(description),
+        description.risk,
+        descriptionWarnings(description, description.mitigation)
       );
     }
     return true;
@@ -1049,14 +2048,8 @@ export async function listSecurityChecks(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const local = localOptions(options);
-    const loaded = frodo.security.checks.load({
-      layers: local.layers,
-      policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(options),
-    });
-    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
+    printCatalogueWarnings(loaded, customLayerWarnings);
     if (options.json) {
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
@@ -1077,7 +2070,7 @@ export async function listSecurityChecks(
         check.family,
         check.risk,
         check.origin ?? 'frodo',
-        check.mitigation.strategy,
+        levelOneStrategy(check.mitigation),
         check.requires.lib,
       ]);
     }
@@ -1108,13 +2101,7 @@ export async function describeSecurityCheck(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const local = localOptions(options);
-    const loaded = frodo.security.checks.load({
-      layers: local.layers,
-      policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(options),
-    });
+    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
     const check = loaded.checks.find((entry) => entry.id === id);
     if (!check) {
       printMessage(`Check not found or not loaded: ${id}`, 'error');
@@ -1123,31 +2110,13 @@ export async function describeSecurityCheck(
     if (options.json) {
       printMessage(JSON.stringify(check, null, 2), 'data');
     } else {
-      printMessage(c.heading(check.name ?? check.title), 'data');
-      printDetail('Check', check.id, { indent: '' });
-      printDetail('Family', check.familyLabel ?? check.family, { indent: '' });
-      printRisk(check.risk, check.riskOverriddenBy);
-      printDetail('Definition', definitionLabel(check.origin), { indent: '' });
-      printDetail('Configuration source', check.read, { indent: '' });
-      printDetail('Deployments', check.applies.deployments.join(', '), {
-        indent: '',
-      });
-      printDetail('Requires', `frodo-lib >= ${check.requires.lib}`, {
-        indent: '',
-      });
-      if (check.requires.cli)
-        printDetail('Requires', `frodo-cli >= ${check.requires.cli}`, {
-          indent: '',
-        });
-      printExplanation(check);
-      printDetail('Mitigation', check.mitigation.summary);
-      printManualMitigationRoute(check.mitigation.manual);
-      if (check.basis) printDetail('Review note', check.basis);
-      printGuides(
-        check.documentation ?? check.guide?.map((reference) => ({ reference }))
+      printDescription(
+        checkParts(check),
+        check.risk,
+        descriptionWarnings(check)
       );
     }
-    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    printCatalogueWarnings(loaded, customLayerWarnings);
     return true;
   } catch (error) {
     printError(error, `Error describing security check ${id}`);
@@ -1257,13 +2226,16 @@ function refusalToWrite(
 /**
  * Scans the realms for a baseline that is written: the realms are chained, so that the baseline of the last
  * scan holds the records of every realm.
+ * @returns the baseline to write and the report of each realm, or undefined when nothing may be written
  */
 async function scanForBaselineWrite(
   options: SecurityOptions,
   local: LocalOptions,
   baseline: SecurityBaseline | null,
   verb: 'create' | 'update'
-): Promise<SecurityBaseline | undefined> {
+): Promise<
+  { baseline: SecurityBaseline; reports: SecurityScanReport[] } | undefined
+> {
   const run = await scanRealms(options, local, {
     baseline,
     chain: true,
@@ -1276,7 +2248,55 @@ async function scanForBaselineWrite(
     printMessage(refusal, 'error');
     return undefined;
   }
-  return run.reports[run.reports.length - 1].nextBaseline;
+  return {
+    baseline: run.reports[run.reports.length - 1].nextBaseline,
+    reports: run.reports,
+  };
+}
+
+/**
+ * What an update changed that a person has to know, for each realm that has something: the findings that are reopened,
+ * with the new steps, which the baseline holds from now on, and the findings that another record was superseded by;
+ * how many records are gone, and which of them it removed (`--prune`); and the accepted findings that have more than
+ * one way.
+ */
+function printUpdateChanges(reports: SecurityScanReport[]): void {
+  for (const report of reports) {
+    const findings = report.findings.filter(
+      (finding) => finding.status === 'reopened' || finding.supersedes?.length
+    );
+    if (!findings.length && !report.gone.length && !report.multipleWays.length)
+      continue;
+    const path = oneLine(report.environment.realms.join(', '));
+    printMessage(c.realmHeading(`Baseline update: ${path}`), 'data');
+    printMessage(
+      `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
+      'data'
+    );
+    const removed = report.gone.filter(
+      (record) => !Object.hasOwn(report.nextBaseline.findings, record.id)
+    );
+    if (removed.length) {
+      printMessage(
+        `  Removed from the baseline: ${removed.length} ${removed.length === 1 ? 'record' : 'records'}`,
+        'data'
+      );
+      for (const record of removed)
+        printMessage(`    ${goneLine(record)}`, 'data');
+    }
+    for (const finding of findings) {
+      printMessage(findingLine(finding), 'data');
+      printComparisonDetail(finding);
+    }
+    printMultipleWays(report.multipleWays);
+    if (findings.length)
+      printMessage(
+        c.muted(
+          '  To accept one of these findings: frodo security baseline accept -i <finding-id> -b <file> --reason <text> --owner <who>'
+        ),
+        'data'
+      );
+  }
 }
 
 /** Create a baseline from a fresh scan, refusing to overwrite an existing file. */
@@ -1293,9 +2313,9 @@ export async function createSecurityBaseline(
       return false;
     }
     const local = localOptions(options);
-    const baseline = await scanForBaselineWrite(options, local, null, 'create');
-    if (!baseline) return false;
-    const saved = await saveBaseline(baseline, options);
+    const scanned = await scanForBaselineWrite(options, local, null, 'create');
+    if (!scanned) return false;
+    const saved = await saveBaseline(scanned.baseline, options);
     printMessage(`Created security baseline: ${saved}`, 'data');
     return true;
   } catch (error) {
@@ -1304,7 +2324,7 @@ export async function createSecurityBaseline(
   }
 }
 
-/** Update an existing baseline from a fresh scan, optionally pruning resolved records. */
+/** Update an existing baseline from a fresh scan, optionally pruning resolved and superseded records. */
 export async function updateSecurityBaseline(
   options: SecurityOptions
 ): Promise<boolean> {
@@ -1319,14 +2339,15 @@ export async function updateSecurityBaseline(
     }
     if (!belongsToThisEnvironment(previous, options)) return false;
     const local = localOptions(options);
-    const baseline = await scanForBaselineWrite(
+    const scanned = await scanForBaselineWrite(
       options,
       local,
       previous.data,
       'update'
     );
-    if (!baseline) return false;
-    const saved = await saveBaseline(baseline, options);
+    if (!scanned) return false;
+    const saved = await saveBaseline(scanned.baseline, options);
+    printUpdateChanges(scanned.reports);
     printMessage(`Updated security baseline: ${saved}`, 'data');
     return true;
   } catch (error) {
@@ -1375,21 +2396,26 @@ export async function diffSecurityBaseline(
     baseline = readBaseline(options);
   } catch (error) {
     printError(error, 'Error diffing security baseline');
+    printNoJsonReport(options);
     return exitCodeOfError(error);
   }
   if (!baseline) {
     printMessage(`Baseline does not exist: ${baselineFile(options)}`, 'error');
+    printNoJsonReport(options);
     return 1;
   }
-  if (!belongsToThisEnvironment(baseline, options)) return 1;
+  if (!belongsToThisEnvironment(baseline, options)) {
+    printNoJsonReport(options);
+    return 1;
+  }
   const run = await scanRealms(options, local, {
     baseline: baseline.data,
     onReport: (report) => {
-      if (!options.json) printScanReport(report);
+      if (!options.json) printScanReport(report, undefined, false, true);
     },
   });
   if ('refused' in run) {
-    if (options.json) printJsonReports(options, []);
+    printNoJsonReport(options);
     return run.refused;
   }
   const changes = run.reports.length

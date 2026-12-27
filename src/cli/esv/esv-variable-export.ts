@@ -6,7 +6,7 @@ import {
   exportVariablesToFiles,
   exportVariableToFile,
 } from '../../ops/cloud/VariablesOps';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -49,7 +49,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--no-decode',
-        'Do not include decoded variable value in export'
+        'Do not include decoded variable value in export.'
       ).default(false, 'false')
     )
     .addOption(

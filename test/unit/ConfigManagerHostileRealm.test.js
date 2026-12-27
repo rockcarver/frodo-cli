@@ -107,7 +107,7 @@ describe('the commands that use their realm refuse a realm that is a path', () =
   });
 
   it.each(HOSTILE)(
-    'the realm %j is refused by every one of them, before the action: exit code 1, the realm is named',
+    'the realm %j is refused by every one of them, before the action: exit code 1, the argument is named and not its value',
     async (realm) => {
       for (const leaf of gated) {
         const { acted, error, written } = await parse(leaf, [HOST, realm]);
@@ -119,7 +119,7 @@ describe('the commands that use their realm refuse a realm that is a path', () =
           1,
         ]);
         expect(error.message).toContain(
-          `error: command-argument value '${realm}' is invalid for argument 'realm'.`
+          "error: command-argument value is invalid for argument 'realm'."
         );
         expect(written).toContain(error.message);
       }

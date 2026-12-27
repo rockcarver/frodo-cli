@@ -59,9 +59,7 @@ const NO_COMMAND_BEING_AUTHORED = {
  */
 const PACKAGED_CONFIRMS = [
   'src/cli/esv/esv-apply.ts',
-  'src/cli/esv/esv-secret-version-prune.ts',
   'src/cli/idm/idm-schema-object-import.ts',
-  'src/cli/journey/journey-prune.ts',
   'src/ops/FeatureOps.ts',
   'src/ops/IdmOps.ts',
   'src/utils/BulkDeleteGuard.ts',

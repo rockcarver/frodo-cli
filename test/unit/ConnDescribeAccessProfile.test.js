@@ -27,7 +27,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     login: { getAccessProfile },
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createObjectTable: jest.fn(() => ({ toString: () => '<table>' })),
   createTable: jest.fn(),
   debugMessage,
@@ -91,7 +91,8 @@ describe('conn describe and the saved session', () => {
       true
     );
     expect(setHost).toHaveBeenCalledWith(tenant);
-    expect(setDeploymentType).toHaveBeenCalledWith('cloud');
+    // the type of the profile is the type of that host, not of another one
+    expect(setDeploymentType).toHaveBeenCalledWith('cloud', true);
     expect(readToken).toHaveBeenCalledWith('browserUserBearer');
     expect(setBearerTokenMeta).toHaveBeenCalledWith(token);
     expect(lines()).toContain('What this browser login can do:');

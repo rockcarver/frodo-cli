@@ -1,10 +1,11 @@
 import { Option } from 'commander';
-import { configManagerImportJourneys } from '../../../configManagerOps/FrConfigJourneysOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
+import { configManagerImportJourneys } from '../../../ops/configManager/FrConfigJourneysOps';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -21,9 +22,11 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not push the scripts that the journeys use, nor the inner journeys of a journey that is named.'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not push the scripts that the journeys use, nor the inner journeys of a journey that is named.'
+        )
       )
     )
     .addOption(
@@ -40,13 +43,13 @@ export default function setup() {
         c.command(
           `  $ frodo config push journeys -D ./config ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
-        `  Push journeys whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
+        `  Push journeys whose scripts or nodes name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a journey):\n` +
         c.command(
           `  $ frodo config push journeys -D ./config --allow-unresolved-esv ${s.connId} ${s.realm}\n`
         )
     )
     .multiOp()
-    .writesEsvPlaceholders()
+    .writesEsvPlaceholders({ files: true })
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

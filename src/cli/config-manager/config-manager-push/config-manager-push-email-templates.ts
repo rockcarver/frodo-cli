@@ -1,10 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportEmailTemplates } from '../../../configManagerOps/FrConfigEmailTemplatesOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
-import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
+import { configManagerImportEmailTemplates } from '../../../ops/configManager/FrConfigEmailTemplatesOps';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

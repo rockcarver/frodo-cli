@@ -3,8 +3,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { describeApplicationTemplate } from '../../ops/ApplicationTemplateOps';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
 import { positionalValue } from '../../utils/interactive/PositionalArgs';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import { channelOption, templatesOption } from './app-template-options';
 

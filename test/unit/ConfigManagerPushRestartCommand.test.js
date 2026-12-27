@@ -53,7 +53,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('@inquirer/confirm', () => ({
   default: async () => true,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
 }));
 jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({

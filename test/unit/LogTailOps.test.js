@@ -18,7 +18,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   state: {},
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createKeyValueTable: jest.fn(),
   createTable: jest.fn(),
   debugMessage: jest.fn(),
@@ -29,7 +29,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   succeedSpinner: jest.fn(),
   verboseMessage: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
@@ -350,3 +350,39 @@ test('a refused credential inside a wrapper with another status still stops the 
     'error'
   );
 });
+
+test.each(['SIGINT', 'SIGTERM', 'SIGHUP'])(
+  '%s stops the tail, which succeeds, and a poll that answers after it is not printed and nothing is polled again',
+  async (signal) => {
+    let answer;
+    const poll = jest.fn(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    const sleep = jest.fn(async () => undefined);
+    const listeners = process.listenerCount(signal);
+    const result = tailLogs(
+      'am-core',
+      ['ALL'],
+      undefined,
+      [],
+      { poll },
+      {
+        sleep,
+      }
+    );
+
+    process.emit(signal, signal);
+    await expect(result).resolves.toBe(true);
+    // the handlers are gone, so a second signal ends the process
+    expect(process.listenerCount(signal)).toBe(listeners);
+
+    answer([event('late')]);
+    await jest.advanceTimersByTimeAsync(60000);
+    expect(poll).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+    expect(printMessage).not.toHaveBeenCalled();
+  }
+);

@@ -310,15 +310,15 @@ suite('idm export and import of raw configuration objects', () => {
     it.each([
       [
         ['-a', '--raw'],
-        /option '-r, --raw' cannot be used with option '-a, --all'/,
+        /option '-a, --all' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-A', '-D', 'd', '--raw'],
-        /option '-r, --raw' cannot be used with option '-A, --all-separate'/,
+        /option '-A, --all-separate' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-e', 'e.json', '--raw'],
-        /option '-r, --raw' cannot be used with option '-e, --entities-file <entities-file>'/,
+        /option '-e, --entities-file <entities-file>' cannot be used with option '-r, --raw'/,
       ],
     ])(
       '%j is refused while the command line is read, before any login',
@@ -642,15 +642,15 @@ suite('idm export and import of raw configuration objects', () => {
     it.each([
       [
         ['-a', '-f', 'x.json', '--raw'],
-        /'-r, --raw' cannot be used with option '-a, --all'/,
+        /'-a, --all' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-A', '-D', 'd', '--raw'],
-        /'-r, --raw' cannot be used with option '-A, --all-separate'/,
+        /'-A, --all-separate' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-e', 'e.json', '-f', 'x.json', '--raw'],
-        /'-r, --raw' cannot be used with option '-e, --entities-file <entities-file>'/,
+        /'-e, --entities-file <entities-file>' cannot be used with option '-r, --raw'/,
       ],
     ])(
       '%j is refused while the command line is read, before any login',

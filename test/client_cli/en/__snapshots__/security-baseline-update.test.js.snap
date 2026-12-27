@@ -16,9 +16,10 @@ until update adds it. A new finding becomes known; a reopened one becomes known
 and loses its acceptance; an acceptance that has not ended stays. Named with a
 realm, it works on that realm only: it adds the realm to the file if it is not
 in it yet, and leaves the records of the other realms as they are. --prune also
-drops the resolved findings of the scanned realm. It needs a baseline: frodo
-security baseline create comes first. To accept a finding that is new or
-reopened, run update first, then frodo security baseline accept.
+drops the resolved and superseded records of the scanned realm, and keeps the
+withdrawn ones. It needs a baseline: frodo security baseline create comes first.
+To accept a finding that is new or reopened, run update first, then frodo
+security baseline accept.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -46,7 +47,8 @@ Options:
                             named here only gets a warning.
   --catalogue <file...>     Customer check or layer JSON files.
   --policy <file>           Policy override JSON file.
-  --prune                   Drop resolved findings from the baseline. (default:
+  --prune                   Drop resolved and superseded records from the
+                            baseline; withdrawn records are kept. (default:
                             false)
   -h, --help                Help
   -hh, --help-more          Help with all options.

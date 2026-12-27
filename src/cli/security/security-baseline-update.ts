@@ -2,8 +2,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { updateSecurityBaseline } from '../../ops/SecurityOps';
-import c from '../../utils/ColorTheme';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
@@ -25,7 +25,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--prune',
-        'Drop resolved findings from the baseline.'
+        'Drop resolved and superseded records from the baseline; withdrawn records are kept.'
       ).default(false)
     )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
@@ -43,7 +43,7 @@ export default function setup() {
       `Usage Examples:\n` +
         `  Update a baseline using a connection profile:\n` +
         c.command(`  $ frodo security baseline update ${s.connId}\n`) +
-        `  Update it and prune resolved findings:\n` +
+        `  Update it and prune the resolved and superseded records:\n` +
         c.command(
           `  $ frodo security baseline update --prune -b ${s.securityBaselineFile} ${s.connId}\n`
         )

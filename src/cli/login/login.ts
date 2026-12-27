@@ -6,8 +6,9 @@ import {
   getTokensInteractive,
   printAccessNotice,
 } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
+import { removeUserInfo } from '../../utils/connection/HostUserInfo';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import {
   AUTHENTICATION_OPTIONS_HEADING,
   FrodoCommand,
@@ -115,7 +116,7 @@ classic:  "openid"'
           return;
         }
         printMessage(
-          `Logged in to ${state.getHost()} [${
+          `Logged in to ${removeUserInfo(state.getHost())} [${
             state.getRealm() ? state.getRealm() : 'root'
           }]`,
           'info'

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import codecs
 import json
 import os
 import pty
@@ -76,7 +77,13 @@ class PtyScenarioRunner:
         self.env["HOME"] = self.home_dir
         self.env["USERPROFILE"] = self.home_dir
         self.actions = scenario["actions"]
+        self.scenario_size = scenario.get("size") or {}
         self.output = ""
+        # A read of the terminal can end in the middle of a character that is
+        # more than one byte (the walls of a frame are three), so the bytes are
+        # decoded as a stream: a half character waits for its other half
+        # instead of becoming two replacement characters in the capture.
+        self.decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         self.lflag_at_read = None
         # Set when a read found nothing more to read, because the child (and
         # with it every other holder of the terminal) has ended.
@@ -99,12 +106,19 @@ class PtyScenarioRunner:
         # tty, so the forked pty would inherit a default (e.g. 80x24 from
         # the runner); prompts then wrap lines differently than on a
         # developer terminal and captures become width-dependent. A fixed
-        # 120x40 keeps scenario frames deterministic everywhere.
+        # 120x40 keeps scenario frames deterministic everywhere. A scenario
+        # that tests what a narrow or short window does names its own `size`
+        # ({"cols": 40, "rows": 30}); a member it leaves out stays 120 or 40.
         import fcntl
         import struct
         import termios
 
-        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
+        size = self.scenario_size
+        fcntl.ioctl(
+            fd,
+            termios.TIOCSWINSZ,
+            struct.pack("HHHH", size.get("rows", 40), size.get("cols", 120), 0, 0),
+        )
         self.child_pid = pid
         self.fd = fd
 
@@ -124,7 +138,7 @@ class PtyScenarioRunner:
             # The line discipline's flags at the instant of the read, before
             # anything else is done with the bytes.
             self.lflag_at_read = termios.tcgetattr(self.fd)[3]
-        self.output += data.decode("utf-8", errors="replace")
+        self.output += self.decoder.decode(data)
         return True
 
     def _write(self, data):
@@ -220,6 +234,8 @@ class PtyScenarioRunner:
                             f"Captured output:\n{strip_ansi(self.output)}"
                         )
                     time.sleep(0.02)
+            elif kind == "wait_quiet":
+                self._wait_quiet(action.get("quietMs", 200), action.get("timeoutMs", 10000))
             elif kind == "wait_exit":
                 self._wait_for_exit(action.get("timeoutMs", 10000))
             elif kind == "clear_output":
@@ -250,6 +266,23 @@ class PtyScenarioRunner:
             "exitCode": self.exit_code,
             "exitSignal": self.exit_signal,
         }
+
+    def _wait_quiet(self, quiet_ms, timeout_ms):
+        # Reads until the terminal has been silent for `quiet_ms`: whatever the
+        # program was drawing has been drawn and read. A burst of keys leaves
+        # one frame per key behind; this is how a test waits for the last one
+        # without knowing what it looks like. Ends at once when the child has
+        # ended (every read then returns without data).
+        deadline = time.time() + timeout_ms / 1000.0
+        last_data = time.time()
+        while time.time() < deadline:
+            if self._read_once(0.02):
+                last_data = time.time()
+            elif self.read_ended or time.time() - last_data >= quiet_ms / 1000.0:
+                return
+        raise TimeoutError(
+            f"The terminal was not quiet for {quiet_ms} ms within {timeout_ms} ms.\nCaptured output:\n{strip_ansi(self.output)}"
+        )
 
     def _wait_for_exit(self, timeout_ms):
         # The child must end by itself: no key is sent, so how it ended is what

@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { isNotFoundError } from '../utils/ErrorCause';
+import { isNotFoundError } from '../utils/advice/ErrorCause';
+import { printError, printMessage } from '../utils/terminal/Console';
 import { sortListing, sortOut } from './CirclesOfTrustOps';
 import {
   selectPlanDelete,

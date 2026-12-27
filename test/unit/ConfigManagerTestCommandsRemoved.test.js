@@ -86,7 +86,7 @@ describe('config-manager pull test, push test and delete test are removed (#1264
       expect(stderr).toContain(
         verb === 'delete'
           ? "error: one of '--all' is required to choose what to delete"
-          : "error: unknown command 'test'"
+          : `error: unknown command for 'frodo config ${verb}'.`
       );
       // the parser stopped the command: it never tried to log in
       expect(all).not.toMatch(/Error getting tokens/);

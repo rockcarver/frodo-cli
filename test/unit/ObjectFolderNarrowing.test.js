@@ -4,20 +4,13 @@ import path from 'node:path';
 import { describe, expect, it, jest } from '@jest/globals';
 
 /**
- * The narrowing of the commands for a type whose objects each have a folder of their own (src/ops/ObjectFolderNarrowing.ts):
- * the library's pull and push cannot name one object, so a command that names one cuts down what the pull gave
- * (`narrowedObjectPull`: the folder of the object, with the files next to its JSON, and the findings about its id) and what
- * the push may read (`readerOfObjectFolders`: the folders that the command chose, and the folders whose JSON cannot be read,
- * so that a broken file next to the named one still fails the run). Pure but for the reader: files here are in memory.
+ * What the commands for a type whose objects each have a folder of their own do around the library's push
+ * (src/ops/ObjectFolderNarrowing.ts): what the push may read (`readerOfObjectFolders`: the folders that the command chose,
+ * and the folders whose JSON cannot be read, so that a broken file next to the named one still fails the run), and the findings
+ * of a pull that a command leaves out. Pure but for the reader: files here are in memory.
  */
-const {
-  filledText,
-  narrowedObjectPull,
-  readerOfObjectFolders,
-  unescapedText,
-  withoutNotOfType,
-  nothingSeen,
-} = await import('../../src/ops/ObjectFolderNarrowing.ts');
+const { frodo } = await import('@rockcarver/frodo-lib');
+const { readerOfObjectFolders, withoutNotOfType, nothingSeen } = await import('../../src/ops/ObjectFolderNarrowing.ts');
 const { nothingSeenOfFiles, readerOfFiles } = await import(
   '../../src/ops/FlatFileNarrowing.ts'
 );
@@ -39,173 +32,6 @@ const pullOf = (names, findings = []) => ({
     ownedFolders: [FOLDER],
   },
   findings,
-});
-
-const named = (name) => ({
-  matches: (object) => object._id === `endpoint/${name}`,
-  findingId: `endpoint/${name}`,
-});
-
-describe('narrowedObjectPull', () => {
-  it('keeps the JSON and the files next to it of the named object, and drops the folders of the others', () => {
-    const narrowed = narrowedObjectPull(
-      pullOf(['zion-ping', 'zion-echo', 'matrix-groovy']),
-      FOLDER,
-      named('zion-echo')
-    );
-    expect(narrowed.fileSet.files.map(({ path }) => path)).toEqual([
-      'endpoints/zion-echo/zion-echo.json',
-      'endpoints/zion-echo/zion-echo.js',
-    ]);
-    expect(narrowed.fileSet.ownedFolders).toEqual([FOLDER]);
-  });
-
-  it('asks the JSON of an object, and not the name of its folder, whose object it is', () => {
-    const pulled = {
-      fileSet: {
-        files: [
-          // a folder named after something else than the id that its JSON holds (a shortened name)
-          ...objectFiles('cut-name-1a2b', { _id: 'endpoint/a-very-long-name' }),
-          ...objectFiles('other'),
-        ],
-        ownedFolders: [FOLDER],
-      },
-      findings: [],
-    };
-    const narrowed = narrowedObjectPull(pulled, FOLDER, {
-      matches: (object) => object._id === 'endpoint/a-very-long-name',
-    });
-    expect(narrowed.fileSet.files.map(({ path }) => path)).toEqual([
-      'endpoints/cut-name-1a2b/cut-name-1a2b.json',
-      'endpoints/cut-name-1a2b/cut-name-1a2b.js',
-    ]);
-  });
-
-  it('is not misled by a JSON file that is a file of an object and not its object file', () => {
-    const pulled = {
-      fileSet: {
-        files: [
-          ...objectFiles('zion-ping'),
-          // a text file of the object that happens to be JSON and happens to match
-          {
-            path: `${FOLDER}/zion-ping/notes.json`,
-            content: JSON.stringify({ _id: 'endpoint/zion-echo' }),
-          },
-        ],
-        ownedFolders: [FOLDER],
-      },
-      findings: [],
-    };
-    const narrowed = narrowedObjectPull(pulled, FOLDER, named('zion-echo'));
-    expect(narrowed.fileSet.files).toEqual([]);
-  });
-
-  it('keeps only the findings about the id that was named', () => {
-    const findings = [
-      { kind: 'refused', id: 'endpoint/zion-echo', message: 'one' },
-      { kind: 'refused', id: 'endpoint/matrix-groovy', message: 'two' },
-      { kind: 'unreadable', message: 'three' },
-    ];
-    const narrowed = narrowedObjectPull(
-      pullOf(['zion-ping']),
-      FOLDER,
-      named('zion-echo')
-    );
-    expect(narrowed.findings).toEqual([]);
-    expect(
-      narrowedObjectPull(
-        pullOf(['zion-ping'], findings),
-        FOLDER,
-        named('zion-echo')
-      ).findings
-    ).toEqual([findings[0]]);
-  });
-
-  it('keeps the finding of the named id although no file is left, so that the run can say what is wrong with it', () => {
-    const finding = {
-      kind: 'refused',
-      id: 'endpoint/zion-echo',
-      message: 'bad',
-    };
-    const narrowed = narrowedObjectPull(
-      { fileSet: { files: [], ownedFolders: [] }, findings: [finding] },
-      FOLDER,
-      named('zion-echo')
-    );
-    expect(narrowed.findings).toEqual([finding]);
-  });
-
-  it('keeps no finding when the name cannot tell an id (a display name), not even a finding that has no id either', () => {
-    const narrowed = narrowedObjectPull(
-      pullOf(
-        ['zion-ping'],
-        [
-          { kind: 'refused', id: 'endpoint/x', message: 'bad' },
-          { kind: 'unreadable', message: 'an entry with no id' },
-        ]
-      ),
-      FOLDER,
-      { matches: (object) => object._id === 'endpoint/zion-ping' }
-    );
-    expect(narrowed.findings).toEqual([]);
-    expect(narrowed.fileSet.files).toHaveLength(2);
-  });
-
-  it('compares a name that holds `${` as the library reads it: the text on disk holds it as `\\\\${`', () => {
-    const pulled = {
-      fileSet: {
-        files: [
-          {
-            path: `${FOLDER}/escaped/escaped.json`,
-            content: '{ "displayName": "a\\\\${X}b" }',
-          },
-          {
-            path: `${FOLDER}/other/other.json`,
-            content: '{ "displayName": "a\\\\${Y}b" }',
-          },
-        ],
-        ownedFolders: [FOLDER],
-      },
-      findings: [],
-    };
-    const narrowed = narrowedObjectPull(pulled, FOLDER, {
-      matches: (object) => object.displayName === 'a${X}b',
-    });
-    expect(narrowed.fileSet.files.map(({ path }) => path)).toEqual([
-      `${FOLDER}/escaped/escaped.json`,
-    ]);
-  });
-
-  it('owns no folder when nothing is left, so that nothing is made for an object that is not there', () => {
-    const narrowed = narrowedObjectPull(
-      pullOf(['zion-ping']),
-      FOLDER,
-      named('no-such-object')
-    );
-    expect(narrowed.fileSet).toEqual({ files: [], ownedFolders: [] });
-  });
-
-  it('leaves out a file that is not below the folder of the type, and a file that is not JSON in the place of an object file', () => {
-    const pulled = {
-      fileSet: {
-        files: [
-          ...objectFiles('zion-ping'),
-          { path: 'other/zion-ping/zion-ping.json', content: '{}' },
-          // a path whose first names are as long as the folder of the type, so that cutting them off leaves an object folder
-          { path: 'xxxxxxxxx/zion-ping/zion-ping.json', content: '{}' },
-          { path: 'xxxxxxxxx/zion-ping/zion-ping.js', content: '// x\n' },
-          { path: `${FOLDER}/broken/broken.json`, content: '{ broken' },
-        ],
-        ownedFolders: [FOLDER],
-      },
-      findings: [],
-    };
-    const narrowed = narrowedObjectPull(pulled, FOLDER, named('zion-ping'));
-    expect(narrowed.fileSet.files.map(({ path }) => path)).toEqual([
-      'endpoints/zion-ping/zion-ping.json',
-      'endpoints/zion-ping/zion-ping.js',
-    ]);
-  });
 });
 
 describe('withoutNotOfType', () => {
@@ -230,21 +56,23 @@ describe('withoutNotOfType', () => {
 });
 
 /**
- * What the reader of a push is given besides the files: the values of the placeholders (`values`, by name; the process
- * environment is used for a name only when `useProcessEnvironment` is true, as the state of the library does) and the paths
- * that are links that cannot be followed.
+ * What the reader of a push is given besides the files: the fill of the library for a text of a file (`fill`), from the values
+ * of the placeholders (`values`, by name; the process environment is used for a name only when `useProcessEnvironment` is
+ * true), and the paths that are links that cannot be followed. Each call has an instance of the library of its own.
  */
 const surroundings = ({
   values = {},
   useProcessEnvironment = false,
   links = [],
-} = {}) => ({
-  values: {
-    getEnv: (name) => values[name],
-    getUseProcessEnvironmentForPlaceholders: () => useProcessEnvironment,
-  },
-  isLinkThatCannotBeFollowed: async (setPath) => links.includes(setPath),
-});
+} = {}) => {
+  const instance = frodo.createInstance({});
+  instance.state.setEnvs(values, true);
+  instance.state.setUseProcessEnvironmentForPlaceholders(useProcessEnvironment);
+  return {
+    fill: (text) => instance.utils.fillFileSetPlaceholders(text),
+    isLinkThatCannotBeFollowed: async (setPath) => links.includes(setPath),
+  };
+};
 
 /** A reader over files in memory: the folders are the first names of the paths. */
 function memoryReader(files) {
@@ -711,28 +539,7 @@ describe('readerOfObjectFolders', () => {
 });
 
 describe('the escape of a name that holds `${`', () => {
-  it('is undone once, not twice: a literal backslash before the placeholder stays', () => {
-    const text = '{ "displayName": "a\\\\\\\\${X}b" }';
-    const narrowed = narrowedObjectPull(
-      {
-        fileSet: {
-          files: [{ path: `${FOLDER}/a/a.json`, content: text }],
-          ownedFolders: [FOLDER],
-        },
-        findings: [],
-      },
-      FOLDER,
-      { matches: (object) => object.displayName === 'a\\${X}b' }
-    );
-    expect(narrowed.fileSet.files).toHaveLength(1);
-    // four backslashes on disk: two are the escape, two stay
-    expect(unescapedText('a\\\\\\\\${X}b')).toBe('a\\\\${X}b');
-    expect(filledText('a\\\\\\\\${X}b', surroundings().values)).toBe(
-      'a\\\\${X}b'
-    );
-  });
-
-  it('is undone in the push as well: a literal backslash before the placeholder is found by the name that holds it', async () => {
+  it('is undone in the push: a literal backslash before the placeholder is found by the name that holds it', async () => {
     const reader = readerOfObjectFolders(
       memoryReader({
         [`${FOLDER}/a/a.json`]: '{ "displayName": "a\\\\\\\\${X}b" }',
@@ -751,141 +558,49 @@ describe('the escape of a name that holds `${`', () => {
   });
 });
 
-/**
- * The copies of two functions of the library that this module keeps (it takes only the types of the library) are held to
- * the library's own behaviour here, on the spellings of the table of ConfigManagerObjectFoldersFakeTenant.test.js: a `${`, an
- * escaped one, a literal backslash before one, a placeholder that stands for a number, a Base64 value, a name with no value, a
- * placeholder that is never closed. The real library is used, so a change of the escape or of the fill in the library turns
- * a case red.
- */
-describe('the copies of the library against the library', () => {
-  const SPELLINGS = [
-    'a${X}b',
-    'a\\${X}b',
-    'a\\\\${X}b',
-    'a\\\\\\${X}b',
-    'a\\\\\\\\${X}b',
-    '${X}',
-    '\\${X}',
-    '\\\\${X}',
-    '${X}${Y}',
-    '${X} \\${Y} ${Z}',
-    '${BASE64:B}',
-    '\\${BASE64:B}',
-    '${MISSING}',
-    '${X',
-    '${}',
-    '$ {X}',
-    '\\\\',
-    'plain',
-    'line\n${X}\n\\${X}',
-    // an escaped opener that is never closed on its line: at the end of the text, and before a placeholder of a later line
-    '\\\\${X',
-    '\\\\${a\n${Y}',
-  ];
+describe('a value with a quote or a backslash, inside a string of a file', () => {
+  const VALUE = 'a "quoted" \\new text';
+  const holding = (name, member) =>
+    `{ "_id": "endpoint/${name}", "${member}": "\${DESC}" }`;
+  const listed = async (files, choose, seen = nothingSeen()) =>
+    (
+      await readerOfObjectFolders(
+        memoryReader(files),
+        FOLDER,
+        choose,
+        seen,
+        surroundings({ values: { DESC: VALUE } })
+      ).listDirectory(FOLDER)
+    ).map(({ name }) => name);
 
-  it('unescapes as frodo.utils.unescapePlaceholders does', async () => {
-    const { frodo } = await import('@rockcarver/frodo-lib');
-    for (const spelling of SPELLINGS) {
-      expect(unescapedText(spelling)).toBe(
-        frodo.utils.unescapePlaceholders(spelling)
-      );
-    }
-  });
-
-  it('fills a text as the library fills the text of a file that it reads, or fails where the library fails', async () => {
-    const { frodo, state } = await import('@rockcarver/frodo-lib');
-    const folder = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'frodo-narrowing-pin-')
-    );
-    const before = { ...state.getEnvs() };
-    const values = {
-      X: 'one',
-      Y: '2',
-      Z: 'a "quoted" \\ value',
-      B: Buffer.from('decoded').toString('base64'),
+  it('is read as the push reads it: a neighbour that holds it is not taken for a file that cannot be read', async () => {
+    const files = {
+      ...treeOf(['zion-echo']),
+      [`${FOLDER}/nb/nb.json`]: holding('nb', 'description'),
     };
-    try {
-      state.setEnvs(values, true);
-      for (const spelling of SPELLINGS) {
-        for (const wrap of [
-          (text) => `"${text}"`,
-          (text) => `{ "k": "${text}" }`,
-          (text) => `[${text.replace(/"/g, '')}]`,
-          (text) => text,
-        ]) {
-          const text = wrap(spelling);
-          const file = path.join(folder, 'pin.json');
-          fs.writeFileSync(file, text);
-          let fromLibrary;
-          try {
-            fromLibrary = { value: frodo.utils.readJsonFile(file) };
-          } catch (error) {
-            fromLibrary = { failed: true };
-          }
-          let fromCopy;
-          try {
-            fromCopy = { value: JSON.parse(filledText(text, state)) };
-          } catch (error) {
-            fromCopy = { failed: true };
-          }
-          expect({ text, ...fromCopy }).toEqual({ text, ...fromLibrary });
-        }
-      }
-    } finally {
-      state.setEnvs(before, true);
-      fs.rmSync(folder, { recursive: true, force: true });
-    }
+    expect(await listed(files, chooseNamed('zion-echo'))).toEqual([
+      'zion-echo',
+    ]);
+    expect(await listed(files, chooseNamed('absent'))).toEqual([]);
   });
 
-  it('unescapes an opener that is never closed on its line, between two placeholders and after the last, as the library does', async () => {
-    const { frodo, state } = await import('@rockcarver/frodo-lib');
-    const folder = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'frodo-narrowing-pin-')
-    );
-    const before = { ...state.getEnvs() };
-    // a JSON whose strings hold `\\${...` (the text that a pull writes for a name that holds `${`) with no `}` on their line
-    const texts = [
-      // after the last placeholder, and with no placeholder at all
-      '{\n  "a": "\\\\${a",\n  "b": ${Y}\n}\n',
-      '{\n  "b": ${Y},\n  "a": "\\\\${a"\n}\n',
-      '{\n  "a": "\\\\${a"\n}\n',
-      // between two placeholders
-      '{\n  "b": ${Y},\n  "a": "\\\\${a",\n  "c": ${Y}\n}\n',
-    ];
-    try {
-      state.setEnvs({ Y: '2' }, true);
-      for (const text of texts) {
-        const file = path.join(folder, 'pin.json');
-        fs.writeFileSync(file, text);
-        const fromLibrary = frodo.utils.readJsonFile(file);
-        expect(fromLibrary.a).toBe('${a');
-        expect(JSON.parse(filledText(text, state))).toEqual(fromLibrary);
-      }
-    } finally {
-      state.setEnvs(before, true);
-      fs.rmSync(folder, { recursive: true, force: true });
-    }
-  });
-
-  it('finds the display name `a${X}b` in the text that the library writes for it in a pull', async () => {
-    const { frodo } = await import('@rockcarver/frodo-lib');
-    const written = JSON.stringify(
-      frodo.utils.escapePlaceholders({ _id: 'x', displayName: 'a${X}b' })
-    );
-    const narrowed = narrowedObjectPull(
-      {
-        fileSet: {
-          files: [{ path: `${FOLDER}/a/a.json`, content: written }],
-          ownedFolders: [FOLDER],
-        },
-        findings: [],
-      },
-      FOLDER,
-      { matches: (object) => object.displayName === 'a${X}b' }
-    );
-    expect(written).not.toBe('{"_id":"x","displayName":"a${X}b"}');
-    expect(narrowed.fileSet.files).toHaveLength(1);
+  it('is the text of the member, so the object that holds it is found by it', async () => {
+    const seen = nothingSeen();
+    const files = {
+      ...treeOf(['zion-echo']),
+      [`${FOLDER}/nb/nb.json`]: holding('nb', 'displayName'),
+    };
+    expect(
+      await listed(
+        files,
+        (object) => ({
+          keep: object.displayName === VALUE,
+          found: object.displayName === VALUE,
+        }),
+        seen
+      )
+    ).toEqual(['nb']);
+    expect(seen.found).toBe(true);
   });
 });
 
@@ -909,7 +624,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
       FILES,
       undefined,
       nothingSeenOfFiles(),
-      surroundings().values
+      surroundings().fill
     );
     expect(await namesOf(reader)).toEqual(['a.json', 'b.json', 'c.json', 'x.txt']);
   });
@@ -924,7 +639,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
         found: object._id === 'external.idm/c',
       }),
       seen,
-      surroundings().values,
+      surroundings().fill,
       { named: true }
     );
     expect(await namesOf(reader)).toEqual(['c.json', 'x.txt']);
@@ -940,7 +655,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
         found: object._id === 'external.idm/nope',
       }),
       nothingSeenOfFiles(),
-      surroundings().values,
+      surroundings().fill,
       { named: true }
     );
     expect(await namesOf(reader)).toEqual(['b.json', 'x.txt']);
@@ -961,7 +676,7 @@ describe('readerOfFiles (a type with one file for each object)', () => {
         SERVICES,
         undefined,
         nothingSeenOfFiles(),
-        surroundings().values,
+        surroundings().fill,
         { idProperty: '_type._id' }
       );
 

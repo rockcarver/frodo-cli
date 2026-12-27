@@ -8,7 +8,13 @@ import {
   type PolicyImportOptions,
   type PolicySkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
+import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -22,9 +28,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
   warnSpinner,
-} from '../utils/Console';
-import { countItems, recordImportOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const {
   getRealmName,
@@ -158,6 +162,35 @@ export async function deletePolicyById(policyId: string): Promise<boolean> {
     printError(error);
   }
   return false;
+}
+
+/**
+ * Preview the delete of all policies of the realm, or of one policy set
+ * @param {string} policySetId optional policy set id/name
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeletePolicies(
+  policySetId?: string,
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll<PolicySkeleton>({
+    kind: 'policy',
+    plural: 'policies',
+    read: () =>
+      policySetId ? readPoliciesByPolicySet(policySetId) : readPolicies(),
+    nameOf: (policy) => policy._id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one policy
+ * @param {string} policyId policy id/name
+ * @returns {Promise<boolean>} true if the policy is there, false otherwise
+ */
+export async function previewDeletePolicy(policyId: string): Promise<boolean> {
+  return previewDeleteOne('policy', policyId, () => readPolicy(policyId));
 }
 
 /**

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 import { state } from '@rockcarver/frodo-lib';
-import { existScript } from '../../src/utils/FrConfig.ts';
+import { existScript } from '../../src/utils/configtree/FrConfig.ts';
 
 /**
  * `existScript` says whether the config folder that a command works on already holds the script

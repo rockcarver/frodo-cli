@@ -4,9 +4,7 @@ import {
   type NodeSkeleton,
   type TreeSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteJourneys } from '../configManagerOps/FrConfigJourneysOps';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { causeOf } from '../utils/advice/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import {
@@ -14,8 +12,10 @@ import {
   printable,
   shownIdInSingleQuotes,
 } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
 import type { SelfIdentity } from './ConfigDeleteSelf';
+import { configManagerDeleteJourneys } from './configManager/FrConfigJourneysOps';
 
 /**
  * The journeys step of `frodo config delete`: the regular delete of all

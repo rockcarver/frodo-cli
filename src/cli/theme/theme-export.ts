@@ -7,7 +7,7 @@ import {
   exportThemesToFile,
   exportThemesToFiles,
 } from '../../ops/ThemeOps';
-import { verboseMessage } from '../../utils/Console';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

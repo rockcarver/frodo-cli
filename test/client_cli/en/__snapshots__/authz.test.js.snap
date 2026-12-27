@@ -16,7 +16,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  policy            Manages authorization policies.
+  policy            Manage authorization policies.
   set               Manage authorization policy sets.
   type              Manage authorization resource types.
 

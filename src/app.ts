@@ -56,14 +56,12 @@ import shell from './cli/shell/shell';
 import theme from './cli/theme/theme';
 import { applyAirGapSwitchToState } from './ops/AirGapOps';
 import { ENGINE_WORKER_ENV, startsAsEngine } from './ops/ShellWebServerOps';
-import { enableTemplateCatalogCache } from './utils/ApplicationTemplateSource';
+import { enableTemplateCatalogCache } from './utils/domain/ApplicationTemplateSource';
 import {
-  cleanupProgressIndicators,
-  debugMessage,
-  printError,
-  printMessage,
-  verboseMessage,
-} from './utils/Console';
+  liveSecrets,
+  scrubKnownValues,
+  sensitiveNames,
+} from './utils/domain/McpResultScrub';
 import { applyEscapeSequenceTimeout } from './utils/interactive/EscapeSequenceTimeout';
 // The double-ESC exit-all unwind signal (consumers throw it; the
 // top-level catch below ends the session on it).
@@ -71,13 +69,28 @@ import { EXIT_ALL_SIGNAL } from './utils/interactive/ExitAll';
 import {
   activatePersistedTheme,
   ensureThemeDetectedIfNeeded,
-} from './utils/ThemeConfig';
-import { getVersions } from './utils/Version';
+} from './utils/settings/ThemeConfig';
+import { getVersions } from './utils/settings/Version';
+import {
+  cleanupProgressIndicators,
+  debugMessage,
+  printError,
+  printMessage,
+  setDebugScrub,
+  verboseMessage,
+} from './utils/terminal/Console';
 
 applyEscapeSequenceTimeout();
 
 const { initConnectionProfiles } = frodo.conn;
 const { initTokenCache } = frodo.cache;
+
+// what a debug line says of the connection is taken out of it
+setDebugScrub((text) =>
+  scrubKnownValues(text, liveSecrets(state), sensitiveNames(state), {
+    errorText: true,
+  })
+);
 
 // Temporary mitigation: silence runtime deprecation warnings from transitive deps.
 process.noDeprecation = true;
@@ -189,7 +202,13 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     // reaching this handler IS the unwind -- the session simply ends
     // (nothing printed: every frame the gesture passed through erased
     // itself; a clean shell return is the whole point of the gesture).
-    if (e === EXIT_ALL_SIGNAL) return;
+    // The session was left before the command was done (the double Escape,
+    // or Cancel at the Ready step), so the exit code is 1 (record 0074). A
+    // live view, which the same keys quit, has set 0 before it threw.
+    if (e === EXIT_ALL_SIGNAL) {
+      process.exitCode ??= 1;
+      return;
+    }
     process.exitCode = 1;
     printError(e);
   }

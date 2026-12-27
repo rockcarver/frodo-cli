@@ -1,7 +1,7 @@
 /**
  * Unit tests for what `frodo app template list` and `describe` derive from a
  * catalog entry and how they find the template a user named
- * (src/utils/ApplicationTemplateView.ts). The module is pure, so nothing is
+ * (src/utils/domain/ApplicationTemplateView.ts). The module is pure, so nothing is
  * mocked. What these tests guard:
  * - the version is never decided by a date, and a date that is not a date is
  *   printed as it is;
@@ -25,7 +25,7 @@ import {
   UNSAFE_OUTPUT,
 } from '../utils/ApplicationTemplateFixtures.js';
 
-const view = await import('../../src/utils/ApplicationTemplateView.ts');
+const view = await import('../../src/utils/domain/ApplicationTemplateView.ts');
 
 const entryOf = (key) => {
   for (const tier of Object.values(fixtureCatalog.AppTemplates)) {

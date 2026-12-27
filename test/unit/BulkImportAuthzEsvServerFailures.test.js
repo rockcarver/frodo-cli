@@ -106,7 +106,7 @@ const FILES = {
 
 // every relative import of the modules under test becomes spies, except the
 // run tracker, the error cause and the import helper
-const REAL = ['/utils/OperationRun', '/utils/ErrorCause', '/utils/ImportItems'];
+const REAL = ['/utils/OperationRun', '/utils/advice/ErrorCause', '/utils/operation/ImportItems'];
 const mocked = new Map();
 for (const file of Object.values(FILES)) {
   const source = realFs.readFileSync(path.resolve(root, file), 'utf8');
@@ -130,12 +130,12 @@ for (const file of Object.values(FILES)) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])
 );
-const colorTarget = path.resolve(root, 'src/utils/ColorTheme');
+const colorTarget = path.resolve(root, 'src/utils/terminal/ColorTheme');
 const spies = new Map();
 for (const [target, names] of mocked) {
   const exports = {};

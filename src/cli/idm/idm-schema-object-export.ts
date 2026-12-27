@@ -8,8 +8,8 @@ import {
   exportManagedObjectToFile,
   warnAboutOfflineConnectorServers,
 } from '../../ops/IdmOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -32,14 +32,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all IDM configuration managed objects into a single file in directory -D. Cannot be used with -o or -A.'
-      ).conflicts(['managedObject', 'allSeparate'])
+        'Export all IDM configuration managed objects into a single file in directory -D. Cannot be used with -o, -A or -x.'
+      ).conflicts(['managedObject', 'allSeparate', 'extract'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all managed object schema definitions into separate JSON files in directory -D. Cannot be used with -o, -f or -a.'
-      ).conflicts(['managedObject', 'file', 'all'])
+        'Export all managed object schema definitions into separate JSON files in directory -D. Cannot be used with -o, -f, -a or -x.'
+      ).conflicts(['managedObject', 'file', 'all', 'extract'])
     )
     .addOption(
       new Option(
@@ -63,7 +63,9 @@ export default function setup() {
       new Option(
         '-x, --no-extract',
         'Do not extract and save idm scripts to separate files. Cannot be used with -a or -A.'
-      ).default(true, 'true')
+      )
+        .conflicts(['all', 'allSeparate'])
+        .default(true, 'true')
     )
     .addHelpText(
       'after',

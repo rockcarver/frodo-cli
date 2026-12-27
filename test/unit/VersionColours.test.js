@@ -54,8 +54,8 @@ async function load(env) {
   }
   Object.assign(process.env, { TERM: 'xterm-256color' }, env);
   jest.resetModules();
-  ({ getVersions } = await import('../../src/utils/Version'));
-  ({ default: theme } = await import('../../src/utils/ColorTheme'));
+  ({ getVersions } = await import('../../src/utils/settings/Version'));
+  ({ default: theme } = await import('../../src/utils/terminal/ColorTheme'));
   // after the imports: the compiler reads files while it loads a module
   mockCache();
 }

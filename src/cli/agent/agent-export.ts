@@ -9,8 +9,8 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   NOT_AGENTS_OF_THIS_COMMAND,
   notAgentsOfBulkOption,
-} from '../../utils/AgentHelpText';
-import { verboseMessage } from '../../utils/Console.js';
+} from '../../utils/domain/AgentHelpText';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLASSIC_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

@@ -3,28 +3,33 @@
 exports[`CLI help interface for 'idm delete' should be expected english 1`] = `
 "Usage: frodo idm delete [options] [host] [realm] [username] [password]
 
-Delete AM services.
+Delete an IDM configuration entity.
 
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                         AM base URL, e.g.:
+                               https://cdk.iam.example.com/am. To use a
+                               connection profile, just specify a unique
+                               substring or alias.
+  realm                        Realm. Specify realm as '/' for the root realm or
+                               'realm' or '/parent/child' otherwise. (default:
+                               "alpha" for Identity Cloud tenants, "/"
+                               otherwise.)
+  username                     Username to login with. Must be an admin user
+                               with appropriate rights to manage authentication
+                               journeys/trees. If given without a password, and
+                               it matches the username already stored in the
+                               connection profile for the target host, frodo
+                               uses that profile's stored password instead of
+                               requiring it on the command line.
+  password                     Password.
 
 Options:
-  -i, --id <id>     Id of Service to be deleted. (pick from config entity)
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  -i, --entity-id <entity-id>  Id of the IDM configuration entity to delete.
+                               (alias: --id) (pick from config entity) (prompts
+                               if missing)
+  -h, --help                   Help
+  -hh, --help-more             Help with all options.
+  -hhh, --help-all             Help with all options, environment variables, and
+                               usage examples.
 "
 `;

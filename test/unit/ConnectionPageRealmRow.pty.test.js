@@ -35,6 +35,8 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  *   when there is a realm to choose;
  * - a failed login is shown on the page and ends the command, no retry;
  * - editing the host after the login logs in again and forgets the realm;
+ * - editing the host before the login does not take over the deployment type
+ *   that the probe found on the first host;
  * - Escape cancels (exit 0); Escape on the realm choices keeps the default;
  * - a complete command line, a realm named and `--no-prompt` open no page and
  *   make no login in the pass.
@@ -344,7 +346,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
         expect(navigateOf(lastPage(result.captures.field.plain))).toContain(
           '[ENTER] edit'
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
       },
       TIMEOUT
     );
@@ -474,7 +476,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
           ],
           { profiles: profiles(tenant), env: withCredentials }
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         expect(result.plainOutput).not.toContain('Connection:');
         expect(result.plainOutput).not.toContain(CONNECTED);
         expect(loginCount(requests())).toBe(1);
@@ -627,9 +629,85 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
     );
   });
 
+  describe('editing the host before the login', () => {
+    test(
+      'the deployment type that the probe found on the first host is not the type of the second',
+      async () => {
+        // both built-in admin clients answered with 400: a classic deployment
+        const first = await startTenant(
+          {
+            answerRequests: [
+              {
+                method: 'POST',
+                path: '/oauth2/authorize',
+                status: 400,
+                body: { error: 'invalid_client' },
+              },
+            ],
+          },
+          'first.jsonl'
+        );
+        // the authorize call of a login answers with a code: a Cloud tenant
+        const second = await startTenant({ logApiKeys: [] }, 'second.jsonl');
+        const result = run(
+          ['journey', 'list', first],
+          [
+            { type: 'wait_plain', regex: 'Connection:', timeoutMs: 60000 },
+            { type: 'sleep', ms: 500 },
+            // the cursor is on the username: the host is the row above
+            UP,
+            ENTER,
+            { type: 'send', text: second },
+            { type: 'clear_output' },
+            ENTER,
+            // the cursor can move again once the new host is resolved; keys
+            // sent before that are ignored
+            { type: 'wait_plain', regex: 'ENTER\\] edit', timeoutMs: 30000 },
+            { type: 'sleep', ms: 500 },
+            DOWN,
+            ...fillCredentials(),
+            ENTER,
+            ...atConnectedPage('connected'),
+            ENTER,
+            { type: 'wait_plain', regex: 'Ready to run\\?', timeoutMs: 30000 },
+            { type: 'sleep', ms: 500 },
+            { type: 'capture', label: 'ready' },
+            ...answerReady({ clear: true }),
+            { type: 'wait_plain', regex: 'matrix-login', timeoutMs: 30000 },
+            { type: 'sleep', ms: 500 },
+          ],
+          // no host in the environment, not even an empty one: the state has
+          // none until the command writes it
+          { env: { FRODO_HOST: '__FRODO_PTY_DELETE__' } }
+        );
+
+        // the probe asked the first host, and nobody logged in there
+        const firstLog = requests('first.jsonl');
+        expect(
+          firstLog.filter((r) => r.url.includes('/oauth2/authorize'))
+        ).toHaveLength(2);
+        expect(loginCount(firstLog)).toBe(0);
+
+        // the login at the second host found its type, with that type's realm
+        const connected = lastPage(result.captures.connected.plain);
+        expect(connected).toMatch(/realm: alpha \(default\)/);
+        // the command that the Ready step shows is the one that runs
+        expect(footerOf(lastPage(result.captures.ready.plain))).toContain(
+          `frodo journey list ${second} alpha someone ********`
+        );
+        const trees = requests('second.jsonl').filter((r) =>
+          /\/authenticationtrees\/trees(\?|$)/.test(r.url)
+        );
+        expect(trees).toHaveLength(1);
+        expect(realmOf(trees[0].url)).toBe('alpha');
+      },
+      TIMEOUT
+    );
+  });
+
   describe('Escape', () => {
     test(
-      'on the page before the login runs nothing, prints nothing and exits 0',
+      'on the page before the login runs nothing, prints nothing and exits 1',
       async () => {
         const tenant = await startTenant();
         const result = run(
@@ -643,7 +721,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
             { type: 'capture', label: 'after' },
           ]
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         expect(replayScreen(result.captures.after.raw).join('\n')).toBe('');
         expect(loginCount(requests())).toBe(0);
       },
@@ -651,7 +729,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
     );
 
     test(
-      'on the page after the login runs nothing, prints nothing and exits 0',
+      'on the page after the login runs nothing, prints nothing and exits 1',
       async () => {
         const tenant = await startTenant();
         const result = run(
@@ -667,7 +745,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
             { type: 'capture', label: 'after' },
           ]
         );
-        expect(result.exitCode).toBe(0);
+        expect(result.exitCode).toBe(1);
         expect(replayScreen(result.captures.after.raw).join('\n')).toBe('');
         const log = requests();
         expect(loginCount(log)).toBe(1);
@@ -763,7 +841,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
           ESCAPE,
           { type: 'wait_exit', timeoutMs: 15000 },
         ]);
-        expect(cancelled.exitCode).toBe(0);
+        expect(cancelled.exitCode).toBe(1);
         // Done only continues: no login on the page, no Connected line
         expect(
           navigateOf(lastPage(cancelled.captures.complete.plain))

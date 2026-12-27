@@ -7,7 +7,7 @@ import { jest } from '@jest/globals';
  * The library is replaced by one that records the order of what it was asked.
  */
 const printed = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({

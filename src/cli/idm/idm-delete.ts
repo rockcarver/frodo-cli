@@ -1,13 +1,13 @@
-import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { deleteConfigEntityById } from '../../ops/IdmOps';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 export default function setup() {
   const program = new FrodoCommand('frodo idm delete');
 
-  interface ServiceDeleteOptions {
-    id?: string;
+  interface IdmDeleteOptions {
+    entityId?: string;
     type?: string;
     insecure?: boolean;
     verbose?: boolean;
@@ -18,15 +18,21 @@ export default function setup() {
   }
 
   program
-    .description('Delete AM services.')
-    .addOption(new Option('-i, --id <id>', 'Id of Service to be deleted.'))
+    .description('Delete an IDM configuration entity.')
+    .addOption(
+      selectorOption(
+        '-i, --entity-id <entity-id>',
+        'Id of the IDM configuration entity to delete.',
+        ['--id']
+      ).makeOptionMandatory()
+    )
     .action(
       async (
         host: string,
         realm: string,
         user: string,
         password: string,
-        options: ServiceDeleteOptions,
+        options: IdmDeleteOptions,
         command
       ) => {
         command.handleDefaultArgsAndOpts(
@@ -45,7 +51,7 @@ export default function setup() {
         // run by getTokens when prompting is allowed); declining the pick fails
         // getTokens like a failed login does.
         if (await getTokens()) {
-          const outcome = await deleteConfigEntityById(options.id);
+          const outcome = await deleteConfigEntityById(options.entityId);
           if (!outcome) process.exitCode = 1;
         }
         // The only way no branch runs is getTokens() failing (keep the old

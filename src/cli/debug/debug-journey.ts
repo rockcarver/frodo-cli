@@ -3,9 +3,9 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { ensureLogApiCredentials } from '../../ops/LogOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
 import { runJourneyDebugPrompt } from '../../utils/interactive/JourneyDebugPrompt';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

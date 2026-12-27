@@ -18,7 +18,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   state: { getVerbose: () => false },
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: {
     heading: (text) => text,
     negative: (text) => `-${text}`,
@@ -26,7 +26,7 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
     warning: (text) => `!${text}`,
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(() => 'progress'),
   createTable: () => {
     const rows = [];

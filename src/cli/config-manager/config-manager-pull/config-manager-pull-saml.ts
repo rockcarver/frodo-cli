@@ -1,10 +1,10 @@
 import { Option } from 'commander';
-import { configManagerExportSaml } from '../../../configManagerOps/FrConfigSamlOps';
 import * as s from '../../../help/SampleData';
 import { ownedObjectsHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
+import { configManagerExportSaml } from '../../../ops/configManager/FrConfigSamlOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { refuseEmptySelector, selectorOption } from '../../SelectorOption';
 

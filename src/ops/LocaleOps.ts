@@ -1,4 +1,4 @@
-import { configManagerDeleteLocales } from '../configManagerOps/FrConfigLocalesOps';
+import { configManagerDeleteLocales } from './configManager/FrConfigLocalesOps';
 
 /**
  * Delete the IDM UI locales of the tenant: the one with the given name, or all

@@ -8,6 +8,7 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import {
   cliBrowserLoginPromptHandler,
+  getTokens,
   getUseDeviceFlow,
 } from '../../../ops/AuthenticateOps.js';
 import { loadClaimMappingConfig } from '../../../ops/McpClaimMapping.js';
@@ -30,11 +31,14 @@ import {
   startStdioTransport,
   type McpOAuthResourceServerOptions,
 } from '../../../ops/McpServerOps.js';
+import { readOrCreateMcpServerToken } from '../../../ops/McpServerToken.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
-import c from '../../../utils/ColorTheme';
-import { printMessage } from '../../../utils/Console';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
-import { unresolvedEsvServerOption } from '../../../utils/UnresolvedEsvOption';
+import { markSecret } from '../../../utils/interactive/SecretOptions';
+import { unresolvedEsvServerOption } from '../../../utils/operation/UnresolvedEsvOption';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { resolveMcpAuthTokenValue } from './server-auth';
 import {
@@ -60,13 +64,13 @@ type McpStartProfileName = (typeof CLI_SELECTABLE_PROFILES)[number];
 
 /** Parsed options for `frodo mcp server start`. */
 type McpStartOptions = {
-  /** Policy preset controlling skill exposure. */
+  /** Policy preset controlling capability exposure. */
   policy: McpPolicyPreset;
-  /** Active surface profile controlling skill scope. */
+  /** Active surface profile controlling capability scope. */
   profile: McpStartProfileName;
-  /** Optional allow-list of top-level skill domains. */
+  /** Optional allow-list of top-level capability domains. */
   includeDomains?: string[];
-  /** Optional deny-list of top-level skill domains. */
+  /** Optional deny-list of top-level capability domains. */
   excludeDomains?: string[];
   /** Whether to include the `utils` top-level domain. */
   includeUtils?: boolean;
@@ -159,6 +163,12 @@ type McpStartOptions = {
    * can set it.
    */
   allowUnresolvedEsv?: boolean;
+  /**
+   * The person who starts the server lets the results of its tools show
+   * secrets (`--show-secrets`). Like the switch above it belongs to the
+   * process: no tool call can set it.
+   */
+  showSecrets?: boolean;
 };
 
 /**
@@ -191,21 +201,25 @@ export default function setup() {
     // so its curl output stays masked (the tools cannot switch it on either)
     'curlirize-secrets',
   ])
-    .description('Start an MCP server session from frodo-lib skills.')
+    .description('Start an MCP server session from the frodo-lib capabilities.')
     .withStability('experimental')
     .suppressStabilityWarning()
+    // what the server offers and who can reach it is said by each start: a
+    // saved policy, transport or bind host would widen later runs
     .addOption(
-      new Option(
-        '--policy <preset>',
-        'Skill policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+      markNeverSaved(
+        new Option(
+          '--policy <preset>',
+          'Capability policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+        )
+          .choices(['read-only', 'agentic', 'standard', 'admin'])
+          .default('agentic')
       )
-        .choices(['read-only', 'agentic', 'standard', 'admin'])
-        .default('agentic')
     )
     .addOption(
       new Option(
         '--profile <profile>',
-        'Subject profile controlling the skill surface.'
+        'Subject profile controlling the capability surface.'
       )
         .choices(CLI_SELECTABLE_PROFILES)
         .default('all')
@@ -213,13 +227,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--include-domains <domain...>',
-        'Only include the listed top-level domains in skill discovery.'
+        'Only include the listed top-level domains in capability discovery.'
       )
     )
     .addOption(
       new Option(
         '--exclude-domains <domain...>',
-        'Exclude listed top-level domains from skill discovery.'
+        'Exclude listed top-level domains from capability discovery.'
       )
     )
     .addOption(
@@ -229,13 +243,18 @@ export default function setup() {
       ).default(false)
     )
     .addOption(
-      new Option('--transport <transport>', 'Server transport mode.')
-        .choices(['stdio', 'http'])
-        .default('stdio')
+      markNeverSaved(
+        new Option('--transport <transport>', 'Server transport mode.')
+          .choices(['stdio', 'http'])
+          .default('stdio')
+      )
     )
     .addOption(
-      new Option('--bind-host <host>', 'Bind host for HTTP transport.').default(
-        '127.0.0.1'
+      markNeverSaved(
+        new Option(
+          '--bind-host <host>',
+          'Bind host for HTTP transport.'
+        ).default('127.0.0.1')
       )
     )
     .addOption(
@@ -251,15 +270,17 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option(
-        '--mcp-auth-token <secret>',
-        'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host.'
+      markSecret(
+        new Option(
+          '--mcp-auth-token <secret>',
+          'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host. On a loopback host a token is required all the same: when none is given here or in the variable, it is made once, kept in the file McpServerToken of the frodo config directory (readable by its owner only) and used again by later starts.'
+        )
       )
     )
     .addOption(
       new Option(
         '--allow-unauthenticated',
-        'Allow binding a non-loopback host without a bearer token. Anything that can reach the port can then drive tenant operations with the startup credentials.'
+        'Start the HTTP transport without a bearer token, on a loopback host too. Anything that can reach the port can then drive tenant operations with the startup credentials: on a loopback host every program and user of the machine.'
       ).default(false)
     )
     .addOption(
@@ -324,7 +345,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
+        '-d, --dry-run',
         'Build and validate MCP service composition, then exit.'
       ).default(false)
     )
@@ -337,6 +358,16 @@ export default function setup() {
         .default('info')
     )
     .addOption(unresolvedEsvServerOption())
+    .addOption(
+      // never a saved default: it is one of the options with a tenant effect
+      // (DefaultsStore.ts), and the mark says it here
+      markNeverSaved(
+        new Option(
+          '--show-secrets',
+          'Show secrets in the results of the tools: the AI client, and whatever it logs or writes, receives them in clear. Without it a secret reads <frodo:masked>, and a write that carries <frodo:masked> keeps the stored value of the same object at the same destination, or sends nothing. With it, what a call that succeeded answers is written as the tenant holds it, headers such as Authorization included, and only what the server holds for its own connection reads <redacted> there. Errors and logs are redacted as without it.'
+        ).default(false)
+      )
+    )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -344,7 +375,7 @@ export default function setup() {
         c.command(`  $ frodo mcp server start\n`) +
         `  Validate composition only (no transport start):\n` +
         c.command(`  $ frodo mcp server start --dry-run\n`) +
-        `  Start HTTP transport with explicit bind host/port:\n` +
+        `  Start HTTP transport with explicit bind host/port (a client sends the token of the file that the start names, as "Authorization: Bearer <token>"):\n` +
         c.command(
           `  $ frodo mcp server start --transport http --bind-host 127.0.0.1 --port 6277\n`
         ) +
@@ -364,7 +395,7 @@ export default function setup() {
         c.command(
           `  $ frodo mcp server start --transport http --allowed-hosts mcp.example.internal\n`
         ) +
-        `  Start read-only skills surface for authentication scope:\n` +
+        `  Start read-only capability surface for authentication scope:\n` +
         c.command(
           `  $ frodo mcp server start --policy read-only --profile authentication\n`
         ) +
@@ -542,6 +573,25 @@ export default function setup() {
           `Refusing to start the MCP HTTP server on non-loopback bind host '${opts.bindHost}' without a bearer token: anything that can reach the port could drive tenant operations with these startup credentials. Pass --mcp-auth-token <secret> (or set FRODO_MCP_AUTH_TOKEN), --oauth-resource-server, or --allow-unauthenticated to accept the risk explicitly.`
         );
       }
+      // A shared-secret server with no token of the user gets one of its own,
+      // kept in a file. Only a loopback bind reaches this without a given token:
+      // any other was refused above. A dry run writes nothing.
+      const makesOwnToken =
+        transport === 'http' &&
+        !opts.oauthResourceServer &&
+        !authToken &&
+        !opts.allowUnauthenticated;
+      const ownToken =
+        makesOwnToken && !opts.dryRun
+          ? readOrCreateMcpServerToken()
+          : undefined;
+      if (ownToken) {
+        // the path only: the token itself is never printed
+        printMessage(
+          `The MCP server requires a bearer token, which is in ${ownToken.path}. A client sends it as the header "Authorization: Bearer <token>". Give a token of your own with --mcp-auth-token or FRODO_MCP_AUTH_TOKEN, or start without one with --allow-unauthenticated.`,
+          'info'
+        );
+      }
       const logger = new McpLogger(opts.mcpLogLevel);
       // Ends the sessions this process creates when it stops, which the token
       // cache decides (core 0021): with it on, a session that went into the
@@ -560,8 +610,11 @@ export default function setup() {
             useDeviceFlow: getUseDeviceFlow(),
             promptHandler: cliBrowserLoginPromptHandler,
           });
-        } else {
-          await frodo.login.getTokens();
+        } else if (!(await getTokens())) {
+          // the login of every command, which applies the credential that the
+          // operator asked for and has said why it failed
+          process.exitCode = 1;
+          return;
         }
       }
       const activeHost = sanitizeHost(state.getHost());
@@ -571,7 +624,7 @@ export default function setup() {
       // when `opts.oauthResourceServer` is set (see the comment above), so
       // `readManagedObjectTypes()`/`readConfigEntityStubs()` always hit an
       // unauthenticated session and always get rejected. Not a bug (the
-      // fallback to static skill metadata already handles it gracefully),
+      // fallback to static capability metadata already handles it gracefully),
       // but worth deciding deliberately rather than by accident: either
       // skip hydration outright in this mode (skip the two guaranteed-401
       // startup calls entirely), or find some other way to hydrate (e.g.
@@ -584,6 +637,9 @@ export default function setup() {
         onEvent: (event) => logDiscoveryHydrationEvent(logger, event),
       });
       const policySelection = resolvePolicySelection(opts.policy);
+      // said before the service is made; the instances that the library makes
+      // for a request take it from this state
+      if (opts.showSecrets) state.setShowSecretsInToolResults(true);
       const createdService = frodo.mcp.createService({
         profileName: opts.profile,
         policyPreset: policySelection.policyPreset,
@@ -657,7 +713,7 @@ export default function setup() {
             transport === 'http'
               ? opts.oauthResourceServer
                 ? ('oauth-resource-server' as const)
-                : authToken
+                : authToken || makesOwnToken
                   ? ('on' as const)
                   : ('off' as const)
               : undefined,
@@ -672,10 +728,13 @@ export default function setup() {
           canonical: service.manifest.canonicalTools?.length ?? 0,
           discovery: 1,
         },
-        skillCount: service.manifest.backingDescriptorCount,
+        capabilityCount: service.manifest.backingDescriptorCount,
         // Present only when the person who started the server switched the ESV
         // placeholder guard off (--allow-unresolved-esv)
         ...(opts.allowUnresolvedEsv ? { allowUnresolvedEsv: true } : {}),
+        // Present only when the person who started the server let its tools
+        // show secrets (--show-secrets)
+        ...(opts.showSecrets ? { showSecrets: true } : {}),
         importExportExposed: {
           export: service.capabilities.some(
             (descriptor) => descriptor.operationType === 'export'
@@ -784,7 +843,7 @@ export default function setup() {
           startupInfo,
           {
             allowedHosts: opts.allowedHosts,
-            authToken,
+            authToken: authToken ?? ownToken?.token,
             maxBodySizeBytes,
             maxConcurrentRequests,
             oauthResourceServer: oauthResourceServerOptions,
@@ -830,11 +889,13 @@ type StartupSummary = {
   host?: string;
   deploymentType: string;
   toolCounts: { total: number; canonical: number; discovery: number };
-  skillCount: number;
+  capabilityCount: number;
   importExportExposed: { export: boolean; import: boolean };
   // Present only with --allow-unresolved-esv: the tools of this server can
   // write script text that names an ESV that does not exist (core 0030).
   allowUnresolvedEsv?: boolean;
+  // Present only with --show-secrets: the results of the tools show secrets.
+  showSecrets?: boolean;
   // Only present in --oauth-resource-server mode. `source: 'explicit'` is
   // fixed for every request (--public-url); `'derived-from-bind-host'` is
   // only the startup-time fallback -- a live request whose own (allow-
@@ -901,11 +962,16 @@ function formatStartupMessages(summary: StartupSummary): string[] {
         ]
       : []),
     `Tools: ${summary.toolCounts.total} total (${summary.toolCounts.canonical} canonical, ${summary.toolCounts.discovery} discovery)`,
-    `Backing skills: ${summary.skillCount}`,
+    `Backing capabilities: ${summary.capabilityCount}`,
     `Import/export exposed: export=${summary.importExportExposed.export}, import=${summary.importExportExposed.import}`,
     ...(summary.allowUnresolvedEsv
       ? [
           `ESV placeholder guard: OFF (--allow-unresolved-esv). The tools can write script text that names an ESV that does not exist, which can stop AM from starting.`,
+        ]
+      : []),
+    ...(summary.showSecrets
+      ? [
+          `Secrets in tool results: SHOWN (--show-secrets). The AI client receives them in clear.`,
         ]
       : []),
     ...(summary.externalIdp
@@ -939,6 +1005,13 @@ function logStartupSummary(logger: McpLogger, summary: StartupSummary): void {
     logger.warn(
       'startup',
       'ESV placeholder guard is OFF (--allow-unresolved-esv): the tools can write script text that names an ESV that does not exist, which can stop AM from starting.'
+    );
+  }
+  // nor is a result that shows secrets
+  if (summary.showSecrets) {
+    logger.warn(
+      'startup',
+      'Tool results show secrets (--show-secrets): the AI client receives them in clear.'
     );
   }
 }
@@ -984,7 +1057,7 @@ function logDiscoveryHydrationEvent(
   if (event.status === 'failed' || event.status === 'timed-out') {
     logger.warn(
       'startup.discovery',
-      `${catalogLabel} discovery hydration ${event.status}; continuing with static skill metadata.`
+      `${catalogLabel} discovery hydration ${event.status}; continuing with static capability metadata.`
     );
   }
 }

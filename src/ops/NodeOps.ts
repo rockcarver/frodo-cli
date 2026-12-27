@@ -11,9 +11,11 @@ import {
   type NodeRefSkeletonInterface,
   type NodeSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteCustomNodes } from '../configManagerOps/FrConfigCustomNodesOps';
-import c from '../utils/ColorTheme';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
+import { refuseListedId } from '../utils/ListedId';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -24,10 +26,8 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
+import { configManagerDeleteCustomNodes } from './configManager/FrConfigCustomNodesOps';
 import { isScriptExtracted } from './ScriptOps';
 import wordwrap from './utils/Wordwrap';
 

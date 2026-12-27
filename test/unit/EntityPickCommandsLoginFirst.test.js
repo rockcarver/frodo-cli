@@ -43,7 +43,9 @@ const ops = {
     'exportOAuth2ClientsToFiles',
     'exportOAuth2ClientToFile',
     'deleteOauth2ClientById',
-    'deleteOauth2Clients'
+    'deleteOauth2Clients',
+    'previewDeleteOauth2Client',
+    'previewDeleteOauth2Clients'
   ),
   realm: fns(
     'exportRealmById',
@@ -61,7 +63,9 @@ const ops = {
     'exportSaml2ProvidersToFiles',
     'exportSaml2ProviderToFile',
     'exportSaml2MetadataToFile',
-    'deleteSaml2Providers'
+    'deleteSaml2Providers',
+    'previewDeleteSaml2Provider',
+    'previewDeleteSaml2Providers'
   ),
   cot: fns(
     'exportCircleOfTrustToFile',
@@ -105,11 +109,11 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   verboseMessage,
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({

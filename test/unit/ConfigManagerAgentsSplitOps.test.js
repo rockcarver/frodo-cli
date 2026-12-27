@@ -264,6 +264,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       isBase64Encoded: jest.fn(),
       json: { mergeDeep },
       assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+      secrets: realLib.frodo.utils.secrets,
     },
     realm: {
       readRealms: jest.fn(async () => {
@@ -298,7 +299,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule(src('utils/Console'), () => ({
+jest.unstable_mockModule(src('utils/terminal/Console'), () => ({
   printError: jest.fn((error, message) => {
     printed.push(`ERROR ${message ? `${message}: ` : ''}${error.message}`);
   }),
@@ -314,7 +315,7 @@ jest.unstable_mockModule(src('utils/Console'), () => ({
   }),
 }));
 
-jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
+jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'kind-paths',
 }));

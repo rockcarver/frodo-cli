@@ -1,9 +1,9 @@
 import { FrodoError, state } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../../utils/Console';
 import {
   missingNodesMessage,
   missingNodesOf,
-} from '../../utils/JourneyExportErrors';
+} from '../../utils/domain/JourneyExportErrors';
+import { printError, printMessage } from '../../utils/terminal/Console';
 
 /**
  * Deep clone object

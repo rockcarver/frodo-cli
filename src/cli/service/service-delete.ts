@@ -12,9 +12,9 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
 import { PLAIN_NAME_RULE } from '../../utils/PlainName';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 
@@ -22,7 +22,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo service delete');
 
   interface ServiceDeleteOptions {
-    id?: string;
+    serviceId?: string;
     yes?: boolean;
     type?: string;
     insecure?: boolean;
@@ -40,15 +40,16 @@ export default function setup() {
     .multiOp()
     .addOption(
       selectorOption(
-        '-i, --id <id>',
-        'Id of Service to be deleted. Cannot be used with -a.'
+        '-i, --service-id <service-id>',
+        'Id of Service to be deleted. Cannot be used with -a.',
+        ['--id']
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
         'Delete all services. In a realm DataStoreService is kept; with -g every global service is deleted. Cannot be used with -i.'
-      ).conflicts(['id'])
+      ).conflicts(['serviceId'])
     )
     .addOption(
       new Option(
@@ -68,10 +69,11 @@ export default function setup() {
       `A delete of all services (-a) of a realm names the services that a realm commonly depends on (the identity stores, the OAuth 2.0 provider, the social identity providers, the email service, the PingOne connection, the self-service journeys, the session settings, the base URL and the valid goto URLs) in its plan, and says what goes with them. It does not refuse to delete them: AM accepts every one of these deletions, and what a realm does without one has not been observed by this command. A service that was deleted by mistake can be created again with frodo config push services from a frodo config pull services made before, as far as pull services exports it: it never exports DataStoreService, which -a keeps and a delete that names it with -i can still delete.\n` +
         `What a delete does when something fails, for the services of a realm (the global services of -g are not covered here): every service is one operation, named realm/service (root/service in the root realm), and a realm whose services cannot be listed is one operation too, named realm and its name (realm alpha). One that fails does not stop the others: a delete that runs prints one summary of what failed and exits with code 1 if any failed.\n` +
         `For the services of a realm, a service whose id, or the type or id of one of its next descendents, is not a plain name (${PLAIN_NAME_RULE}) is never deleted: no delete request is sent for it, and in a delete of all services it counts as one failed service, however many of its next descendents are not plain; a delete that names it with -i is refused with an error and exit code 1, and prints no summary.\n` +
-        `For the services of a realm, --allow-failures keeps the exit code at 0 in a delete that runs (-i, -a with -y, or -a after the question was answered yes), for a service that could not be read or deleted and for a realm that could not be listed. In a delete of all services with -y it forgives a service with such an id too; in a delete that names the service with -i it never does.\n` +
-        `For the services of a realm, --allow-failures never forgives a service that is not in the realm: -i names one service, so one that the realm does not list exits with code 1, also with -d and with --allow-failures.\n` +
-        `For the services of a realm, a dry run (-d) does not depend on --allow-failures: it exits with code 1 for a service that is not in the realm, that cannot be read or that has such an id, and for a realm that cannot be listed, also with it.\n` +
-        `For the services of a realm, on a terminal, -a without -y shows a plan before it asks. The plan is a dry run, so it ignores --allow-failures: it stops at any service that failed in it, one that cannot be read or one with such an id, and at a realm that cannot be listed, also with --allow-failures, with exit code 1, before the question and with nothing deleted. A plan that shows such an id says that nothing was asked and nothing was deleted.\n` +
+        `For the services of a realm, --allow-failures keeps the exit code at 0 in a delete of all services that runs (-a with -y, or -a after the question was answered yes), for a service that could not be read or deleted and for a realm that could not be listed. With -y it forgives a service with such an id too.\n` +
+        `For the services of a realm, --allow-failures never forgives a delete that names one service with -i: a service that the realm does not list, or that cannot be read or deleted, exits with code 1, also with -d and with --allow-failures.\n` +
+        `For the services of a realm, a dry run (-d) follows --allow-failures like the run it previews: without the option it exits with code 1 for a service that cannot be read or that has such an id, and for a realm that cannot be listed.\n` +
+        `For the services of a realm, on a terminal, -a without -y shows a plan before it asks. A plan with a failure asks nothing: it stops at any service that failed in it, one that cannot be read or one with such an id, and at a realm that cannot be listed, also with --allow-failures, with exit code 1, before the question and with nothing deleted.\n` +
+        `For the services of a realm, a plan that shows a next descendent whose type or id is not a plain name says that nothing was asked and nothing was deleted. A service that is not read because of its own id (a / or a ; in it, for example) is reported as one that could not be read.\n` +
         `With -y and without -d there is no plan: the services that can be deleted are deleted, and each one that failed counts as a failed service. A delete that names one service with -i deletes only that one.\n` +
         `For the services of a realm, with -i only the named service counts: another service of the realm that cannot be read is a warning.\n` +
         `Usage Examples:\n` +
@@ -89,7 +91,10 @@ export default function setup() {
         c.command(`  $ frodo service delete -g -a -d ${s.connId}\n`)
     )
     // without it `-y` alone reached the delete of every service
-    .requireOneOf({ options: ['id', 'all'], purpose: 'what to delete' })
+    .requireOneOf({
+      options: ['serviceId', 'all'],
+      purpose: 'what to delete',
+    })
     .action(
       async (
         host: string,
@@ -128,13 +133,14 @@ export default function setup() {
         // declined pick makes getTokens fail.
         if (await getTokens()) {
           // delete by id
-          if (options.id) {
+          if (options.serviceId) {
             // a preview reads the services and deletes nothing; a service that
             // is not there fails it, as it fails the delete
             if (options.dryRun) {
               const outcome = await previewServiceDelete(
-                options.id,
-                globalConfig
+                options.serviceId,
+                globalConfig,
+                options.allowFailures
               );
               if (!outcome) process.exitCode = 1;
               return;
@@ -143,8 +149,11 @@ export default function setup() {
             // `configManagerDeleteServices`, given the one realm; the global
             // services keep their own delete
             const outcome = globalConfig
-              ? await deleteService(options.id, true)
-              : await deleteRealmServices(options.id, options.allowFailures);
+              ? await deleteService(options.serviceId, true)
+              : await deleteRealmServices(
+                  options.serviceId,
+                  options.allowFailures
+                );
             if (!outcome) process.exitCode = 1;
           }
           // --all -a
@@ -168,7 +177,8 @@ export default function setup() {
             if (options.dryRun) {
               const outcome = await previewServiceDelete(
                 undefined,
-                globalConfig
+                globalConfig,
+                options.allowFailures
               );
               if (!outcome) process.exitCode = 1;
               return;

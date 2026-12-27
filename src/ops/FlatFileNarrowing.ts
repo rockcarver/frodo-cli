@@ -7,19 +7,20 @@ import {
 import {
   listedAfterScan,
   scannedEntry,
+  type FillAsPushed,
   type JsonObject,
-  type PlaceholderValues,
+  type NamedPaths,
   type PushScan,
   type ScannedEntry,
 } from './ObjectFolderNarrowing';
 
 /**
- * Two helpers for a configuration type whose objects are each one JSON file in one folder (the connector definitions in
- * `sync/connectors`, the remote proxies in `remote-proxies`): the library's pull gives every object of the type and its push
- * takes every file of the folder, and neither can name one object, so a command that names one (`-i`, `-n`) narrows what the
- * library gives ({@link narrowedFilePull}) and what the library is given to read ({@link readerOfFiles}). The narrowing goes
- * when the library takes the name itself. The types whose objects have a folder each have the same two helpers in
- * `src/ops/ObjectFolderNarrowing.ts`, and the locales their own in `FrConfigLocalesOps.ts`.
+ * Helpers for a configuration type whose objects are each one JSON file in one folder (the connector definitions in
+ * `sync/connectors`, the remote proxies in `remote-proxies`, the organization privileges in `org-privileges`, the secret
+ * mappings of a realm): what the library's push is given to read ({@link readerOfFiles}). The library selects the object that a
+ * command names (`-i`, `-n`), so the reader leaves no object out; it refuses two files of one id that the push names, hides what
+ * a tree with applications leaves to them, and keeps the choice of a push of every object (the realms of the tenant). The types
+ * whose objects have a folder each have the same in `src/ops/ObjectFolderNarrowing.ts`.
  *
  * Both are pure but for what the reader reads: no file system, no output, no call of the library. The id of an object is the
  * `_id` that its file holds and never the name of the file, which a pull may shorten
@@ -39,30 +40,6 @@ export function idOfPulledFile(file: VirtualFile): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/**
- * What a pull gave, cut down to the one object that was named: its file, and the findings about its id (a run that names an
- * object shows no finding about another entry). The folders that the set owns are kept for a file that is left, so that the
- * file is written where the set puts it.
- * @param {PullResult} pulled what the library gave for every object of the type
- * @param {string} wantedId the id of the object that was named (`provisioner.openicf/zion`)
- * @returns {PullResult} the file and the findings of that object, none if the tenant has no such object
- */
-export function narrowedFilePull(
-  pulled: PullResult,
-  wantedId: string
-): PullResult {
-  const files = pulled.fileSet.files.filter(
-    (file) => idOfPulledFile(file) === wantedId
-  );
-  return {
-    fileSet: {
-      files,
-      ownedFolders: files.length > 0 ? pulled.fileSet.ownedFolders : [],
-    },
-    findings: pulled.findings.filter((finding) => finding.id === wantedId),
-  };
 }
 
 /**
@@ -111,13 +88,13 @@ export const nothingSeenOfFiles = (): FilesSeen => ({
  * and so is a file that `scan.refusal` refuses. A file that cannot be read, filled and parsed, or that is no JSON object, is
  * the library's to fail, unless the push names an object that was found in another file (`scan.named`): then the file is left
  * alone and named in `seen.leftOut`. Which object a file holds is decided on the text that the library will parse, that is, on
- * the text with its placeholders filled from the same values (`-E`, `--env-file`). Entries that are not `.json` files go
- * through, because the library leaves them alone.
+ * the text with its placeholders filled as the push fills them (`fill`). Entries that are not `.json` files go through, because
+ * the library leaves them alone.
  * @param {FileSetReader} reader the reader of the working directory
  * @param {string} folder the folder of the type in the file set (`remote-proxies`)
  * @param {((object: JsonObject) => { keep: boolean; found: boolean }) | undefined} choose says for the JSON of an object whether the push reads it (`keep`) and whether it is the object that was named (`found`); undefined when nothing narrows the push
  * @param {FilesSeen} seen where the reader tells what it met
- * @param {PlaceholderValues} values where the values of the placeholders are (the state of the library)
+ * @param {FillAsPushed} fill fills the text of a file as the push does (`pushSurroundings().fill`)
  * @param {PushScan} scan what else the caller says about the files: that an object was named, and why a file is refused
  * @returns {FileSetReader} the reader for the library
  */
@@ -126,8 +103,8 @@ export function readerOfFiles(
   folder: string,
   choose:
     ((object: JsonObject) => { keep: boolean; found: boolean }) | undefined,
-  seen: FilesSeen,
-  values: PlaceholderValues,
+  seen: FilesSeen & NamedPaths,
+  fill: FillAsPushed,
   scan: PushScan = {}
 ): FileSetReader {
   const refused = new Map<string, string>();
@@ -163,7 +140,7 @@ export function readerOfFiles(
           continue;
         }
         scanned.push(
-          await scannedEntry(reader, entry, `${folder}/${entry.name}`, values)
+          await scannedEntry(reader, entry, `${folder}/${entry.name}`, fill)
         );
       }
       const listedAfter = listedAfterScan(scanned, choose, scan, seen);

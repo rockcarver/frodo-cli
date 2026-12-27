@@ -4,7 +4,7 @@ import {
   type AccessProfile,
   type AccessTokenMetaType,
 } from '@rockcarver/frodo-lib';
-import { debugMessage } from '../utils/Console';
+import { debugMessage } from '../utils/terminal/Console';
 
 /**
  * The access profile of the browser or device session that the token cache
@@ -33,7 +33,7 @@ export async function readCachedAccessProfile(
       return undefined;
     }
     state.setHost(tenant);
-    state.setDeploymentType('cloud');
+    state.setDeploymentType('cloud', true);
     if (!(await frodo.cache.hasToken('browserUserBearer'))) return undefined;
     const token = (await frodo.cache.readToken(
       'browserUserBearer'

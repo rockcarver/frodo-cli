@@ -159,3 +159,37 @@ describe('the step internal-roles', () => {
     }
   );
 });
+
+describe('the step cors', () => {
+  test.each([
+    ['--reset is on', true, true],
+    ['--reset is off', false, false],
+    ['the context has no word of it', undefined, false],
+    ['the word is not a boolean', 'true', false],
+    ['the word is a number', 1, false],
+  ])(
+    'goes deep, so that it resets the IDM CORS filter as well, only when it is told so: %s',
+    async (_what, deep, expected) => {
+      await STEP_RUNS.cors(
+        context({ dryRun: false, allowFailures: true, deep })
+      );
+
+      expect(spies.deleteCors).toHaveBeenCalledTimes(1);
+      expect(spies.deleteCors).toHaveBeenCalledWith(undefined, false, true, {
+        deep: expected,
+      });
+    }
+  );
+
+  test('a plan is a plan: the step is told that it is one, whether it goes deep or not', async () => {
+    for (const deep of [true, false]) {
+      spies.deleteCors.mockClear();
+
+      await STEP_RUNS.cors(context({ dryRun: true, deep }));
+
+      expect(spies.deleteCors).toHaveBeenCalledWith(undefined, true, false, {
+        deep,
+      });
+    }
+  });
+});

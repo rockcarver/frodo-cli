@@ -8,7 +8,7 @@ jest.unstable_mockModule('tinyrainbow', () => ({
   default: new Proxy({}, { get: (_, name) => hue(String(name)) }),
 }));
 
-const c = (await import('../../src/utils/ColorTheme.ts')).default;
+const c = (await import('../../src/utils/terminal/ColorTheme.ts')).default;
 const previousTheme = state.getColorTheme();
 
 afterEach(() => state.setColorTheme(previousTheme));

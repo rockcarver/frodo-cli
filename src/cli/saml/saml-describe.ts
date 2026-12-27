@@ -2,7 +2,7 @@ import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { describeSaml2Provider } from '../../ops/Saml2Ops';
-import { verboseMessage } from '../../utils/Console';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
@@ -10,7 +10,12 @@ export default function setup() {
 
   program
     .description('Describe the configuration of an entity provider.')
-    .addOption(new Option('-i, --entity-id <entity-id>', 'Entity id.'))
+    .addOption(
+      new Option(
+        '-i, --entity-id <entity-id>',
+        'Entity id.'
+      ).makeOptionMandatory()
+    )
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

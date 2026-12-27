@@ -52,6 +52,21 @@ Options:
 "
 `;
 
+exports[`CLI help interface for 'settings theme describe' should be expected english 1`] = `
+"Usage: frodo settings theme describe [options]
+
+Show the active color theme, a preview of each intent's color, and a sample of
+realistic frodo-cli output (tables, messages) -- the best way to check whether a
+theme actually works on your terminal's background. (formerly: show)
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+"
+`;
+
 exports[`CLI help interface for 'settings theme detect' should be expected english 1`] = `
 "Usage: frodo settings theme detect [options]
 
@@ -98,21 +113,6 @@ Options:
 "
 `;
 
-exports[`CLI help interface for 'settings theme show' should be expected english 1`] = `
-"Usage: frodo settings theme show [options]
-
-Show the active color theme, a preview of each intent's color, and a sample of
-realistic frodo-cli output (tables, messages) -- the best way to check whether a
-theme actually works on your terminal's background.
-
-Options:
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
-"
-`;
-
 exports[`CLI help interface for 'settings theme' should be expected english 1`] = `
 "Usage: frodo settings theme [options] [command]
 
@@ -140,6 +140,10 @@ Commands:
                     unaffected). "vibrant" is the default -- the most colorful
                     option each background supports; "high-contrast" always
                     clears strict WCAG AA.
+  describe          Show the active color theme, a preview of each intent's
+                    color, and a sample of realistic frodo-cli output (tables,
+                    messages) -- the best way to check whether a theme actually
+                    works on your terminal's background. (formerly: show)
   detect            Detect this terminal's actual background color and set it as
                     your background preference (your contrast preference is
                     unaffected). Run this again any time you've switched
@@ -148,9 +152,5 @@ Commands:
                     no background has been chosen yet.
   list              List available color themes.
   set               Set the active color theme.
-  show              Show the active color theme, a preview of each intent's
-                    color, and a sample of realistic frodo-cli output (tables,
-                    messages) -- the best way to check whether a theme actually
-                    works on your terminal's background.
 "
 `;

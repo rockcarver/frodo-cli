@@ -1,4 +1,3 @@
-import { errorMessage, successMessage, warnMessage } from '../../utils/Console';
 import {
   escapableSelect,
   ESCAPE,
@@ -17,15 +16,20 @@ import {
   themeName,
   type Background,
   type ContrastTier,
-} from '../../utils/ThemeConfig';
+} from '../../utils/settings/ThemeConfig';
+import {
+  errorMessage,
+  successMessage,
+  warnMessage,
+} from '../../utils/terminal/Console';
 import { FrodoStubCommand } from '../FrodoCommand';
 import AutodetectCmd from './settings-theme-autodetect';
 import BackgroundCmd from './settings-theme-background';
 import ContrastCmd from './settings-theme-contrast';
+import DescribeCmd from './settings-theme-describe';
 import DetectCmd from './settings-theme-detect';
 import ListCmd from './settings-theme-list';
 import SetCmd from './settings-theme-set';
-import ShowCmd from './settings-theme-show';
 
 const BACKGROUND_DESCRIPTIONS: Record<Background, string> = {
   dark: 'For dark-background terminals.',
@@ -146,7 +150,9 @@ export default function setup() {
   );
 
   program.addCommand(ListCmd().name('list'));
-  program.addCommand(ShowCmd().name('show'));
+  program.addCommand(
+    DescribeCmd().name('describe').withAlias('show', 'transition')
+  );
   program.addCommand(SetCmd().name('set'));
   program.addCommand(BackgroundCmd().name('background'));
   program.addCommand(ContrastCmd().name('contrast'));
@@ -155,7 +161,8 @@ export default function setup() {
 
   program.action(async () => {
     try {
-      await runInteractiveThemePicker();
+      // left with Escape before both were chosen: not done (record 0074)
+      if (!(await runInteractiveThemePicker())) process.exitCode = 1;
     } catch (error) {
       // The exit-all unwind is not an error -- rethrow it (the top-level
       // handler ends the session cleanly); everything else reports.

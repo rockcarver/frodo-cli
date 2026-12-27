@@ -1,9 +1,9 @@
-import { errorMessage } from '../../utils/Console';
 // The bare-invocation picker lives in the interactive layer (the
 // framework is ambient: command files call INTO it, ops carries no
 // prompting code -- see docs/INTERACTIVE-COMMANDS.md).
 import { runInteractivePreferredCredentialPicker } from '../../utils/interactive/ConnectionProfilePickers';
 import { EXIT_ALL_SIGNAL } from '../../utils/interactive/ExitAll';
+import { errorMessage } from '../../utils/terminal/Console';
 import {
   FrodoStubCommand,
   hostArgument,

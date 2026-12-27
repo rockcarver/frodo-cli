@@ -50,7 +50,7 @@ const printError = jest.fn();
 const printMessage = jest.fn();
 const stopProgressIndicator = jest.fn();
 const created = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage,
   createProgressIndicator: jest.fn((type, total, message) => {
@@ -69,7 +69,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   }),
 }));
 const tables = [];
-jest.unstable_mockModule('../../src/utils/ImportItems', () => ({
+jest.unstable_mockModule('../../src/utils/operation/ImportItems', () => ({
   importItemsOfFile: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/OperationRun', () => ({

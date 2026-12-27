@@ -20,7 +20,7 @@ The script is fetched from the **base** commit of the pull request, never the he
 
 ## Add a path to a list
 
-1. Decide which list. Cannot change what the tests build or test: the non-code list. A test reads it (a record, skill or entry point): also `GUIDANCE`. Everything else stays code, which is the safe answer.
+1. Decide which list. Cannot change what the tests build or test: the non-code list. A guidance test reads it (a record, skill or entry point): also `GUIDANCE`. A test of the `Test` job reads it (`MIGRATION.md`, three guides in `docs/`): it is non-code by its folder or name, so it also goes into `ALWAYS_CODE`. Everything else stays code, which is the safe answer.
 2. Edit the one regular expression in `.github/scripts/classify-changes.sh`.
 3. Add the case to the matching table in `test/unit/ClassifyChanges.test.js`, and a case for the nearby path that must stay code.
 4. If a test starts to read a new kind of file, list the test in `tools/run-guidance-tests.mjs` and the file in `GUIDANCE`, in the same pull request.

@@ -52,7 +52,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   FrodoStubCommand: class extends Command {},
 }));
 // the colour theme reads the terminal theme of the library
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
@@ -74,18 +74,18 @@ jest.unstable_mockModule('../../src/ops/ConnectorOps', () => ({
   importFirstConnectorFromFile: jest.fn(),
   listConnectors: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
 }));
 // `connector delete` and `connector server delete` run the delete functions of the
 // configuration types; the group file loads them, and this test is about other verbs
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  '../../src/ops/configManager/FrConfigConnectorDefinitionsOps',
   () => ({ configManagerDeleteConnectorDefinitions: jest.fn() })
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigRemoteServersOps',
+  '../../src/ops/configManager/FrConfigRemoteServersOps',
   () => ({ configManagerDeleteRemoteServers: jest.fn() })
 );
 

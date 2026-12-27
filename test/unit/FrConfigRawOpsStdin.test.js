@@ -38,14 +38,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     rawConfig: { exportRawConfig: jest.fn(), importRawConfig },
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(() => 'id'),
   printError,
   printMessage: jest.fn(),
   stopProgressIndicator: jest.fn(),
   verboseMessage: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   clearOperationalAttributes: (obj) => {
     delete obj._id;
   },

@@ -31,7 +31,7 @@ const realLib = await import('@rockcarver/frodo-lib');
 const readRealms = jest.fn();
 const readApplications = jest.fn();
 const readApplicationOwnership = jest.fn();
-const readApplicationReferences = jest.fn();
+const pullApplicationsConfig = jest.fn();
 const printed = [];
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
@@ -43,7 +43,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       ...realLib.frodo.app,
       readApplications,
       readApplicationOwnership,
-      readApplicationReferences,
+      pullApplicationsConfig,
     },
   },
 }));
@@ -51,22 +51,22 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const consoleNames = [
   ...fs
     .readFileSync(
-      new URL('../../src/utils/Console.ts', import.meta.url),
+      new URL('../../src/utils/terminal/Console.ts', import.meta.url),
       'utf8'
     )
     .matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
 ].map((match) => match[1]);
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...Object.fromEntries(consoleNames.map((name) => [name, () => {}])),
   printError: (error, message) =>
     printed.push(`${message ?? ''} ${error?.message ?? error}`.trim()),
   printMessage: (message) => printed.push(String(message)),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 // the per-user settings are never read from the real home
-jest.unstable_mockModule('../../src/utils/SettingsStore', () => ({
+jest.unstable_mockModule('../../src/utils/settings/SettingsStore', () => ({
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'folders',
 }));
@@ -117,14 +117,17 @@ beforeEach(() => {
   readApplicationOwnership.mockReset().mockImplementation(async () => ({
     entries: structuredClone(tenant[realLib.state.getRealm()]?.owned ?? []),
   }));
-  readApplicationReferences
-    .mockReset()
-    .mockImplementation(async (id) => ({
-      applicationId: id,
-      applicationName: '',
-      references: [],
-      problems: [],
-    }));
+  // the pull writes the record of each application of the realm, which owns nothing that the pull would write
+  pullApplicationsConfig.mockReset().mockImplementation(async (realm) => ({
+    fileSet: {
+      files: (tenant[realm]?.apps ?? []).map(({ name }) => ({
+        path: `realms/${realm.replace(/^\//, '')}/applications/${name}/application.json`,
+        content: JSON.stringify({ name }),
+      })),
+      ownedFolders: [],
+    },
+    findings: [],
+  }));
 });
 
 afterEach(() => {

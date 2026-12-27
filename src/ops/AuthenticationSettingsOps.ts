@@ -7,7 +7,7 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
+} from '../utils/terminal/Console';
 
 const { saveJsonToFile, getTypedFilename, getFilePath } = frodo.utils;
 const {

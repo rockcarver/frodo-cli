@@ -36,8 +36,10 @@ hook, before the action body, and fills missing input in order:
    value from flag or env this invocation, written with commander
    source `'cli'`: a saved default is user-authored configuration.
    Precedence: explicit flag > env var > persisted default > built-in.
-   A secret and a confirmation bypass (`-y, --yes`, `--force`,
-   `-I, --ignore-encrypted-secrets`) are never saved and never applied.
+   A secret, a confirmation bypass (`-y, --yes`, `--force`,
+   `-I, --ignore-encrypted-secrets`) and an option that changes what a run
+   does to a tenant, its connection or what it shows of a secret (the list
+   below) are never saved and never applied.
 2. **Connection arguments** — missing `host` (dropdown of saved
    profiles, single profile auto-assumed, free-text entry when none),
    then `username`/`password` — only when no saved profile can supply
@@ -104,7 +106,8 @@ FRODO_USERNAME`). The page is the only prompt for them: it opens on the
    **Edit options** (the invocation editor, then back to this step; left out
    when there is nothing to edit) and **Cancel**. `<esc>` cancels as well:
    nothing runs, nothing is printed, and the session ends quietly with exit
-   code 0 (the exit-all signal), also when the pass has logged in already. A
+   code 1 (the exit-all signal; see "Exit codes" under "Key language"), also
+   when the pass has logged in already. A
    pass that rendered nothing never asks it: a complete command line, a
    script, `--no-prompt`, `FRODO_NO_PROMPT` and a run without a terminal behave
    as without interactive mode (records 0014 and 0047) and never log in in the
@@ -143,6 +146,20 @@ class) is what makes every other surface treat it as a secret:
   on every command that declares them) is never written by `--save-defaults` and
   never applied from a saved default; the editor lets a person pick it for the
   run at hand only (`DefaultsStore.ts`).
+- The same holds for the options that change what a run does to a tenant, to
+  its connection or to what it shows of a secret: `-k, --insecure` and
+  `--allow-insecure` (TLS verification), `--allow-failures` (the exit code),
+  `--allow-unauthenticated`, `--allowed-hosts` and `--external-idp-issuer`
+  (what the MCP server accepts), `--llt`, `--clean`, `--deep` (also the
+  attribute of `--no-deep`), `--prune`, `--rotate-secret`, the `--re-uuid`
+  options, `--repair`, `--no-validate` and `--not-validate`,
+  `--include-active-values`, `-E, --env`, `--env-file`, `-F, --force-update`
+  and `--show-secrets`, by attribute name, in the list of `DefaultsStore.ts`
+  that sits next to the one of the confirmation bypass. `--default` and
+  `--no-deps` are marked as never saved on the imports and pushes that declare
+  them; the exports keep them. They are decided on the command line of the run, so a person can still
+  pick one in the editor for the run at hand, and `frodo settings defaults` lists
+  a stale entry as ignored.
 - Commander gives an optional-value option the next argument that does not
   start with `-`, so `frodo conn set --password nightly` sets the password to
   `nightly`. The host goes first. `conn set` skips the connection step when a
@@ -167,7 +184,7 @@ next save of it encrypts them.
 **Conflicts.** Commander enforces `.conflicts()` while it parses, before the
 steps above run, so everything this pass writes goes through `commitOption`
 (`OptionConflicts.ts`), which applies the same rules
-([record 0032](decisions/0032-mutually-exclusive-options-are-declared-and-never-contradict-a-requirement.md)):
+([one set of command line conventions](decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)):
 
 - A one-of picker does not offer a member that conflicts with an option the
   user already gave (`frodo agent export -f out.json` offers no `-A`), says so
@@ -252,7 +269,7 @@ frodo journey list https://openam-matrix.example.com/am someone ********
 - **Editing the connection after the login** (the host, the username or the
   password) drops the session and the realm choice: the row goes, Done says
   `connect` again and logs in again. Escape on the page cancels the command,
-  also after the login (exit code 0, nothing printed).
+  also after the login (exit code 1, nothing printed).
 - **No page, and a realm to choose.** A saved connection or the environment can
   answer the connection, so no page is asked for. If a connection prompt was
   shown anyway (the profile picker, a host typed) and a realm picker may follow,
@@ -358,8 +375,9 @@ its own, and its Enter says `next`:
   function the command family's library module provides). A pick whose loader
   reads only this machine (the additional service accounts of a connection
   profile, for the local commands `conn service-account describe` and `remove`,
-  which never log in) says `needsLogin: false`, and the pass opens it without a
-  login. A command whose requirement is an option group of which every member is
+  which never log in, and the checks of the security catalogue, for the local
+  command `security check describe`) says `needsLogin: false`, and the pass
+  opens it without a login. A command whose requirement is an option group of which every member is
   needed (`requireAllOf`, as the `create` commands of `secretstore mapping` and
   `secretstore mapping alias` declare for the store, the mapping and the alias)
   gets its picks for the missing members only. A loader that has to
@@ -531,7 +549,8 @@ prompts poll on a 5-second interval (`useEffect`, inFlight/cancelled
 guards — a failed poll degrades to a transient warning line inside the
 panel, never a crash), erase on conclude, and exit through the shared
 key language (single ESC backs out through the 400ms grace; fast
-double-ESC exits the whole session; Ctrl+C is a silent clean exit).
+double-ESC exits the whole session; Ctrl+C is a silent clean exit). All
+three quit a live view, which is its normal end: exit code 0.
 
 ![The journey debugger](./images/debug-journey.gif)
 
@@ -786,6 +805,17 @@ unsatisfied groups, failed auth) print nothing.
   A single Esc at the ROOT picker still prints help and exits, as
   always.
 
+**Exit codes** ([record 0074](decisions/0074-every-command-follows-one-set-of-command-line-conventions.md)).
+A session that is left before the command is done ends with exit code 1: a
+no at a question, Cancel or `<esc>` at the Ready step, `<esc>` on the
+Connection page, at a picker that the command needs or at the root picker, and
+`<esc>` `<esc>` anywhere. Ctrl+C at any prompt ends with 130, as a run with no
+prompt that Ctrl+C interrupts does: the shim in
+`src/utils/interactive/EscapeSequenceTimeout.ts` notes the key for every
+prompt (`PromptInterrupt.ts`), so a new prompt needs nothing, and a catch
+that reads a rejected prompt as "no value" asks `promptInterrupted()` first.
+Quitting a live view is its normal end, 0.
+
   Supporting machinery: readline's escape-sequence horizon (the time a
   lone ESC byte is held as a potential escape-sequence prefix before
   delivering a keypress) defaults to 500ms — within it, a second ESC
@@ -916,8 +946,10 @@ none.
   consumer — so command implementations that prompt centralize HERE,
   next to the machinery they compose. These modules may import frodo-lib
   directly (RealmPickers' `state`, ConnectionProfilePickers'
-  `frodo.conn`) but NEVER import from `src/ops/` — the command/resolver
-  layer calls INTO them.
+  `frodo.conn`) but import from `src/ops/` or `src/cli/` ONLY in the
+  places that `INTERACTIVE_REACHES_OUT` lists in
+  `test/unit/UtilsLayout.test.js` (the test fails on a new one) — the
+  command/resolver layer calls INTO them.
 - `src/cli/` — command files reach the interactive layer with a plain
   import (conn.ts → ConnectionProfilePickers, debug-journey.ts →
   JourneyDebugPrompt) or not at all. Even a natively-interactive
@@ -950,3 +982,12 @@ none.
   imports, so `src/ops/` (which must not import from
   `utils/interactive/`) and the prompts share one copy; a helper like
   these is never defined inside a prompt file.
+- `src/utils/interactive/Pagination.ts` — the paging hook of the three
+  list prompts (`EscapableSelectPrompt`, `EscapableMultiSelectPrompt`,
+  `JourneyDebugPrompt`) is our own copy of `usePagination` from
+  `@inquirer/core` 12.1.2, which version 13 of the package no longer
+  exports; its header says where it comes from and under which licence.
+  It decides which rows a page shows and where the pointer sits, so it
+  is not changed for taste: `Pagination.test.js` pins the rule row by
+  row and `PickerScroll.pty.test.js` pins the three pickers on a
+  terminal. A new list prompt pages through it too.

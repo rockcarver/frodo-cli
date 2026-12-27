@@ -1,8 +1,20 @@
-import { printError, printMessage } from '../utils/Console';
 import { renderFramedBox } from '../utils/interactive/NavigationMenu';
 import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
 import { OperationRun } from '../utils/OperationRun';
+import { printError, printMessage } from '../utils/terminal/Console';
 import type { Baseline } from './configDeleteBaseline';
+import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
+import {
+  allResetItems,
+  resetItemsAt,
+  rowsOf,
+  runResetItems,
+  typeResetByStep,
+  type ResetFacts,
+  type ResetPhaseDeps,
+  type ResetRows,
+} from './ConfigDeleteResetRun';
+import { RESET_RUNS, type ResetRun } from './ConfigDeleteResetRuns';
 import { isRootRealm, type DeleteScope } from './ConfigDeleteScope';
 import { describeSelf, type SelfIdentity } from './ConfigDeleteSelf';
 import type { StepResult, StepRun } from './ConfigDeleteStepRuns';
@@ -42,6 +54,12 @@ export type DeleteRequest = {
   dryRun: boolean;
   allowFailures: boolean;
   force: boolean;
+  /** True where the tenant has Identity Governance or that is not known, as the delete commands ask it. Without it the line of what is never touched names nothing of it. */
+  iga?: boolean;
+  /** The names that were included with `--include`: what a run leaves out unless it is named. Without it nothing is included. */
+  include?: ReadonlySet<string>;
+  /** `--reset`: also return the settings types that have a verified default to it. Without it no settings type is touched. */
+  reset?: boolean;
 };
 
 /** What the runner needs from the outside, so that a test needs no tenant and no library. */
@@ -54,6 +72,8 @@ export type DeleteDeps = {
   getRealm: () => string | undefined;
   /** The baselines that exist. Default: the ones that were harvested. */
   baselines?: Partial<Record<Deployment, Baseline>>;
+  /** The writers of the settings types, by type, for `--reset`. Default: the ones that exist (`RESET_RUNS`). */
+  resets?: Readonly<Record<string, ResetRun>>;
   /** The keys of the objects of a step that exist now, to count what the baseline does not know. Without it the plan says that such objects are deleted. */
   listKeys?: (step: DeleteStep, realm?: string) => Promise<string[]>;
   /** The time, for the age of the baseline. */
@@ -67,6 +87,90 @@ export type DeleteOutcome = {
   /** The steps that ran (or were planned), without counting the realms. */
   steps: number;
 };
+
+/**
+ * The names that the request includes: its own `include`, or none. A member that
+ * the request does not hold itself (a polluted `Object.prototype` has one) is no
+ * name.
+ */
+function includedBy(request: DeleteRequest): ReadonlySet<string> {
+  return Object.hasOwn(request, 'include') && request.include instanceof Set
+    ? request.include
+    : new Set<string>();
+}
+
+/** Whether the request asks for `--reset`: its own member, `true` and nothing else (a polluted `Object.prototype` asks for nothing). */
+function resetOn(request: DeleteRequest): boolean {
+  return Object.hasOwn(request, 'reset') && request.reset === true;
+}
+
+/** What decides which settings types the request reaches. */
+function resetFactsOf(request: DeleteRequest): ResetFacts {
+  return {
+    deployment: request.deployment,
+    scope: request.scope,
+    realms: request.realms,
+    include: includedBy(request),
+  };
+}
+
+/** The day that counts as today, `YYYY-MM-DD`, in UTC: what the date of a baseline is compared with. */
+const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
+
+/**
+ * A member that the deps hold themselves, as plain data, read once: a polluted `Object.prototype` and a getter
+ * supply none, so a member that the caller left out is never one that somebody else put there.
+ */
+function ownMember<T>(deps: DeleteDeps, name: keyof DeleteDeps): T | undefined {
+  const descriptor = Object.getOwnPropertyDescriptor(deps, name);
+  return descriptor !== undefined && Object.hasOwn(descriptor, 'value')
+    ? (descriptor.value as T)
+    : undefined;
+}
+
+/**
+ * The steps that this deployment type and this scope offer and that the run
+ * leaves out because their name was not included: with every name included they
+ * would be in the plan.
+ */
+function leftOutForWantOfTheirName(
+  request: DeleteRequest,
+  steps: DeleteStep[]
+): DeleteStep[] {
+  const planned = new Set(steps.map((step) => step.name));
+  return stepsFor(
+    request.deployment,
+    request.scope,
+    new Set(INCLUDE_NAMES)
+  ).filter((step) => !planned.has(step.name));
+}
+
+/**
+ * The line of a plan and of a run for `--include secrets` that reaches nothing:
+ * the scope leaves the secrets out, or the deployment type has none. Nothing is
+ * deleted for it and it is no failure. Undefined when the secrets were not
+ * included, or are in the plan.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the run
+ * @returns {string | undefined} the line
+ */
+function secretsNotReachedLine(
+  request: DeleteRequest,
+  steps: DeleteStep[]
+): string | undefined {
+  if (!includedBy(request).has('secrets')) return undefined;
+  if (steps.some((step) => step.name === 'secrets')) return undefined;
+  const reasons =
+    request.deployment === 'cloud'
+      ? [
+          ...(request.scope.includeDynamic ? [] : ['the scope is static only']),
+          ...(request.scope.includeGlobal
+            ? []
+            : ['the scope leaves out the tenant configuration']),
+        ]
+      : [`a ${request.deployment} deployment has no ESV secrets`];
+  return `--include secrets was given, but ${reasons.join(' and ')}, so no ESV secret is deleted.`;
+}
 
 /** The steps of a deployment type that a scope leaves out, for the summary. */
 function skippedSteps(deployment: Deployment, planned: DeleteStep[]): number {
@@ -179,20 +283,54 @@ export function neverTouchedLine(
 ): string {
   // the realm itself is never deleted; its configuration is, when it was named
   const rootVisited = request.realms.some(isRootRealm);
+  const reset = resetOn(request);
   const parts = [
     rootVisited
       ? 'the root realm itself (only its configuration is deleted, because it was named)'
       : 'the root realm (it is visited only when it is named, and never on Identity Cloud)',
     'system objects',
-    'settings objects (access, audit, authentication, email provider, UI, ...)',
+    // with --reset the lines of the settings types say what is done to each of them, so they are not listed as untouched
+    ...(reset
+      ? []
+      : [
+          'settings objects (access, audit, authentication, email provider, UI, ...)',
+        ]),
     'managed object types',
+    ...(reset ? NEVER_RESET : []),
     ...(request.self.length > 0
       ? [`the identity this run uses (${describeSelf(request.self)})`]
       : []),
-    ...steps.flatMap((step) => step.never),
+    ...steps.flatMap((step) => [
+      ...step.never,
+      ...(request.iga === true ? (step.neverWithIga ?? []) : []),
+      // what a step returns to its default with --reset is not "never touched" then
+      ...(reset &&
+      typeResetByStep(request.deployment, step.name, includedBy(request)) !==
+        undefined
+        ? []
+        : (step.neverUnlessReset ?? [])),
+    ]),
+    ...(leftOutForWantOfTheirName(request, steps).some(
+      (step) => step.name === 'secrets'
+    )
+      ? ['the values of ESV secrets (--include secrets adds them)']
+      : []),
   ];
   return `Never touched: ${[...new Set(parts)].join(', ')}.`;
 }
+
+/**
+ * What no run touches, whatever it is called with, and what a reset never touches either: it returns settings types
+ * to their default and nothing else. They are named when `--reset` is on, because a person who is told that settings
+ * are reset may think that this reaches them.
+ */
+const NEVER_RESET = [
+  'custom domains (the custom domains of the tenant and the DNS aliases of a realm)',
+  'admin federation',
+  'certificates',
+  'service accounts',
+  'log keys',
+];
 
 /** The lines of a framed warning. */
 function framedWarning(lines: string[]): string {
@@ -235,20 +373,28 @@ function resultOf(result: StepResult): {
  * @param {DeleteRequest} request the request
  * @param {DeleteStep[]} steps the steps of the scope
  * @param {Baseline | undefined} baseline the baseline of the deployment type
+ * @param {Date} [now] now, for the age of the rows of the baseline
  * @returns {{ what: string; warning: string }} the noun phrase of the guard and the warning above the question
  */
 export function confirmationOf(
   request: DeleteRequest,
   steps: DeleteStep[],
-  baseline: Baseline | undefined
+  baseline: Baseline | undefined,
+  now: Date = new Date()
 ): { what: string; warning: string } {
   const lines = [
     `This permanently deletes the configuration in the plan above from ${request.host} (${request.deployment}).`,
     'It cannot be undone: export what you want to keep first (frodo config export).',
   ];
+  // the sentence says what the plan deletes: the secrets when they are in it,
+  // else the variables when they are, else nothing
   if (steps.some((step) => step.name === 'secrets')) {
     lines.push(
       'The values of ESV secrets and variables cannot be recovered, and an export never holds the values of secrets.'
+    );
+  } else if (steps.some((step) => step.name === 'variables')) {
+    lines.push(
+      'The values of ESV variables cannot be recovered from the tenant once they are deleted.'
     );
   }
   if (!baseline) {
@@ -256,10 +402,104 @@ export function confirmationOf(
       `There is no baseline of platform defaults for a ${request.deployment} deployment: the list of objects this command spares is INCOMPLETE, and the objects that the platform ships will be deleted together with yours, except what the regular delete commands spare.`
     );
   }
+  if (resetOn(request)) {
+    // the types that this run writes: the ones that a step resets with its own lines, and the ones that have a row
+    // (a guarded type is among them only when its name was included); a type without a verified default is not
+    const facts = resetFactsOf(request);
+    const items = allResetItems(facts, rowsOf(baseline, dayOf(now)));
+    const stepped = steps.flatMap((step) => {
+      const type = typeResetByStep(
+        request.deployment,
+        step.name,
+        facts.include
+      );
+      return type === undefined ? [] : [type];
+    });
+    const types = [
+      ...new Set([
+        ...stepped,
+        ...items
+          .filter((item) => item.action === 'call')
+          .map((item) => item.entry.type),
+      ]),
+    ];
+    // the guarded types that were included and that the run reaches: a type that has no row is named too, and says so
+    const guarded = new Map<string, boolean>();
+    for (const item of items) {
+      if (!item.entry.guarded || !facts.include.has(item.entry.type)) continue;
+      guarded.set(
+        item.entry.type,
+        (guarded.get(item.entry.type) ?? false) || item.action === 'call'
+      );
+    }
+    if (types.length > 0) {
+      lines.push(
+        `--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: ${types.join(', ')}.`
+      );
+    }
+    if (guarded.size > 0) {
+      lines.push(
+        `The guarded types that were included: ${[...guarded].map(([type, written]) => (written ? type : `${type} (no verified default: kept)`)).join(', ')}.`
+      );
+    }
+  }
   return {
     what: `the whole configuration of ${request.host}`,
     warning: lines.join('\n'),
   };
+}
+
+/**
+ * The lines of a plan and of a run that say what `--reset` will do, before the first step: the head of the block (the
+ * date and age of the baseline, or nothing more than the framed warning when there is none), the one line of a scope
+ * that reaches no settings type, and a line for each included name that the run does not reach. The lines of the
+ * settings types come at their places in the order of the run.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the scope
+ * @param {Baseline | undefined} baseline the baseline of the deployment type
+ * @param {ResetRows} rows the rows of the baseline
+ * @param {Date} now now
+ * @returns {string[]} the lines
+ */
+function resetHeadLines(
+  request: DeleteRequest,
+  steps: DeleteStep[],
+  baseline: Baseline | undefined,
+  rows: ResetRows,
+  now: Date
+): string[] {
+  const facts = resetFactsOf(request);
+  const reached = new Set(
+    allResetItems(facts, rows).map((item) => item.entry.type)
+  );
+  for (const step of steps) {
+    const type = typeResetByStep(request.deployment, step.name, facts.include);
+    if (type !== undefined) reached.add(type);
+  }
+  const lines: string[] = [];
+  if (!request.scope.includeStatic) {
+    lines.push(
+      'Reset: the settings types are static configuration, and the scope leaves it out (--dynamic), so no settings type is reset.'
+    );
+  } else if (reached.size === 0) {
+    lines.push(
+      'Reset: no settings type is in the scope of this run, so none is reset.'
+    );
+  } else if (baseline) {
+    lines.push(
+      `Reset (baseline ${baseline.manifest.harvestedOn}, ${baselineAgeDays(baseline.manifest.harvestedOn, now)} days old, ${request.deployment}): a settings type goes back to its verified default where its line says so, and nothing that was deleted is recreated.`
+    );
+  }
+  // a name that was included and that this run does not reach says so: it resets less than it was asked for, never more
+  for (const name of INCLUDE_NAMES) {
+    if (name === 'secrets' || !facts.include.has(name) || reached.has(name)) {
+      continue;
+    }
+    lines.push(
+      `--include ${name} was given, but this run does not reach it, so it is not reset.`
+    );
+  }
+  return lines;
 }
 
 /**
@@ -272,11 +512,31 @@ export async function runConfigDelete(
   request: DeleteRequest,
   deps: DeleteDeps
 ): Promise<DeleteOutcome> {
-  const now = (deps.now ?? (() => new Date()))();
-  const steps = stepsFor(request.deployment, request.scope);
-  const baseline = baselineOf(request.deployment, deps.baselines);
-  const head = baselineHeadLines(request.deployment, baseline, now);
+  const baselines = ownMember<DeleteDeps['baselines']>(deps, 'baselines');
+  const listKeys = ownMember<DeleteDeps['listKeys']>(deps, 'listKeys');
+  const clock = ownMember<NonNullable<DeleteDeps['now']>>(deps, 'now');
+  const now = (clock ?? (() => new Date()))();
+  const steps = stepsFor(
+    request.deployment,
+    request.scope,
+    includedBy(request)
+  );
+  const baseline = baselineOf(request.deployment, baselines);
+  const reset = resetOn(request);
+  const facts = resetFactsOf(request);
+  // the rows are looked at only for a reset: a run without it never reads them
+  const rows = rowsOf(reset ? baseline : undefined, dayOf(now));
+  // rows that cannot be trusted are refused before anything is written: a reset must not run on half of a baseline
+  if (reset && rows.problems.length > 0) {
+    printMessage(
+      `The baseline of platform defaults cannot be used for --reset: ${rows.problems[0]}${rows.problems.length > 1 ? ` (and ${rows.problems.length - 1} more ${rows.problems.length === 2 ? 'problem' : 'problems'})` : ''}. Nothing was deleted.`,
+      'error'
+    );
+    return { ok: false, steps: 0 };
+  }
 
+  // after the refusal: the head reads the date of the baseline, which only a baseline that passed the check is sure to have
+  const head = baselineHeadLines(request.deployment, baseline, now);
   printMessage(headingLine(request, steps));
   if (head.framed) {
     printMessage(framedWarning(head.lines), 'warn');
@@ -289,6 +549,15 @@ export async function runConfigDelete(
   // first step: a run with -y has no plan and no question, so this line is the
   // only place that says it before something is deleted
   printMessage(neverTouchedLine(request, steps));
+  // `--include secrets` that reaches nothing says so: it deletes less than it
+  // was asked for, never more
+  const notReached = secretsNotReachedLine(request, steps);
+  if (notReached) printMessage(notReached);
+  if (reset) {
+    for (const line of resetHeadLines(request, steps, baseline, rows, now)) {
+      printMessage(line);
+    }
+  }
 
   // a step that cannot spare the platform defaults of the baseline does not run
   // once the baseline names some of its objects: a delete of all of them would
@@ -300,13 +569,42 @@ export async function runConfigDelete(
       request.deployment,
       step.name,
       step.phase,
-      deps.baselines
+      baselines
     );
     if (keys && keys.size > 0) refused.set(step.name, keys.size);
   }
 
   const run = new OperationRun({ unit: 'step', allowFailures: false });
+  // whether a delete step failed or kept something: the closing sentence says what is partly done
+  let stepFailed = false;
+  const failStep = (name: string, reason: unknown) => {
+    stepFailed = true;
+    run.recordFailure(name, reason);
+  };
   const realmBefore = deps.getRealm();
+  // the writers of the settings types: the run's own member of the deps, else the ones that exist
+  const writers =
+    ownMember<NonNullable<DeleteDeps['resets']>>(deps, 'resets') ?? RESET_RUNS;
+  const resetPhase: ResetPhaseDeps = {
+    dryRun: request.dryRun,
+    allowFailures: request.allowFailures,
+    writers,
+    run,
+    setRealm: (realm) => deps.setRealm(realm),
+  };
+  /** The reset of the settings types of one place, when `--reset` is on. */
+  const resetAt = async (
+    phase: 'realm' | 'global',
+    when: 'first' | 'last',
+    realm?: string
+  ) => {
+    if (reset) {
+      await runResetItems(
+        resetItemsAt(facts, rows, phase, when, realm),
+        resetPhase
+      );
+    }
+  };
   const total = steps.length;
   const runStep = async (
     step: DeleteStep,
@@ -324,18 +622,18 @@ export async function runConfigDelete(
         `Not run: the baseline of platform defaults names ${protectedCount} ${step.label} that this step cannot spare yet.`,
         'error'
       );
-      run.recordFailure(name, 'not run: it cannot spare the platform defaults');
+      failStep(name, 'not run: it cannot spare the platform defaults');
       return;
     }
-    if (baseline && deps.listKeys) {
+    if (baseline && listKeys) {
       try {
         const keys = baselineKeys(
           request.deployment,
           step.name,
           step.phase,
-          deps.baselines
+          baselines
         );
-        const listed = await deps.listKeys(step, realm);
+        const listed = await listKeys(step, realm);
         const unknown = listed.filter((key) => !keys?.has(key)).length;
         if (unknown > 0) {
           printMessage(
@@ -357,11 +655,16 @@ export async function runConfigDelete(
           before: new Set(ran),
           stillThere: new Set(stillThere),
           self: request.self,
+          // the step that resets a settings type returns it to its default as well
+          deep:
+            reset &&
+            typeResetByStep(request.deployment, step.name, facts.include) !==
+              undefined,
         })
       );
-      if (!result.ok) run.recordFailure(name, 'see the messages above');
+      if (!result.ok) failStep(name, 'see the messages above');
       else if (result.kept.length > 0) {
-        run.recordFailure(name, `kept ${result.kept.join('; ')}`);
+        failStep(name, `kept ${result.kept.join('; ')}`);
       } else run.recordSuccess();
       // only a step that deleted all it found counts as having deleted what it
       // names: a failed delete that --allow-failures forgave left its object on
@@ -383,7 +686,7 @@ export async function runConfigDelete(
       }
     } catch (error) {
       printError(error);
-      run.recordFailure(name, error);
+      failStep(name, error);
     }
   };
 
@@ -393,29 +696,37 @@ export async function runConfigDelete(
       // what was deleted before a step is what this realm's steps deleted
       const ran = new Set<string>();
       const stillThere = new Set<string>();
+      await resetAt('realm', 'first', realm);
       for (const step of realmSteps) {
         await runStep(step, steps.indexOf(step), ran, stillThere, realm);
       }
+      await resetAt('realm', 'last', realm);
     }
     const ranGlobal = new Set<string>();
     const stillThereGlobal = new Set<string>();
+    await resetAt('global', 'first');
     for (const step of steps.filter(
       (candidate) => candidate.phase === 'global'
     )) {
       await runStep(step, steps.indexOf(step), ranGlobal, stillThereGlobal);
     }
+    await resetAt('global', 'last');
   } finally {
     if (realmBefore !== undefined) deps.setRealm(realmBefore);
   }
 
   const skipped = skippedSteps(request.deployment, steps);
   printMessage(
-    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here or outside the scope).`
+    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here, outside the scope or not included).`
   );
   const ok = run.finish();
   if (!ok && !request.dryRun) {
+    // the values of ESV secrets are lost only when this run deleted them
+    const lost = steps.some((step) => step.name === 'secrets')
+      ? 'the values of ESV secrets and the secrets of OAuth2 clients and agents'
+      : 'the secrets of OAuth2 clients and agents';
     printMessage(
-      'The configuration is partly deleted. Run the same command again: it continues where this run stopped. `frodo config import` of an export taken before restores what an export holds, but not the values of ESV secrets and not the secrets of OAuth2 clients and agents, which an export never holds in the clear.',
+      `${stepFailed ? 'The configuration is partly deleted.' : 'The reset is partly done.'} Run the same command again: it continues where this run stopped. \`frodo config import\` of an export taken before restores what an export holds, but not ${lost}, which an export never holds in the clear.`,
       'warn'
     );
   }
@@ -437,18 +748,11 @@ export async function runConfigDelete(
  * @param {boolean} run.globalOnly `--global-only` was given
  * @param {boolean} run.force `--force` was given
  * @param {boolean} run.allowFailures `--allow-failures` was given
+ * @param {boolean} run.reset `--reset` was given
+ * @param {unknown} run.include the values of `--include`, as the option holds them: only the names that the option takes are written, each once, so that what is copied includes what the plan shows and no text of the caller reaches the line
  * @returns {string} the command line
  */
-export function rerunCommand({
-  host,
-  realm,
-  static: staticOnly,
-  dynamic,
-  realmOnly,
-  globalOnly,
-  force,
-  allowFailures,
-}: {
+export function rerunCommand(run: {
   host: string;
   realm?: string;
   static?: boolean;
@@ -457,7 +761,27 @@ export function rerunCommand({
   globalOnly?: boolean;
   force?: boolean;
   allowFailures?: boolean;
+  reset?: boolean;
+  include?: unknown;
 }): string {
+  // own members only, read from one copy: a polluted `Object.prototype` adds no
+  // word to the line that a person copies
+  const {
+    host,
+    realm,
+    static: staticOnly,
+    dynamic,
+    realmOnly,
+    globalOnly,
+    force,
+    allowFailures,
+    reset,
+    include,
+  } = Object.assign(Object.create(null), run) as typeof run;
+  const parsed = parseInclude(include, reset === true);
+  const included = Object.hasOwn(parsed, 'include')
+    ? [...(parsed as { include: ReadonlySet<string> }).include]
+    : [];
   return [
     'frodo config delete --all',
     ...(staticOnly ? ['--static'] : []),
@@ -466,6 +790,8 @@ export function rerunCommand({
     ...(globalOnly ? ['--global-only'] : []),
     ...(force ? ['--force'] : []),
     ...(allowFailures ? ['--allow-failures'] : []),
+    ...(reset === true ? ['--reset'] : []),
+    ...included.flatMap((name) => ['--include', name]),
     '--yes',
     host,
     ...(realm ? [realm] : []),

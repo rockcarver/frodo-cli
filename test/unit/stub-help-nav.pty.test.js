@@ -133,6 +133,7 @@ describe('stub help and navigation round', () => {
             },
             { type: 'sleep', ms: 500 },
             { type: 'capture', label: 'end' },
+            { type: 'wait_exit', timeoutMs: 15000 },
           ],
         });
 
@@ -140,6 +141,8 @@ describe('stub help and navigation round', () => {
         // Legacy behavior: the stub's own help, NOT the picker.
         expect(end).toMatch(/Usage: frodo journey/);
         expect(end).not.toMatch(/Choose a sub-command/);
+        // nothing was done (record 0074), as without a terminal
+        expect(result.exitCode).toBe(1);
       } finally {
         removeShellTestHome(homeDir);
       }
@@ -164,6 +167,7 @@ describe('stub help and navigation round', () => {
             // to wait for).
             { type: 'sleep', ms: 5000 },
             { type: 'capture', label: 'end' },
+            { type: 'wait_exit', timeoutMs: 15000 },
           ],
         });
 
@@ -171,6 +175,7 @@ describe('stub help and navigation round', () => {
         // The gate respected the flag: no picker rendered at all.
         expect(end).not.toMatch(/Choose a connection profile/);
         expect(end).not.toMatch(/Choose a sub-command/);
+        expect(result.exitCode).toBe(1);
       } finally {
         removeShellTestHome(homeDir);
       }

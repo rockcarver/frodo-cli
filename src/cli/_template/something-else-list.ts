@@ -2,7 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { DEPLOYMENT_TYPES } = frodo.utils.constants;
@@ -21,20 +21,15 @@ export default function setup() {
     .addOption(
       new Option('-l, --long', 'Long with all fields.').default(false, 'false')
     )
+    .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  List the [elses] using a connection profile:\n` +
+        c.command(`  $ frodo something else list ${s.connId}\n`) +
+        `  List the [elses] with all fields and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
-        ) +
-        `  Example command two with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something else list -l ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(

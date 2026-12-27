@@ -6,7 +6,10 @@ import {
   exportWorkflowsToFiles,
   exportWorkflowToFile,
 } from '../../../ops/cloud/iga/IgaWorkflowOps';
-import { printMessage, verboseMessage } from '../../../utils/Console.js';
+import {
+  printMessage,
+  verboseMessage,
+} from '../../../utils/terminal/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -37,8 +40,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Export all workflows to a single file. Cannot be used with -i or -A.'
-      ).conflicts(['workflowId', 'allSeparate'])
+        'Export all workflows to a single file. Cannot be used with -i, -A or --no-extract.'
+      ).conflicts(['workflowId', 'allSeparate', 'extract'])
     )
     .addOption(
       new Option(

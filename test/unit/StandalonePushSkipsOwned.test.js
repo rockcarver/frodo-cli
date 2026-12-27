@@ -13,6 +13,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePushCircles,
+  fakePushProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * The standalone push kinds (`oauth2-agents`, `saml`, `connector-definitions`,
@@ -79,9 +83,40 @@ const realLib = await import('@rockcarver/frodo-lib');
 
 // the agents of every type but the OAuth2 client are the library's push: as far as these tests see, one importAgent for each file
 const importAgent = jest.fn();
+// the SAML providers and circles of trust are the library's push: as far as these tests see, one importSaml2Providers for each
+// provider file that the reader lists and one importCirclesOfTrust for each circle of trust
+const importSaml2Providers = jest.fn();
+const importCirclesOfTrust = jest.fn();
+const pushSaml2ProvidersConfig = jest.fn(
+  fakePushProviders(({ location, entityId, file }) =>
+    importSaml2Providers(
+      {
+        script: {},
+        saml: {
+          hosted: {},
+          remote: {},
+          metadata: {},
+          [location]: { [entityId]: file.config },
+        },
+      },
+      { deps: false }
+    )
+  )
+);
+const pushCirclesOfTrustConfig = jest.fn(
+  fakePushCircles((circle) => importCirclesOfTrust(circle))
+);
+/** The outcome of the library for a selection that no file or folder holds. */
+const nothingHolds = (holder, folder, select, noun) => ({
+  id: select.name,
+  error: new Error(
+    `No ${holder} of the folder ${folder} holds the ${noun} that was selected.`
+  ),
+});
 // the connector definitions are the library's push: as far as these tests see, one importConnectors for each file of sync/connectors
+// (of the connector that a selection names, when it is given one)
 const importConnectors = jest.fn();
-const pushConnectorDefinitionsConfig = jest.fn(async (reader) => {
+const pushConnectorDefinitionsConfig = jest.fn(async (reader, select) => {
   const outcomes = [];
   for (const { name, isDirectory } of (await reader.listDirectory(
     'sync/connectors'
@@ -91,8 +126,14 @@ const pushConnectorDefinitionsConfig = jest.fn(async (reader) => {
       await reader.readFile(`sync/connectors/${name}`)
     );
     const connectorName = content._id.split('/')[1];
+    if (select && connectorName !== select.name) continue;
     await importConnectors({ connector: { [connectorName]: content } });
     outcomes.push({ id: content._id });
+  }
+  if (select && outcomes.length === 0) {
+    outcomes.push(
+      nothingHolds('file', 'sync/connectors', select, 'connector definition')
+    );
   }
   return outcomes;
 });
@@ -100,38 +141,48 @@ const pushConnectorDefinitionsConfig = jest.fn(async (reader) => {
 // when `replaceAll` is true, and each mapping is added to it one by one otherwise; the file of a script is put back as its source
 const importConfigEntities = jest.fn();
 const importSubConfigEntity = jest.fn();
-const pushConnectorMappingsConfig = jest.fn(async (reader, replaceAll) => {
-  const mappings = [];
-  for (const { name, isDirectory } of (await reader.listDirectory(
-    'sync/mappings'
-  )) ?? []) {
-    if (!isDirectory) continue;
-    const text = await reader.readFile(`sync/mappings/${name}/${name}.json`);
-    if (text === undefined) continue;
-    const mapping = JSON.parse(text);
-    for (const [key, value] of Object.entries(mapping)) {
-      if (value?.type === 'text/javascript' && value.file) {
-        mapping[key] = {
-          type: value.type,
-          source: await reader.readFile(`sync/mappings/${name}/${value.file}`),
-        };
+const pushConnectorMappingsConfig = jest.fn(
+  async (reader, replaceAll, select) => {
+    const mappings = [];
+    for (const { name, isDirectory } of (await reader.listDirectory(
+      'sync/mappings'
+    )) ?? []) {
+      if (!isDirectory) continue;
+      const text = await reader.readFile(`sync/mappings/${name}/${name}.json`);
+      if (text === undefined) continue;
+      const mapping = JSON.parse(text);
+      if (select && mapping.name !== select.name) continue;
+      for (const [key, value] of Object.entries(mapping)) {
+        if (value?.type === 'text/javascript' && value.file) {
+          mapping[key] = {
+            type: value.type,
+            source: await reader.readFile(
+              `sync/mappings/${name}/${value.file}`
+            ),
+          };
+        }
       }
+      mappings.push(mapping);
     }
-    mappings.push(mapping);
-  }
-  if (replaceAll) {
-    if (mappings.length === 0) {
-      throw new Error(
-        'Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.'
-      );
+    if (replaceAll) {
+      if (mappings.length === 0) {
+        throw new Error(
+          'Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.'
+        );
+      }
+      await importConfigEntities({ idm: { sync: { mappings } } });
+    } else {
+      for (const mapping of mappings)
+        await importSubConfigEntity('sync', mapping);
     }
-    await importConfigEntities({ idm: { sync: { mappings } } });
-  } else {
-    for (const mapping of mappings)
-      await importSubConfigEntity('sync', mapping);
+    if (select && mappings.length === 0) {
+      return [
+        nothingHolds('folder', 'sync/mappings', select, 'connector mapping'),
+      ];
+    }
+    return mappings.map((mapping) => ({ id: mapping.name }));
   }
-  return mappings.map((mapping) => ({ id: mapping.name }));
-});
+);
 const pushAgentsConfig = jest.fn(async (reader) => {
   const outcomes = [];
   const folders = async (at) =>
@@ -213,6 +264,9 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         isBase64Encoded: () => false,
         json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
         assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+        // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+        fillFileSetPlaceholders: (content) =>
+          realLib.frodo.utils.fillFileSetPlaceholders(content),
       },
       realm: { readRealms: async () => [] },
       app: {
@@ -239,8 +293,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
       },
       agent: { importAgent, pushAgentsConfig },
       saml2: {
-        entityProvider: { importSaml2Providers: jest.fn() },
-        circlesOfTrust: { importCirclesOfTrust: jest.fn() },
+        entityProvider: { importSaml2Providers, pushSaml2ProvidersConfig },
+        circlesOfTrust: { importCirclesOfTrust, pushCirclesOfTrustConfig },
       },
       idm: {
         connector: { importConnectors, pushConnectorDefinitionsConfig },
@@ -259,8 +313,8 @@ const console_ = {
   updateProgressIndicator: jest.fn(),
   stopProgressIndicator: jest.fn(),
 };
-jest.unstable_mockModule(src('utils/Console'), () => console_);
-jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
+jest.unstable_mockModule(src('utils/terminal/Console'), () => console_);
+jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
   IS_THE_FAKE_SETTINGS_STORE: true,
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'folders',
@@ -273,18 +327,18 @@ const { configManagerImportAgents } = await import(
   src('configManagerOps/FrConfigOauth2AgentOps.ts')
 );
 const { configManagerImportSaml } = await import(
-  src('configManagerOps/FrConfigSamlOps.ts')
+  src('ops/configManager/FrConfigSamlOps.ts')
 );
 const { configManagerImportConnectors } = await import(
-  src('configManagerOps/FrConfigConnectorDefinitionsOps.ts')
+  src('ops/configManager/FrConfigConnectorDefinitionsOps.ts')
 );
 const { configManagerImportMappings } = await import(
-  src('configManagerOps/FrConfigConnectorMappingOps.ts')
+  src('ops/configManager/FrConfigConnectorMappingOps.ts')
 );
 const { OwnedObjects, ownedObjectMessage } = await import(
   src('ops/ApplicationOwnedObjects.ts')
 );
-const settingsStore = await import(src('utils/SettingsStore.ts'));
+const settingsStore = await import(src('utils/settings/SettingsStore.ts'));
 const { frodo } = await import('@rockcarver/frodo-lib');
 
 beforeAll(() => {

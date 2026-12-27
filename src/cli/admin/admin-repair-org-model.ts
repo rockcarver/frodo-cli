@@ -2,7 +2,7 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { repairOrgModel } from '../../ops/AdminOps';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { printMessage } from '../../utils/Console.js';
+import { printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -34,7 +34,9 @@ export default function setup() {
         'Extend permissions to include custom attributes.'
       )
     )
-    .addOption(new Option('--dry-run', 'Dry-run only, do not perform changes.'))
+    .addOption(
+      new Option('-d, --dry-run', 'Dry-run only, do not perform changes.')
+    )
     .multiOp()
     .action(
       // implement command logic inside action handler

@@ -9,6 +9,10 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakePullProviders,
+  fakePushProviders,
+} from '../utils/FakeSamlFileSets.js';
 
 /**
  * A pull names the file of an object after its id, and a name that does not fit in a file name is written as its shortened
@@ -25,12 +29,20 @@ import {
  *
  * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
  * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
+ * ConfigManagerJourneysFakeTenant.test.js runs the journeys: `pull: a journey whose id is long`, `push: the file of a journey holds a long id`, `push: the file of a journey holds another id than the folder, its folder is named` and `pull: a journey whose id is a lone surrogate`; the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
  * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
  * authentication settings, the password policy, the organization privileges and the secret mappings: a realm with a very long name;
  * the table of ConfigManagerManagedObjectsFakeTenant.test.js does the same for the managed objects and their schema files, and
- * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file).
+ * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file; the table of ConfigManagerAuthzPoliciesFakeTenant.test.js
+ * does the same for the authorization policies: a long name of a policy set and of a policy, pulled and pushed; the table of
+ * ConfigManagerTelemetryFakeTenant.test.js runs the telemetry exporters: `a long id is shortened, ids that differ in case are a pair`
+ * and `the id is the one in the file, never the name of the file`; the table of
+ * ConfigManagerIgaWorkflowsFakeTenant.test.js runs the IGA workflows: a long name of a workflow and of a step is written under a
+ * shortened name, and `the id and the name are those of the file, whatever the folder is called`; the table of
+ * ConfigManagerServiceObjectsFakeTenant.test.js runs the service objects: `a search value that is too long for a file name is shortened` and `the id is the one that the file holds, not the
+ * name of the file`).
  */
 
 const realLib = await import('@rockcarver/frodo-lib');
@@ -67,31 +79,27 @@ const printed = [];
 const consoleNames = [
   ...fs
     .readFileSync(
-      new URL('../../src/utils/Console.ts', import.meta.url),
+      new URL('../../src/utils/terminal/Console.ts', import.meta.url),
       'utf8'
     )
     .matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
 ].map((match) => match[1]);
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...Object.fromEntries(consoleNames.map((name) => [name, () => {}])),
   printMessage: (msg) => printed.push(String(msg)),
   printError: (error, message) =>
     printed.push(`${message ?? ''} ${error?.message ?? error}`.trim()),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
-const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const authz = await ops('FrConfigAuthzPoliciesOps');
-const telemetry = await ops('FrConfigTelemetryOps');
-const serviceObjects = await ops('FrConfigServiceObjectsOps');
-const oauth2Agents = await ops('FrConfigOauth2AgentOps');
-const saml = await ops('FrConfigSamlOps');
-const journeys = await ops('FrConfigJourneysOps');
+const ops = async (file) => import(`../../src/${file}.ts`);
+const oauth2Agents = await ops('configManagerOps/FrConfigOauth2AgentOps');
+const saml = await ops('ops/configManager/FrConfigSamlOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
-const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
-const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
+const { fileNameOf, nameInFolder } =
+  await import('../../src/utils/ConfigTreePath.ts');
 
 let root;
 let tree;
@@ -198,164 +206,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   const FAMILIES = [
     {
-      family: 'iga workflows',
-      arrange: (id = LONG) =>
-        facade.cloud.iga.workflow.readWorkflows.mockResolvedValue([
-          {
-            id: 'w-1',
-            name: id,
-            mutable: true,
-            steps: [{ displayName: id, name: 'step1', type: 'approvalTask' }],
-          },
-          { id: 'w-2', name: 'Plain', mutable: true, steps: [] },
-        ]),
-      pull: () => igaWorkflows.configManagerExportIgaWorkflows(),
-      push: (name) => igaWorkflows.configManagerImportIgaWorkflows(name),
-      sent: () =>
-        facade.cloud.iga.workflow.updateWorkflow.mock.calls
-          .map(([id, workflow]) =>
-            JSON.stringify([
-              id,
-              workflow.name,
-              (workflow.steps ?? []).map((step) => step.displayName),
-            ])
-          )
-          .sort(),
-      // the folder of a step and of a workflow have the name of the file in them
-      rename: () => {
-        for (const workflow of listed('iga/workflows')) {
-          if (
-            fs.existsSync(path.join(tree, `iga/workflows/${workflow}/steps`))
-          ) {
-            renameFolders(`iga/workflows/${workflow}/steps`);
-          }
-        }
-        renameFolders('iga/workflows');
-      },
-    },
-    {
-      family: 'journeys',
-      arrange: (id = LONG) => {
-        facade.authn.journey.exportJourneys.mockResolvedValue({
-          trees: {
-            [id]: {
-              tree: { _id: id, nodes: {} },
-              nodes: {},
-              innerNodes: {},
-              scripts: {},
-            },
-          },
-        });
-        facade.authn.journey.createSingleTreeExportTemplate.mockImplementation(
-          () => ({ tree: {}, nodes: {}, innerNodes: {}, scripts: {} })
-        );
-      },
-      pull: () => journeys.configManagerExportJourneys(undefined, 'alpha'),
-      push: (name) => journeys.configManagerImportJourneys(name, 'alpha'),
-      sent: () =>
-        facade.authn.journey.importJourneys.mock.calls
-          .flatMap(([data]) => Object.entries(data.trees))
-          .map(([key, data]) => JSON.stringify([key, data.tree._id]))
-          .sort(),
-    },
-    {
-      family: 'authz policy sets',
-      arrange: (id = LONG) => {
-        facade.authz.policySet.readPolicySets.mockResolvedValue([
-          { name: 'set0' },
-        ]);
-        facade.authz.policySet.readPolicySet.mockResolvedValue({ name: id });
-        facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([]);
-      },
-      pull: () =>
-        authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-      push: () => authz.configManagerImportAuthzPolicies(),
-      sent: () =>
-        facade.authz.policySet.importPolicySets.mock.calls
-          .flatMap(([data]) => Object.entries(data.policyset))
-          .map(([key, set]) => JSON.stringify([key, set.name]))
-          .sort(),
-      rename: () => renameFolders('realms/alpha/authorization/policy-sets'),
-    },
-    {
-      family: 'authz policies',
-      arrange: (id = LONG) => {
-        facade.authz.policySet.readPolicySets.mockResolvedValue([
-          { name: 'ps' },
-        ]);
-        facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-        facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([
-          {
-            _id: `id-${id}`,
-            name: id,
-            applicationName: 'ps',
-            resourceTypeUuid: 'rt',
-          },
-        ]);
-        facade.authz.resourceType.readResourceType.mockResolvedValue({
-          uuid: 'rt',
-          name: 'type',
-        });
-      },
-      pull: () =>
-        authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-      push: () => authz.configManagerImportAuthzPolicies(),
-      sent: () =>
-        facade.authz.policy.importPolicies.mock.calls
-          .flatMap(([data]) => Object.entries(data.policy))
-          .map(([key, policy]) => JSON.stringify([key, policy.name]))
-          .sort(),
-      rename: () =>
-        renameFiles('realms/alpha/authorization/policy-sets/ps/policies'),
-    },
-    {
-      family: 'authz resource types',
-      arrange: (id = LONG) => {
-        facade.authz.policySet.readPolicySets.mockResolvedValue([
-          { name: 'ps' },
-        ]);
-        facade.authz.policySet.readPolicySet.mockResolvedValue({ name: 'ps' });
-        facade.authz.policy.readPoliciesByPolicySet.mockResolvedValue([
-          {
-            _id: 'p0',
-            name: 'policy0',
-            applicationName: 'ps',
-            resourceTypeUuid: 'rt0',
-          },
-        ]);
-        facade.authz.resourceType.readResourceType.mockResolvedValue({
-          uuid: 'rt0',
-          name: id,
-        });
-      },
-      pull: () =>
-        authz.configManagerExportAuthzPolicySets(null, false, 'alpha'),
-      push: () => authz.configManagerImportAuthzPolicies(),
-      sent: () =>
-        facade.authz.resourceType.importResourceTypes.mock.calls
-          .flatMap(([data]) => Object.entries(data.resourcetype))
-          .map(([key, type]) => JSON.stringify([key, type.name]))
-          .sort(),
-      rename: () => renameFiles('realms/alpha/authorization/resource-types'),
-    },
-    {
-      family: 'telemetry',
-      arrange: (id = LONG) =>
-        facade.cloud.telemetry.exportTelemetry.mockResolvedValue({
-          telemetry: { otlp: [{ id }] },
-        }),
-      pull: () => telemetry.configManagerExportTelemetry(),
-      push: (name) => telemetry.configManagerImportTelemetry(undefined, name),
-      sent: () =>
-        facade.cloud.telemetry.importTelemetry.mock.calls
-          .flatMap(([data]) => data.telemetry.otlp)
-          .map((exporter) => JSON.stringify(exporter))
-          .sort(),
-      rename: () => renameFiles('telemetry/otlp'),
-      // an exporter that is named on the command line is looked for by the name that its id has
-      byNameAfterRename: false,
-    },
-    {
       family: 'oauth2 agents',
       arrange: (id = LONG) => {
         facade.agent.readAgentByTypeAndId.mockImplementation(
@@ -384,14 +234,25 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     {
       family: 'saml',
       arrange: (id = LONG) => {
-        facade.saml2.entityProvider.exportSaml2Provider.mockImplementation(
-          async (entityId) => ({
-            saml: {
-              hosted: {},
-              remote: { [entityId]: { entityId } },
-              metadata: { [entityId]: '<md/>' },
-            },
+        // the library names the files of a pull and reads the files of a push; the stand-ins name a file as the
+        // library does, and hand what a push read to the import that the row records
+        facade.saml2.entityProvider.pullSaml2ProvidersConfig.mockImplementation(
+          fakePullProviders({
+            list: async () => [],
+            read: async (_realm, entityId) => ({
+              location: 'remote',
+              config: { entityId },
+              metadata: '<md/>',
+            }),
+            name: (entityId) => nameInFolder(entityId),
           })
+        );
+        facade.saml2.entityProvider.pushSaml2ProvidersConfig.mockImplementation(
+          fakePushProviders(({ location, entityId, file }) =>
+            facade.saml2.entityProvider.importSaml2Providers({
+              saml: { [location]: { [entityId]: file.config } },
+            })
+          )
         );
         fs.writeFileSync(
           path.join(root, 'saml.json'),
@@ -406,34 +267,10 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         facade.saml2.entityProvider.importSaml2Providers.mock.calls
           .map(([data]) => JSON.stringify(Object.keys(data.saml.remote)))
           .sort(),
+      // an id that is not text is refused by the library before any request for it (a row of
+      // ConfigManagerSamlFakeTenant.test.js)
+      onlyIds: ['252 bytes', '300 bytes'],
       rename: () => renameFiles('realms/alpha/realm-config/saml/remote'),
-    },
-    {
-      family: 'service objects',
-      arrange: (id = LONG) => {
-        facade.idm.managed.queryManagedObjects.mockResolvedValue([
-          { _id: 'one' },
-        ]);
-        fs.writeFileSync(
-          path.join(root, 'service-objects.json'),
-          JSON.stringify({
-            alpha_user: [{ searchField: 'userName', searchValue: id }],
-          })
-        );
-      },
-      pull: () =>
-        serviceObjects.configManagerExportServiceObjectsFromFile(
-          path.join(root, 'service-objects.json')
-        ),
-      push: () => serviceObjects.configManagerImportServiceObjects(),
-      sent: () =>
-        facade.idm.managed.updateManagedObject.mock.calls.map(
-          ([type, objectId]) => JSON.stringify([type, objectId])
-        ),
-      // the long value only names the file: the object that is sent is the one that the file holds (the id `one` of the fake
-      // query), and not the name of the file
-      expectedSent: JSON.stringify(['alpha_user', 'one']),
-      rename: () => renameFiles('service-objects/alpha_user'),
     },
     {
       // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share. The library names the
@@ -497,20 +334,12 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
     facade.script.updateScript.mockResolvedValue({});
-    facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
-    facade.authz.resourceType.importResourceTypes.mockResolvedValue([]);
-    facade.authz.policySet.importPolicySets.mockResolvedValue([]);
-    facade.authz.policy.importPolicies.mockResolvedValue([]);
-    facade.cloud.telemetry.importTelemetry.mockResolvedValue(undefined);
     facade.agent.importAgent.mockResolvedValue({});
     // the agents of every other type are the library's push: this tree holds none
     facade.agent.pushAgentsConfig.mockResolvedValue([]);
     facade.saml2.entityProvider.importSaml2Providers.mockResolvedValue([]);
     facade.idm.managed.updateManagedObject.mockResolvedValue({});
-    facade.authn.journey.importJourneys.mockImplementation(
-      async (_data, _options, callback) => callback?.(undefined, {})
-    );
     facade.idm.config.importSubConfigEntity.mockResolvedValue(undefined);
     facade.idm.managed.schema.updateManagedObjectSchemaProperty.mockResolvedValue(
       undefined
@@ -631,7 +460,7 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     'raw: a raw path is a path by design, and a name of more than 255 bytes in it fails that item'
   );
   test.todo(
-    'realm folders, the type of a service object and the category of telemetry: a realm and a type are names of the server, not ids of objects (a realm folder is written as typed, so the password policy has the row of a realm of 252 bytes only; the organization privileges have no realm folder and have all three rows)'
+    'realm folders and the type of a service object: a realm and a type are names of the server, not ids of objects (a realm folder is written as typed, so the password policy has the row of a realm of 252 bytes only; the organization privileges have no realm folder and have all three rows)'
   );
   test.todo(
     'push apps: the lookup of an owned mapping derives its folder with `.json` and misses a mapping whose name was shortened for a longer ending; the push of the other owned objects reads fixed names (the follow-up on the lookups by name)'

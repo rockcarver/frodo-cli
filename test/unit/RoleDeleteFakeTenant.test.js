@@ -725,11 +725,10 @@ describe('role delete when a role has an id that only looks like the id of a sys
 });
 
 /**
- * A `;` after a name that is not a system id is not refused by the library of
- * the pin: the role is listed, planned, and the library sends the delete with
- * the id as it is. This pins what the log shows today, so that the change that
- * the library is asked for (a refusal, https://github.com/rockcarver/frodo-lib/issues/1234)
- * does not go unseen.
+ * A `;` after a name that is not a system id: the role is listed and planned. Until frodo-lib 5.0.0-82 the library sent
+ * the delete with the id as it is listed; since 5.0.0-83 it refuses the id before it sends a request
+ * (https://github.com/rockcarver/frodo-lib/pull/1391, the change that https://github.com/rockcarver/frodo-lib/issues/1234
+ * asked for), so the role is one failed item and nothing is deleted.
  */
 describe('role delete when a role has a semicolon after a name that is not a system id', () => {
   const tenant = useTenant(() => ({
@@ -739,10 +738,14 @@ describe('role delete when a role has a semicolon after a name that is not a sys
     ],
   }));
 
-  test('-a -y sends the delete with the id as it is listed, exit 0', () => {
+  test('-a -y: the library refuses the id before it sends a request, exit 1, no delete', () => {
     const result = tenant.run('role delete -a -y');
-    expect(result.status).toBe(0);
-    expect(tenant.writes()).toEqual(['DELETE /openidm/internal/role/something;x']);
+    expect(result.status).toBe(1);
+    // the refusal is the library's, and the role is one failed item named in the summary
+    expect(result.output).toContain('Error deleting internal role something;x');
+    expect(result.output).toContain('The internal role id is not one name');
+    expect(result.output).toContain('1 of 1 internal role failed:');
+    expect(tenant.writes()).toEqual([]);
     expect(result.output).not.toContain('counts as an internal system role');
   });
 

@@ -3,7 +3,7 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { setupBrowserLogin } from '../../ops/LoginSetupOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { AUTHENTICATION_OPTIONS_HEADING, FrodoCommand } from '../FrodoCommand';
 
 const constants = frodo.utils.constants;
@@ -65,7 +65,7 @@ classic:  "openid"'
     )
     .addOption(
       new Option(
-        '--yes',
+        '-y, --yes',
         'Skip the confirmation prompt and apply changes immediately.'
       ).default(false)
     )

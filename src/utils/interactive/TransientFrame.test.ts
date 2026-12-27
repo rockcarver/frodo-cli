@@ -38,6 +38,7 @@ describe('rowsOf', () => {
 describe('the transient frame', () => {
   let written: string[];
   let write: jest.SpiedFunction<typeof process.stdout.write>;
+  let columns: PropertyDescriptor | undefined;
 
   beforeEach(() => {
     written = [];
@@ -47,6 +48,7 @@ describe('the transient frame', () => {
       written.push(text);
       return true;
     }) as typeof process.stdout.write);
+    columns = Object.getOwnPropertyDescriptor(process.stdout, 'columns');
     Object.defineProperty(process.stdout, 'columns', {
       configurable: true,
       value: 40,
@@ -56,7 +58,10 @@ describe('the transient frame', () => {
   afterEach(() => {
     clearTransientFrame();
     write.mockRestore();
-    delete (process.stdout as { columns?: number }).columns;
+    // Put the width back as it was: on a terminal stdout has its own, and
+    // deleting it would leave later test files in this Jest worker without it.
+    if (columns) Object.defineProperty(process.stdout, 'columns', columns);
+    else delete (process.stdout as { columns?: number }).columns;
   });
 
   it('draws the frame and remembers that it is on the screen', () => {

@@ -8,8 +8,12 @@ import {
   importEventsFromFiles,
   importFirstEventFromFile,
 } from '../../../ops/cloud/iga/IgaEventOps';
-import c from '../../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../../utils/Console.js';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
+import c from '../../../utils/terminal/ColorTheme';
+import {
+  printMessage,
+  verboseMessage,
+} from '../../../utils/terminal/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -57,9 +61,11 @@ export default function setup() {
       ).conflicts(['eventId', 'eventName', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not import any dependencies (email templates, etc.).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not import any dependencies (email templates, etc.).'
+        )
       )
     )
     .addHelpText(

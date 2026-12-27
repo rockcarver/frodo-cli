@@ -735,7 +735,7 @@ describe('the old words of the planned renames (cli#1264)', () => {
 
     it('config-manager pull all keeps one step named oauth2-agents and none named after the new commands, so a pipeline and pull all still pull the OAuth2 clients and the other agents', async () => {
       const { deploymentMapAll } =
-        await import('../../src/configManagerOps/FrConfigAllOps.ts');
+        await import('../../src/ops/configManager/FrConfigAllOps.ts');
       for (const steps of Object.values(deploymentMapAll)) {
         const names = steps.map((step) => step.name);
         expect(names.filter((name) => name === 'oauth2-agents')).toHaveLength(

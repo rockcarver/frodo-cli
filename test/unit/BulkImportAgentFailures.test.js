@@ -167,7 +167,7 @@ const mocked = new Map();
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause')
+      target.endsWith('/utils/advice/ErrorCause')
     )
       continue;
     const names = mocked.get(target) ?? new Set();
@@ -184,7 +184,7 @@ const mocked = new Map();
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])

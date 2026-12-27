@@ -10,7 +10,9 @@
 //     `Depends on:` line and the origin gets `dependency-required`, so the dependency watcher (merged, released,
 //     installable, pinned) holds the origin back and starts it again when the work item is done.
 // The origin stays the tracker and the last link of the chain: it is planned again once the first part exists, and its
-// own change goes through the PR gate as usual. Rules: docs/multi-phase-design.md, "Work in more than one repository";
+// own change goes through the PR gate as usual. The comment's marker `<!-- spawn:child owner/repo#n -->` is read by the
+// related-repo closer too (childMarkers, in related-repo-closer.mjs): while such a work item is open in the original's
+// repository, the closer does not close the original. Rules: docs/multi-phase-design.md, "Work in more than one repository";
 // record 0032.
 //
 // Trust. The plan is model output written from an untrusted report, so nothing in it is believed beyond what it can be
@@ -27,14 +29,14 @@
 // is written with the workflow token and `dependency-required` with SIGNAL_TOKEN, so that the label event starts the
 // dependency watcher.
 //
-// Install: copy workflows/spawn-work-items.yml to .github/workflows/spawn-work-items.yml and scripts/spawn-work-items.mjs
-// to .github/scripts/spawn-work-items.mjs. It imports related-repo-closer.mjs (which imports dependency-watch.mjs,
+// Install: the handler is the job `spawn-work-items` of workflows/issue-concierge.yml (installed once, as
+// .github/workflows/issue-concierge.yml); copy scripts/spawn-work-items.mjs to .github/scripts/spawn-work-items.mjs. It imports related-repo-closer.mjs (which imports dependency-watch.mjs,
 // opt-out.mjs, reporter-notify.mjs and resolution.mjs), so install them too. An issue that carries `no-auto-processing`
 // is left alone.
 import { execFileSync } from 'node:child_process';
 import { isOptedOut, labelNames, optedOutReason } from './opt-out.mjs';
 import { ghApi } from './reporter-notify.mjs';
-import { readComments } from './related-repo-closer.mjs';
+import { childMarkers, readComments } from './related-repo-closer.mjs';
 
 export const LABEL_HOLD = 'plan-approval-required';
 export const LABEL_DEPENDENCY = 'dependency-required';
@@ -86,9 +88,7 @@ export function latestPlan(comments, thisRepo) {
 /** The work items this script already created for the origin, from its own comments: Map(repo -> `owner/repo#n`). */
 export function spawnedChildren(comments) {
   const found = new Map();
-  for (const cm of comments || []) {
-    for (const m of String(cm.body || '').matchAll(/<!-- spawn:child ([\w.-]+\/[\w.-]+)#(\d+) -->/g)) found.set(lower(m[1]), `${m[1]}#${m[2]}`);
-  }
+  for (const c of childMarkers(comments)) found.set(lower(c.repo), c.ref);
   return found;
 }
 

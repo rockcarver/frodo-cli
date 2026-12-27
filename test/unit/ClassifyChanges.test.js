@@ -54,10 +54,22 @@ describeIfBash('classify-changes.sh', () => {
       'docs/nested/deeper/page.md',
       'README.md',
       'CHANGELOG.md',
-      'MIGRATION.md',
       'CODE_OF_CONDUCT.md',
+      'SECURITY.md',
       'LICENSE',
       '.github/ISSUE_TEMPLATE/bug.yml',
+      // nothing builds or reads the pull request templates or the pin of the Record Keeper
+      '.github/PULL_REQUEST_TEMPLATE/skill.md',
+      '.github/PULL_REQUEST_TEMPLATE.md',
+      '.github/pull_request_template.md',
+      '.github/record-keeper.yml',
+      // only the three guides that a test reads are code (below); the other pages of docs/ are not,
+      // and neither is a page of the same name in a deeper folder
+      'docs/BUILD-ENV.md',
+      'docs/SECURITY_WORKFLOW.md.bak',
+      'docs/BROWSER_LOGIN_md', // and so is the dot of the four documents that are code
+      'docs/nested/MIGRATION.md',
+      'docs/nested/ESV_PLACEHOLDER_RECOVERY.md',
       '.github/issue-concierge/scope.md',
       '.github/aw/actions-lock.json',
       '.github/issue-concierge.yml',
@@ -83,6 +95,12 @@ describeIfBash('classify-changes.sh', () => {
       '.claude/skills/add-a-cli-command/SKILL.md',
       '.claude/skills/review-a-copilot-pr/mutation-check.py',
       '.github/instructions/tests.instructions.md',
+      // the generated twins of the instruction files (core 0026): ClaudeRules.test.js compares them
+      '.claude/rules/tests.instructions.md',
+      '.claude/rules/cli-commands.instructions.md',
+      // the Record Keeper kit and its settings: DecisionRecords.test.js runs the kit's validate
+      '.github/record-keeper/record-keeper.mjs',
+      '.github/record-keeper/settings.yml',
       // the Dependabot policy (core 0023): its tests read dependabot.yml
       '.github/dependabot.yml',
       '.github/workflows/dependabot-auto-merge.yml',
@@ -111,6 +129,35 @@ describeIfBash('classify-changes.sh', () => {
       '.github/workflows/pipeline.yml',
       '.github/scripts/classify-changes.sh',
       '.github/scripts/classify-changes.test.sh',
+      // documents that tests of the Test job read: a pull request that changes one runs them. The
+      // guidance job runs no build and cannot stand in
+      'MIGRATION.md', // ServiceDeleteHelp.test.js, UnresolvedEsvOption.test.js and about twenty more
+      'docs/BROWSER_LOGIN.md', // AccessCommandAreas.test.js
+      'docs/ESV_PLACEHOLDER_RECOVERY.md', // EsvPlaceholderRecoveryGuide.test.js
+      'docs/SECURITY_WORKFLOW.md', // SecurityWorkflowHelp.test.js
+      // the README of .github is read by SecurityWorkflowHelp.test.js (the `frodo security` row), so it
+      // stays code: it is not a Markdown file of the root
+      '.github/README.md',
+      // look-alikes of the new non-code and guidance paths: only the exact names count
+      '.claude/rules.json',
+      '.claude/rulesets/a.md',
+      '.claude/rule/a.md',
+      'x/.claude/rules/a.md',
+      '.github/PULL_REQUEST_TEMPLATES/a.md',
+      '.github/PULL_REQUEST_TEMPLATE.md.bak',
+      '.github/record-keeper.mjs',
+      '.github/record-keeper.yaml',
+      '.github/record-keeper.yml.bak',
+      '.github/record-keeper_yml', // the dot of the names above is a dot
+      '.github/PULL_REQUEST_TEMPLATE_md',
+      '.github/pull_request_template_md',
+      'x/.github/record-keeper/a.mjs',
+      'sub/MIGRATION.md',
+      'MIGRATION.mdx',
+      'MIGRATION.md.bak',
+      // .gitattributes decides how files are checked out (frodo-lib keeps its golden files byte for
+      // byte with it), so it stays code in both repositories
+      '.gitattributes',
       // anything not named on the lists, however docs-like it looks
       '.claude/settings.json',
       '.claude/commands/review.md',
@@ -172,6 +219,29 @@ describeIfBash('classify-changes.sh', () => {
       expect(classify(['.github/workflows/dependabot-auto-merge.yml', 'package.json'])).toEqual(CODE);
     });
 
+    it('is code when a document that a test reads changes, next to docs and guidance', () => {
+      for (const file of ['MIGRATION.md', 'docs/BROWSER_LOGIN.md', 'docs/ESV_PLACEHOLDER_RECOVERY.md', 'docs/SECURITY_WORKFLOW.md']) {
+        expect(classify([file, 'docs/PIPELINE.md'])).toEqual(CODE);
+        expect(classify([file, 'AGENTS.md'])).toEqual(CODE);
+        expect(classify([file, '.claude/rules/tests.instructions.md'])).toEqual(CODE);
+      }
+    });
+
+    it('needs the guidance job for the rule files and the kit of the Record Keeper, alone or next to docs', () => {
+      expect(classify(['.claude/rules/tests.instructions.md', '.github/instructions/tests.instructions.md'])).toEqual(GUIDANCE_ONLY);
+      expect(classify(['.github/record-keeper.yml', '.github/record-keeper/record-keeper.mjs', '.github/workflows/records-audit.yml'])).toEqual(GUIDANCE_ONLY);
+      expect(classify(['docs/PIPELINE.md', '.github/record-keeper/settings.yml'])).toEqual(GUIDANCE_ONLY);
+    });
+
+    it('needs nothing extra for the pin of the Record Keeper and the pull request templates', () => {
+      expect(classify(['.github/record-keeper.yml', '.github/PULL_REQUEST_TEMPLATE.md', 'README.md'])).toEqual(NON_CODE_ONLY);
+    });
+
+    it('is code when the README of .github changes with guidance or docs', () => {
+      expect(classify(['.github/README.md', 'docs/PIPELINE.md'])).toEqual(CODE);
+      expect(classify(['.github/README.md', '.claude/rules/tests.instructions.md'])).toEqual(CODE);
+    });
+
     it('needs nothing extra for docs, workflows and scripts that no test reads', () => {
       expect(
         classify(['docs/PIPELINE.md', 'README.md', '.github/workflows/janitor.yml', '.github/scripts/janitor.mjs'])
@@ -191,6 +261,12 @@ describeIfBash('classify-changes.sh', () => {
 
     it('is code when a docs file is renamed into code', () => {
       expect(classify(['src/cli/new.ts', 'docs/old.md'])).toEqual(CODE);
+    });
+
+    it('is code when a document that a test reads is moved or renamed, whichever name it has', () => {
+      expect(classify(['docs/archive/ESV_PLACEHOLDER_RECOVERY.md', 'docs/ESV_PLACEHOLDER_RECOVERY.md'])).toEqual(CODE);
+      expect(classify(['docs/ESV_PLACEHOLDER_RECOVERY.md', 'docs/old-recovery.md'])).toEqual(CODE);
+      expect(classify(['docs/MIGRATION.md', 'MIGRATION.md'])).toEqual(CODE);
     });
 
     it('needs the guidance job when a record or skill moves between folders', () => {

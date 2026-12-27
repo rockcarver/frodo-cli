@@ -2,12 +2,15 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { parseInclude } from '../../ops/ConfigDeleteInclude';
 import {
   confirmationOf,
   rerunCommand,
   runConfigDelete,
 } from '../../ops/ConfigDeleteOps';
 import type { DeleteRequest } from '../../ops/ConfigDeleteOps';
+import { deploymentMapReset } from '../../ops/ConfigDeleteReset';
+import { resetOffered } from '../../ops/ConfigDeleteResetRun';
 import {
   isRootRealm,
   realmsToVisit,
@@ -21,11 +24,16 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import c from '../../utils/ColorTheme';
-import { printError, printMessage, verboseMessage } from '../../utils/Console';
-import { formerConfigDeleteReplacement } from '../../utils/FormerConfigDeleteLeaves';
-import { realmList } from '../../utils/FrConfig';
-import { planAfterHeading } from '../../utils/PlanHeading';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { formerConfigDeleteReplacement } from '../../utils/domain/FormerConfigDeleteLeaves';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
+import c from '../../utils/terminal/ColorTheme';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const {
@@ -41,6 +49,24 @@ const deploymentTypes = [
   CLASSIC_DEPLOYMENT_TYPE_KEY,
 ];
 
+/**
+ * The settings types of the table of the reset on Identity Cloud, as the help names them: the ones that `--reset` alone
+ * returns to their default, the ones that need their name as well, and the ones that no default is verified for.
+ */
+const cloudTypes = deploymentMapReset[CLOUD_DEPLOYMENT_TYPE_KEY as 'cloud'];
+const safeTypes = cloudTypes
+  .filter((entry) => !entry.guarded && entry.source !== 'none')
+  .map((entry) => entry.type)
+  .join(', ');
+const guardedTypes = cloudTypes
+  .filter((entry) => entry.guarded && entry.source !== 'none')
+  .map((entry) => entry.type)
+  .join(', ');
+const typesWithoutDefault = cloudTypes
+  .filter((entry) => entry.source === 'none')
+  .map((entry) => entry.type)
+  .join(', ');
+
 /** The host name of the tenant: what the plan shows and what is typed to confirm. */
 function hostNameOf(host: string): string {
   try {
@@ -55,7 +81,7 @@ export default function setup() {
 
   program
     .description(
-      'Delete the whole configuration of a tenant: every realm except the root realm, and the configuration of the tenant itself (--all is required).'
+      'Delete the whole configuration of a tenant: every realm except the root realm, and the configuration of the tenant itself (--all is required). The values of the ESV secrets are left in place unless --include secrets is given. With --reset the settings types that have a verified default are returned to it.'
     )
     .withStability('experimental')
     .addOption(
@@ -73,7 +99,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--dynamic',
-        'Delete only dynamic configuration: what an environment promotion does not carry (applications, policies, OAuth2 clients, agents, SAML providers and, after them, circles of trust, CIMD profiles, trusted issuers, software publishers, IGA workflows, log exporters, internal roles, environment secrets and variables). With --static it deletes both, which is also what happens without either.'
+        'Delete only dynamic configuration: what an environment promotion does not carry (applications, policies, OAuth2 clients, agents, SAML providers and, after them, circles of trust, CIMD profiles, trusted issuers, software publishers, IGA workflows, log exporters, internal roles, environment variables and, with --include secrets, environment secrets). With --static it deletes both, which is also what happens without either.'
       )
     )
     .addOption(
@@ -86,6 +112,25 @@ export default function setup() {
       new Option(
         '--global-only',
         'Delete only the configuration of the tenant, in no realm. If --realm-only is also given, the realm is visited as well.'
+      )
+    )
+    // one value for each use of the option, and never swallowing what follows it
+    // (a variadic option would take the host as another name); never saved as a
+    // default, because a saved name would delete secret values on every later run
+    .addOption(
+      markNeverSaved(
+        new Option(
+          '--include <type>',
+          `Also delete or reset what a run leaves out unless it is named: name it with this option, once for each thing. The names are secrets, the values of the ESV secrets, and the guarded settings types that --reset returns to their default only when they are named (${guardedTypes}). The values of the secrets cannot be recovered, and a run without --include secrets leaves them in place; it makes no difference to the ESV variables. The secrets are in the plan only on Identity Cloud, and only when the scope does not leave out the dynamic configuration (--static) or the configuration of the tenant (--realm-only without --global-only): otherwise the plan and the run say that no secret is deleted, and the exit code stays 0. A settings type needs --reset as well, and a name that the run does not reach is said in one line and resets nothing. The name of a type that --reset alone returns (${safeTypes}) is refused with a line that says so. Any other value is refused before the login, and nothing is deleted. Never saved as a default.`
+        )
+          .argParser((value: string, previous: string[] = []) => [
+            ...previous,
+            value,
+          ])
+          // a list, so that the invocation editor collects the value as one
+          // (it decides that from the default); the parser copies, it never
+          // pushes into this array
+          .default([])
       )
     )
     .addOption(
@@ -103,22 +148,25 @@ export default function setup() {
     .addOption(
       new Option(
         '--force',
-        'Delete what something still names, which is kept without it: a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does, and a circle of trust that still lists a provider that was not deleted, or one that is not SAML 2.0 and so cannot be looked up (the provider stays). It acts on journeys and circles of trust only, and never on the identity that the run logs in as: a journey that it names is kept also with --force. Without it such an object is kept and the command exits with code 1, and --allow-failures does not change that. A journey whose holders could not be read is kept also with --force (frodo journey delete --force deletes such a journey without that check), and so is every circle of trust of a realm whose SAML providers could not be read. Cannot be used with --reset.'
-      ).conflicts(['reset'])
+        'Delete what something still names, which is kept without it: a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does, and a circle of trust that still lists a provider that was not deleted, or one that is not SAML 2.0 and so cannot be looked up (the provider stays). It acts on journeys and circles of trust only, and never on the identity that the run logs in as: a journey that it names is kept also with --force. Without it such an object is kept and the command exits with code 1, and --allow-failures does not change that. A journey whose holders could not be read is kept also with --force (frodo journey delete --force deletes such a journey without that check), and so is every circle of trust of a realm whose SAML providers could not be read. It can be combined with --reset: it changes nothing about a reset.'
+      )
     )
     .addOption(
-      new Option(
-        '--reset',
-        'Restore the necessary configuration to a verified default instead of deleting it. Not available yet: no default has been verified. Cannot be used with --force.'
-      ).conflicts(['force'])
+      // never saved as a default: a saved --reset would overwrite settings objects on every later run
+      markNeverSaved(
+        new Option(
+          '--reset',
+          `Also return the settings types that have a verified default to it, after the delete steps; a settings type is never removed, and nothing that was deleted is recreated. --reset alone returns the safe types (${safeTypes}); the guarded types (${guardedTypes}) are returned only when they are named as well with --include <type>. A type that no default is verified for (${typesWithoutDefault}, and every type that the baseline of platform defaults has no row for) is kept as it is, and a line for each type says what was done. The baseline that is shipped has no row yet, so today only the IDM CORS filter, which the CORS step resets, is returned. It never touches custom domains, admin federation, certificates, service accounts, log keys or the identity of the run. The settings types are static configuration (--dynamic alone resets none) and a realm type is reset once for each realm of the run. Identity Cloud only: on another deployment it is refused after the login, also with -d, and nothing is deleted. It can be combined with --force and with --allow-failures, which forgives a failed write of a reset. Never saved as a default.`
+        )
+      )
     )
     .requireOneOf({ options: ['all'], purpose: 'what to delete' })
     .multiOp()
     .realmPickerOnlyWith('realmOnly')
     .addHelpText(
       'after',
-      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept. --force deletes such a journey after clearing it in its holders. A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. So is a journey that the identity the run logs in as names (an OAuth2 client or an AI agent that the run spares): it is never cleared, so the journey stays, and the exit code is 1. Run the same command again to continue after a partial run.\n` +
-        `The command never deletes the root realm itself, a system object, an internal system role, a settings object, a managed object type or the identity it runs as. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. The circles of trust of a realm are deleted by frodo saml cot delete and by this command, which deletes them after the SAML providers and keeps the guard of frodo saml cot delete: a circle that still lists a provider that exists is kept, with exit code 1 that --allow-failures does not forgive (the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists, and a SAML 2.0 provider that this run deletes does not), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists), and no circle is touched when the providers cannot be read, also with --force. The record that decides this, the whole-configuration delete with circles of trust included, is proposed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet, except the few that the regular delete commands spare (default scripts, DataStoreService): there is no baseline of platform defaults, so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
+      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment variables last, followed by the environment secrets when --include secrets is given. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept. --force deletes such a journey after clearing it in its holders. A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. So is a journey that the identity the run logs in as names (an OAuth2 client or an AI agent that the run spares): it is never cleared, so the journey stays, and the exit code is 1. Run the same command again to continue after a partial run.\n` +
+        `The command never deletes the root realm itself, a system object, an internal system role, a settings object, a managed object type or the identity it runs as. With --reset it also returns settings objects to their verified default (a reset overwrites what the object holds now, and nothing that was deleted is recreated), and it never touches custom domains, admin federation, certificates, service accounts or log keys. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. The circles of trust of a realm are deleted by frodo saml cot delete and by this command, which deletes them after the SAML providers and keeps the guard of frodo saml cot delete: a circle that still lists a provider that exists is kept, with exit code 1 that --allow-failures does not forgive (the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists, and a SAML 2.0 provider that this run deletes does not), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists), and no circle is touched when the providers cannot be read, also with --force. The record that decides this, the whole-configuration delete with circles of trust included, is proposed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet, except the few that the regular delete commands spare (default scripts, DataStoreService, the endpoints that run a script file, and, where the tenant has Identity Governance, its endpoints, schedules and email templates): there is no baseline of platform defaults, so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
         `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).\n\n` +
         `Usage Examples:\n` +
         `  Show what would be deleted from every realm and from the tenant, and delete nothing:\n` +
@@ -129,7 +177,17 @@ export default function setup() {
         c.command(
           `  $ frodo config delete --all --realm-only -d ${s.connId} bravo\n`
         ) +
-        `  Delete everything without asking, which is required without a terminal (without -y a terminal is asked to type the host name first):\n` +
+        `  Show what would be deleted when the values of the ESV secrets are included as well, and delete nothing:\n` +
+        c.command(
+          `  $ frodo config delete --all --include secrets -d ${s.connId}\n`
+        ) +
+        `  Show what would be deleted and which settings types would be returned to their default, and change nothing:\n` +
+        c.command(`  $ frodo config delete --all --reset -d ${s.connId}\n`) +
+        `  Show the same when the guarded type audit is returned as well:\n` +
+        c.command(
+          `  $ frodo config delete --all --reset --include audit -d ${s.connId}\n`
+        ) +
+        `  Delete the whole configuration except the values of the ESV secrets, without asking, which is required without a terminal (without -y a terminal is asked to type the host name first):\n` +
         c.command(`  $ frodo config delete --all -y ${s.connId}\n`)
     )
     .action(
@@ -172,14 +230,24 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
-        if (options.reset) {
+        // the names that --include takes, checked before anything else is done,
+        // and before the login: an unknown or empty name deletes nothing
+        // (own property only: a polluted `Object.prototype` is not the option)
+        const reset = Object.hasOwn(options, 'reset') && options.reset === true;
+        const parsedInclude = parseInclude(
+          Object.hasOwn(options, 'include') ? options.include : undefined,
+          reset
+        );
+        if (Object.hasOwn(parsedInclude, 'refusal')) {
           printMessage(
-            '--reset is not available yet: no default has been verified, so nothing can be restored. Nothing was deleted.',
+            `${(parsedInclude as { refusal: string }).refusal} Nothing was deleted.`,
             'error'
           );
           process.exitCode = 1;
           return;
         }
+        const include = (parsedInclude as { include: ReadonlySet<string> })
+          .include;
         // nothing is asked of a person who cannot be asked, and the refusal comes
         // before the login, which a refused run does not need
         // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
@@ -201,6 +269,16 @@ export default function setup() {
         if (!deploymentTypes.includes(deployment)) {
           printMessage(
             `The deployment type '${deployment}' is not supported by this command. Nothing was deleted.`,
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        // a reset is offered where the table has settings types (Identity Cloud): the deployment is known only after
+        // the login, so this is refused here, before anything is written and also in a plan
+        if (reset && !resetOffered(deployment)) {
+          printMessage(
+            `--reset is offered on Identity Cloud only for now, and this is a ${deployment} deployment. Nothing was deleted.`,
             'error'
           );
           process.exitCode = 1;
@@ -266,13 +344,17 @@ export default function setup() {
           dryRun: options.dryRun === true,
           allowFailures: options.allowFailures === true,
           force: options.force === true,
+          // only a known `false` says that there is no Identity Governance
+          iga: state.getIsIGA() !== false,
+          include,
+          reset,
         };
         const deps = {
           runs: STEP_RUNS,
           setRealm: (name: string) => state.setRealm(name),
           getRealm: () => state.getRealm(),
         };
-        const steps = stepsFor(deployment, scope);
+        const steps = stepsFor(deployment, scope, include);
         const { what, warning } = confirmationOf(
           request,
           steps,

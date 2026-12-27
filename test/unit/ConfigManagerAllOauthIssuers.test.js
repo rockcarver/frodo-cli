@@ -1,6 +1,6 @@
 /**
  * Unit tests for the step `oauth-issuers` of `config-manager pull all` and the
- * absence of it from `pull all-static` (src/configManagerOps/FrConfigAllOps.ts,
+ * absence of it from `pull all-static` (src/ops/configManager/FrConfigAllOps.ts,
  * frodo-cli#1257), without a tenant. Trusted JWT issuers are dynamic configuration
  * (the promotion table of Ping lists them as not promoted): they are in `pull all`
  * on every deployment type (the step says nothing where a realm has none) and not
@@ -14,16 +14,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 let deploymentType = 'cloud';
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       getWorkingDirectory: () => '/work',
       constants: {
@@ -51,7 +53,7 @@ for (const [, names, from] of imports) {
     exports[name] = jest.fn(async () => true);
     spies[name] = exports[name];
   }
-  if (from.endsWith('/utils/Console')) {
+  if (from.endsWith('/utils/terminal/Console')) {
     // the real OperationRun prints its summary through the console
     exports.printMessage = jest.fn();
     spies.printMessage = exports.printMessage;
@@ -72,7 +74,7 @@ const {
   configManagerExportAllWithConfigFolder,
   deploymentMapAll,
   deploymentMapAllStatic,
-} = await import('../../src/configManagerOps/FrConfigAllOps.ts');
+} = await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 

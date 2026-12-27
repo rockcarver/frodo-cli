@@ -132,7 +132,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -159,7 +159,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 
 // the theme reads the terminal helpers of the library; the colours do not matter here
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: {
     heading: (text) => text,
     positive: (text) => text,

@@ -6,7 +6,8 @@
 //   node check-pull-request.mjs --repo <owner/name> --pr <number>
 //
 // It also asks `record-keeper needs` what the change cites or waits for, looks the issues and pull requests up, and finds when the
-// first run of the check on the head commit began (docs/errata-and-deviations.md).
+// first run of the check on the head commit began and, with `approval-covers: change`, on the commits of the pull request that have the
+// same change as the head (docs/errata-and-deviations.md).
 //
 // The token is read from GITHUB_TOKEN and the address of the API from GITHUB_API_URL (default https://api.github.com). The working
 // directory is a clone whose `origin` is the repository. Exit status: that of `check-pr` (0, 1 or 2), or 2 when the check could not run.
@@ -20,6 +21,7 @@ const TIMEOUT_MS = 30_000;
 const REVIEWS_FILE = 'reviews.json';
 const CASES_FILE = 'cases.json';
 const MAX_CASES = 50;
+const MAX_SAME_CHANGE = 100;
 const CHECK_NAME = 'Records integrity';
 const CHECK_APP = 'github-actions';
 const UTC_TIME = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/;
@@ -72,18 +74,25 @@ async function get(context, url, absent = []) {
   }
 }
 
-/** What `record-keeper needs` printed: the issues and pull requests to look up, and whether the clock is wanted. */
+/**
+ * What `record-keeper needs` printed: the issues and pull requests to look up, whether the clock is wanted, and the commits of the pull request
+ * that have the same change as the head (`same-change`, only with `approval-covers: change` and an erratum), whose first run the 48 hours may count from.
+ */
 export function readNeeds(text) {
   const cited = [];
+  const sameChange = [];
   let clock = false;
   for (const line of text.split('\n').filter((l) => l !== '')) {
     const found = /^case (issue|pull) ([1-9][0-9]{0,8})$/.exec(line);
+    const same = /^same-change ([0-9a-f]{40}|[0-9a-f]{64})$/.exec(line);
     if (found) cited.push({ kind: found[1], number: Number(found[2]) });
+    else if (same) sameChange.push(same[1]);
     else if (line === 'clock') clock = true;
     else throw new CannotRun('record-keeper needs printed something that is not a need');
   }
   if (cited.length > MAX_CASES) throw new CannotRun(`more than ${MAX_CASES} cases to look up`);
-  return { cited, clock };
+  if (sameChange.length > MAX_SAME_CHANGE) throw new CannotRun(`more than ${MAX_SAME_CHANGE} commits with the same change to look up`);
+  return { cited, clock, ...(sameChange.length === 0 ? {} : { sameChange }) };
 }
 
 /** The pull request as it is now: its head commit, its base branch and its author. */
@@ -149,8 +158,8 @@ async function readCases(context, cited) {
   return found;
 }
 
-/** When the first run of the check on the head commit began, as `check-pr --since` takes it (the time given by `now` when none is listed). */
-async function readSince(context, head, now) {
+/** When the first run of the check on a commit began: the earliest start of a run of it by the app, or null when there is none. */
+async function readStart(context, head) {
   const url = `${context.base}/repos/${context.repo}/commits/${head}/check-runs?check_name=${encodeURIComponent(CHECK_NAME)}&filter=all&per_page=100`;
   const pages = await readPages(context, url, 'check runs', (body) => (isObject(body) ? body.check_runs : null));
   const starts = [];
@@ -159,7 +168,22 @@ async function readSince(context, head, now) {
     if (!fits) throw new CannotRun(`the answer to ${printable(url.slice(context.base.length))} is not what the check needs`);
     if (run.name === CHECK_NAME && run.app?.slug === CHECK_APP && run.started_at !== null) starts.push(run.started_at);
   }
-  return starts.length > 0 ? starts.sort()[0] : new Date(now()).toISOString().replace(/\.\d+Z$/, 'Z');
+  return starts.length > 0 ? starts.sort()[0] : null;
+}
+
+/** When the first run of the check on the head commit began, as `check-pr --since` takes it (the time given by `now` when none is listed). */
+async function readSince(context, head, now) {
+  return (await readStart(context, head)) ?? new Date(now()).toISOString().replace(/\.\d+Z$/, 'Z');
+}
+
+/** The earliest first run of the check on any of the commits that have the same change as the head, or null when none of them has one. */
+async function readSinceChange(context, commits) {
+  const starts = [];
+  for (const commit of commits) {
+    const start = await readStart(context, commit);
+    if (start !== null) starts.push(start);
+  }
+  return starts.length > 0 ? starts.sort()[0] : null;
 }
 
 function git(cwd, args) {
@@ -196,7 +220,7 @@ export async function checkPullRequest({ repo, number, token, api = DEFAULT_API,
     if (head !== first.head) throw new CannotRun('the head moved');
     const needs = run(['needs', '--repo', cwd, '--base', base, '--head', head]);
     if (needs.code !== 0) return needs;
-    const { cited, clock } = readNeeds(needs.stdout);
+    const { cited, clock, sameChange = [] } = readNeeds(needs.stdout);
     const files = new Map([[REVIEWS_FILE, Buffer.from(JSON.stringify(pages))]]);
     const extra = [];
     if (cited.length > 0) {
@@ -204,6 +228,10 @@ export async function checkPullRequest({ repo, number, token, api = DEFAULT_API,
       extra.push('--cases', CASES_FILE);
     }
     if (clock) extra.push('--since', await readSince(context, head, now));
+    if (sameChange.length > 0) {
+      const sinceChange = await readSinceChange(context, sameChange);
+      if (sinceChange !== null) extra.push('--since-change', sinceChange);
+    }
     const readFile = (file) => files.get(file) ?? fs.readFileSync(file);
     return run(['check-pr', '--repo', cwd, '--base', base, '--head', head, '--reviews', REVIEWS_FILE, '--author', String(first.author), ...extra], { readFile, now });
   } catch (error) {

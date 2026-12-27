@@ -8,8 +8,9 @@
  * stdio transport  — single-session, process lifetime, reads JSON-RPC from
  *                    stdin and writes responses to stdout.
  *
- * HTTP transport   — stateless StreamableHTTP endpoint at POST /mcp.
- *                    A single transport instance is reused per process.
+ * HTTP transport   — stateless StreamableHTTP endpoint at POST /mcp, served
+ *                    by the SDK's own request handler: it builds one MCP
+ *                    server per request and answers both protocol eras.
  *                    Host and origin are validated for localhost safety.
  *
  * @remarks
@@ -30,20 +31,19 @@ import { isIP } from 'node:net';
 import {
   hostHeaderValidation,
   localhostOriginValidation,
-  NodeStreamableHTTPServerTransport,
+  toNodeHandler,
   toWebRequest,
 } from '@modelcontextprotocol/node';
 import {
   bearerAuthChallengeResponse,
+  createMcpHandler,
   getOAuthProtectedResourceMetadataUrl,
   localhostAllowedHostnames,
   McpServer,
   OAuthError,
   OAuthErrorCode,
   oauthMetadataResponse,
-  PROTOCOL_VERSION_META_KEY,
   ToolAnnotations,
-  UnsupportedProtocolVersionError,
   validateHostHeader,
   verifyBearerToken,
   type AuthInfo,
@@ -60,13 +60,13 @@ import {
 } from '@rockcarver/frodo-lib';
 import { z } from 'zod';
 import packageJson from '../../package.json' with { type: 'json' };
-import { printMessage } from '../utils/Console.js';
-import { errorHintFor } from '../utils/ErrorCodeHints.js';
 import {
   liveSecrets,
   scrubKnownValues,
   sensitiveNames,
-} from '../utils/McpResultScrub.js';
+} from '../utils/domain/McpResultScrub.js';
+import { printMessage } from '../utils/terminal/Console.js';
+import { errorHintFor } from '../utils/terminal/ErrorCodeHints.js';
 import { getUseDeviceFlow } from './AuthenticateOps.js';
 import {
   resolveServiceAccountForClaims,
@@ -92,20 +92,6 @@ import type { McpSessionEnder } from './McpSessionKeeper.js';
 // Internal constants
 // ---------------------------------------------------------------------------
 
-// Era gate: modern (2026-07-28) protocol revisions begin here. Revision
-// identifiers are ISO dates, so lexicographic comparison orders them
-// chronologically (mirrors the SDK's isModernProtocolVersion).
-const FIRST_MODERN_PROTOCOL_VERSION = '2026-07-28';
-
-// The methods whose body carries a value the `Mcp-Name` header must mirror,
-// and which body field supplies it (SEP-2243 Standard Request Headers,
-// `Required For` column — mirrors the SDK's MCP_NAME_HEADER_SOURCE map).
-const MCP_NAME_HEADER_SOURCE: Record<string, string> = {
-  'tools/call': 'name',
-  'prompts/get': 'name',
-  'resources/read': 'uri',
-};
-
 // Zod v4 schema shapes reused for canonical hybrid and special tools.
 const MAX_INLINE_RESULT_BYTES = 256 * 1024;
 const MAX_INLINE_DISCOVERY_RESULT_BYTES = 2 * 1024 * 1024;
@@ -117,12 +103,12 @@ const DISCOVERY_SHAPE = {
       'Discovery detail level. Summary is the default; catalog returns the legacy operation matrix for diagnostics.'
     ),
 } as const;
-const FIND_SKILLS_SHAPE = {
+const FIND_CAPABILITIES_SHAPE = {
   query: z
     .string()
     .optional()
     .describe(
-      'Concise intent query across skills, operations, parameters, and native managed-object types, for example "count users" or "search alpha_user".'
+      'Concise intent query across capabilities, operations, parameters, and native managed-object types, for example "count users" or "search alpha_user".'
     ),
   objectFamily: z
     .string()
@@ -144,10 +130,10 @@ const FIND_SKILLS_SHAPE = {
     .describe(
       'Optional capability object-type filter. Use User with domain user for deployment-aware identity discovery; tenant types such as alpha_user belong in query.'
     ),
-  skillIdPrefix: z
+  capabilityIdPrefix: z
     .string()
     .optional()
-    .describe('Optional skill id prefix filter.'),
+    .describe('Optional capability id prefix filter.'),
   operationTypes: z
     .array(
       z.enum([
@@ -179,13 +165,13 @@ const FIND_SKILLS_SHAPE = {
     .positive()
     .optional()
     .describe(
-      'Optional maximum number of returned skills. Prefer 5 for concise agent-readable results.'
+      'Optional maximum number of returned capabilities. Prefer 5 for concise agent-readable results.'
     ),
   includeIncompatible: z
     .boolean()
     .optional()
     .describe(
-      'Include skills incompatible with the resolved deployment. Defaults to false when deployment is known; use only for diagnostics.'
+      'Include capabilities incompatible with the resolved deployment. Defaults to false when deployment is known; use only for diagnostics.'
     ),
   executeRecommended: z
     .boolean()
@@ -195,15 +181,17 @@ const FIND_SKILLS_SHAPE = {
     ),
 } as const;
 
-const DESCRIBE_SKILL_SHAPE = {
-  skillId: z.string().describe('Skill id returned by frodo_find_skills.'),
+const DESCRIBE_CAPABILITY_SHAPE = {
+  capabilityId: z
+    .string()
+    .describe('Capability id returned by frodo_find_capabilities.'),
 } as const;
 
 const DISPATCH_SHAPE = {
-  skillId: z
+  capabilityId: z
     .string()
     .optional()
-    .describe('Direct skill id selector (preferred).'),
+    .describe('Direct capability id selector (preferred).'),
   operationType: z
     .string()
     .optional()
@@ -265,7 +253,7 @@ const DISPATCH_SHAPE = {
     })
     .optional()
     .describe(
-      'Logical object-family target resolved against the live tenant catalog. For IDM count skills, omitting realm aggregates every matching realm-qualified type and returns a breakdown.'
+      'Logical object-family target resolved against the live tenant catalog. For IDM count capabilities, omitting realm aggregates every matching realm-qualified type and returns a breakdown.'
     ),
   positionalArgs: z
     .array(z.unknown())
@@ -337,8 +325,9 @@ export function resolveMcpHttpHeartbeatInterval(
 
 // Frodo transport policy, not an SDK-parity cell: the largest single request
 // body accepted on POST /mcp. Unbounded reads let one malformed or hostile
-// client pin server memory (the SDK's own Node adapter relies on the host
-// framework for exactly this bound). The default is deliberately generous —
+// client pin server memory. The SDK handler enforces the cap, but its own
+// default is 4 MiB, so the cap is always passed to it. The default is
+// deliberately generous —
 // the largest payloads observed in QA gateway crawls were ~400 KB, so 1 MiB
 // is ~2.5x headroom — and raisable per deployment via --max-body-size /
 // FRODO_MCP_MAX_BODY_SIZE.
@@ -359,13 +348,13 @@ export const DEFAULT_MCP_HTTP_MAX_CONCURRENT_REQUESTS = 64;
 const TRANSPORT_LIMIT_ERROR_CODE = -32000 as const;
 
 /**
- * A POST /mcp body that exceeded the configured size limit, either at the
- * `Content-Length` pre-check (nothing was read) or mid-stream (accumulation
- * stopped at the limit). Carrying the observed byte count keeps the 413
- * response concrete without ever echoing body contents.
+ * A body of one of the routes of this server (the registration and the token
+ * relay) that exceeded the configured size limit mid-stream: accumulation
+ * stopped at the limit. The body of POST /mcp is read, and capped, by the SDK
+ * handler.
  */
 class McpHttpBodyTooLargeError extends Error {
-  /** Bytes seen (mid-stream) or declared (Content-Length), when known. */
+  /** Bytes seen when the limit was crossed, when known. */
   readonly receivedBytes: number | undefined;
 
   constructor(message: string, receivedBytes?: number) {
@@ -511,26 +500,37 @@ export function registerServerCrashHandlers(
 /**
  * Constructs an `McpServer` with all tools from the service registered.
  *
- * Tools are registered once and the server instance is reused across
- * transport connections (important for the multi-session HTTP transport).
+ * The server holds nothing that outlives it: both transports build a new one
+ * for every connection (stdio) or every request (HTTP), and what is shared
+ * (the session, the token cache) lives in the service.
  *
  * @param service Fully composed MCP service from `frodo.mcp.createService`.
+ * @param startupInfo Startup logger context.
+ * @param options `http` builds the server for one HTTP request: its tool list
+ *   never changes, so it does not announce a change of it (a client that asked
+ *   to hear of one would otherwise hold its request open), and the log is not
+ *   attached to it, since the server ends with its request.
  * @returns Configured `McpServer` ready to connect to a transport.
  */
 export function buildMcpServer(
   service: McpService,
-  startupInfo?: McpServerStartupInfo
+  startupInfo?: McpServerStartupInfo,
+  options?: { http?: boolean }
 ): McpServer {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
     {
-      capabilities: { logging: {}, experimental: { 'claude/channel': {} } },
+      capabilities: {
+        logging: {},
+        experimental: { 'claude/channel': {} },
+        ...(options?.http ? { tools: { listChanged: false } } : {}),
+      },
       instructions: MCP_SERVER_DISCOVERY_INSTRUCTIONS,
       supportedProtocolVersions: MCP_SUPPORTED_PROTOCOL_VERSIONS,
     }
   );
 
-  server.server.oninitialized = () => {
+  const attachLogSinkWhenInitialized = () => {
     // `oninitialized` fires only when the client sends `notifications/initialized`,
     // which is a legacy-era-only message. Modern 2026-07-28 clients use the
     // `server/discover` handshake and never send `notifications/initialized`, so
@@ -555,11 +555,16 @@ export function buildMcpServer(
         .catch(() => undefined);
     });
   };
+  // Over HTTP the server ends with its request, and a sink that writes to it
+  // would be attached again by every `notifications/initialized` that comes.
+  if (!options?.http) {
+    server.server.oninitialized = attachLogSinkWhenInitialized;
+  }
 
   for (const tool of service.listTools()) {
     const isDiscovery = tool.name === 'frodo_discover';
-    const isFindSkills = tool.name === 'frodo_find_skills';
-    const isDescribeSkill = tool.name === 'frodo_describe_skill';
+    const isFindCapabilities = tool.name === 'frodo_find_capabilities';
+    const isDescribeCapability = tool.name === 'frodo_describe_capability';
     const isDispatchTool =
       tool.name === 'frodo_dispatch' ||
       tool.name === 'frodo_dispatch_read_only';
@@ -592,12 +597,12 @@ export function buildMcpServer(
           }, ctx.http?.authInfo);
         }
       );
-    } else if (isFindSkills) {
+    } else if (isFindCapabilities) {
       server.registerTool(
         tool.name,
         {
           description: tool.description,
-          inputSchema: FIND_SKILLS_SHAPE,
+          inputSchema: FIND_CAPABILITIES_SHAPE,
           annotations,
         },
         async (args, ctx) => {
@@ -614,12 +619,12 @@ export function buildMcpServer(
           }, ctx.http?.authInfo);
         }
       );
-    } else if (isDescribeSkill) {
+    } else if (isDescribeCapability) {
       server.registerTool(
         tool.name,
         {
           description: tool.description,
-          inputSchema: DESCRIBE_SKILL_SHAPE,
+          inputSchema: DESCRIBE_CAPABILITY_SHAPE,
           annotations,
         },
         async (args, ctx) => {
@@ -801,16 +806,19 @@ function describeServerInDiscovery(
 /** The signals that stop a long-lived MCP server (see `startHttpTransport`). */
 const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT', 'SIGHUP', 'SIGQUIT'] as const;
 
+/** How long a stdio server that was told to stop has to end by itself. */
+const STDIO_STOP_GRACE_MS = 5000;
+
 /**
  * Ends the sessions of a stdio server when its client stops it: stdin reaching
  * end-of-file (the way the MCP stdio binding has a client stop a server) or
  * one of the shutdown signals.
  *
- * A signal used to end the process at once, and still does: once the sessions
- * are ended (or the time limit has passed), the handlers are removed and the
- * signal is sent again, so the process ends the way it did before, by the
- * signal, with whatever other listener the process has. After end-of-file the
- * process ends by itself, as it did before, once the logout has finished.
+ * Both are the normal end of a server (exit code 0, record 0074). After
+ * end-of-file the process ends by itself, once the logout has finished. A
+ * signal ends the sessions too and then closes stdin, so that the process ends
+ * the same way. A server that something still holds after that (a logout that
+ * is never answered) is ended by the signal, sent again without the handlers.
  */
 function endSessionsWhenStdioStops(
   sessions: McpSessionEnder,
@@ -827,7 +835,13 @@ function endSessionsWhenStdioStops(
     } else {
       printMessage(line, 'info');
     }
-    void endSessions().then(() => process.kill(process.pid, signal));
+    void endSessions().then(() => {
+      process.stdin.destroy();
+      setTimeout(
+        () => process.kill(process.pid, signal),
+        STDIO_STOP_GRACE_MS
+      ).unref();
+    });
   };
   for (const name of SHUTDOWN_SIGNALS) {
     process.on(name, onSignal);
@@ -883,11 +897,10 @@ export type McpHttpTransportOptions = {
   heartbeatIntervalMs?: number;
   /**
    * Maximum accepted request body size in bytes on POST /mcp. Defaults to
-   * {@linkcode DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES} (1 MiB). Enforced both
-   * as a `Content-Length` pre-check (reject before reading a byte) and as an
-   * accumulation cap inside the body reader (reject mid-stream on overflow).
-   * Over-limit requests are answered `413` with a JSON-RPC error naming the
-   * limit and the option that raises it.
+   * {@linkcode DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES} (1 MiB). The SDK handler
+   * enforces it, on the declared length before it reads a byte and on the
+   * bytes it has read, and answers an over-limit request `413` in its own
+   * words; the server's debug log names the option that raises the cap.
    */
   maxBodySizeBytes?: number;
   /**
@@ -1585,59 +1598,101 @@ export async function startHttpTransport(
   // uses the resolved value; the requested value is only what listen() was
   // asked for.
   let resolvedPort = port;
-  const mcpServer = buildMcpServer(service, startupInfo);
-  const transport = new NodeStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-  });
-  await mcpServer.connect(transport);
+  const maxBodySizeBytes =
+    options?.maxBodySizeBytes ?? DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES;
   const allowedHostnames = computeHttpAllowedHosts(
     bindHost,
     options?.allowedHosts
   );
-  const validateHost = hostHeaderValidation(allowedHostnames);
+  const validateAllowedHost = hostHeaderValidation(allowedHostnames);
+  // The allow-list reads the host name only, so a Host header with credentials
+  // (`user@localhost`) passes it, and the SDK adapter then cannot build the
+  // request URL from it. It is a bad request, and it is answered as one here.
+  const validateHost = (req: IncomingMessage, res: ServerResponse): boolean => {
+    if (hostHeaderCarriesCredentials(req.headers.host)) {
+      writeJsonRpcErrorResponse(res, 400, {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32000,
+          message: 'Bad Request: the Host header must not carry credentials',
+        },
+      });
+      return false;
+    }
+    return validateAllowedHost(req, res);
+  };
   const validateOrigin = localhostOriginValidation();
   const limiter = new McpHttpConcurrencyLimiter(
     options?.maxConcurrentRequests ?? DEFAULT_MCP_HTTP_MAX_CONCURRENT_REQUESTS
   );
 
+  // Per-request gate observability: every arrival/gate decision logs at
+  // debug level only (default 'info' stays quiet). printMessage fallback
+  // mirrors the shutdown-log pattern for the startupInfo-less tests.
+  const debugLog = (message: string): void => {
+    if (startupInfo) {
+      startupInfo.logger.debug('http', message);
+    } else {
+      printMessage(message, 'debug');
+    }
+  };
+  // A real DCR-shim registration is the one per-request event worth
+  // surfacing at 'info' rather than 'debug': it's low-frequency (once
+  // per new client, not routine traffic) and its content -- the
+  // redirect_uris the connecting client actually submitted -- is
+  // exactly what an operator needs to configure on the real app
+  // registration, information they have no other way to discover
+  // (frodo never sees the separate, later authorize-step failure an
+  // operator would otherwise only learn about from AM/the external
+  // IDP's own error page) and no reason to already be running with
+  // --mcp-log-level debug to catch.
+  const infoLog = (message: string): void => {
+    if (startupInfo) {
+      startupInfo.logger.info('dcr', message);
+    } else {
+      printMessage(message, 'info');
+    }
+  };
+
+  // The protocol is the SDK handler's: it classifies the era of every request,
+  // checks its headers, envelope and body (up to the cap), builds one MCP
+  // server for it and answers. That server is built from the same service for
+  // every request and shares nothing with the next one; what is per process
+  // (the session keeper, the token cache) lives in the service. One server is
+  // built here first, so that a service that cannot be served fails the start
+  // and not every request.
+  buildMcpServer(service, startupInfo, { http: true });
+  // The words of the SDK carry what the client sent (a claim of a protocol
+  // revision, say), so they go into the log as one JSON string: a line break in
+  // them cannot start a line of its own.
+  const logSdkError = (error: Error): void =>
+    debugLog(`sdk: ${JSON.stringify(error.message)}`);
+  const handler = createMcpHandler(
+    () => buildMcpServer(service, startupInfo, { http: true }),
+    {
+      maxRequestBodySize: maxBodySizeBytes,
+      // Every request the SDK rejects, and every failure it reports, is one
+      // line at debug level (its words, no request material).
+      onerror: logSdkError,
+    }
+  );
+  const serve = toNodeHandler(handler, {
+    maxRequestBodySize: maxBodySizeBytes,
+    onerror: logSdkError,
+  });
+
   const httpServer = createServer(
     async (req: IncomingMessage, res: ServerResponse) => {
-      // Per-request gate observability: every arrival/gate decision logs at
-      // debug level only (default 'info' stays quiet). printMessage fallback
-      // mirrors the shutdown-log pattern for the startupInfo-less tests.
-      const debugLog = (message: string): void => {
-        if (startupInfo) {
-          startupInfo.logger.debug('http', message);
-        } else {
-          printMessage(message, 'debug');
-        }
-      };
-      // A real DCR-shim registration is the one per-request event worth
-      // surfacing at 'info' rather than 'debug': it's low-frequency (once
-      // per new client, not routine traffic) and its content -- the
-      // redirect_uris the connecting client actually submitted -- is
-      // exactly what an operator needs to configure on the real app
-      // registration, information they have no other way to discover
-      // (frodo never sees the separate, later authorize-step failure an
-      // operator would otherwise only learn about from AM/the external
-      // IDP's own error page) and no reason to already be running with
-      // --mcp-log-level debug to catch.
-      const infoLog = (message: string): void => {
-        if (startupInfo) {
-          startupInfo.logger.info('dcr', message);
-        } else {
-          printMessage(message, 'info');
-        }
-      };
       try {
         await handleHttpRequest(
           req,
           res,
-          transport,
+          serve,
           validateHost,
           validateOrigin,
           options?.authToken,
-          options?.maxBodySizeBytes ?? DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES,
+          maxBodySizeBytes,
           limiter,
           debugLog,
           infoLog,
@@ -1646,48 +1701,6 @@ export async function startHttpTransport(
           options?.oauthResourceServer
         );
       } catch (err) {
-        // The body-limit rejection travels this same path by design (a throw
-        // from the reader): answer 413 with the JSON-RPC error shape and
-        // destroy the socket so the unread remainder of the body is dropped
-        // instead of sitting in a keep-alive connection. Everything else
-        // stays the generic 500.
-        if (err instanceof McpHttpBodyTooLargeError) {
-          debugLog?.(
-            `rejected: body too large (${err.receivedBytes ?? 'unknown'} bytes, limit ${
-              options?.maxBodySizeBytes ?? DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES
-            })`
-          );
-          writeJsonRpcErrorResponse(
-            res,
-            413,
-            {
-              jsonrpc: '2.0',
-              id: null,
-              error: {
-                code: TRANSPORT_LIMIT_ERROR_CODE,
-                message:
-                  `Payload Too Large: the request body exceeds the configured limit ` +
-                  `of ${
-                    options?.maxBodySizeBytes ??
-                    DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES
-                  } bytes` +
-                  (err.receivedBytes !== undefined
-                    ? ` (received ${err.receivedBytes} bytes)`
-                    : '') +
-                  `. Raise it with --max-body-size <bytes> or FRODO_MCP_MAX_BODY_SIZE.`,
-                data: {
-                  limitBytes:
-                    options?.maxBodySizeBytes ??
-                    DEFAULT_MCP_HTTP_MAX_BODY_SIZE_BYTES,
-                  receivedBytes: err.receivedBytes,
-                },
-              },
-            },
-            { Connection: 'close' }
-          );
-          res.on('finish', () => req.socket.destroy());
-          return;
-        }
         printMessage(
           `MCP HTTP handler error: ${err instanceof Error ? err.message : String(err)}`,
           'error'
@@ -1875,7 +1888,16 @@ export async function startHttpTransport(
       // is still running finishes with the credentials it started with. The
       // port and the lockfile are already released: a supervisor that restarts
       // the server does not wait for the logout.
-      httpServer.close(() => void endSessions().then(() => resolve()));
+      // The SDK handler is closed once the listener has drained, never before:
+      // closing it ends the exchanges of the modern era that are still running.
+      httpServer.close(
+        () =>
+          void handler
+            .close()
+            .catch(() => undefined)
+            .then(endSessions)
+            .then(() => resolve())
+      );
     };
     // SIGHUP (terminal closed) and SIGQUIT (Ctrl+\) join SIGTERM/SIGINT so
     // closing the SSH session that launched the server releases the port
@@ -1932,7 +1954,8 @@ async function probeHttpServerHealth(
 }
 
 /**
- * Routes a single HTTP request to the appropriate MCP transport handler.
+ * Routes a single HTTP request: to one of the routes of this server, or, for
+ * `POST /mcp`, through the gates below to the SDK handler.
  *
  * Every gate decision is logged at DEBUG level (`http` event) so an operator
  * running `--mcp-log-level debug` can tell "requests arrive and are rejected
@@ -1941,18 +1964,20 @@ async function probeHttpServerHealth(
  * console showed nothing, leaving the two causes indistinguishable. Default
  * (`info`) level stays quiet; never logged: Authorization header values or
  * any token material (header PRESENCE is fine, contents never are), request
- * bodies (only the body's JSON-RPC method name, which carries no secrets).
+ * bodies.
  *
- * Frodo transport-policy limits run alongside the protocol gates: the
- * `Content-Length` pre-check rejects an over-limit body before a byte is
- * read, and POST handler executions acquire a concurrency slot (see
+ * Frodo owns the policy gates in front of the SDK handler: the route, the
+ * `Host` and `Origin` checks, the bearer token or the OAuth verification, and
+ * the concurrency slot that a POST handler execution acquires (see
  * {@linkcode McpHttpConcurrencyLimiter}) — over-limit requests get `429` +
- * `Retry-After: 1` without being queued.
+ * `Retry-After: 1` without being queued. Everything about the protocol
+ * (the era of the request, its headers and envelope, the body and its size)
+ * is the SDK handler's, which `serve` wraps.
  */
 async function handleHttpRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  transport: NodeStreamableHTTPServerTransport,
+  serve: ReturnType<typeof toNodeHandler>,
   validateHost: (req: IncomingMessage, res: ServerResponse) => boolean,
   validateOrigin: (req: IncomingMessage, res: ServerResponse) => boolean,
   authToken: string | undefined,
@@ -1972,6 +1997,26 @@ async function handleHttpRequest(
   debug?.(
     `${req.method} ${routePath} from ${req.socket?.remoteAddress ?? 'unknown'}`
   );
+  // Each validator writes its own 403 response when it rejects, so call each
+  // at most once; the debug line names which gate and what it saw.
+  const passesHostAndOriginGate = (
+    req: IncomingMessage,
+    res: ServerResponse
+  ): boolean => {
+    if (!validateHost(req, res)) {
+      debug?.(
+        `rejected: invalid Host header ${hostHeaderForLog(req.headers.host)}`
+      );
+      return false;
+    }
+    if (!validateOrigin(req, res)) {
+      debug?.(
+        `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
+      );
+      return false;
+    }
+    return true;
+  };
   // Route matching ignores the query string: a request to `/mcp?x=y` names
   // the same endpoint (RFC 9110 — the query is not part of the path). The
   // health probe keeps its exact match; it has no query-bearing caller and
@@ -2138,34 +2183,11 @@ async function handleHttpRequest(
       debug?.(
         `rejected: /oauth2/authorize unknown client_id '${requestedClientId}'`
       );
-      // RFC 6749 §4.1.2.1: an authorize-endpoint error belongs in a redirect
-      // back to the client's own redirect_uri (error/error_description/state
-      // appended), not a raw response -- the client's browser is mid-flow,
-      // expecting a redirect chain back to its own callback, not a JSON
-      // error page. Only fall back to a raw response when redirect_uri
-      // itself isn't a trustworthy target (missing or unparseable) --
-      // redirecting to an unvalidated destination would make this route an
-      // open redirect instead.
-      const requestedRedirectUri = incomingParams.get('redirect_uri');
-      if (requestedRedirectUri) {
-        try {
-          const errorRedirect = new URL(requestedRedirectUri);
-          errorRedirect.searchParams.set('error', 'unauthorized_client');
-          errorRedirect.searchParams.set(
-            'error_description',
-            'Unknown client_id.'
-          );
-          const requestedState = incomingParams.get('state');
-          if (requestedState) {
-            errorRedirect.searchParams.set('state', requestedState);
-          }
-          res.writeHead(302, { Location: errorRedirect.toString() }).end();
-          return;
-        } catch {
-          // Malformed redirect_uri -- fall through to the raw response
-          // below rather than redirect to an unparseable/untrusted target.
-        }
-      }
+      // RFC 6749 §4.1.2.1: with a client identifier that is not valid, the
+      // server answers the user itself and MUST NOT redirect to the redirect_uri
+      // of the request. This server registers no redirect_uri of its own (the
+      // app registration upstream does), so an address that a request names is
+      // never one it sends a browser to.
       res.writeHead(400, { 'Content-Type': 'application/json' }).end(
         JSON.stringify({
           error: 'unauthorized_client',
@@ -2245,6 +2267,10 @@ async function handleHttpRequest(
     routePath === '/oauth2/token' &&
     oauthResourceServer?.registeredClientId
   ) {
+    // the relay passes the same Host and Origin gate as /mcp: a request that
+    // does not come to this server by one of its names, or comes from a page of
+    // another site, is not relayed
+    if (!passesHostAndOriginGate(req, res)) return;
     const upstreamTokenEndpoint =
       oauthResourceServer.oauthMetadata.token_endpoint;
     if (!upstreamTokenEndpoint) {
@@ -2314,6 +2340,9 @@ async function handleHttpRequest(
         method: 'POST',
         headers: { 'Content-Type': contentType },
         body: outgoingBody,
+        // the body holds the code and the PKCE verifier: it goes to the token
+        // endpoint and to no address that the endpoint redirects to
+        redirect: 'error',
       });
     } catch (err) {
       debug?.(
@@ -2367,19 +2396,7 @@ async function handleHttpRequest(
     return;
   }
 
-  // Each validator writes its own 403 response when it rejects, so call each
-  // at most once; the debug line names which gate and what it saw.
-  const hostOk = validateHost(req, res);
-  if (!hostOk) {
-    debug?.(`rejected: invalid Host header ${req.headers.host ?? '(none)'}`);
-    return;
-  }
-  if (!validateOrigin(req, res)) {
-    debug?.(
-      `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
-    );
-    return;
-  }
+  if (!passesHostAndOriginGate(req, res)) return;
 
   if (req.method !== 'POST') {
     debug?.(`rejected: 405 ${req.method} on ${routePath}`);
@@ -2504,185 +2521,49 @@ async function handleHttpRequest(
     return;
   }
 
-  // Content-Length pre-check: reject an over-limit declared body BEFORE any
-  // byte is buffered. (Requests without Content-Length — chunked uploads —
-  // are covered by the accumulation cap inside readJsonBody.) A lying
-  // Content-Length smaller than the truth still gets caught mid-stream by
-  // that cap.
-  //
-  // From the slot acquisition to the response's last byte — including the
-  // Content-Length rejection, the body parse (success, invalid-JSON 400, AND
-  // the mid-stream 413 rethrow), every protocol-gate rejection, and the
-  // transport call — the slot is held; the single finally below releases it
-  // on every exit path. (The invalid-JSON return must release too: a
-  // malformed-JSON flood would otherwise hold slots forever, shrinking the
-  // effective cap to zero one bad request at a time.)
+  // From the slot acquisition to the last byte of the response the slot is
+  // held, and the single finally below releases it on every exit path: the SDK
+  // handler reads the body (up to the cap), answers any rejection itself, and
+  // writes the answer, so a slow upload or a long answer keeps its slot until
+  // the handler has finished with the request.
   try {
-    if (req.method === 'POST') {
-      const contentLengthHeader = getSingleHeaderValue(req, 'content-length');
-      if (contentLengthHeader !== undefined) {
-        const declared = Number(contentLengthHeader);
-        if (Number.isFinite(declared) && declared > maxBodySizeBytes) {
-          debug?.(
-            `rejected: 413 Content-Length ${declared} exceeds limit ${maxBodySizeBytes}`
-          );
-          writeJsonRpcErrorResponse(
-            res,
-            413,
-            {
-              jsonrpc: '2.0',
-              id: null,
-              error: {
-                code: TRANSPORT_LIMIT_ERROR_CODE,
-                message:
-                  `Payload Too Large: Content-Length ${contentLengthHeader} exceeds the ` +
-                  `configured limit of ${maxBodySizeBytes} bytes. Raise it with ` +
-                  `--max-body-size <bytes> or FRODO_MCP_MAX_BODY_SIZE.`,
-                data: {
-                  limitBytes: maxBodySizeBytes,
-                  receivedBytes: declared,
-                },
-              },
-            },
-            { Connection: 'close' }
-          );
-          res.on('finish', () => req.socket.destroy());
-          return;
-        }
-      }
-    }
-
-    // Parse body for POST
-    let body: unknown;
-    try {
-      body = await readJsonBody(req, maxBodySizeBytes);
-    } catch (err) {
-      // The over-limit rejection is rethrown for the caller's 413 path (it
-      // needs socket teardown this function should not own); anything else is
-      // the pre-existing 400.
-      if (err instanceof McpHttpBodyTooLargeError) {
-        throw err;
-      }
-      debug?.('rejected: invalid JSON body');
-      res.writeHead(400).end('Invalid JSON body');
-      return;
-    }
-
-    // Empty JSON-RPC batch (SDK `classifyBatch` parity): the hand-wired
-    // transport would silently answer 202 for an array with no elements, so
-    // reject it here the way the SDK's own classifier does.
-    if (Array.isArray(body) && body.length === 0) {
-      debug?.('rejected: empty JSON-RPC batch');
-      const rejection = buildMetadataValidationError(
-        null,
-        INVALID_REQUEST_ERROR_CODE,
-        EMPTY_BATCH_ERROR_MESSAGE
-      );
-      writeJsonRpcErrorResponse(res, rejection.statusCode, {
-        jsonrpc: '2.0',
-        id: rejection.requestId,
-        error: {
-          code: rejection.error.code,
-          message: rejection.error.message,
-          data: rejection.error.data,
-        },
-      });
-      return;
-    }
-
-    // Batch carrying a modern envelope claim on any element (SDK
-    // `classifyBatch` `batch-with-modern-element` parity): the per-request
-    // envelope mechanism has no batch semantics in the 2026 era, so the SDK
-    // rejects a batch containing ANY claimed element — presence-only check,
-    // the claim's validity (or era) is never consulted. The check precedes
-    // metadata validation on purpose: element-level classification never
-    // happens for a forwarded batch, so the claim would otherwise be silently
-    // ignored.
-    if (Array.isArray(body) && body.some(hasEnvelopeClaim)) {
-      debug?.('rejected: batch carries a per-request envelope claim');
-      const rejection = buildMetadataValidationError(
-        null,
-        INVALID_REQUEST_ERROR_CODE,
-        BATCH_WITH_MODERN_ELEMENT_ERROR_MESSAGE
-      );
-      writeJsonRpcErrorResponse(res, rejection.statusCode, {
-        jsonrpc: '2.0',
-        id: rejection.requestId,
-        error: {
-          code: rejection.error.code,
-          message: rejection.error.message,
-          data: rejection.error.data,
-        },
-      });
-      return;
-    }
-
-    // Enforce dual Accept header (MCP spec requirement)
-    const accept = (req.headers['accept'] ?? '').toLowerCase();
-    if (
-      !accept.includes('application/json') ||
-      !accept.includes('text/event-stream')
-    ) {
-      debug?.(`rejected: 406 Accept header ${req.headers.accept ?? '(none)'}`);
-      res
-        .writeHead(406)
-        .end(
-          'Not Acceptable: Client must accept both application/json and text/event-stream'
-        );
-      return;
-    }
-
-    const metadataValidationError = validateHttpRequestMetadata(req, body);
-    if (metadataValidationError) {
-      debug?.(
-        `rejected: metadata gate ${metadataValidationError.error.code} (${metadataValidationError.error.message})`
-      );
-      writeJsonRpcErrorResponse(res, metadataValidationError.statusCode, {
-        jsonrpc: '2.0',
-        id: metadataValidationError.requestId,
-        error: {
-          code: metadataValidationError.error.code,
-          message: metadataValidationError.error.message,
-          data: metadataValidationError.error.data,
-        },
-      });
-      return;
-    }
-
-    const protocolVersionError = getUnsupportedProtocolVersionError(req, body);
-    if (protocolVersionError) {
-      const errorData = protocolVersionError.error.data as
-        { requested?: string } | undefined;
-      debug?.(
-        `rejected: unsupported protocol version ${errorData?.requested ?? '(unnamed)'}`
-      );
-      writeJsonRpcErrorResponse(res, protocolVersionError.statusCode, {
-        jsonrpc: '2.0',
-        id: protocolVersionError.requestId,
-        error: {
-          code: protocolVersionError.error.code,
-          message: protocolVersionError.error.message,
-          data: protocolVersionError.error.data,
-        },
-      });
-      return;
-    }
-
-    // All gates passed — the one acceptance line, with the body's JSON-RPC
-    // method (not the body itself; method names carry no secrets and make the
-    // accepted traffic pattern readable).
+    // All gates passed: the one acceptance line. The SDK reads the body, so
+    // the JSON-RPC method of the call is not known here (and never was a
+    // secret, but also never worth parsing a body for).
     debug?.(
-      `POST /mcp accepted from ${req.socket?.remoteAddress ?? 'unknown'}${extractBodyMethod(body) ? ` (${extractBodyMethod(body)})` : ''}`
+      `POST /mcp accepted from ${req.socket?.remoteAddress ?? 'unknown'}`
     );
-    // Pass-through: the transport forwards this verified identity to every
-    // tool-call handler on this one request as `ctx.http.authInfo` — never
-    // read from request headers by the transport itself (see
-    // NodeStreamableHTTPServerTransport.handleRequest's own contract).
+    // Pass-through: the SDK handler forwards this verified identity to the
+    // server it builds for this one request, and from there to every tool-call
+    // handler as `ctx.http.authInfo` -- never read from request headers by the
+    // SDK itself (see toNodeHandler's own contract: `req.auth`).
     const requestWithAuth = req as IncomingMessage & { auth?: AuthInfo };
     if (oauthAuthInfo) {
       requestWithAuth.auth = oauthAuthInfo;
     }
-    await transport.handleRequest(requestWithAuth, res, body);
+    await serve(requestWithAuth, res);
+    if (res.statusCode === 500) {
+      if (!req.complete || req.socket?.destroyed) {
+        // The client left (its body was not all there, or its connection is
+        // gone): nobody is told of the 500, and it is no failure of the server.
+        debug?.('answered 500 to a client that had disconnected');
+      } else {
+        // A failure of the server itself, not of the request: the SDK reports
+        // its cause to the debug log only, so say at the default level that it
+        // happened.
+        printMessage(
+          'MCP HTTP handler error: a request was answered 500 (the cause is in the log at --mcp-log-level debug)',
+          'error'
+        );
+      }
+    }
+    if (res.statusCode === 413) {
+      // The SDK answers with its own sentence. What it cannot say is how this
+      // server raises the cap: that stays here, in the log.
+      debug?.(
+        `rejected: 413 request body over the limit of ${maxBodySizeBytes} bytes; raise it with --max-body-size <bytes> or FRODO_MCP_MAX_BODY_SIZE`
+      );
+    }
   } finally {
     limiter.release();
   }
@@ -2706,19 +2587,6 @@ async function writeWebResponse(
   res.end(Buffer.from(await response.arrayBuffer()));
 }
 
-/**
- * Reads and parses the JSON body from an incoming HTTP request, refusing to
- * buffer past `maxBytes`.
- *
- * The accumulation cap is what makes the read bounded: chunks past the limit
- * stop being buffered immediately and the promise rejects mid-stream, so a
- * Content-Length-less chunked upload cannot grow the buffer without bound
- * either (the Content-Length pre-check in handleHttpRequest only covers
- * requests that declare a length). The reported `receivedBytes` is the byte
- * count actually observed up to and including the chunk that tripped the cap
- * (never more — the stream is not read past that point — and only equal to
- * the limit in the single-chunk-overshoot corner).
- */
 /**
  * Reads the raw body from an incoming HTTP request, refusing to buffer past
  * `maxBytes`. The bounded-accumulation core `readJsonBody` and the
@@ -2787,9 +2655,8 @@ function readRawBody(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
  *
  * The accumulation cap is what makes the read bounded: chunks past the limit
  * stop being buffered immediately and the promise rejects mid-stream, so a
- * Content-Length-less chunked upload cannot grow the buffer without bound
- * either (the Content-Length pre-check in handleHttpRequest only covers
- * requests that declare a length). The reported `receivedBytes` is the byte
+ * Content-Length-less chunked upload cannot grow the buffer without bound.
+ * The reported `receivedBytes` is the byte
  * count actually observed up to and including the chunk that tripped the cap
  * (never more — the stream is not read past that point — and only equal to
  * the limit in the single-chunk-overshoot corner).
@@ -2800,457 +2667,6 @@ async function readJsonBody(
 ): Promise<unknown> {
   const raw = await readRawBody(req, maxBytes);
   return JSON.parse(raw.toString('utf8'));
-}
-
-/**
- * Validates MCP request metadata headers against the request body,
- * era-conditionally.
- *
- * 2026-era (SEP-2243) clients send an `MCP-Protocol-Version` header plus a
- * per-request `_meta` envelope claim, and `Mcp-Method`/`Mcp-Name` headers
- * mirroring the body; those requests get the full header cross-checks.
- * 2025-era clients (LiteLLM defaults to 2025-11-25, Kong gateways ship
- * 2025-06-18) send none of that — requiring the modern headers on them used
- * to 400 every request at frodo's HTTP layer before the SDK handshake ever
- * ran. Era is therefore inferred per request, mirroring the SDK's
- * `classifyInboundRequest` body-primary semantics:
- *
- * - An `initialize` request is legacy-handshake traffic by definition (the
- *   modern era has no initialize), unless it carries a `_meta` envelope
- *   claim naming a modern revision.
- * - A body `_meta` envelope claim classifies the request into the era its
- *   revision belongs to; a header naming a different revision than the
- *   claim is a mismatch.
- * - A modern (`>= 2026-07-28`) `MCP-Protocol-Version` header on a request
- *   without an envelope claim is invalid (-32602) — the SDK's
- *   `modern-header-without-claim` cell. Notifications get the SDK's
- *   narrower `classifyNotificationBody` semantics instead (see the
- *   notification branch below): only the claim's string-ness is validated.
- * - Legacy traffic requires none of the modern headers, and stray
- *   `Mcp-Method`/`Mcp-Name` headers on legacy traffic are ignored (SDK
- *   parity — never enforced on legacy traffic).
- *
- * Returns a spec-aligned error when a rule fires: -32020 (HeaderMismatch)
- * for header/body disagreements, -32602 (invalid params) for a modern
- * header without the envelope claim it must accompany and for a
- * present-but-malformed envelope claim (SDK `envelope-invalid` parity — a
- * malformed claim is a validation error, never a silent fallback to legacy
- * handling). Null when the request may proceed.
- */
-export function validateHttpRequestMetadata(
-  req: IncomingMessage,
-  body: unknown
-): MetadataValidationHttpError | null {
-  const requestId = extractRequestId(body);
-  const headerProtocolVersion = getSingleHeaderValue(
-    req,
-    'mcp-protocol-version'
-  );
-  const bodyProtocolVersion = extractBodyProtocolVersion(body);
-  const bodyMethod = extractBodyMethod(body);
-  const isNotification = isJsonRpcNotification(body);
-
-  const envelopeClaim = extractEnvelopeClaim(body);
-  const headerIsModern = isModernProtocolVersion(headerProtocolVersion);
-
-  // `initialize` precedence rule (SDK parity — `carriesValidModernEnvelopeClaim`):
-  // only a VALID modern envelope claim (the claim key carries a modern
-  // revision string AND the envelope passes `validateEnvelopeMeta`, i.e. the
-  // required client-capabilities key is present) overrides the
-  // legacy-handshake classification. A modern claim missing the capabilities
-  // key is an invalid envelope, and per the SDK an initialize carrying one
-  // stays legacy traffic (verified live: an initialize with
-  // `_meta{protocolVersion:'2026-07-28'}` and no capabilities key classifies
-  // `legacy`, reason `initialize` — not `envelope-invalid`).
-  if (
-    bodyMethod === 'initialize' &&
-    !carriesValidModernEnvelopeClaim(envelopeClaim)
-  ) {
-    if (headerIsModern) {
-      return buildMetadataValidationError(
-        requestId,
-        HEADER_MISMATCH_ERROR_CODE,
-        'Bad Request: the request headers and body disagree: an initialize request (legacy handshake) was sent with a modern MCP-Protocol-Version header',
-        {
-          mismatch: { header: headerProtocolVersion, body: 'initialize' },
-        }
-      );
-    }
-    return null;
-  }
-
-  if (isNotification) {
-    // Notifications mirror the SDK's `classifyNotificationBody` exactly,
-    // which is NARROWER than the request path's envelope validation (both
-    // verified live against classifyInboundRequest):
-    //
-    // - A string claim names the notification's era and requires NO
-    //   capabilities key: the SDK serves a claimed notification without
-    //   `clientCapabilities` (kind=modern, revision from the claim — modern
-    //   and legacy-dated claims alike). Only the claim's presence and the
-    //   string-ness of its value are checked.
-    // - A present claim with a NON-STRING value is the one invalid shape:
-    //   -32602 `notification-envelope-invalid`, keyed on the claim key's
-    //   own problem (the SDK's `.find(key === PROTOCOL_VERSION_META_KEY)` —
-    //   a caps issue beside a non-string claim is never reported).
-    // - The header/body version cross-check applies whenever a header names
-    //   a different revision than the claim (modern OR legacy-dated claim).
-    // - The Mcp-Method cross-check applies only when the notification
-    //   classifies modern; on a legacy-dated or claim-less notification a
-    //   mismatched Mcp-Method header is ignored (SDK parity — verified
-    //   live: both classify served, not rejected).
-    const malformedClaimError = buildNotificationEnvelopeInvalidError(
-      envelopeClaim,
-      requestId
-    );
-    if (malformedClaimError) {
-      return malformedClaimError;
-    }
-    if (
-      envelopeClaim.hasClaim &&
-      headerProtocolVersion !== undefined &&
-      envelopeClaim.version !== undefined &&
-      headerProtocolVersion !== envelopeClaim.version
-    ) {
-      return buildHeaderMismatchError(requestId, {
-        headerProtocolVersion,
-        bodyProtocolVersion: envelopeClaim.version,
-      });
-    }
-    const headerMethod = getSingleHeaderValue(req, 'mcp-method');
-    // The method cross-check fires only for modern-classified
-    // notifications: a modern-claim notification (whatever the header says)
-    // or a claim-less notification under a modern header. A legacy-dated
-    // claim, or a claim-less notification without a modern header,
-    // classifies legacy-era and ignores a stray Mcp-Method header — SDK
-    // parity (verified live: both shapes serve, not reject).
-    const notificationClassifiesModern = envelopeClaim.hasClaim
-      ? isModernProtocolVersion(envelopeClaim.version)
-      : headerIsModern;
-    if (
-      notificationClassifiesModern &&
-      headerMethod !== undefined &&
-      bodyMethod !== undefined &&
-      headerMethod !== bodyMethod
-    ) {
-      return buildHeaderMismatchError(requestId, {
-        headerMethod,
-        bodyMethod,
-      });
-    }
-    return null;
-  }
-
-  if (envelopeClaim.hasClaim) {
-    // A present claim whose value is not a string is malformed, not
-    // claim-less: rejecting here (SDK `envelope-invalid` parity) is what
-    // keeps a bad value from downgrading the request to legacy handling
-    // with every modern cross-check silently skipped. The full envelope
-    // shape is validated here too (the SDK's `validateEnvelopeMeta` parity —
-    // see buildEnvelopeInvalidError): a modern claim without the required
-    // client-capabilities key is an invalid envelope, not claim-less
-    // traffic.
-    const malformedClaimError = buildEnvelopeInvalidError(
-      envelopeClaim,
-      requestId
-    );
-    if (malformedClaimError) {
-      return malformedClaimError;
-    }
-    if (
-      headerProtocolVersion !== undefined &&
-      envelopeClaim.version !== undefined &&
-      headerProtocolVersion !== envelopeClaim.version
-    ) {
-      return buildHeaderMismatchError(requestId, {
-        headerProtocolVersion,
-        bodyProtocolVersion: envelopeClaim.version,
-      });
-    }
-    if (!isModernProtocolVersion(envelopeClaim.version)) {
-      // A claim naming a pre-2026 revision classifies legacy-era traffic.
-      return null;
-    }
-    return validateModernRequestMetadata(
-      req,
-      body,
-      requestId,
-      headerProtocolVersion,
-      bodyProtocolVersion,
-      bodyMethod
-    );
-  }
-
-  if (headerIsModern) {
-    // Modern header without the envelope claim: the SDK's
-    // modern-header-without-claim cell (-32602, invalid params). The missing
-    // key list names every required envelope key absent from the claim's
-    // `_meta` (SDK `validateEnvelopeMeta` parity: a `_meta` that already
-    // carries the claim key but lacks the capabilities key lists BOTH; a
-    // claim-less `_meta` lists just the claim key; no `_meta` lists '_meta').
-    const params = getRequestParams(body);
-    const meta =
-      params?._meta &&
-      typeof params._meta === 'object' &&
-      !Array.isArray(params._meta)
-        ? (params._meta as Record<string, unknown>)
-        : undefined;
-    const missing = meta
-      ? REQUIRED_ENVELOPE_KEYS.filter((key) => !(key in meta))
-      : ['_meta'];
-    return buildMetadataValidationError(
-      requestId,
-      INVALID_PARAMS_ERROR_CODE,
-      `Invalid params: the MCP-Protocol-Version header names protocol revision ${headerProtocolVersion}, but the request is missing the required per-request envelope key(s): ${missing.join(', ')}`,
-      { envelope: { missing } }
-    );
-  }
-
-  // No claim, no modern header: legacy traffic — modern headers not required.
-  return null;
-}
-
-/**
- * Full SEP-2243 checks for a modern-classified request: the
- * `MCP-Protocol-Version` header must be present and agree with the body's
- * envelope claim, the `Mcp-Method` header must be present and agree with the
- * JSON-RPC method, and the `Mcp-Name` header must be present and agree with
- * the body value it mirrors for the methods that have one.
- */
-function validateModernRequestMetadata(
-  req: IncomingMessage,
-  body: unknown,
-  requestId: string | number | null,
-  headerProtocolVersion: string | undefined,
-  bodyProtocolVersion: string | undefined,
-  bodyMethod: string | undefined
-): MetadataValidationHttpError | null {
-  if (!headerProtocolVersion) {
-    return buildHeaderMismatchError(requestId, {
-      header: 'mcp-protocol-version',
-    });
-  }
-  if (!bodyProtocolVersion) {
-    return buildHeaderMismatchError(requestId, {
-      field: '_meta.protocolVersion',
-    });
-  }
-  if (headerProtocolVersion !== bodyProtocolVersion) {
-    return buildHeaderMismatchError(requestId, {
-      headerProtocolVersion,
-      bodyProtocolVersion,
-    });
-  }
-
-  const headerMethod = getSingleHeaderValue(req, 'mcp-method');
-  if (!headerMethod) {
-    return buildHeaderMismatchError(requestId, { header: 'mcp-method' });
-  }
-  if (!bodyMethod) {
-    return buildHeaderMismatchError(requestId, { field: 'method' });
-  }
-  if (headerMethod !== bodyMethod) {
-    return buildHeaderMismatchError(requestId, {
-      headerMethod,
-      bodyMethod,
-    });
-  }
-
-  const sourceField = MCP_NAME_HEADER_SOURCE[bodyMethod];
-  if (sourceField !== undefined) {
-    const headerName = getSingleHeaderValue(req, 'mcp-name');
-    const bodyName = extractBodyName(bodyMethod, body);
-    if (!headerName) {
-      return buildHeaderMismatchError(requestId, {
-        header: 'mcp-name',
-        method: bodyMethod,
-      });
-    }
-    if (!bodyName) {
-      return buildHeaderMismatchError(requestId, {
-        field: `params.${sourceField}`,
-        method: bodyMethod,
-      });
-    }
-    if (headerName !== bodyName) {
-      return buildHeaderMismatchError(requestId, {
-        headerName,
-        bodyName,
-        method: bodyMethod,
-      });
-    }
-  }
-
-  return null;
-}
-
-type UnsupportedVersionHttpError = {
-  statusCode: 400;
-  requestId: string | number | null;
-  error: {
-    code: number;
-    message: string;
-    data?: unknown;
-  };
-};
-
-type MetadataValidationHttpError = {
-  statusCode: 400;
-  requestId: string | number | null;
-  error: {
-    /** -32020 (HeaderMismatch), -32602 (invalid params), or -32600 (InvalidRequest). */
-    code: number;
-    message: string;
-    data?: unknown;
-  };
-};
-
-const HEADER_MISMATCH_ERROR_CODE = -32020 as const;
-const INVALID_PARAMS_ERROR_CODE = -32602 as const;
-const INVALID_REQUEST_ERROR_CODE = -32600 as const;
-
-// The keys the 2026-07-28 per-request envelope requires (SDK parity — the
-// SDK's REQUIRED_ENVELOPE_KEYS; verified via `validateEnvelopeMeta`).
-const CLIENT_CAPABILITIES_META_KEY =
-  'io.modelcontextprotocol/clientCapabilities';
-const REQUIRED_ENVELOPE_KEYS = [
-  PROTOCOL_VERSION_META_KEY,
-  CLIENT_CAPABILITIES_META_KEY,
-];
-
-// The SDK's `empty-batch` / `batch-with-modern-element` cell wordings
-// (classifyBatch).
-const EMPTY_BATCH_ERROR_MESSAGE = 'Bad Request: empty JSON-RPC batch';
-const BATCH_WITH_MODERN_ELEMENT_ERROR_MESSAGE =
-  'Bad Request: JSON-RPC batches may not contain requests for protocol revision 2026-07-28 or later';
-
-/**
- * Whether a single JSON-RPC message carries the per-request envelope claim
- * (the reserved protocol-version `_meta` key is present, regardless of value
- * well-formedness) — the SDK's `hasEnvelopeClaim` predicate, mirrored here
- * for the batch-element pre-scan.
- */
-function hasEnvelopeClaim(element: unknown): boolean {
-  const meta = getRequestParams(element)?._meta;
-  return (
-    meta !== undefined &&
-    meta !== null &&
-    typeof meta === 'object' &&
-    !Array.isArray(meta) &&
-    PROTOCOL_VERSION_META_KEY in (meta as Record<string, unknown>)
-  );
-}
-
-function getUnsupportedProtocolVersionError(
-  req: IncomingMessage,
-  body: unknown
-): UnsupportedVersionHttpError | null {
-  const headerProtocolVersion = getSingleHeaderValue(
-    req,
-    'mcp-protocol-version'
-  );
-  // A 2025-era `initialize` names its version at `params.protocolVersion`
-  // (the handshake itself carries no `_meta` envelope), so the body check
-  // must read that top-level field too — otherwise a supported-version
-  // initialize would be falsely rejected here before the transport's own
-  // version negotiation answers it properly.
-  const bodyProtocolVersion =
-    extractBodyProtocolVersion(body) ?? extractInitializeProtocolVersion(body);
-  const requestedProtocolVersion = headerProtocolVersion ?? bodyProtocolVersion;
-
-  if (!requestedProtocolVersion) {
-    return null;
-  }
-  if (MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(requestedProtocolVersion)) {
-    return null;
-  }
-
-  const error = new UnsupportedProtocolVersionError({
-    requested: requestedProtocolVersion,
-    supported: [...MCP_SUPPORTED_PROTOCOL_VERSIONS],
-  });
-
-  return {
-    statusCode: 400,
-    requestId: extractRequestId(body),
-    error: {
-      code: error.code,
-      message: error.message,
-      data: error.data,
-    },
-  };
-}
-
-function buildHeaderMismatchError(
-  requestId: string | number | null,
-  data?: unknown
-): MetadataValidationHttpError {
-  return buildMetadataValidationError(
-    requestId,
-    HEADER_MISMATCH_ERROR_CODE,
-    buildHeaderMismatchMessage(data),
-    data
-  );
-}
-
-/**
- * Renders the SDK's cross-check-mismatch wording ("the request headers and
- * body disagree: <reason>") from the mismatch descriptor, keeping every
- * rejection self-explanatory without callers repeating boilerplate.
- *
- * The generic fallthrough renders header names exactly as sent on the wire
- * (`mcp-protocol-version` — node:http lowercases them), but the origin/main
- * message set capitalized the header names (`MCP-Protocol-Version`,
- * `Mcp-Method`, `Mcp-Name`); the well-known presence errors restore that
- * capitalization so existing log-greps and tests keep matching.
- */
-function buildHeaderMismatchMessage(data: unknown): string {
-  const mismatch =
-    data && typeof data === 'object'
-      ? (data as { mismatch?: Record<string, unknown> }).mismatch
-      : undefined;
-  const entries = Object.entries(mismatch ?? {});
-  if (entries.length === 0) {
-    // Presence errors name the absent header/field directly.
-    if (data && typeof data === 'object' && 'header' in data) {
-      const header = (data as { header: string }).header;
-      return `Missing required ${HEADER_DISPLAY_NAMES[header] ?? header} header.`;
-    }
-    if (data && typeof data === 'object' && 'field' in data) {
-      return `Missing required ${(data as { field: string }).field} in request body.`;
-    }
-    return 'Bad Request: the request headers and body disagree.';
-  }
-  const [key, value] = entries[0];
-  return `Bad Request: the request headers and body disagree: ${key} ${value}`;
-}
-
-// Wire-case spellings of the well-known metadata headers, used in the
-// -32020 presence messages (origin/main parity).
-const HEADER_DISPLAY_NAMES: Record<string, string> = {
-  'mcp-protocol-version': 'MCP-Protocol-Version',
-  'mcp-method': 'Mcp-Method',
-  'mcp-name': 'Mcp-Name',
-};
-
-function buildMetadataValidationError(
-  requestId: string | number | null,
-  code:
-    | typeof HEADER_MISMATCH_ERROR_CODE
-    | typeof INVALID_PARAMS_ERROR_CODE
-    | typeof INVALID_REQUEST_ERROR_CODE,
-  message: string,
-  data?: unknown
-): MetadataValidationHttpError {
-  return {
-    statusCode: 400,
-    requestId,
-    error: {
-      code,
-      message,
-      data,
-    },
-  };
 }
 
 function getSingleHeaderValue(
@@ -3267,298 +2683,31 @@ function getSingleHeaderValue(
   return undefined;
 }
 
-function extractBodyMethod(body: unknown): string | undefined {
-  if (!body || typeof body !== 'object') {
-    return undefined;
-  }
-  const method = (body as Record<string, unknown>).method;
-  return typeof method === 'string' ? method : undefined;
-}
-
 /**
- * The body value the `Mcp-Name` header mirrors for `method` (`params.name`
- * or `params.uri` per SEP-2243), when it is a string.
+ * Whether a Host header carries credentials (`user@host`, `user:password@host`).
+ * A header that is not a host at all is the allow-list's to refuse (403).
  */
-function extractBodyName(method: string, body: unknown): string | undefined {
-  const params = getRequestParams(body);
-  const sourceField = MCP_NAME_HEADER_SOURCE[method];
-  if (!params || sourceField === undefined) {
-    return undefined;
-  }
-  const name = (params as Record<string, unknown>)[sourceField];
-  return typeof name === 'string' ? name : undefined;
-}
-
-function getRequestParams(body: unknown): Record<string, unknown> | undefined {
-  if (!body || typeof body !== 'object') {
-    return undefined;
-  }
-  const params = (body as Record<string, unknown>).params;
-  return params && typeof params === 'object' && !Array.isArray(params)
-    ? (params as Record<string, unknown>)
-    : undefined;
-}
-
-function isJsonRpcNotification(body: unknown): boolean {
-  return (
-    body !== null &&
-    typeof body === 'object' &&
-    !Array.isArray(body) &&
-    typeof (body as Record<string, unknown>).method === 'string' &&
-    !('id' in (body as Record<string, unknown>))
-  );
-}
-
-/**
- * The -32602 shape of the SDK's `envelope-invalid` cell: a `_meta` envelope
- * that is present (the claim key exists) but violates the 2026-07-28
- * envelope schema. The message and `data.envelope` issue mirror the SDK's
- * wording (`Invalid _meta envelope for protocol revision 2026-07-28:
- * <key>: <problem>`), reporting the FIRST issue in the SDK's stable order:
- * missing required keys first (`problem: 'missing'`, in
- * `REQUIRED_ENVELOPE_KEYS` order), then schema violations inside present
- * keys.
- *
- * The SDK requires `io.modelcontextprotocol/clientCapabilities` (a present
- * object) alongside the claim key on every claimed request — verified live
- * against `classifyInboundRequest`/`validateEnvelopeMeta`. This closes the
- * claim-only-modern acceptance gap: a modern-era claim without the
- * capabilities key is an invalid envelope, never silently served. The only
- * schema details checked here are the two required keys' presence/types —
- * deeper capability-shape validation stays with the SDK (frodo forwards the
- * request body untouched once this gate passes; the SDK's dispatch re-runs
- * its own envelope check on the modern path).
- */
-function buildEnvelopeInvalidError(
-  envelopeClaim: {
-    hasClaim: boolean;
-    version: string | undefined;
-    receivedType: string | undefined;
-    meta: Record<string, unknown> | undefined;
-  },
-  requestId: string | number | null
-): MetadataValidationHttpError | null {
-  if (!envelopeClaim.hasClaim) {
-    return null;
-  }
-  const issue = firstEnvelopeIssue(envelopeClaim.meta, envelopeClaim.version);
-  if (!issue) {
-    return null;
-  }
-  return buildMetadataValidationError(
-    requestId,
-    INVALID_PARAMS_ERROR_CODE,
-    `Invalid _meta envelope for protocol revision ${FIRST_MODERN_PROTOCOL_VERSION}: ` +
-      `${issue.key}: ${issue.problem}`,
-    { envelope: { key: issue.key, problem: issue.problem } }
-  );
-}
-
-/**
- * The notification-path twin of {@linkcode buildEnvelopeInvalidError},
- * mirroring the SDK's `notification-envelope-invalid` cell exactly: the
- * claim key's OWN issue is reported — `.find(key ===
- * PROTOCOL_VERSION_META_KEY)` in the SDK — and nothing else. A claimed
- * notification with a non-string claim value is the one rejected shape
- * (-32602, the claim key's type error); a valid string claim requires no
- * capabilities key and is never rejected here (the SDK serves claimed
- * notifications with no capabilities key at all — verified live).
- */
-function buildNotificationEnvelopeInvalidError(
-  envelopeClaim: {
-    hasClaim: boolean;
-    version: string | undefined;
-    receivedType: string | undefined;
-    meta: Record<string, unknown> | undefined;
-  },
-  requestId: string | number | null
-): MetadataValidationHttpError | null {
-  if (!envelopeClaim.hasClaim || envelopeClaim.version !== undefined) {
-    return null;
-  }
-  const problem = `Invalid input: expected string, received ${envelopeClaim.receivedType}`;
-  return buildMetadataValidationError(
-    requestId,
-    INVALID_PARAMS_ERROR_CODE,
-    `Invalid _meta envelope for protocol revision ${FIRST_MODERN_PROTOCOL_VERSION}: ` +
-      `${PROTOCOL_VERSION_META_KEY}: ${problem}`,
-    {
-      envelope: { key: PROTOCOL_VERSION_META_KEY, problem },
-    }
-  );
-}
-
-type EnvelopeIssue = { key: string; problem: string };
-
-/**
- * The first `validateEnvelopeMeta` issue for a claimed `_meta` object, in
- * the SDK's stable order (verified live): MISSING required keys first — the
- * reserved protocol-version key, then the client-capabilities key — and only
- * then schema violations inside present keys. Null when the envelope is
- * well-formed.
- */
-function firstEnvelopeIssue(
-  meta: Record<string, unknown> | undefined,
-  version: string | undefined
-): EnvelopeIssue | null {
-  if (!meta) {
-    return null;
-  }
-  // Missing keys first (SDK `validateEnvelopeMeta` order): the claim key,
-  // then the capabilities key. A non-string claim value is a schema
-  // violation of a PRESENT key, so it only surfaces after the capabilities
-  // key's own missing check — the SDK answers a claimed `_meta` carrying a
-  // number revision and no capabilities key with
-  // `clientCapabilities: missing`, not the claim's type error (verified
-  // live: validateEnvelopeMeta({protocolVersion: 12345}) returns
-  // [clientCapabilities: missing, protocolVersion: type-error] and
-  // classifyInboundRequest reports the FIRST issue).
-  if (!(PROTOCOL_VERSION_META_KEY in meta)) {
-    return { key: PROTOCOL_VERSION_META_KEY, problem: 'missing' };
-  }
-  if (!(CLIENT_CAPABILITIES_META_KEY in meta)) {
-    return { key: CLIENT_CAPABILITIES_META_KEY, problem: 'missing' };
-  }
-  if (version === undefined) {
-    return {
-      key: PROTOCOL_VERSION_META_KEY,
-      problem: `Invalid input: expected string, received ${describeJsonType(meta[PROTOCOL_VERSION_META_KEY])}`,
-    };
-  }
-  // Present-but-non-object capabilities are schema violations (zod wording).
-  const caps = meta[CLIENT_CAPABILITIES_META_KEY];
-  if (caps === null || typeof caps !== 'object' || Array.isArray(caps)) {
-    return {
-      key: CLIENT_CAPABILITIES_META_KEY,
-      problem: `Invalid input: expected object, received ${describeJsonType(caps)}`,
-    };
-  }
-  return null;
-}
-
-/**
- * The per-request envelope claim carried in the body's `params._meta`: a
- * request claims the envelope mechanism by having the reserved
- * protocol-version key present, regardless of value well-formedness (SDK
- * `hasEnvelopeClaim` parity — a malformed claim is a validation error, never
- * a silent fallback to legacy handling).
- *
- * `version` is the claim value when it is a string; `receivedType` carries
- * the JSON type name of a non-string claim value (mirroring zod's
- * `received <type>` wording) so the malformed-claim rejection can render the
- * SDK's exact `envelope-invalid` problem text; `meta` is the claimed
- * `_meta` object itself for full envelope-shape validation.
- */
-function extractEnvelopeClaim(body: unknown): {
-  hasClaim: boolean;
-  version: string | undefined;
-  receivedType: string | undefined;
-  meta: Record<string, unknown> | undefined;
-} {
-  const params = getRequestParams(body);
-  const meta = params?._meta;
-  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
-    return {
-      hasClaim: false,
-      version: undefined,
-      receivedType: undefined,
-      meta: undefined,
-    };
-  }
-  const metaObject = meta as Record<string, unknown>;
-  const hasClaim = PROTOCOL_VERSION_META_KEY in metaObject;
-  const raw = metaObject[PROTOCOL_VERSION_META_KEY];
-  return {
-    hasClaim,
-    version: typeof raw === 'string' ? raw : undefined,
-    // A present non-string claim is the only case that ever reaches the
-    // malformed-claim rejection, so this type name is only rendered there.
-    receivedType: typeof raw === 'string' ? undefined : describeJsonType(raw),
-    meta: metaObject,
-  };
-}
-
-/** JSON value's type name, in zod's `expected string, received <type>` wording. */
-function describeJsonType(value: unknown): string {
-  if (value === null) {
-    return 'null';
-  }
-  if (Array.isArray(value)) {
-    return 'array';
-  }
-  return typeof value;
-}
-
-function isModernProtocolVersion(version: string | undefined): boolean {
-  return version !== undefined && version >= FIRST_MODERN_PROTOCOL_VERSION;
-}
-
-/**
- * Whether the envelope claim is both well-formed (a string revision) AND
- * names a modern revision AND the full envelope passes shape validation —
- * the SDK's `carriesValidModernEnvelopeClaim` predicate. Only such a claim
- * overrides the `initialize` ⇒ legacy-handshake rule; a claim missing the
- * client-capabilities key is invalid and never overrides.
- */
-function carriesValidModernEnvelopeClaim(envelopeClaim: {
-  hasClaim: boolean;
-  version: string | undefined;
-  meta: Record<string, unknown> | undefined;
-}): boolean {
-  if (
-    !envelopeClaim.hasClaim ||
-    !isModernProtocolVersion(envelopeClaim.version)
-  ) {
+function hostHeaderCarriesCredentials(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return false;
+  try {
+    const { username, password } = new URL(`http://${hostHeader}`);
+    return username !== '' || password !== '';
+  } catch {
     return false;
   }
-  return firstEnvelopeIssue(envelopeClaim.meta, envelopeClaim.version) === null;
 }
 
 /**
- * The protocol version named by a 2025-era `initialize` handshake at
- * `params.protocolVersion`.
+ * The host and port of a Host header, as they may be logged: credentials in it
+ * (`user:password@host`) are cut out, and text that is not a host is not echoed.
  */
-function extractInitializeProtocolVersion(body: unknown): string | undefined {
-  const protocolVersion = getRequestParams(body)?.protocolVersion;
-  return typeof protocolVersion === 'string' ? protocolVersion : undefined;
-}
-
-function extractBodyProtocolVersion(body: unknown): string | undefined {
-  if (!body || typeof body !== 'object') {
-    return undefined;
+function hostHeaderForLog(hostHeader: string | undefined): string {
+  if (!hostHeader) return '(none)';
+  try {
+    return new URL(`http://${hostHeader}`).host;
+  } catch {
+    return '(not a host)';
   }
-
-  const bodyObject = body as Record<string, unknown>;
-  const params =
-    bodyObject.params && typeof bodyObject.params === 'object'
-      ? (bodyObject.params as Record<string, unknown>)
-      : undefined;
-  const meta =
-    params?._meta && typeof params._meta === 'object'
-      ? (params._meta as Record<string, unknown>)
-      : undefined;
-  if (!meta) {
-    return undefined;
-  }
-
-  const protocolVersion = meta[PROTOCOL_VERSION_META_KEY];
-  return typeof protocolVersion === 'string' ? protocolVersion : undefined;
-}
-
-function extractRequestId(body: unknown): string | number | null {
-  if (!body || typeof body !== 'object') {
-    return null;
-  }
-
-  const requestId = (body as Record<string, unknown>).id;
-  if (typeof requestId === 'string' || typeof requestId === 'number') {
-    return requestId;
-  }
-  if (requestId === null) {
-    return null;
-  }
-
-  return null;
 }
 
 function writeJsonRpcErrorResponse(
@@ -3595,7 +2744,7 @@ export function buildSuccessResult(
 ): {
   content: { type: 'text'; text: string }[];
 } {
-  const serialized = scrubResultText(safeJsonStringify(result), secrets);
+  const serialized = successResultText(result, secrets);
   const payloadSizeBytes = Buffer.byteLength(serialized, 'utf8');
   const inlineLimitBytes = getInlineResultLimitBytes(result);
   if (payloadSizeBytes <= inlineLimitBytes) {
@@ -3618,7 +2767,7 @@ export function buildSuccessResult(
     content: [
       {
         type: 'text' as const,
-        text: scrubResultText(safeJsonStringify(truncatedPayload), secrets),
+        text: successResultText(truncatedPayload, secrets),
       },
     ],
   };
@@ -3752,7 +2901,7 @@ function findReplacedResultFacts(
 /**
  * What to do next with a result that was replaced, in the words of the tool that produced it: the argument
  * that asks for fewer items is `pageSize` on a list or search read of a capability that pages (the library
- * reports `metadata.pagination` for those and for no other result), `limit` for `frodo_find_skills`, and for
+ * reports `metadata.pagination` for those and for no other result), `limit` for `frodo_find_capabilities`, and for
  * any other result the hint that the descriptor of the capability carries, or none. The text names only what
  * the capability has.
  * @param {Record<string, unknown>} resultObject the result of the library
@@ -3765,7 +2914,7 @@ function describeWhatToDoAfterReplacement(
   metadataObject: Record<string, unknown>,
   facts: ReplacedResultFacts | undefined
 ): string {
-  if (resultObject.toolName === 'frodo_find_skills') {
+  if (resultObject.toolName === 'frodo_find_capabilities') {
     return 'Repeat the same request with a smaller limit; otherwise narrow the request.';
   }
   const isListOrSearch =
@@ -3915,9 +3064,83 @@ function requestSecrets(authInfo?: AuthInfo): unknown[] {
 }
 
 /**
+ * The text of a result that succeeded. A server that shows secrets (`--show-secrets`) writes the data as the tenant
+ * holds it: a text that was put in the place of a value would be stored by a write that sends the object back. Only the
+ * values that the server holds for its own connection, and those of the request, are replaced there. An error inside
+ * the result (an error that was written out, the failures of a run of many items) is still an error, and is scrubbed as
+ * one.
+ * @param {unknown} result what the tool runtime of the library returned, or what stands for it
+ * @param {readonly unknown[]} secrets the values of the request, besides the state
+ * @returns {string} the text that may be sent
+ */
+function successResultText(
+  result: unknown,
+  secrets: readonly unknown[]
+): string {
+  const text = safeJsonStringify(result);
+  if (state.getShowSecretsInToolResults?.() !== true) {
+    return scrubResultText(text, secrets);
+  }
+  const written = JSON.parse(text) as { itemResults?: unknown } | null;
+  // the failures of a run of many items, which stand beside its data
+  if (written?.itemResults !== undefined) {
+    written.itemResults = withErrorsScrubbed(
+      written.itemResults,
+      secrets,
+      true
+    );
+  }
+  return scrubKnownValues(
+    safeJsonStringify(withErrorsScrubbed(written, secrets)),
+    liveSecrets(state, ...secrets),
+    [],
+    { knownValuesOnly: true }
+  );
+}
+
+/**
+ * A value of a result with every error inside it scrubbed as the text of an error is.
+ * @param {unknown} value plain data, as JSON reads it
+ * @param {readonly unknown[]} secrets the values of the request, besides the state
+ * @param {boolean} isError true when the value is known to be about errors
+ * @returns {unknown} the value, with each error in it replaced by its scrubbed form
+ */
+function withErrorsScrubbed(
+  value: unknown,
+  secrets: readonly unknown[],
+  isError = false
+): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const { name, message, originalErrors } = value as Record<string, unknown>;
+  if (
+    isError ||
+    Array.isArray(originalErrors) ||
+    (typeof name === 'string' &&
+      name.endsWith('Error') &&
+      typeof message === 'string')
+  ) {
+    const scrubbed = scrubResultText(safeJsonStringify(value), secrets, true);
+    try {
+      return JSON.parse(scrubbed);
+    } catch {
+      return scrubbed;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => withErrorsScrubbed(entry, secrets));
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, member]) => [
+      key,
+      withErrorsScrubbed(member, secrets),
+    ])
+  );
+}
+
+/**
  * The last step before a tool result leaves the process: the known values of
  * the connection and of the request, and `Bearer` values, are replaced by
- * `<redacted>` (see `utils/McpResultScrub.ts`).
+ * `<redacted>` (see `utils/domain/McpResultScrub.ts`).
  * @param {string} text the text of the result
  * @param {readonly unknown[]} secrets the values of the request, besides the state
  * @returns {string} the text that may be sent
@@ -4067,10 +3290,341 @@ export async function resolveFrodoForMcpRequest(
 }
 
 /**
+ * What every context of a request carries besides its credential.
+ */
+type RequestContextBase = Pick<McpRuntimeRequestContext, 'requestId'> & {
+  trace?: McpToolRuntimeTraceHandler;
+};
+
+/**
+ * The context of a request that is served with the service account that the state holds, or `undefined` when it
+ * holds none.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function serviceAccountContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  const serviceAccountId = state.getServiceAccountId();
+  const serviceAccountJwk = state.getServiceAccountJwk();
+  if (host && serviceAccountId && serviceAccountJwk) {
+    return {
+      ...base,
+      auth: {
+        mode: 'service-account',
+        host,
+        serviceAccountId,
+        serviceAccountJwk: JSON.stringify(serviceAccountJwk),
+        realm,
+        deploymentType: state.getDeploymentType(),
+        allowInsecureConnection: state.getAllowInsecureConnection(),
+        debug: state.getDebug(),
+        curlirize: state.getCurlirize(),
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request that is served with the user name and the password that the state holds, or
+ * `undefined` when it holds no pair.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function adminAccountContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  const username = state.getUsername();
+  const password = state.getPassword();
+  if (host && username && password) {
+    return {
+      ...base,
+      auth: {
+        mode: 'admin-account',
+        host,
+        username,
+        password,
+        realm,
+        deploymentType: state.getDeploymentType(),
+        allowInsecureConnection: state.getAllowInsecureConnection(),
+        debug: state.getDebug(),
+        curlirize: state.getCurlirize(),
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request that is served with an interactive login, or `undefined` when the state is not one
+ * of an interactive login.
+ *
+ * The singleton was already authenticated via getTokensInteractive() at startup (see server-start.ts) for the
+ * common case: this context only matters for the rarer per-call realm override that forces a *new* scoped
+ * instance (resolveFrodoForMcpRequest), which still needs a real browser-login auth context (not the
+ * state-config fallback) so the runtime's browserLoginPromptHandler gets used.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function browserContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  if (host && state.getAuthMode() === 'interactive') {
+    return {
+      ...base,
+      auth: {
+        mode: 'browser',
+        host,
+        realm,
+        deploymentType: state.getDeploymentType(),
+        loginClientId: state.getBrowserLoginClientId(),
+        loginScope: state.getBrowserLoginScope(),
+        loginRedirectUri: state.getAdminClientRedirectUri(),
+        useDeviceFlow: getUseDeviceFlow(),
+        allowInsecureConnection: state.getAllowInsecureConnection(),
+        debug: state.getDebug(),
+        curlirize: state.getCurlirize(),
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request that is served with the state itself: the only mode that carries a session that a
+ * process reused (a cached browser login) or an Amster login, which the library resolves from the state.
+ *
+ * When the credential that the process logged in with is known, the copy names it as the preferred credential of
+ * the instance (`defaultCredential`), so that the library does not choose another one that the instance holds: a
+ * service account that the state holds, or one that the environment of the process holds (every instance holds
+ * that one, `FRODO_SA_ID` and `FRODO_SA_JWK`).
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @param {'browser' | 'amster'} [preferred] the credential that the process logged in with
+ * @returns {McpRuntimeRequestContext} the context
+ */
+function stateConfigContext(
+  realm: string | undefined,
+  base: RequestContextBase,
+  preferred?: 'browser' | 'amster'
+): McpRuntimeRequestContext {
+  return {
+    ...base,
+    auth: {
+      mode: 'state-config',
+      config: {
+        ...state.getState(),
+        realm,
+        ...(preferred && { defaultCredential: preferred }),
+      },
+    },
+  };
+}
+
+/**
+ * The context of a request that is served with the user name and the password that the state holds, for a
+ * process that logged in as that user, or `undefined` when the state holds no pair.
+ *
+ * The instance holds the user and nothing else of the state, and names the user as its preferred credential
+ * (`defaultCredential`). The library lets an instance take a service account when it holds one and the
+ * deployment is a Cloud deployment or of unknown type, unless the instance prefers another credential, and every
+ * instance holds the service account of the environment of the process (`FRODO_SA_ID` and `FRODO_SA_JWK`), so
+ * an instance that holds the user alone would log in as that service account. This is the same instance that the
+ * mode of the admin account makes, with that one preference and the token cache of the process (the factory of
+ * the admin account gets the cache from the runtime, which does that for its own two modes only).
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function userLoginContext(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  const username = state.getUsername();
+  const password = state.getPassword();
+  if (host && username && password) {
+    return {
+      ...base,
+      auth: {
+        mode: 'state-config',
+        config: {
+          host,
+          username,
+          password,
+          realm,
+          deploymentType: state.getDeploymentType(),
+          allowInsecureConnection: state.getAllowInsecureConnection(),
+          debug: state.getDebug(),
+          curlirize: state.getCurlirize(),
+          useTokenCache: state.getUseTokenCache(),
+          tokenCachePath: state.getTokenCachePath(),
+          defaultCredential: 'user',
+        },
+      },
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The context of a request, from the credentials that the state holds, in the order of their strength as it
+ * always was: a service account, else a user name and a password, else an interactive login, else the state
+ * itself. This is how a process that recorded no login is served.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext} the context
+ */
+function contextOfFirstHeldCredential(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext {
+  return (
+    serviceAccountContext(host, realm, base) ??
+    adminAccountContext(host, realm, base) ??
+    browserContext(host, realm, base) ??
+    stateConfigContext(realm, base)
+  );
+}
+
+/**
+ * The context of a request, from the credential that the library recorded as the one the process logged in
+ * with (see {@link describeCredentialSource} for the words of the sources). `undefined` when that credential is
+ * not held any more, and for a word that is not one of the sources.
+ *
+ * Each context makes an instance that takes that credential and no other: a service account is the first
+ * credential that the library takes anyway, a user is made with the preference for the user, and an interactive
+ * login does not go through the choice at all. A cached browser session that a process reused and an Amster
+ * login have no mode of their own in the runtime (the session or the key is in the state), so they are served
+ * with a copy of the state that names them as the preferred credential. An Amster login needs the key: without
+ * it the library would go on to the user.
+ * @param {string | undefined} word the word of the recorded source
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {McpRuntimeRequestContext | undefined} the context, or `undefined`
+ */
+function contextOfRecordedCredential(
+  word: string | undefined,
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): McpRuntimeRequestContext | undefined {
+  switch (word) {
+    case 'service-account':
+      return serviceAccountContext(host, realm, base);
+    case 'admin-account':
+      return userLoginContext(host, realm, base);
+    case 'browser':
+      return (
+        browserContext(host, realm, base) ??
+        (host ? stateConfigContext(realm, base, 'browser') : undefined)
+      );
+    case 'amster':
+      return host && state.getAmsterPrivateKey()
+        ? stateConfigContext(realm, base, 'amster')
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The context of a request, from the credential that the process logged in with, or what is wrong with that
+ * credential. `undefined` when the library recorded no login, so the state decides (see
+ * {@link contextOfFirstHeldCredential}). A record that cannot be read, a record that is not one of the sources
+ * and a credential that is not held any more are each a problem, never another credential.
+ * @param {string | undefined} host the host of the connection
+ * @param {string | undefined} realm the realm of the request
+ * @param {RequestContextBase} base what every context carries
+ * @returns {{ context: McpRuntimeRequestContext } | { problem: string } | undefined} the context, the problem, or `undefined`
+ */
+function contextOfRecordedLogin(
+  host: string | undefined,
+  realm: string | undefined,
+  base: RequestContextBase
+): { context: McpRuntimeRequestContext } | { problem: string } | undefined {
+  let recorded: unknown;
+  try {
+    recorded = state.getActiveCredentialSource();
+  } catch {
+    return {
+      problem:
+        'This server cannot tell which credential it logged in with, so the call was refused instead of being served with a credential that it chose itself.',
+    };
+  }
+  if (recorded === undefined) {
+    return undefined;
+  }
+  const word = describeCredentialSource(recorded as string);
+  try {
+    const context = contextOfRecordedCredential(word, host, realm, base);
+    if (context) {
+      return { context };
+    }
+  } catch {
+    // the text of a getter that failed is not for the client: it can hold what the getter was reading
+    return {
+      problem: `The credential that this server logged in with (${word}) could not be read, so the call was refused instead of being served with another credential.`,
+    };
+  }
+  return {
+    problem: word
+      ? `The credential that this server logged in with (${word}) is no longer held, so the call was refused instead of being served with another credential.`
+      : 'This server recorded a credential that it does not know, so the call was refused instead of being served with a credential that it chose itself.',
+  };
+}
+
+/**
  * Builds request-scoped runtime auth context from active frodo state (or,
  * for the OAuth resource-server mode, from a caller-verified `authInfo`).
  * Exported for direct unit coverage of the bearer-token branch, matching
  * `verifyMcpBearerAuthorization`'s own rationale.
+ *
+ * @remarks
+ * A call that names a realm other than the one of the process is served by
+ * an instance that is built from this context, so the context is built with
+ * the credential that the library recorded as the one the process logged in
+ * with (`state.getActiveCredentialSource()`). The library chooses that
+ * credential by rules of its own (a preferred credential, a reused browser
+ * session, the choice of the operator), and a consumer must not choose again:
+ * a profile that holds a service account and a user, where the process logged
+ * in as the user, would otherwise serve such a call with the service account.
+ * Only when no login was recorded does the state decide, by the order of
+ * `contextOfFirstHeldCredential`.
+ *
+ * A credential that was recorded and is not held any more, a record that is
+ * not one of the sources, and a record or a credential that cannot be read
+ * never fall through to another credential: the call throws, and nothing is
+ * sent.
+ *
+ * Every other call is served by the instance of the process, which builds
+ * nothing from the context, so its context is the one of the first credential
+ * that the state holds, as it always was (and `frodo_discover` has to be able
+ * to answer in any state).
+ *
+ * @param realmOverride The realm that the call names, if any.
+ * @param trace The trace handler of the request, if any.
+ * @param authInfo The verified identity of the request, in the resource-server mode.
+ * @returns The context of the request.
+ * @throws {Error} When a call needs an instance of its own and the credential that the process logged in
+ * with cannot be used for it.
  */
 export function buildRequestContext(
   realmOverride?: string,
@@ -4134,79 +3688,20 @@ export function buildRequestContext(
     };
   }
 
-  const serviceAccountId = state.getServiceAccountId();
-  const serviceAccountJwk = state.getServiceAccountJwk();
-  if (host && serviceAccountId && serviceAccountJwk) {
-    return {
-      ...sharedContext,
-      auth: {
-        mode: 'service-account',
-        host,
-        serviceAccountId,
-        serviceAccountJwk: JSON.stringify(serviceAccountJwk),
-        realm,
-        deploymentType: state.getDeploymentType(),
-        allowInsecureConnection: state.getAllowInsecureConnection(),
-        debug: state.getDebug(),
-        curlirize: state.getCurlirize(),
-      },
-    };
+  // The same condition as resolveFrodoForMcpRequest's: the call names a realm
+  // other than the one of the process, so an instance is built from this
+  // context and logs in with it.
+  if (!realmOverride || realmOverride === state.getRealm()) {
+    return contextOfFirstHeldCredential(host, realm, sharedContext);
   }
-
-  const username = state.getUsername();
-  const password = state.getPassword();
-  if (host && username && password) {
-    return {
-      ...sharedContext,
-      auth: {
-        mode: 'admin-account',
-        host,
-        username,
-        password,
-        realm,
-        deploymentType: state.getDeploymentType(),
-        allowInsecureConnection: state.getAllowInsecureConnection(),
-        debug: state.getDebug(),
-        curlirize: state.getCurlirize(),
-      },
-    };
+  const login = contextOfRecordedLogin(host, realm, sharedContext);
+  if (login === undefined) {
+    return contextOfFirstHeldCredential(host, realm, sharedContext);
   }
-
-  // The server's own singleton was already authenticated via
-  // getTokensInteractive() at startup (see server-start.ts) for the common
-  // case — this branch only matters for the rarer per-call realm override
-  // that forces a *new* scoped instance (resolveFrodoForMcpRequest), which
-  // still needs a real browser-login auth context (not the state-config
-  // fallback below) so the runtime's browserLoginPromptHandler gets used.
-  if (host && state.getAuthMode() === 'interactive') {
-    return {
-      ...sharedContext,
-      auth: {
-        mode: 'browser',
-        host,
-        realm,
-        deploymentType: state.getDeploymentType(),
-        loginClientId: state.getBrowserLoginClientId(),
-        loginScope: state.getBrowserLoginScope(),
-        loginRedirectUri: state.getAdminClientRedirectUri(),
-        useDeviceFlow: getUseDeviceFlow(),
-        allowInsecureConnection: state.getAllowInsecureConnection(),
-        debug: state.getDebug(),
-        curlirize: state.getCurlirize(),
-      },
-    };
+  if ('context' in login) {
+    return login.context;
   }
-
-  return {
-    ...sharedContext,
-    auth: {
-      mode: 'state-config',
-      config: {
-        ...state.getState(),
-        realm,
-      },
-    },
-  };
+  throw new Error(login.problem);
 }
 
 function buildTraceHandler(

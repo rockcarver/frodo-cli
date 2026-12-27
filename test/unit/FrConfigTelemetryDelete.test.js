@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of telemetry exporters, without a tenant: the ops
- * function configManagerDeleteTelemetry (src/configManagerOps/FrConfigTelemetryOps.ts),
+ * function configManagerDeleteTelemetry (src/ops/configManager/FrConfigTelemetryOps.ts),
  * which `frodo log exporter delete` runs through `deleteLogExporters`. The
  * wiring of the command is tested in NewDeleteCommands.test.js.
  *
@@ -81,8 +81,6 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     },
     cloud: {
       telemetry: {
-        exportTelemetry: async () => ({}),
-        importTelemetry: async () => [],
         readTelemetry: async () => {
           calls.push('read');
           if (readFails) {
@@ -131,7 +129,13 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+// the module of the exporters also holds the pull and the push, which run through the runners of the file sets
+jest.unstable_mockModule('../../src/ops/FileSetRuns', () => ({
+  pullToFolder: jest.fn(),
+  pushIntoFolder: jest.fn(),
+}));
+
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError,
   verboseMessage: () => {},
@@ -141,7 +145,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 
 const { configManagerDeleteTelemetry } =
-  await import('../../src/configManagerOps/FrConfigTelemetryOps.ts');
+  await import('../../src/ops/configManager/FrConfigTelemetryOps.ts');
 
 const freshTenant = () => ({
   otlp: [exporter('otlp-one'), exporter('otlp-two')],

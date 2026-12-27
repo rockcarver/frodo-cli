@@ -4,7 +4,7 @@ import {
   missingNodesName,
   missingNodesOf,
   missingNodesReason,
-} from '../../src/utils/JourneyExportErrors.ts';
+} from '../../src/utils/domain/JourneyExportErrors.ts';
 import {
   FrodoError,
   httpError,
@@ -15,7 +15,7 @@ import {
 } from '../utils/LibErrorShapes.js';
 
 /**
- * src/utils/JourneyExportErrors.ts: when every part of a journey that could not
+ * src/utils/domain/JourneyExportErrors.ts: when every part of a journey that could not
  * be exported is a node that the tenant answered with 404, the error is one
  * line; anything else is not summarised, so that nothing is hidden.
  */

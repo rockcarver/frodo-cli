@@ -9,8 +9,8 @@ import { Command } from 'commander';
  * adds the shared `--allow-failures` option (`.multiOp()`), hands its value to
  * the ops function, and exits 1 when the ops function reports a failure or when
  * the login fails.
- * What the ops functions do is covered by BulkConfigManagerFailures.test.js and
- * RemoteProxyOps.test.js.
+ * What the ops functions do is covered by ConfigManagerVariablesFakeTenant.test.js
+ * (variables), RemoteProxyOps.test.js and the fake-tenant tables of the other types.
  */
 
 const getTokens = jest.fn();
@@ -79,39 +79,40 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   },
 }));
 // the theme reads the terminal helpers of the library; the colours do not matter here
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  '../../src/ops/configManager/FrConfigConnectorDefinitionsOps',
   () => exportsOf('connectors')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorMappingOps',
+  '../../src/ops/configManager/FrConfigConnectorMappingOps',
   () => exportsOf('mappings')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigEmailTemplatesOps',
+  '../../src/ops/configManager/FrConfigEmailTemplatesOps',
   () => exportsOf('templates')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigInternalRolesOps',
+  '../../src/ops/configManager/FrConfigInternalRolesOps',
   () => exportsOf('roles')
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigManagedObjectsOps',
+  '../../src/ops/configManager/FrConfigManagedObjectsOps',
   () => exportsOf('managed')
 );
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigVariableOps', () =>
-  exportsOf('variables')
+jest.unstable_mockModule(
+  '../../src/ops/configManager/FrConfigVariableOps',
+  () => exportsOf('variables')
 );
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigCspOps', () =>
+jest.unstable_mockModule('../../src/ops/configManager/FrConfigCspOps', () =>
   exportsOf('csp')
 );
 jest.unstable_mockModule('../../src/ops/RemoteProxyOps', () =>
@@ -203,6 +204,7 @@ const COMMANDS = [
     fn: 'configManagerImportCsp',
     allowAt: 1,
     named: true,
+    nameOption: 'policyName',
   },
   {
     name: 'push email-templates',

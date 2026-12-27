@@ -8,8 +8,8 @@ import { describe, expect, jest, test } from '@jest/globals';
  * provider that exists. A change of the rule therefore reaches the step.
  */
 // the console is the real one, loaded before the library is replaced, with nothing printed
-const realConsole = await import('../../src/utils/Console.ts');
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+const realConsole = await import('../../src/utils/terminal/Console.ts');
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...realConsole,
   printMessage: () => undefined,
   printError: () => undefined,

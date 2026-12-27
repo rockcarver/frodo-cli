@@ -3962,7 +3962,7 @@ exports[`frodo oauth client export "frodo oauth client export --all --no-deps --
         "idTokenEncryptionMethod": "A128CBC-HS256",
         "idTokenPublicEncryptionKey": null,
         "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": "{"keys" :[{   "kty": "EC",   "d": "bXhBnmXPav9lgPPs6zavwlqbSmaMpdyeh564d0uNI8k",   "use": "sig",   "crv": "P-256",   "kid": "mykey",   "x": "E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s",   "y": "1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ" }]}",
+        "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
         "jwkStoreCacheMissCacheTime": 60000,
         "jwksCacheTimeout": 3600000,
         "jwksUri": null,
@@ -14974,7 +14974,7 @@ exports[`frodo oauth client export "frodo oauth client export --all-separate --n
         },
         "jwkSet": {
           "inherited": false,
-          "value": "{"keys" :[{   "kty": "EC",   "d": "bXhBnmXPav9lgPPs6zavwlqbSmaMpdyeh564d0uNI8k",   "use": "sig",   "crv": "P-256",   "kid": "mykey",   "x": "E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s",   "y": "1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ" }]}",
+          "value": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
         },
         "jwkStoreCacheMissCacheTime": {
           "inherited": false,
@@ -29608,7 +29608,7 @@ exports[`frodo oauth client export "frodo oauth client export -A": should export
         },
         "jwkSet": {
           "inherited": false,
-          "value": "{"keys" :[{   "kty": "EC",   "d": "bXhBnmXPav9lgPPs6zavwlqbSmaMpdyeh564d0uNI8k",   "use": "sig",   "crv": "P-256",   "kid": "mykey",   "x": "E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s",   "y": "1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ" }]}",
+          "value": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
         },
         "jwkStoreCacheMissCacheTime": {
           "inherited": false,
@@ -42094,7 +42094,7 @@ exports[`frodo oauth client export "frodo oauth client export -NaD oauthClientEx
         "idTokenEncryptionMethod": "A128CBC-HS256",
         "idTokenPublicEncryptionKey": null,
         "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": "{"keys" :[{   "kty": "EC",   "d": "bXhBnmXPav9lgPPs6zavwlqbSmaMpdyeh564d0uNI8k",   "use": "sig",   "crv": "P-256",   "kid": "mykey",   "x": "E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s",   "y": "1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ" }]}",
+        "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
         "jwkStoreCacheMissCacheTime": 60000,
         "jwksCacheTimeout": 3600000,
         "jwksUri": null,
@@ -53291,7 +53291,7 @@ exports[`frodo oauth client export "frodo oauth client export -a": should export
         "idTokenEncryptionMethod": "A128CBC-HS256",
         "idTokenPublicEncryptionKey": null,
         "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": "{"keys" :[{   "kty": "EC",   "d": "bXhBnmXPav9lgPPs6zavwlqbSmaMpdyeh564d0uNI8k",   "use": "sig",   "crv": "P-256",   "kid": "mykey",   "x": "E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s",   "y": "1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ" }]}",
+        "jwkSet": "{"keys":[{"kty":"EC","d":"<redacted>","use":"sig","crv":"P-256","kid":"mykey","x":"E8IyIrUIBdMVAFhRIcNtDVUI8OTDDSs-LRziuBthM4s","y":"1jH5o5B5hBeqARhYTMPl5l8CVNOFIVrvYd_TiFH6FkQ"}]}",
         "jwkStoreCacheMissCacheTime": 60000,
         "jwksCacheTimeout": 3600000,
         "jwksUri": null,

@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { isTruthyOptInValue } from '../../src/utils/EnvFlags.ts';
+import { isTruthyOptInValue } from '../../src/utils/settings/EnvFlags.ts';
 
 /**
  * Node's compile cache in the entry of the npm package (`dist/launch.cjs`, the

@@ -1,7 +1,7 @@
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { listOAuth2Clients } from '../../ops/OAuth2ClientOps';
-import { verboseMessage } from '../../utils/Console.js';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

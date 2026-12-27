@@ -9,8 +9,8 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 
@@ -22,13 +22,13 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --template-id <template-id>',
-        'Email template id/name. Cannot be used with -a'
+        'Email template id/name. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all policies in a realm. Cannot be used with -i.'
+        'Delete all email templates, but not the ones of Identity Governance. Cannot be used with -i.'
       ).conflicts(['templateId'])
     )
     .addOption(
@@ -45,7 +45,8 @@ export default function setup() {
     )
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `A delete of all email templates (-a) keeps the ones of Identity Governance and names each; -i deletes the one you name, one of those included.\n\n` +
+        `Usage Examples:\n` +
         `  Delete an email template by id:\n` +
         c.command(
           `  $ frodo email template delete -i welcome ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`

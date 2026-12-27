@@ -13,9 +13,9 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import { skipsCloudRootRealm } from '../../utils/CloudRootRealm';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import { skipsCloudRootRealm } from '../../utils/operation/CloudRootRealm';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand, ListOption } from '../FrodoCommand';
 import { refuseEmptySelector, selectorOption } from '../SelectorOption';
 
@@ -27,13 +27,13 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --script-id <uuid>',
-        'Uuid of the script. If specified, -n or -a cannot be used.'
+        'Uuid of the script. Cannot be used with -n or -a.'
       ).conflicts(['scriptName', 'all', 'prefix'])
     )
     .addOption(
       selectorOption(
         '-n, --script-name <name>',
-        'Name of the script. If specified, -i or -a cannot be used.'
+        'Name of the script. Cannot be used with -i or -a.'
       ).conflicts(['scriptId', 'all', 'prefix'])
     )
     .addOption(

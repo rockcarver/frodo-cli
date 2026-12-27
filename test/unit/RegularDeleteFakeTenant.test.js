@@ -900,34 +900,22 @@ describe.each([['/'], ['//']])(
       });
     });
 
-    if (realm === '/') {
-      // service delete runs the delete code of the services, which
-      // skips the root realm of a Cloud tenant itself; it refuses `//` as a name
-      describe.each([['-a -d'], ['-a -y'], ['-i rootsvc -d'], ['-i rootsvc']])(
-        'service delete %s',
-        (line) => {
-          test('says the root realm is skipped, sends no request for it and changes nothing', () => {
-            const result = tenant.run(`service delete ${line}`);
-            expect(result.status).toBe(/ -i /.test(` ${line} `) ? 1 : 0);
-            expect(result.output).toContain(ROOT_SKIPPED);
-            expect(
-              tenant.urls().filter((url) => url.includes('/services'))
-            ).toEqual([]);
-            expect(tenant.writes()).toEqual([]);
-          });
-        }
-      );
-    } else {
-      test.each([['-a -d'], ['-a -y'], ['-i rootsvc']])(
-        'service delete %s refuses the realm name and changes nothing',
-        (line) => {
+    // service delete runs the delete code of the services, which skips the root realm of a Cloud tenant itself; `//` reaches
+    // it as `/`, because the slashes around a realm come off where the command line reads it
+    describe.each([['-a -d'], ['-a -y'], ['-i rootsvc -d'], ['-i rootsvc']])(
+      'service delete %s',
+      (line) => {
+        test('says the root realm is skipped, sends no request for it and changes nothing', () => {
           const result = tenant.run(`service delete ${line}`);
-          expect(result.status).toBe(1);
-          expect(result.output).toContain("The realm '//' is not '/'");
+          expect(result.status).toBe(/ -i /.test(` ${line} `) ? 1 : 0);
+          expect(result.output).toContain(ROOT_SKIPPED);
+          expect(
+            tenant.urls().filter((url) => url.includes('/services'))
+          ).toEqual([]);
           expect(tenant.writes()).toEqual([]);
-        }
-      );
-    }
+        });
+      }
+    );
   }
 );
 

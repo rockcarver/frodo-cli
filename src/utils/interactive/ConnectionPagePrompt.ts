@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from '@inquirer/core';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import {
   connectionSnapshot,
   doneLabel,

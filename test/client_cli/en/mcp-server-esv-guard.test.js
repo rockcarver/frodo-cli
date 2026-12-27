@@ -115,7 +115,7 @@ const updateScript = (connected, { extra = {}, namedExtra = {}, realm } = {}) =>
   connected.callTool({
     name: 'frodo_dispatch',
     arguments: {
-      skillId: 'script.updateScript',
+      capabilityId: 'script.updateScript',
       ...(realm ? { realm } : {}),
       namedArgs: {
         scriptId: SCRIPT_ID,
@@ -211,8 +211,8 @@ describe('the guard on the tools of the MCP server', () => {
 
     const { tools } = await connected.listTools();
     const described = await connected.callTool({
-      name: 'frodo_describe_skill',
-      arguments: { skillId: 'script.updateScript' },
+      name: 'frodo_describe_capability',
+      arguments: { capabilityId: 'script.updateScript' },
     });
 
     expect(tools.length).toBeGreaterThan(2);

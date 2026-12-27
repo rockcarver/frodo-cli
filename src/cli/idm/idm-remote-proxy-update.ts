@@ -3,8 +3,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { updateRemoteProxy } from '../../ops/RemoteProxyOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand, SecretOption } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -69,14 +69,16 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option('--enabled', 'Enable the remote proxy.').conflicts([
-        'disabled',
-      ])
+      new Option(
+        '--enabled',
+        'Enable the remote proxy. Cannot be used with --disabled.'
+      ).conflicts(['disabled'])
     )
     .addOption(
-      new Option('--disabled', 'Disable the remote proxy.').conflicts([
-        'enabled',
-      ])
+      new Option(
+        '--disabled',
+        'Disable the remote proxy. Cannot be used with --enabled.'
+      ).conflicts(['enabled'])
     )
     .requireOneOf({
       options: [

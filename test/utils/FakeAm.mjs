@@ -143,9 +143,26 @@
  * calls that delete a secret or add a version to one are answered `200`, and
  * reading one of them answers its skeleton.
  * A delete of a secret removes it from the list, as on a tenant, so a list that is read again no longer has it.
+ * FAKE_AM_ESV_SECRETS_FILE=<path> names a JSON array of environment secrets as the tenant holds them (`{ _id, description, encoding,
+ * useInPlaceholders, activeVersion, loadedVersion, loaded, lastChangeDate, versions: [{ version, status, loaded, valueBase64? }] }`,
+ * the versions newest first, as the tenant lists them), which the fake serves as a store that the writes change: the list
+ * (`GET /environment/secrets`, in the page shape of the tenant) and a read of one (`GET /environment/secrets/<id>`, `404` for
+ * an id that it does not hold), both without the versions; the versions (`GET .../<id>/versions`, without their values, and
+ * `GET .../<id>/versions/<number>`); a `PUT` of a secret (creates it with version 1; `400` when it is held already, as a tenant
+ * answers); `POST .../<id>/versions?_action=create` (answers the active version when the value is the one of it, as a tenant
+ * does for a value that it holds as the newest already, and else a new version that is active); and a `DELETE` of a version
+ * (marks it destroyed; `400` for the active one) or of a secret. A value is never answered. It wins over FAKE_AM_SECRETS.
  * FAKE_AM_VARIABLES=<id,id,...> does the same for the environment variables (`/environment/variables`, a cloud tenant): the
  * list answers with variables of those ids (an empty value: none; without it the routes answer 404), a read of one answers its
  * skeleton, and `DELETE /environment/variables/<id>` removes it.
+ * FAKE_AM_VARIABLES_FILE=<path> names a JSON array of environment variables as the tenant holds them (`{ _id, description,
+ * expressionType, valueBase64, loaded, lastChangedBy, lastChangeDate }`), which the fake serves as a store that a `PUT`
+ * changes: the list (`GET /environment/variables`, in the page shape of the tenant, `remainingPagedResults -1`), a read of one
+ * (`GET /environment/variables/<id>`, `404` for an id that it does not hold), a `PUT` (the body is `{ valueBase64, description,
+ * expressionType }`; it answers `200` with the variable, `loaded: false` as a tenant does for a value that is not applied yet, the
+ * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
+ * is `{ description }`; it answers `200` with an empty text). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
+ * body, so a test sees what a command sent and in which order. A failing request is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
  * a cloud tenant (`GET /openidm/managed/svcacct/<id>`, what saving a connection
  * profile with a service account asks for) answer with an account of that id;
@@ -198,6 +215,15 @@
  * (`POST .../authenticationtrees/nodes?_action=getAllTypes`, `GET .../nodes/<type>`);
  * `DELETE .../nodes/<type>/<id>` removes one of them. The authentication settings of the realm
  * (`GET .../realm-config/authentication`) answer with `ldapService` as the default journeys.
+ * FAKE_AM_JOURNEY_STORE_FILE=<path> names a JSON object `{ "<realm>": { trees?: [tree], nodes?: [node] } }` (`/` is the root realm, a
+ * sub-realm is `path:<parent>/<child>`) of the journeys of each realm, as `GET` answers them from a tenant: a tree is a tree skeleton
+ * (`_id`, `entryNodeId`, `nodes`, `staticNodes`, ...), a node is a node skeleton (`_id`, `_type: { _id }`, ...; an inner node of a page
+ * node is a node too). The fake serves them as AM does and keeps them in memory: the list of the trees of the realm
+ * (`GET .../authenticationtrees/trees?_queryFilter=true`), one tree (`GET .../trees/<id>`, `404` for an id that is not held), one node
+ * (`GET .../authenticationtrees/nodes/<type>[/<version>]/<id>`, `404` for a type or an id that is not held), and `PUT` of either, which
+ * stores the body (the `_id` of the path wins) and answers it with `200`. A `DELETE` is not served (`404`), so that a test that must never
+ * delete says so with a pattern. A realm that the object does not name answers as without the store. It is checked before
+ * FAKE_AM_JOURNEYS_FILE and FAKE_AM_TREES. A failing read or write is made with FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_ENFORCE_JOURNEY_REFERENCES=1 makes the delete of a journey (`DELETE .../authenticationtrees/trees/<journey>`)
  * answer `400` while an OAuth2 client of the realm of the request in FAKE_AM_AGENTS_FILE
  * (`advancedOAuth2ClientConfig.treeName`) or a SAML provider of FAKE_AM_SAML_FILE
@@ -353,7 +379,11 @@
  * is) and changes: `DELETE /environment/telemetry/<category>/<id>` removes the exporter and answers it (`404` for a category
  * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
  * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
- * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS. `PUT /environment/telemetry/<category>/<id>` (the body is the
+ * exporter) replaces the exporter of that id or adds it and answers `200` with the body; a category that the object does not hold
+ * answers `404`. FAKE_AM_TELEMETRY_LIMIT=<n> makes the tenant hold at most n exporters in all: a `PUT` of an exporter that it does not
+ * hold yet, when it holds n, answers `409` with the message `maximum number of exporters reached` (as the tenant did when a second
+ * exporter was pushed to a tenant that allows one).
  * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
  * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
  * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
@@ -406,15 +436,22 @@
  * tenant that holds none of them; the request log shows every body. It is checked last, after the empty
  * collections, so every route above still wins and a read that nothing serves still answers `404`. A write that must
  * fail is one of FAKE_AM_FAIL_REQUESTS, which is checked first.
+ * FAKE_AM_LOG_EVENTS_FILE=<path> names a JSON array of log events (`source`, `timestamp`, `payload`) the fake
+ * serves as the Log API tail, `GET /monitoring/logs/tail?source=<source>[,<source>]`: the first call (one without a
+ * `_pagedResultsCookie`) answers with the events of the sources it names, every call after it, which carries the
+ * cookie the first answer gave, with none, as a tail does when nothing new was logged. A source that no event names
+ * answers with an empty list.
  * FAKE_AM_LOG_API_KEYS_FILE=<path> names a JSON array of log API keys
  * (`api_key_id`, `name`) the fake serves as the log API key list (`GET /keys`)
  * and one key (`GET /keys/<id>`), and it makes the fake answer the OAuth2
  * authorize and access token calls a cloud login with a user name and password
  * makes.
  */
+import './FakeAmAuthzIga.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import './FakeAmSaml.mjs';
 
 const recordPath = process.env.FAKE_AM_RECORD;
 // A plain login's session lasts until 2099 unless FAKE_AM_SESSION_TTL_SECONDS
@@ -452,6 +489,7 @@ const idmSchemaProperties = readJson(
   process.env.FAKE_AM_IDM_SCHEMA_PROPERTIES_FILE
 );
 const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
+const managedObjectsStore = process.env.FAKE_AM_MANAGED_OBJECTS_STORE === '1';
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
 const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
@@ -488,6 +526,7 @@ const promotion = promotionScript && {
 const emptyCollections = process.env.FAKE_AM_EMPTY_COLLECTIONS === '1';
 const acceptWrites = process.env.FAKE_AM_ACCEPT_WRITES === '1';
 const logApiKeys = readJson(process.env.FAKE_AM_LOG_API_KEYS_FILE);
+const logEvents = readJson(process.env.FAKE_AM_LOG_EVENTS_FILE);
 const oauth2Clients = (process.env.FAKE_AM_OAUTH2_CLIENTS ?? '')
   .split(',')
   .filter(Boolean);
@@ -556,7 +595,14 @@ const scriptStore = Array.isArray(scriptFile)
 const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
+// the stateful store of the environment secrets (FAKE_AM_ESV_SECRETS_FILE): the writes change it
+const esvSecretStore = readJson(process.env.FAKE_AM_ESV_SECRETS_FILE);
 const variables = idList(process.env.FAKE_AM_VARIABLES);
+// the stateful store of the environment variables (FAKE_AM_VARIABLES_FILE): a PUT changes it
+const variableStore = readJson(process.env.FAKE_AM_VARIABLES_FILE)?.map(
+  (variable) => ({ ...variable })
+);
+const telemetryLimit = Number(process.env.FAKE_AM_TELEMETRY_LIMIT) || 0;
 const services = idList(process.env.FAKE_AM_SERVICES);
 // the stateful store of the services of each realm (FAKE_AM_SERVICES_FILE): a delete changes it
 const realmServices = readJson(process.env.FAKE_AM_SERVICES_FILE);
@@ -670,6 +716,25 @@ const journeys = (() => {
 const orphanNodes = (() => {
   const wanted = readJson(process.env.FAKE_AM_NODES_FILE);
   return wanted ? new Map(Object.entries(wanted)) : undefined;
+})();
+// the trees and nodes of each realm (FAKE_AM_JOURNEY_STORE_FILE), which a PUT changes
+const journeyStore = (() => {
+  const wanted = readJson(process.env.FAKE_AM_JOURNEY_STORE_FILE);
+  if (!wanted) return undefined;
+  return new Map(
+    Object.entries(wanted).map(([realm, { trees = [], nodes = [] }]) => [
+      realm,
+      {
+        trees: new Map(trees.map((tree) => [tree._id, structuredClone(tree)])),
+        nodes: new Map(
+          nodes.map((node) => [
+            `${node._type._id}/${node._id}`,
+            structuredClone(node),
+          ])
+        ),
+      },
+    ])
+  );
 })();
 const samlProviders = (() => {
   const wanted = readJson(process.env.FAKE_AM_SAML_FILE);
@@ -1374,12 +1439,73 @@ function serveIdmSchemaProperty(req, body, send) {
   return true;
 }
 
+/** A managed object as the fake answers it: with its `_id` and a `_rev`, its own or a hash of its content. */
+function managedObjectAnswer(object) {
+  return {
+    _id: object._id,
+    _rev: createHash('sha1').update(JSON.stringify(object)).digest('hex'),
+    ...object,
+  };
+}
+
+/**
+ * Serves one object of a held type as a store (`FAKE_AM_MANAGED_OBJECTS_STORE`): `GET
+ * /openidm/managed/<type>/<id>` (`404` for one that is not held, `_fields` as in the list) and `PUT` of
+ * the same path, which replaces the object or creates it (`412` when `If-None-Match: *` names one that is
+ * held). The store also lets the list take the filter `name eq '<name>'` (see `serveManagedObjects`).
+ * Returns false when the request is not one of them or there is no such store.
+ * `send(status, payload)` writes the answer.
+ */
+function serveManagedObject(req, body, send) {
+  if (!managedObjects || !managedObjectsStore) return false;
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const route = pathname.match(/\/openidm\/managed\/([^/]+)\/([^/]+)$/);
+  if (!route || !Object.hasOwn(managedObjects, route[1])) return false;
+  const objects = managedObjects[route[1]];
+  const id = decodeURIComponent(route[2]);
+  const at = objects.findIndex((object) => object._id === id);
+  if (req.method === 'GET') {
+    if (at < 0) {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    } else {
+      send(
+        200,
+        selectFields(
+          managedObjectAnswer(objects[at]),
+          searchParams.get('_fields'),
+          ['_rev']
+        )
+      );
+    }
+    return true;
+  }
+  if (req.method === 'PUT') {
+    if (at >= 0 && req.headers['if-none-match'] === '*') {
+      send(412, {
+        code: 412,
+        reason: 'Precondition Failed',
+        message: 'the object exists',
+      });
+      return true;
+    }
+    const { _rev, ...posted } = body ? JSON.parse(body) : {};
+    const stored = { ...posted, _id: id };
+    if (at < 0) objects.push(stored);
+    else objects[at] = stored;
+    send(at < 0 ? 201 : 200, managedObjectAnswer(stored));
+    return true;
+  }
+  return false;
+}
+
 /**
  * Answers the list of the managed objects of a type (`GET /openidm/managed/<type>?_queryFilter=true`)
  * from `managedObjects`, or returns false when the request is not one, the type is not held, or
- * there is no such store. `send(status, payload)` writes the answer.
+ * there is no such store. With `FAKE_AM_MANAGED_OBJECTS_STORE` it also reads and writes one object
+ * of a held type (see `serveManagedObject`). `send(status, payload)` writes the answer.
  */
-function serveManagedObjects(req, send) {
+function serveManagedObjects(req, body, send) {
+  if (serveManagedObject(req, body, send)) return true;
   const { pathname, searchParams } = new URL(req.url, 'http://fake');
   const type = pathname.match(/\/openidm\/managed\/([^/]+)$/)?.[1];
   if (
@@ -1393,7 +1519,12 @@ function serveManagedObjects(req, send) {
   }
   const refuse = (message) =>
     send(400, { code: 400, reason: 'Bad Request', message });
-  if (searchParams.get('_queryFilter') !== 'true') {
+  // with the store a list is also narrowed to one name, as the read of an application by its name asks
+  const filter = searchParams.get('_queryFilter');
+  const named = managedObjectsStore
+    ? filter.match(/^name eq '((?:[^'\\]|\\.)*)'$/)?.[1].replace(/\\(.)/g, '$1')
+    : undefined;
+  if (filter !== 'true' && named === undefined) {
     refuse('the fake tenant lists managed objects by the filter true only');
     return true;
   }
@@ -1409,16 +1540,14 @@ function serveManagedObjects(req, send) {
     );
     return true;
   }
-  const objects = managedObjects[type];
+  const objects = managedObjects[type].filter(
+    (object) => named === undefined || object.name === named
+  );
   const offset = cookie === null ? 0 : Number(cookie);
   const end = pageSize === null ? objects.length : offset + Number(pageSize);
   const result = objects.slice(offset, end).map((object) =>
     selectFields(
-      {
-        _id: object._id,
-        _rev: createHash('sha1').update(JSON.stringify(object)).digest('hex'),
-        ...object,
-      },
+      managedObjectAnswer(object),
       searchParams.get('_fields'),
       ['_rev']
     )
@@ -1584,6 +1713,96 @@ const passwordCallback = () => ({
   input: [{ name: 'IDToken2', value: '' }],
 });
 
+/** A secret of the store as the tenant answers it: everything but its versions. */
+const esvSecretAnswer = ({ versions, ...secret }) => secret;
+
+/** A version of a secret as the tenant answers it: never its value. */
+const esvVersionAnswer = ({ valueBase64, createDate, ...version }) => ({
+  createDate: createDate ?? '2020-01-01T00:00:00.000Z',
+  ...version,
+});
+
+/** Serves the environment secrets of the store (FAKE_AM_ESV_SECRETS_FILE, see the head of this file). */
+function serveEsvSecrets(req, pathname, body, send) {
+  const notFound = () => send(404, { code: 404, message: 'not found' });
+  const refused = (message) =>
+    send(400, { code: 400, reason: 'Bad Request', message });
+  const parts = pathname
+    .split('/environment/secrets')[1]
+    .split('/')
+    .filter(Boolean)
+    .map(decodeURIComponent);
+  if (parts.length === 0) {
+    return send(200, {
+      result: esvSecretStore.map(esvSecretAnswer),
+      pagedResultsCookie: null,
+      totalPagedResultsPolicy: 'EXACT',
+      totalPagedResults: esvSecretStore.length,
+      remainingPagedResults: -1,
+    });
+  }
+  const [id, part, number] = parts;
+  const held = esvSecretStore.find((secret) => secret._id === id);
+  if (part === undefined) {
+    if (req.method === 'PUT') {
+      if (held) return refused('Failed to create secret, the secret already exists');
+      const { valueBase64, ...posted } = JSON.parse(body);
+      const created = {
+        _id: id,
+        ...posted,
+        activeVersion: '1',
+        loadedVersion: '',
+        loaded: false,
+        lastChangeDate: '2020-01-01T00:00:00.000Z',
+        versions: [
+          { version: '1', status: 'ENABLED', loaded: false, valueBase64 },
+        ],
+      };
+      esvSecretStore.push(created);
+      return send(200, esvSecretAnswer(created));
+    }
+    if (!held) return notFound();
+    if (req.method === 'DELETE') {
+      esvSecretStore.splice(esvSecretStore.indexOf(held), 1);
+    }
+    return send(200, esvSecretAnswer(held));
+  }
+  if (!held || part !== 'versions') return notFound();
+  if (number === undefined) {
+    if (req.method === 'GET') {
+      return send(200, held.versions.map(esvVersionAnswer));
+    }
+    const { valueBase64 } = JSON.parse(body);
+    const active = held.versions.find(
+      (version) => version.version === held.activeVersion
+    );
+    if (active && active.valueBase64 === valueBase64) {
+      return send(200, esvVersionAnswer(active));
+    }
+    const created = {
+      version: String(
+        1 + Math.max(0, ...held.versions.map((v) => Number(v.version)))
+      ),
+      status: 'ENABLED',
+      loaded: false,
+      valueBase64,
+    };
+    held.versions.unshift(created);
+    held.activeVersion = created.version;
+    held.loaded = false;
+    return send(200, esvVersionAnswer(created));
+  }
+  const version = held.versions.find((entry) => entry.version === number);
+  if (!version) return notFound();
+  if (req.method === 'DELETE') {
+    if (number === held.activeVersion) {
+      return refused('The active version cannot be destroyed');
+    }
+    version.status = 'DESTROYED';
+  }
+  return send(200, esvVersionAnswer(version));
+}
+
 const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (chunk) => (body += chunk));
@@ -1663,6 +1882,21 @@ const server = http.createServer((req, res) => {
         return res.end(answering.text);
       }
       return send(answering.status ?? 200, answering.body ?? null);
+    }
+    if (
+      logEvents &&
+      req.method === 'GET' &&
+      req.url.startsWith('/monitoring/logs/tail?')
+    ) {
+      const query = new URL(req.url, 'http://fake').searchParams;
+      const sources = (query.get('source') ?? '').split(',');
+      return send(200, {
+        result: query.has('_pagedResultsCookie')
+          ? []
+          : logEvents.filter((event) => sources.includes(event.source)),
+        pagedResultsCookie: 'fake-tail-cookie',
+        remainingPagedResults: 0,
+      });
     }
     if (logApiKeys && req.method === 'GET' && req.url === '/keys') {
       return send(200, { result: logApiKeys });
@@ -2074,6 +2308,9 @@ const server = http.createServer((req, res) => {
           })
         : send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
     }
+    if (esvSecretStore && /\/environment\/secrets(\/|$)/.test(pathname)) {
+      return serveEsvSecrets(req, pathname, body, send);
+    }
     if (secrets && pathname.endsWith('/environment/secrets')) {
       return send(200, {
         result: secrets.map((_id) => ({
@@ -2112,6 +2349,61 @@ const server = http.createServer((req, res) => {
         if (index >= 0) secrets.splice(index, 1);
       }
       return send(200, {});
+    }
+    if (variableStore && /\/environment\/variables(\/|$)/.test(pathname)) {
+      if (pathname.endsWith('/environment/variables')) {
+        if (req.method === 'GET') {
+          return send(200, {
+            result: variableStore,
+            pagedResultsCookie: null,
+            totalPagedResultsPolicy: 'EXACT',
+            totalPagedResults: variableStore.length,
+            remainingPagedResults: -1,
+          });
+        }
+      } else {
+        const _id = decodeURIComponent(
+          pathname.split('/environment/variables/')[1]
+        );
+        const held = variableStore.find((variable) => variable._id === _id);
+        if (req.method === 'GET') {
+          return held
+            ? send(200, held)
+            : send(404, { code: 404, message: 'not found' });
+        }
+        if (req.method === 'PUT') {
+          let posted;
+          try {
+            posted = JSON.parse(body);
+          } catch {
+            return send(400, {
+              code: 400,
+              reason: 'Bad Request',
+              message: 'the fake tenant takes a variable as JSON',
+            });
+          }
+          const stored = held ?? {
+            _id,
+            expressionType: posted.expressionType,
+          };
+          stored.valueBase64 = posted.valueBase64;
+          stored.description = posted.description;
+          stored.loaded = false;
+          stored.lastChangedBy = 'fake-service-account';
+          stored.lastChangeDate = '2020-01-01T00:00:00.000Z';
+          if (!held) variableStore.push(stored);
+          return send(200, stored);
+        }
+        if (
+          req.method === 'POST' &&
+          new URL(req.url, 'http://fake').searchParams.get('_action') ===
+            'setDescription'
+        ) {
+          if (!held) return send(404, { code: 404, message: 'not found' });
+          held.description = JSON.parse(body || '{}').description;
+          return send(200, '');
+        }
+      }
     }
     if (variables && pathname.endsWith('/environment/variables')) {
       return send(200, {
@@ -2238,6 +2530,61 @@ const server = http.createServer((req, res) => {
         if (index === -1) return send(404, { code: 404, message: 'not found' });
         const [removed] = held.splice(index, 1);
         return send(200, { _id: removed.secretId, ...removed });
+      }
+    }
+    if (journeyStore && pathname.includes('/authenticationtrees/')) {
+      // the realm of the path: the root realm has no `/realms/<name>`, and a sub-realm has one for each part of its path
+      const named = pathname
+        .match(/\/realms\/root((?:\/realms\/[^/]+)*)\/realm-config\//)?.[1]
+        ?.split('/')
+        .filter((_part, at) => at > 0 && at % 2 === 0)
+        .map(decodeURIComponent);
+      const realmKey =
+        !named || named.length === 0
+          ? '/'
+          : named.length === 1
+            ? named[0]
+            : `path:${named.join('/')}`;
+      const held = journeyStore.get(realmKey);
+      const notHeld = () =>
+        send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+      if (held) {
+        const treeAt = pathname.match(/\/authenticationtrees\/trees\/([^/]+)$/);
+        const nodeAt = pathname.match(
+          /\/authenticationtrees\/nodes\/([^/]+)(?:\/[^/]+)?\/([^/]+)$/
+        );
+        if (pathname.endsWith('/authenticationtrees/trees') && req.method === 'GET') {
+          const result = [...held.trees.values()];
+          return send(200, {
+            result,
+            resultCount: result.length,
+            pagedResultsCookie: null,
+            totalPagedResultsPolicy: 'EXACT',
+            totalPagedResults: result.length,
+            remainingPagedResults: -1,
+          });
+        }
+        if (treeAt && ['GET', 'PUT'].includes(req.method)) {
+          const id = decodeURIComponent(treeAt[1]);
+          if (req.method === 'GET') {
+            return held.trees.has(id) ? send(200, held.trees.get(id)) : notHeld();
+          }
+          const stored = { ...(body ? JSON.parse(body) : {}), _id: id };
+          held.trees.set(id, stored);
+          return send(200, stored);
+        }
+        if (nodeAt && ['GET', 'PUT'].includes(req.method)) {
+          const key = `${decodeURIComponent(nodeAt[1])}/${decodeURIComponent(nodeAt[2])}`;
+          if (req.method === 'GET') {
+            return held.nodes.has(key) ? send(200, held.nodes.get(key)) : notHeld();
+          }
+          const stored = {
+            ...(body ? JSON.parse(body) : {}),
+            _id: decodeURIComponent(nodeAt[2]),
+          };
+          held.nodes.set(key, stored);
+          return send(200, stored);
+        }
       }
     }
     if (journeys) {
@@ -2565,6 +2912,38 @@ const server = http.createServer((req, res) => {
         (part) => part && decodeURIComponent(part)
       );
       if (req.method === 'GET' && !category) return send(200, telemetry);
+      if (req.method === 'PUT' && category) {
+        let posted;
+        try {
+          posted = JSON.parse(body);
+        } catch {
+          return send(400, {
+            code: 400,
+            reason: 'Bad Request',
+            message: 'the fake tenant takes an exporter as JSON',
+          });
+        }
+        if (!Object.hasOwn(telemetry, category)) {
+          return send(404, {
+            code: 404,
+            reason: 'Not Found',
+            message: 'Not Found',
+          });
+        }
+        const held = telemetry[category];
+        const index = held.findIndex((exporter) => exporter?.id === id);
+        const total = Object.values(telemetry).flat().length;
+        if (index < 0 && telemetryLimit > 0 && total >= telemetryLimit) {
+          return send(409, {
+            code: 409,
+            reason: 'Conflict',
+            message: 'maximum number of exporters reached',
+          });
+        }
+        if (index >= 0) held[index] = posted;
+        else held.push(posted);
+        return send(200, posted);
+      }
       if (req.method === 'DELETE' && category) {
         const held = Array.isArray(telemetry[category])
           ? telemetry[category]
@@ -2625,7 +3004,7 @@ const server = http.createServer((req, res) => {
     }
     if (serveCirclesOfTrust(req, send)) return;
     if (serveInternalRoles(req, body, send)) return;
-    if (serveManagedObjects(req, send)) return;
+    if (serveManagedObjects(req, body, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {
       const query = new URL(req.url, 'http://fake').searchParams;
       const cap = Number(process.env.FAKE_AM_USERS_CAP ?? Infinity);

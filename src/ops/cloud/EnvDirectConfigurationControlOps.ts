@@ -2,8 +2,8 @@ import {
   frodo,
   type DirectConfigurationSessionState,
 } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../../utils/Console';
-import { sleep } from '../../utils/FrConfig';
+import { sleep } from '../../utils/configtree/FrConfig';
+import { printError, printMessage } from '../../utils/terminal/Console';
 
 const APPLIED_MESSAGE = `Configuration applied and direct configuration session ended. Use 'frodo dcc session init' to start a new session.`;
 

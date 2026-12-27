@@ -3,8 +3,8 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { pulledFilePath } from '../../src/utils/ConfigTreePath.ts';
-import { fsFileSetReader } from '../../src/utils/FsFileSetReader.ts';
-import { fsFileSetWriter } from '../../src/utils/FsFileSetWriter.ts';
+import { fsFileSetReader } from '../../src/utils/configtree/FsFileSetReader.ts';
+import { fsFileSetWriter } from '../../src/utils/configtree/FsFileSetWriter.ts';
 import {
   leftoverFolders,
   makeTemporaryFolder,

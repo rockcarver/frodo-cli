@@ -1,7 +1,8 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { printMessage } from '../../utils/Console.js';
+import { markSecret } from '../../utils/interactive/SecretOptions';
+import { printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand.js';
 
 const { trainAA } = frodo.admin;
@@ -20,16 +21,20 @@ export default function setup() {
   program
     .description('Train Auto Access model.')
     .addOption(
-      new Option(
-        '--api-key <key>',
-        'API key to authenticate to training journey.'
-      ).default('')
+      markSecret(
+        new Option(
+          '--api-key <key>',
+          'API key to authenticate to training journey.'
+        ).default('')
+      )
     )
     .addOption(
-      new Option(
-        '--api-secret <secret>',
-        'API secret to authenticate to training journey.'
-      ).default('')
+      markSecret(
+        new Option(
+          '--api-secret <secret>',
+          'API secret to authenticate to training journey.'
+        ).default('')
+      )
     )
     .addOption(
       new Option(

@@ -8,7 +8,9 @@ import {
   type CIMDProfileSkeleton,
   type FrodoError,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -16,9 +18,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import { showCIMDProfileDeletePlan } from './CIMDProfileConfigOps';
 import { valueOf } from './utils/InheritedValue';
 import { safeTypedFilename } from './utils/SafeFilename';

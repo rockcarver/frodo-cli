@@ -14,11 +14,13 @@ described in the job sections that follow.)
 ```mermaid
 flowchart TD
     PR["PR to main<br/>or push to main"] --> CH["Detect code changes<br/>(skips tests for docs-only PRs)"]
-    CH -->|"guidance files, no code"| G["Validate guidance<br/>(decision records, skills, rule files, Dependabot policy)"]
+    CH -->|"guidance files, no code"| G["Validate guidance<br/>(decision records, skills, rule files, Record Keeper kit, Dependabot policy)"]
     PR --> B["Build<br/>(version bump, dist bundle)<br/>required check"]
     B --> T["Test (26, 1) to (26, 4)<br/>(the Jest suites, four shards in parallel)"]
     B --> X["Cross-Platform Tests<br/>(credential file permissions)"]
     T --> TG["Test gate<br/>required check"]
+    B --> TR["Test (lockfile refresh)<br/>(that branch only, no secret)"]
+    TR --> TG
     G --> TG
     PR -->|"workflow_dispatch only (release)"| RELPATH["Release path"]
 
@@ -58,9 +60,29 @@ The workflow runs on:
   and a `dry-run` flag (off by default; see [Dry run](#dry-run)). `premajor`
   starts (or continues) an `X.0.0-1` prerelease train for the next major. A
   release is dispatched on `main`: a real one (neither `ci-only` nor a dry
-  run) from any other ref is refused by the first step of the `Build` job.
+  run) from any other ref is refused by the `Build` job before the checkout.
 
 All releases are manual. There is no PR-label-based release-type logic.
+
+**Superseded runs.** The `concurrency` block of `pipeline.yml` cancels a run
+that a newer one has made obsolete: a new push to a pull request (a Dependabot
+rebase too) cancels the run that is still going for the same ref, and so does a
+new push to `main`. The one cost: a cancelled run for commit A on `main` leaves
+A without a green check of its own. The newer run is for B, which contains A,
+and it checks everything that A's run would have checked, so that is the run
+to read. A push that starts no run (only files that the push trigger ignores)
+cancels nothing. A `workflow_dispatch` run, a release or a `ci-only` run by
+hand, is never cancelled: the group is `pipeline-<event>-<ref>`, so a dispatch
+never shares a group with a push or a pull request, and its own
+`cancel-in-progress` is false. A second dispatch on the same ref waits (pending)
+behind the one that is running, so two releases never run side by side; a third
+dispatch replaces the pending second, which is a run that has not started, not
+a running release. `test/unit/PipelineClassification.test.js` fills in both
+lines for the three events. `cancel-in-progress` is true for every event but a
+dispatch, so a fourth event in `on:` (a schedule, a merge group) would be
+cancelled by a newer run unless someone decides otherwise: the same test lists
+the three events, and fails when a fourth appears until the group and
+`cancel-in-progress` have been looked at.
 
 ### Branch protection
 
@@ -77,6 +99,58 @@ ruleset's bypass: the Release job authenticates with the org-wide
 the admin bypass admits. The GitHub Actions app cannot be a bypass actor —
 `GITHUB_TOKEN` pushes to `main` are rejected by the required status checks.
 
+## Lockfile refresh (scheduled)
+
+`lockfile-refresh.yml` is not part of the pipeline: it runs every week and by
+hand. It moves `package-lock.json` to the newest versions that the ranges of
+`package.json` allow and that are at least 7 days old, and opens one pull
+request from the branch `automated/lockfile-refresh`, or updates it. Dependabot
+moves only what `package.json` names, so a package further down the tree
+otherwise stays where it is until something else moves it.
+
+- `package.json` is not changed and nothing is forced, so the exact pin of
+  `@rockcarver/frodo-lib` stays. A version that came to `main` within the last 7
+  days is left as it is, so that it is not moved back. A new version that is
+  younger than 7 days fails the run.
+- The branch is pushed and the pull request opened with `FRODO_CI_PAT`, because
+  what `GITHUB_TOKEN` pushes starts no checks. The token needs
+  `Contents` and `Pull requests` (read and write). Only the job that runs no
+  npm gets it.
+- It is never merged automatically
+  ([core 0023](decisions/core/0023-dependency-updates-arrive-late-and-only-tooling-merges-without-a-person.md)).
+- A commit of a person on the open pull request stops the updates of it until
+  it is merged or closed.
+
+### What the CI of the refresh pull request gets
+
+The pull request brings dependency versions that nobody has looked at yet, and
+its checks run them. So `pipeline.yml` treats the branch
+`automated/lockfile-refresh` as GitHub treats a Dependabot pull request: **no
+secret, and a token that only reads**.
+
+- `Test` (which gets `FRODO_MASTER_KEY`) is skipped for the branch and
+  `Test (lockfile refresh)` runs the same suites in the same shards without it.
+  Suites that need the master key skip, as on a Dependabot pull request. It is
+  a job of its own because a job that is skipped is sent no secret, while a
+  condition around the value of one step would still send it to the runner.
+- `Test gate` expects the one of the two that belongs to the run to have passed
+  and the other to be skipped.
+- `linux-x64-binary-release` builds the binary without waiting for tests on
+  this branch. It does not need the new job: a skipped job further up would
+  skip the release jobs.
+- `Build`, both test jobs and the binary job have `contents: read` and no
+  `id-token` on every run.
+- The other workflows of a pull request either run code of `main` only or do
+  not start for a change of `package-lock.json`.
+- A run on the branch that is not a pull request, a push or a dispatch of any
+  kind, fails in the first step of the `Build` job: it would not be treated as
+  above. Every job that gets a secret needs `Build`, directly or through
+  another job, so all of them are skipped.
+
+`test/unit/PipelineClassification.test.js` fails when a job that runs for the
+branch refers to a secret, or runs `npm` with a token that can write, and when
+a job with a secret could run after a failed `Build`.
+
 ## Pipeline Jobs
 
 ### Detect code changes
@@ -89,13 +163,27 @@ which answers two questions:
 
 - `code`: is the long test matrix needed? `code=false` only when **every** file
   is on the non-code list: root `*.md`, `docs/`, `LICENSE`, `.claude/skills/`,
-  `.github/instructions/`, issue templates, the Issue Concierge's folder
-  `issue-concierge/` and pin `issue-concierge.yml`,
+  `.claude/rules/`, `.github/instructions/`, issue and pull request templates
+  (`.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE/`,
+  `.github/PULL_REQUEST_TEMPLATE.md`), the Issue Concierge's folder
+  `issue-concierge/` and pin `issue-concierge.yml`, the Record Keeper's pin
+  `record-keeper.yml` and folder `record-keeper/`,
   scripts and every workflow file under `.github/workflows/` except
   `pipeline.yml` itself. Anything else counts as code, including
-  `package.json` and the lockfile. The pipeline and the classifier
+  `package.json`, the lockfile and `.gitattributes` (in frodo-lib it decides
+  how golden files are checked out). The pipeline and the classifier
   (`.github/scripts/classify-changes*`) are on that list too but count as code,
-  because they decide what judges a pull request. An empty list, API errors,
+  because they decide what judges a pull request. So do four documents that
+  tests of the `Test` job read, in `ALWAYS_CODE` of the script: `MIGRATION.md`
+  (fifteen test files read it, to check its entries for removed and renamed
+  commands and options), `docs/BROWSER_LOGIN.md` (`AccessCommandAreas.test.js`),
+  `docs/ESV_PLACEHOLDER_RECOVERY.md` (`EsvPlaceholderRecoveryGuide.test.js`,
+  `UnresolvedEsvOption.test.js`) and `docs/SECURITY_WORKFLOW.md`
+  (`SecurityWorkflowHelp.test.js`). `.github/README.md` is read by that last
+  test too; it is code already, because the Markdown rule matches the root only.
+  These tests start the binary or a fake tenant, so the guidance job cannot
+  stand in for them. A document that a `Test` test starts to read goes into
+  `ALWAYS_CODE`, with a row in `ClassifyChanges.test.js`. An empty list, API errors,
   more than 3000 changed files, pushes, `workflow_dispatch` and release runs
   all resolve to `code=true`, so the filter can only ever skip work, never hide
   it. To run everything for a change the filter skipped, see
@@ -103,16 +191,18 @@ which answers two questions:
 - `guidance`: does a file change that a guidance test reads? Only meaningful
   with `code=false` (with code, `Test` runs the same tests). The list is
   `GUIDANCE` in the script: `docs/decisions/`, `AGENTS.md`, `CLAUDE.md`,
-  `docs/CONTRIBUTE.md`, `.claude/skills/`, `.github/instructions/` and the
+  `docs/CONTRIBUTE.md`, `.claude/skills/`, `.claude/rules/`,
+  `.github/instructions/`, the Record Keeper's kit `.github/record-keeper/`
+  (`test/unit/DecisionRecords.test.js` runs its `validate` and reads its
+  settings) and the
   Dependabot policy of [core 0023](decisions/core/0023-dependency-updates-arrive-late-and-only-tooling-merges-without-a-person.md):
   `.github/dependabot.yml` and `.github/workflows/dependabot-auto-merge.yml`
   (the policy is decided by the shared action
   `gearsnlevers/dependabot-auto-merge-action`, pinned in that workflow;
-  `test/unit/DependabotPolicy.test.js` reads both files). One more test reads a
-  folder that is on neither list: `test/unit/ClaudeRules.test.js` compares
-  `.claude/rules/` with `.github/instructions/` ([core 0026](decisions/core/0026-agent-guidance-has-one-source-and-per-tool-copies-are-generated-from-it.md)),
-  so a pull request that changes `.claude/rules/` counts as code and runs the
-  whole matrix, where the guidance tests run too.
+  `test/unit/DependabotPolicy.test.js` reads both files).
+  `test/unit/ClaudeRules.test.js` compares `.claude/rules/` with
+  `.github/instructions/` ([core 0026](decisions/core/0026-agent-guidance-has-one-source-and-per-tool-copies-are-generated-from-it.md)),
+  so both folders are guidance.
 
 The script is read from the pull request's **base** commit (the contents API
 at `base.sha`), never from its head: a pull request does not choose the rules
@@ -136,27 +226,35 @@ the files the classifier calls non-code:
 
 - documentation: `docs/`, `README.md`, `CODE_OF_CONDUCT.md`, and every other
   Markdown file in the repository root (`AGENTS.md`, `CLAUDE.md`, ...);
-- `LICENSE` and `.claude/skills/`;
-- under `.github/`: `instructions/`, `ISSUE_TEMPLATE/`, `CODEOWNERS`,
-  `dependabot.yml` and `copilot-instructions.md`;
+- `LICENSE`, `.claude/skills/` and `.claude/rules/`;
+- under `.github/`: `instructions/`, `ISSUE_TEMPLATE/`, `PULL_REQUEST_TEMPLATE/`,
+  `PULL_REQUEST_TEMPLATE.md` (and `pull_request_template.md`), `CODEOWNERS`,
+  `dependabot.yml`, `copilot-instructions.md`, and the Record Keeper's pin
+  `record-keeper.yml` and folder `record-keeper/`;
 - the Issue Concierge's files: its pin `.github/issue-concierge.yml`, its folder
   `.github/issue-concierge/`, `.github/aw/`, and the scripts
   (`.github/scripts/*.mjs`) and workflow definitions (`.github/workflows/*.yml`
   and `*.md`) it installs.
 
 Some of these are guidance files that a test reads (`docs/decisions/`,
-`AGENTS.md`, `CLAUDE.md`, `.claude/skills/`, `.github/instructions/`,
-`.github/dependabot.yml` and the Dependabot auto-merge workflow). A pull
+`AGENTS.md`, `CLAUDE.md`, `.claude/skills/`, `.claude/rules/`,
+`.github/instructions/`, `.github/record-keeper/`, `.github/dependabot.yml` and
+the Dependabot auto-merge workflow). A pull
 request that changes them runs the fast `Validate guidance` job; the push after
 the merge does not repeat it, as it has never repeated it for `docs/decisions/`.
 `pipeline.yml` is on the list too, although the classifier counts it as code: a
 pull request that changes it runs everything, and the push after its merge does
-not. The classifier itself (`classify-changes.sh`) and files in deeper folders
-(other than a nested `README.md`) are not on the list: their push still runs
-everything. `test/unit/PipelineClassification.test.js` checks that nothing is
-ignored on push that the classifier counts as code. The list is allowed to be
-narrower than the classifier's, never wider. To run everything for a push that
-was skipped, see [Full CI by hand](#full-ci-by-hand).
+not. The same holds for the four documents that tests read and for
+`.github/README.md`. `*.md` and `docs/**` cannot leave the documents out
+(`paths-ignore` takes no negation), and `**/README.md` covers the README of
+`.github/`. Their pull request ran the long tests, and the push after the merge
+does not repeat them. The classifier itself (`classify-changes.sh`) and files in
+deeper folders (other than a nested `README.md`) are not on the list: their
+push still runs everything. `test/unit/PipelineClassification.test.js` checks
+that nothing else is ignored on push that the classifier counts as code, and
+names these exceptions. Apart from the files named here, the list is allowed to
+be narrower than the classifier's, never wider. To run everything for a push
+that was skipped, see [Full CI by hand](#full-ci-by-hand).
 
 A path that a guidance test starts to read goes into `GUIDANCE` in the script
 (and a fixture into `ClassifyChanges.test.js`) in the same pull request. A
@@ -164,14 +262,17 @@ known limit: deleting or renaming a file that a record or skill only *cites*
 (for example `docs/PIPELINE.md`) changes no guidance file, so the guidance
 tests do not run for it; the next pull request with code catches the stale
 citation. Change the citing record or skill in the same pull request to have
-it checked.
+it checked. Another: `test/unit/ConfigDeleteRemoved.test.js` walks the whole of
+`docs/` and `.github/` for the spelling of a removed command, so a documentation
+page that names one fails it only in the next pull request with code.
 
 ### Validate guidance
 
 `Validate guidance` runs when `code=false` and `guidance=true`: a pull request
 that changes decision records, skills, the agent entry points, instruction
-files, `.github/dependabot.yml` or the Dependabot auto-merge workflow and
-nothing else. It checks out the pull request head, runs `npm ci` and
+files, the rule files of Claude Code in `.claude/rules/`, the Record Keeper's
+kit in `.github/record-keeper/`, `.github/dependabot.yml` or the Dependabot
+auto-merge workflow and nothing else. It checks out the pull request head, runs `npm ci` and
 `npm run test:guidance`
 ([../tools/run-guidance-tests.mjs](../tools/run-guidance-tests.mjs)), which runs
 only `test/unit/DecisionRecords.test.js`, `test/unit/Skills.test.js`,
@@ -271,8 +372,8 @@ titles and descriptions of what merged.
   `CONNECT` tunnel to a self-signed https tenant (`--insecure`), with and
   without credentials in the proxy URL, that `NO_PROXY` keeps the proxy out of
   it, and that a proxy nobody listens on fails the command quickly with
-  nothing reaching the tenant. proxy-agent and the agents it loads on demand are
-  inlined into the bundle, so this is what notices a bundling change that
+  nothing reaching the tenant. The proxy agents that the library loads on demand
+  are inlined into the bundle, so this is what notices a bundling change that
   drops one. The library tests its own agents from source (frodo-lib issue
   [#982](https://github.com/rockcarver/frodo-lib/issues/982)). It needs the
   `openssl` command for the https cases (skipped without it, a failure when
@@ -309,8 +410,8 @@ titles and descriptions of what merged.
   fixture and over the real list of suites. Without `--shard` (`npm test`) the
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
-  repository root) to seconds, for the suites of 2 seconds or more (343 of
-  1,343 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  repository root) to seconds, for the suites of 2 seconds or more (357 of
+  1,409 on 18 December 2026). It is a **hint, never a fact**: a wrong, old or
   missing number costs balance, never correctness (a path that no longer exists
   is ignored, a file that cannot be read gives a warning and a split by file
   size). A suite that the file does not list is estimated at 1 second plus a
@@ -324,12 +425,10 @@ titles and descriptions of what merged.
   the file is. The quarter second is a choice, not a fit: it puts a large new
   suite ahead of the small ones, and it makes the printed loads (see "Reading
   the balance") larger than the suite time that a run measures. The file in
-  the repository was made by the recipe below from the Jest results of eight CI
-  runs of 9 and 10 December 2026 (five runs of the pull request that introduced
-  the shards, two runs of `main` after it was merged, one run of the pull request
-  that stopped tracking the build lock); its first
-  version, from five runs of 2 to 9 December on earlier code, listed 221 suites,
-  its second, from four runs of 9 December, 343.
+  the repository was made by the recipe below from the Jest results of four runs
+  of `main` on 18 December 2026 (357 suites); its earlier versions, from five
+  runs of 2 to 9 December on earlier code and from eight runs of 9 and 10
+  December, listed 221 and 343 suites.
 - **Refreshing it** is done by hand for now. A tool for it,
   `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
   Use the median of **at least three runs**, never one: runners differ in
@@ -418,8 +517,8 @@ titles and descriptions of what merged.
   other shards still run to the end because `fail-fast` is `false`. "Re-run
   failed jobs" repeats that one shard. Without the limit, `Test gate` and
   `linux-x64-binary-release` wait for the whole matrix and the pull request
-  cannot merge for up to six hours, and on `main` the next push queues behind
-  the hung run.
+  cannot merge for up to six hours, and on `main` the hung run stays until the
+  next push to `main` cancels it.
 - **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
   second of the four sets of suites that CI runs (and prints the sequencer's
   line); the sets are balanced by time, not quarters of a list in path order.
@@ -495,6 +594,9 @@ edit. Instead the ruleset requires the single, stable name `Test gate`, whose
 outcome is derived from the whole matrix — so the Node version list and the
 number of shards can change freely without ever touching repository settings.
 
+On the branch of the lockfile refresh the matrix is `Test (lockfile refresh)`
+and the `Test` matrix is skipped (see [Lockfile refresh](#lockfile-refresh-scheduled)).
+
 The job uses `if: ${{ !cancelled() }}` so it still runs (and fails) when a
 matrix leg is cancelled or skipped, which a plain `needs` alone would
 silently accept. A skip is only accepted when `Detect code changes` reported
@@ -525,6 +627,17 @@ archive a per-platform zip named `frodo-<os>-<arch>-<version>.zip`:
 macOS binaries are signed **immediately after** `--build-sea` (its output is
 unsigned) and the ditto zip is notarized with `xcrun notarytool submit
 --wait` before upload.
+
+Each binary job writes `THIRD-PARTY-NOTICES.txt` with
+`tools/third-party-notices.mjs --binary` and puts it into the zip beside the
+executable. In the Linux and Windows zips it lies in the same folder, so that
+the zip keeps one top folder, which the Homebrew formula relies on. The `Build`
+job writes the file of the npm package into its artifact, and `npm-release`
+fails before it publishes when the file is missing.
+
+Outside a release a run that cannot write the file passes with a warning. In a
+release the binary jobs fail for it (`NOTICES_REQUIRED`), and so does
+`npm-release`.
 
 ### npm-release
 
@@ -616,9 +729,9 @@ The version it reports is the one the next real release would take.
 
 A real release is the opposite: it publishes what the dispatched ref contains,
 and [core 0005](decisions/core/0005-releases-are-started-by-a-maintainer-through-the-pipeline.md)
-makes a release a dispatch on `main`. The first step of the `Build` job,
-`Refuse a release that is not dispatched from main`, fails a dispatch from any
-other ref that is neither `ci-only` nor a dry run. Every release job needs
+makes a release a dispatch on `main`. A step of the `Build` job in front of the
+checkout, `Refuse a release that is not dispatched from main`, fails a dispatch
+from any other ref that is neither `ci-only` nor a dry run. Every release job needs
 `Build`, so the run stops after a few seconds with an error that says to
 dispatch again with `--ref main`, and nothing is built or published. The
 refusal makes `Build` and `Test gate` fail on that run; when the ref has a pull
@@ -653,6 +766,32 @@ verified twice) and skips the tap commit if nothing changed. The stable and
 next formulas differ only in their install-time collision guard (stable
 refuses to clobber an installed `frodo-cli-next` pre-release and vice
 versa) — both install a binary named `frodo`.
+
+## Shipped dependencies (scheduled)
+
+`shipped-dependencies.yml` is not part of the pipeline: it runs every day and by
+hand, never for a pull request, a push or a release, and blocks none of them.
+It looks at two things:
+
+- **Packages.** It builds `main` (`dist/`, the npm package, and `dist-sea/`,
+  what the binaries are made of), lists the third party packages whose code is
+  in those bundles (read from the source maps, so a `devDependency` that is
+  bundled counts and tooling does not), adds what the bundled library brings
+  (the source map of the installed `@rockcarver/frodo-lib` with the lockfile of
+  its release tag), and asks https://osv.dev about those versions. Only public
+  package names and versions are sent there.
+- **Node.js.** It reads the version inside each executable of the latest
+  release and compares it with the security releases of nodejs.org.
+
+The list is attached to the run as `shipped-dependencies`: `shipped.cdx.json`
+(CycloneDX 1.5) and `findings.json`. Findings are kept in one issue labelled
+`no-auto-processing`, with a comment when a finding is new, closed when nothing
+is left. A maintainer who closes it keeps it closed until a finding appears that
+it does not list. A red run means that the check could not be made (the install,
+the build, a download, OSV, or a package of a bundle that is not in the
+lockfile); the issue then stays as it is. The job that installs and builds has
+read access only; the job that writes the issue installs nothing and runs only
+on `main`.
 
 ## Pipeline Maintenance
 

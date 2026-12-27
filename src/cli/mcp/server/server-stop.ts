@@ -5,8 +5,8 @@ import {
   removeMcpHttpLockfile,
   verifyMcpProcessIdentity,
 } from '../../../ops/McpServerLockfile.js';
-import c from '../../../utils/ColorTheme';
-import { printMessage } from '../../../utils/Console';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoStubCommand } from '../../FrodoCommand';
 
 type McpStopOptions = {
@@ -104,11 +104,11 @@ export default function setup() {
 
     const lockfile = readMcpHttpLockfile(port);
     if (!lockfile) {
+      // nothing to stop, so nothing needed doing (exit code 0, record 0074)
       printMessage(
-        `No MCP HTTP server lockfile for port ${port} (is it running? was it started with --transport http?).`,
-        'error'
+        `No MCP HTTP server lockfile for port ${port}: nothing to stop (is it running? was it started with --transport http?).`,
+        'info'
       );
-      process.exitCode = 1;
       return;
     }
 

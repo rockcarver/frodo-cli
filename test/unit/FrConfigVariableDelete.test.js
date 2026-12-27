@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of variables, without a tenant: the ops function
- * configManagerDeleteVariables (src/configManagerOps/FrConfigVariableOps.ts),
+ * configManagerDeleteVariables (src/ops/configManager/FrConfigVariableOps.ts),
  * which `frodo esv variable delete` runs for the plan of a dry run. The wiring of
  * the command is tested in RegularDeleteCommands.test.js.
  *
@@ -56,6 +56,7 @@ const printError = jest.fn((error, message) =>
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {},
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       constants: { CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud' },
@@ -88,7 +89,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError,
   verboseMessage: () => {},
@@ -96,19 +97,19 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   updateProgressIndicator: () => {},
   stopProgressIndicator: () => {},
 }));
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   csvEscape: (value) => value,
   escapePlaceholders: (value) => value,
   esvToEnv: (value) => value,
   friendlyTimestamp: () => 'now',
 }));
-jest.unstable_mockModule('../../src/utils/ImportItems', () => ({
+jest.unstable_mockModule('../../src/utils/operation/ImportItems', () => ({
   countItems: () => 0,
   recordImportOfFile: () => {},
 }));
 
 const { configManagerDeleteVariables } =
-  await import('../../src/configManagerOps/FrConfigVariableOps.ts');
+  await import('../../src/ops/configManager/FrConfigVariableOps.ts');
 
 const IDS = ['esv-alpha-one', 'esv-bravo-two', 'esv-zion-three'];
 

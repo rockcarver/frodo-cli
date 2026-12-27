@@ -13,8 +13,8 @@ import {
   importConfigEntityByIdFromFile,
   importManagedObjectFromFile,
 } from '../../ops/IdmOps';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -164,7 +164,7 @@ export default function setup() {
           const managedData = getManagedObjectsFromFiles([
             {
               content: fileData,
-              path: `${options.file.substring(0, options.file.lastIndexOf('/'))}/managed.idm.json`,
+              path: `${path.dirname(options.file)}/managed.idm.json`,
             },
           ]);
           if (!(await confirmSchemaChanges(managedData.objects, options.yes))) {

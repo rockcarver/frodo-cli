@@ -191,9 +191,9 @@ describe('the recovery guide for ESV placeholders in script text', () => {
     expect(text).toContain(
       'check script text only: a configuration file that they write is not checked'
     );
-    // the two commands that push a file set and check some of their paths only say which, in the words of their help
-    expect(text).toContain(
-      '`config push all-static` checks the files of every step, and its `journeys` step checks only the script text in a journey'
+    // the one command that pushes a file set and checks some of its paths only says which, in the words of its help
+    expect(text).not.toContain(
+      'its `journeys` step checks only the script text'
     );
     expect(text).toContain(
       '`config push oauth2-agents` refuses an agent but writes an OAuth2 client without a refusal'

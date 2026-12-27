@@ -51,8 +51,11 @@ import Variables from './config-manager-pull-variables';
 export default function setup() {
   const program = new FrodoStubCommand('frodo config pull')
     .withStability('experimental')
-    .description(
+    .summary(
       'Export configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).'
+    )
+    .description(
+      'Export configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).\n\nWhere an object holds a secret that the tenant answers in the clear, its file holds a variable, ${TYPE_REALM_OBJECT_MEMBER}, in its place and a warning names it; a push fills it from the variable of that name. The OAuth2 client files of `oauth-clients` and `oauth2-agents` do this for key sets only, and `raw` writes what the tenant answers.'
     );
 
   program.addCommand(All().name('all'));

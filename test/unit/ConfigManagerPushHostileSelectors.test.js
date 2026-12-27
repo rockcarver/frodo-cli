@@ -5,7 +5,7 @@ import { jest } from '@jest/globals';
 
 /**
  * A selector (`-i`, `-n`, `--name`) of a `config-manager push` command is an id or a name, never a
- * path. The nine commands that turn it into the name of a file or a folder are run here with
+ * path. The eight commands that turn it into the name of a file or a folder are run here with
  * selectors that are paths, on a real temporary tree that holds a decoy one and two levels above the
  * folder of the type (a file and a folder of the same name, so that any spelling of the path finds
  * something to read), with every file system call recorded and the library a fake that records what
@@ -19,6 +19,10 @@ import { jest } from '@jest/globals';
  * - the three agent types find the file of the id (`a/b` is `a%2Fb.json`),
  *   also for an id of 300 characters, and never a file that was made by hand in a sub-folder.
  *
+ * `push journeys` is not one of them: it runs through the file-set functions of the library, which refuse an id that is not one name
+ * and find the journey by the `_id` of its file, and the rows `push: a journey is named by a path`, `push: a journey is named by two dots`,
+ * `push: a journey is named by one dot` and `push: a journey is named a/b, a folder holds it as a%2Fb` of ConfigManagerJourneysFakeTenant.test.js run it against the real command.
+ *
  * The decision: a selector is an id or a name, never a path (the new record of this change). What
  * the options accept is in ConfigManagerSelectors.test.js, what an ops function does with an id that
  * is a name is in ConfigManagerPushSelectors.test.js, the helper itself is in ConfigTreePath.test.js.
@@ -29,8 +33,6 @@ const messages = () => printed.map((entry) => entry.msg).join('\n');
 
 /** Every call of the facade, as the path of the function; the file functions of `utils` are not recorded. */
 const libCalls = [];
-/** The trees that the library was asked to import, by the journeys command. */
-const importedTrees = [];
 const deep = (impl = {}, trail = 'frodo') =>
   new Proxy(function () {}, {
     get: (target, key) => {
@@ -65,38 +67,87 @@ const listsTheFolder = (agentType, trail) => async (reader, realm) => {
   return [];
 };
 
-/**
- * A push of the library for a type with one file for each object (the connector definitions, the remote proxies, the
- * organization privileges): it lists
- * the folder of the type through the reader that it is given and reads every file that is listed, as the library does, and
- * writes nothing. The CLI narrows what the library may read, so a file that the reader does not list is never read.
- */
-const listsTheFiles = (folder, trail) => async (reader) => {
-  for (const entry of (await reader.listDirectory(folder)) ?? []) {
-    if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
-    // only a file that is there is an object to import
-    if ((await reader.readFile(`${folder}/${entry.name}`)) === undefined) {
-      continue;
-    }
-    libCalls.push(`${trail}.importFile`);
-  }
-  return [];
+/** The selection of a push of the library, which is its last argument when it is given one. */
+const selectionOf = (args) => {
+  const last = args[args.length - 1];
+  return last && typeof last === 'object' && ('id' in last || 'name' in last)
+    ? last
+    : undefined;
 };
 
-/** The same for a type with a folder for each object (`<folder>/<name>/<name>.json`): the connector mappings. */
-const listsTheFolders = (folder, trail) => async (reader) => {
-  for (const entry of (await reader.listDirectory(folder)) ?? []) {
-    if (!entry.isDirectory) continue;
-    if (
-      (await reader.readFile(`${folder}/${entry.name}/${entry.name}.json`)) ===
-      undefined
-    ) {
-      continue;
+/**
+ * Records the import of each listed object that the selection names (all of them without a selection), and answers with the
+ * outcome of the library for a selection that nothing holds. A file that cannot be read as JSON holds nothing.
+ */
+const importsSelected = async (
+  reader,
+  paths,
+  select,
+  matches,
+  folder,
+  trail
+) => {
+  let held = 0;
+  for (const path of paths) {
+    const text = await reader.readFile(path);
+    // only a file that is there is an object to import
+    if (text === undefined) continue;
+    if (select) {
+      let object;
+      try {
+        object = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      if (!matches(object, select)) continue;
     }
+    held += 1;
     libCalls.push(`${trail}.importFile`);
   }
-  return [];
+  if (!select || held > 0) return [];
+  return [
+    {
+      id: select.id ?? select.name,
+      error: new Error(
+        `No file of the folder ${folder} holds the object that was selected.`
+      ),
+    },
+  ];
 };
+
+/**
+ * A push of the library for a type with one file for each object (the connector definitions, the remote proxies, the
+ * organization privileges): it lists the folder of the type through the reader that it is given, reads every file that is
+ * listed and imports the ones that the selection names, as the library does, and writes nothing.
+ */
+const listsTheFiles =
+  (folder, trail, matches) =>
+  async (reader, ...rest) =>
+    importsSelected(
+      reader,
+      ((await reader.listDirectory(folder)) ?? [])
+        .filter((entry) => !entry.isDirectory && entry.name.endsWith('.json'))
+        .map((entry) => `${folder}/${entry.name}`),
+      selectionOf(rest),
+      matches,
+      folder,
+      trail
+    );
+
+/** The same for a type with a folder for each object (`<folder>/<name>/<name>.json`): the connector mappings, the managed objects. */
+const listsTheFolders =
+  (folder, trail) =>
+  async (reader, ...rest) =>
+    importsSelected(
+      reader,
+      ((await reader.listDirectory(folder)) ?? [])
+        .filter((entry) => entry.isDirectory)
+        .map((entry) => `${folder}/${entry.name}/${entry.name}.json`),
+      selectionOf(rest),
+      (object, { name }) => object.name === name,
+      folder,
+      trail
+    );
 
 /** The working directory, which is `<root>/tree`. */
 let tree;
@@ -114,6 +165,9 @@ const lib = {
       realLib.frodo.utils.getFilePath(file, mkdirs),
     getWorkingDirectory: () => realLib.frodo.utils.getWorkingDirectory(),
     assertFileSetPath: (file) => realLib.frodo.utils.assertFileSetPath(file),
+    // the fill of a push is the library's: the narrowing of a named push reads each file as the push will
+    fillFileSetPlaceholders: (content) =>
+      realLib.frodo.utils.fillFileSetPlaceholders(content),
     readJsonFile: (file) => realLib.frodo.utils.readJsonFile(file),
     saveJsonToFile: (data, file) => {
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -157,38 +211,17 @@ const lib = {
     },
     'frodo.agent'
   ),
-  // the members that a command is asked to send something through; any other member is a deep fake
-  authn: deep(
-    {
-      journey: deep(
-        {
-          createSingleTreeExportTemplate: () => ({
-            tree: {},
-            nodes: {},
-            innerNodes: {},
-            scripts: {},
-          }),
-          // every journey of the batch is reported to the callback as imported
-          importJourneys: recorded(
-            'frodo.authn.journey.importJourneys',
-            async ({ trees }, options, callback) => {
-              importedTrees.push(trees);
-              for (const name of Object.keys(trees)) callback(undefined, name);
-            }
-          ),
-        },
-        'frodo.authn.journey'
-      ),
-    },
-    'frodo.authn'
-  ),
   idm: deep(
     {
       connector: deep(
         {
           pushConnectorDefinitionsConfig: recorded(
             'frodo.idm.connector.pushConnectorDefinitionsConfig',
-            listsTheFiles('sync/connectors', 'frodo.idm.connector')
+            listsTheFiles(
+              'sync/connectors',
+              'frodo.idm.connector',
+              (object, { name }) => object._id === `provisioner.openicf/${name}`
+            )
           ),
         },
         'frodo.idm.connector'
@@ -197,7 +230,11 @@ const lib = {
         {
           pushOrgPrivilegesConfig: recorded(
             'frodo.idm.config.pushOrgPrivilegesConfig',
-            listsTheFiles('org-privileges', 'frodo.idm.config')
+            listsTheFiles(
+              'org-privileges',
+              'frodo.idm.config',
+              (object, { id }) => object._id === id
+            )
           ),
         },
         'frodo.idm.config'
@@ -229,7 +266,11 @@ const lib = {
         {
           pushRemoteProxiesConfig: recorded(
             'frodo.idm.remoteProxy.pushRemoteProxiesConfig',
-            listsTheFiles('remote-proxies', 'frodo.idm.remoteProxy')
+            listsTheFiles(
+              'remote-proxies',
+              'frodo.idm.remoteProxy',
+              (object, { name }) => object._id === `external.idm/${name}`
+            )
           ),
         },
         'frodo.idm.remoteProxy'
@@ -257,12 +298,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const consoleNames = [
   ...fs
     .readFileSync(
-      new URL('../../src/utils/Console.ts', import.meta.url),
+      new URL('../../src/utils/terminal/Console.ts', import.meta.url),
       'utf8'
     )
     .matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
 ].map((match) => match[1]);
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...Object.fromEntries(consoleNames.map((name) => [name, () => {}])),
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
@@ -272,7 +313,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
     }),
 }));
 // the colours of the messages: the text as it is
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
@@ -280,15 +321,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerImportConnectors } =
-  await import('../../src/configManagerOps/FrConfigConnectorDefinitionsOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorDefinitionsOps.ts');
 const { configManagerImportMappings } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps.ts');
 const { configManagerImportManagedObjects } =
-  await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
+  await import('../../src/ops/configManager/FrConfigManagedObjectsOps.ts');
 const { configManagerImportOrgPrivileges } =
-  await import('../../src/configManagerOps/FrConfigOrgPrivilegesOps.ts');
-const { configManagerImportJourneys } =
-  await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
+  await import('../../src/ops/configManager/FrConfigOrgPrivilegesOps.ts');
 const { configManagerImportRemoteProxies } =
   await import('../../src/ops/RemoteProxyOps.ts');
 const { configManagerImportTrustedJwtIssuers } =
@@ -304,7 +343,7 @@ const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
 const AGENTS = path.join('realms', 'alpha', 'realm-config', 'agents');
 
 /**
- * The nine commands. `folder` is the folder of the type, relative to the working directory; `shape`
+ * The eight commands. `folder` is the folder of the type, relative to the working directory; `shape`
  * says whether an object is a file in it or has a folder of its own (`<folder>/<name>/<name>.json`);
  * `others` are the paths outside that folder that the command may look at for any selector (the
  * realms of the tree); `names` says whether the failure names the file that was looked for.
@@ -365,16 +404,6 @@ const COMMANDS = [
     objectNamed: (name) => ({ _id: `external.idm/${name}` }),
     run: (name, allowFailures) =>
       configManagerImportRemoteProxies(name, allowFailures),
-  },
-  {
-    command: 'journeys',
-    folder: path.join('realms', 'alpha', 'journeys'),
-    shape: 'folder',
-    names: false,
-    object: { _id: 'a/b', nodes: {} },
-    others: [path.join('realms')],
-    run: (name, allowFailures) =>
-      configManagerImportJourneys(name, 'alpha', false, true, allowFailures),
   },
   {
     command: 'oauth-issuers',
@@ -454,7 +483,6 @@ beforeEach(() => {
   realLib.state.setDirectory(tree);
   printed.length = 0;
   libCalls.length = 0;
-  importedTrees.length = 0;
   touched.length = 0;
   currentRealm = undefined;
   spies = SPIED.map((name) => {
@@ -543,7 +571,7 @@ describe.each(COMMANDS)('push $command -i', (c) => {
       expect(strays()).toEqual([]);
       expect(touched.filter((target) => decoys.includes(target))).toEqual([]);
       expect(writes()).toEqual([]);
-      if (c.shape === 'folder' && c.command !== 'journeys') {
+      if (c.shape === 'folder') {
         expect(messages()).toContain(
           `'${selector}' does not name an object: an id or a name is not a path`
         );
@@ -622,29 +650,6 @@ describe.each(COMMANDS.filter((c) => c.object))(
     });
   }
 );
-
-describe('push journeys -i, the folder of a journey that is not one name', () => {
-  test('the nodes of the journey `a/b` are read from the nodes folder of the folder a%2Fb, and sent with it', async () => {
-    const folder = path.join(tree, 'realms', 'alpha', 'journeys', 'a%2Fb');
-    fs.mkdirSync(path.join(folder, 'nodes'), { recursive: true });
-    fs.writeFileSync(
-      path.join(folder, 'a%2Fb.json'),
-      JSON.stringify({ _id: 'a/b', nodes: {} })
-    );
-    fs.writeFileSync(
-      path.join(folder, 'nodes', 'node-one.json'),
-      JSON.stringify({
-        _id: 'node-one',
-        _type: { _id: 'ScriptedDecisionNode' },
-      })
-    );
-
-    expect(await configManagerImportJourneys('a/b', 'alpha')).toBe(true);
-
-    expect(importedTrees).toHaveLength(1);
-    expect(Object.keys(importedTrees[0]['a/b'].nodes)).toEqual(['node-one']);
-  });
-});
 
 describe('the agent types: the id of an object is the id that its file holds, and the file of an id is found by the name that the id has (its shortened name when it does not fit)', () => {
   const spec = {

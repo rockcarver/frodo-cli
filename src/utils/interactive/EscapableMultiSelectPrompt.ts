@@ -7,13 +7,13 @@ import {
   useEffect,
   useKeypress,
   useMemo,
-  usePagination,
   usePrefix,
   useRef,
   useState,
 } from '@inquirer/core';
 import type { InquirerReadline } from '@inquirer/type';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import {
   buildSectionRows,
   initialExpanded,
@@ -30,6 +30,7 @@ import {
   renderNavigationMenu,
   stripAnsi,
 } from './NavigationMenu';
+import { usePagination } from './Pagination';
 import { notePromptRendered } from './PromptGateState';
 import { useTerminalWidth } from './TerminalWidth';
 
@@ -639,15 +640,17 @@ const escapableMultiSelectImpl = createPrompt(
     });
 
     if (status === 'escaped') {
-      return `${prefix} ${config.message} ${c.muted('(cancelled)')}`;
+      return `${prefix} ${terminalSafe(config.message)} ${c.muted('(cancelled)')}`;
     }
     if (status === 'done') {
       const picked = choices.filter((choice) => selected.has(choice.value));
       const summary =
         picked.length === 0
           ? c.muted('(none -- run with defaults)')
-          : c.positive(picked.map((choice) => choice.name).join(', '));
-      return `${prefix} ${config.message} ${summary}`;
+          : c.positive(
+              terminalSafe(picked.map((choice) => choice.name).join(', '))
+            );
+      return `${prefix} ${terminalSafe(config.message)} ${summary}`;
     }
 
     const page = usePagination({

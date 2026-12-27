@@ -8,9 +8,9 @@ import {
   repairFeature,
   repairOptionsProblem,
 } from '../../ops/FeatureRepairOps';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console';
-import { parseSeconds } from '../../utils/SecondsOption';
+import { parseSeconds } from '../../utils/operation/SecondsOption';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 import { backupDirectoryQuestion } from './BackupDirectoryQuestion';
 

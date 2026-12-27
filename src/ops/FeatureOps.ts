@@ -1,8 +1,13 @@
 import confirm from '@inquirer/confirm';
 import { frodo } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
-import { createTable, printError, printMessage } from '../utils/Console';
-import { isNotFoundError } from '../utils/ErrorCause';
+import { isNotFoundError } from '../utils/advice/ErrorCause';
+import c from '../utils/terminal/ColorTheme';
+import {
+  createTable,
+  printError,
+  printMessage,
+} from '../utils/terminal/Console';
+import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import { featureAdvice } from './FeatureAdvice';
 import {
   definitionDriftFindings,
@@ -46,7 +51,7 @@ async function confirmChange(
     );
     return false;
   }
-  return confirm({ message: question, default: false });
+  return confirm({ message: terminalSafe(question), default: false });
 }
 
 /**

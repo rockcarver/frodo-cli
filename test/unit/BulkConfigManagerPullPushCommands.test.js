@@ -7,28 +7,29 @@ import { Command } from 'commander';
  * items: each one adds the shared `--allow-failures` option (`.multiOp()`),
  * hands its value to the ops function after the arguments it had before, and
  * exits 1 when the ops function reports a failure or when the login fails. What
- * the ops functions do is covered by BulkConfigManagerPullPushFailures.test.js.
+ * the ops functions of secrets do is covered by ConfigManagerSecretsFakeTenant.test.js; those of the others by their own
+ * tables.
  */
 
 const OPS = {
-  'src/configManagerOps/FrConfigSecretOps': [
+  'src/ops/configManager/FrConfigSecretOps': [
     'configManagerExportSecrets',
     'configManagerImportSecrets',
     'findSecretVersionsToPrune',
   ],
-  'src/configManagerOps/FrConfigServiceObjectsOps': [
+  'src/ops/configManager/FrConfigServiceObjectsOps': [
     'configManagerExportServiceObjectsFromFile',
     'configManagerImportServiceObjects',
   ],
-  'src/configManagerOps/FrConfigThemeOps': [
+  'src/ops/configManager/FrConfigThemeOps': [
     'configManagerExportThemes',
     'configManagerImportThemes',
   ],
-  'src/configManagerOps/FrConfigCustomNodesOps': [
+  'src/ops/configManager/FrConfigCustomNodesOps': [
     'configManagerExportCustomNodes',
     'configManagerImportCustomNodes',
   ],
-  'src/configManagerOps/FrConfigEndpointsOps': [
+  'src/ops/configManager/FrConfigEndpointsOps': [
     'configManagerExportEndpoints',
     'configManagerImportEndpoints',
   ],
@@ -83,7 +84,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
 }));
@@ -97,7 +98,7 @@ jest.unstable_mockModule('../../src/ops/cloud/SecretsOps', () => ({
   printPrunePlan: jest.fn(),
   summarizePrunePlan: jest.fn(() => ({ secrets: 0, affected: 0, versions: 0 })),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 

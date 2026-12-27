@@ -2,8 +2,8 @@ import { frodo } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerExportRemoteProxies } from '../../../ops/RemoteProxyOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -32,7 +32,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Pull all remote proxies to remote-proxies/<name>.json, and say which of their secrets only this tenant can use and which URLs have a fixed host:\n` +
+        `  Pull all remote proxies to remote-proxies/<name>.json, and say which of their secrets are written as references to ESVs and which URLs have a fixed host:\n` +
         c.command(`  $ frodo config pull remote-proxies ${s.connId}\n`) +
         `  Pull one remote proxy:\n` +
         c.command(

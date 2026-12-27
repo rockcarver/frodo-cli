@@ -8,7 +8,7 @@ import { jest } from '@jest/globals';
  * hands in what it lists and how it deletes.
  */
 const printed = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({

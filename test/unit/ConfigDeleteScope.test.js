@@ -38,17 +38,22 @@ describe('scopeOf: the words of config export, with the same formula', () => {
 });
 
 describe('stepsFor: what the scope selects of the table', () => {
-  const names = (deployment, options) =>
-    stepsFor(deployment, scopeOf(options)).map((step) => step.name);
+  // the secrets are in a plan only when they are included (--include secrets)
+  const names = (deployment, options, include = []) =>
+    stepsFor(deployment, scopeOf(options), new Set(include)).map(
+      (step) => step.name
+    );
 
   test('--static leaves the dynamic steps out and --dynamic the static ones', () => {
-    const all = names('cloud', {});
-    const statics = names('cloud', { static: true });
-    const dynamics = names('cloud', { dynamic: true });
+    const all = names('cloud', {}, ['secrets']);
+    const statics = names('cloud', { static: true }, ['secrets']);
+    const dynamics = names('cloud', { dynamic: true }, ['secrets']);
     expect(statics).toContain('journeys');
     expect(statics).not.toContain('apps');
     expect(statics).not.toContain('secrets');
     expect(dynamics).toContain('secrets');
+    // without the name the dynamic steps are the same but for the secrets
+    expect(names('cloud', { dynamic: true })).not.toContain('secrets');
     expect(dynamics).not.toContain('journeys');
     expect([...statics, ...dynamics].sort()).toEqual([...all].sort());
   });
@@ -64,10 +69,10 @@ describe('stepsFor: what the scope selects of the table', () => {
   });
 
   test('a step the deployment does not offer is not planned', () => {
-    expect(names('classic', {})).not.toContain('secrets');
+    expect(names('classic', {}, ['secrets'])).not.toContain('secrets');
     expect(names('classic', {})).not.toContain('apps');
-    expect(names('forgeops', {})).not.toContain('secrets');
-    expect(names('cloud', {})).toContain('secrets');
+    expect(names('forgeops', {}, ['secrets'])).not.toContain('secrets');
+    expect(names('cloud', {}, ['secrets'])).toContain('secrets');
     expect(stepsFor('unknown', scopeOf({}))).toEqual([]);
     expect(DELETE_STEPS.length).toBe(29);
   });

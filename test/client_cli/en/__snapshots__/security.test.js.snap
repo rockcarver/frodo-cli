@@ -6,12 +6,12 @@ exports[`CLI help interface for 'security' should be expected english 1`] = `
 [Experimental] Inspect security posture.
 
 Scan, describe and baseline diff read the tenant and write no result and no file
-in your project; the checks commands are local. Only baseline create, update and
+in your project; the check commands are local. Only baseline create, update and
 accept write a file there, the baseline.
 
 Where this fits: this is the start. Run frodo security scan first, to see what
 there is, then follow the workflow below. What a scan looks for is shown by
-frodo security checks list.
+frodo security check list.
 
 Options:
   -h, --help        Help
@@ -26,11 +26,12 @@ Runtime Options:
 Commands:
   baseline          [Experimental] Create, compare, update, and accept security
                     baselines.
-  checks            [Experimental] Inspect and validate security catalogue
+  check             [Experimental] Inspect and validate security catalogue
                     definitions.
   describe          [Experimental] Describe one current security finding and its
-                    mitigation plan. Without a realm, every realm is searched
-                    for the finding; with a realm, only that one.
+                    mitigation plans, one for each level of its check. Without a
+                    realm, every realm is searched for the finding; with a
+                    realm, only that one.
   scan              [Experimental] Scan security posture. Without a realm, every
                     realm is scanned; with a realm, only that one.
 
@@ -69,10 +70,10 @@ create and update scan the tenant themselves.
      frodo security baseline update scans the tenant itself and writes the
      baseline: a new finding becomes known, a reopened one becomes known and
      loses its acceptance, an acceptance that has not ended stays, and
-     --prune drops the resolved findings. A scan alone never changes the
-     baseline, so a new finding stays new until update adds it. Run update
-     first, then accept what you decided to accept. Do not run update
-     blindly in CI.
+     --prune drops the resolved and superseded records and keeps the
+     withdrawn ones. A scan alone never changes the baseline, so a new
+     finding stays new until update adds it. Run update first, then accept
+     what you decided to accept. Do not run update blindly in CI.
 
 Full guide:
   https://github.com/rockcarver/frodo-cli/blob/main/docs/SECURITY_WORKFLOW.md

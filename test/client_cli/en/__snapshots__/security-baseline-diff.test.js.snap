@@ -12,8 +12,11 @@ high.
 
 Where this fits: run it before frodo security baseline update. It scans the
 tenant again and prints the same report as frodo security scan, so look at the
-new, reopened and resolved counts. It needs a baseline: frodo security baseline
-create makes one.
+new, reopened, resolved, withdrawn and superseded counts; it also lists the
+records that are gone: withdrawn when nothing that the check read changed and a
+newer catalogue or a changed policy reports the finding no more, superseded when
+another check reports the journey now, and resolved otherwise. It needs a
+baseline: frodo security baseline create makes one.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -41,8 +44,9 @@ Options:
                             named here only gets a warning.
   --catalogue <file...>     Customer check or layer JSON files.
   --json                    Output in JSON format: an array with the report of
-                            each realm that was scanned ([] when none was), or
-                            the report itself when a realm is named.
+                            each realm that was scanned, or the report itself
+                            when a realm is named. A run that scanned no realm
+                            holds [], whatever stopped it.
   --policy <file>           Policy override JSON file.
   -h, --help                Help
   -hh, --help-more          Help with all options.

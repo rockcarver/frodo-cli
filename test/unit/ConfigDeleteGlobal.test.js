@@ -6,7 +6,7 @@ import { jest } from '@jest/globals';
  * by one that records what it was asked, and says whether the tenant has IGA.
  */
 const printed = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({

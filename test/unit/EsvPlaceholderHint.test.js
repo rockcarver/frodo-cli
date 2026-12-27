@@ -1,11 +1,11 @@
 import { jest } from '@jest/globals';
 import { FrodoError } from '@rockcarver/frodo-lib';
-import { printError } from '../../src/utils/Console.ts';
-import { causeOf } from '../../src/utils/ErrorCause.ts';
+import { printError } from '../../src/utils/terminal/Console.ts';
+import { causeOf } from '../../src/utils/advice/ErrorCause.ts';
 import {
   ERROR_CODE_HINTS,
   errorHintFor,
-} from '../../src/utils/ErrorCodeHints.ts';
+} from '../../src/utils/terminal/ErrorCodeHints.ts';
 import {
   ESV_PLACEHOLDER_RECOVERY_DOC,
   ESV_PLACEHOLDER_UNRESOLVED_HINT,
@@ -15,7 +15,7 @@ import {
   esvPlaceholderHintFor,
   esvPlaceholderHintOnce,
   startHintRun,
-} from '../../src/utils/EsvPlaceholderHint.ts';
+} from '../../src/utils/advice/EsvPlaceholderHint.ts';
 
 // frodo-lib refuses to write a script text, or a configuration object that a push
 // of a file set writes, that names an ESV placeholder for an ESV the tenant does

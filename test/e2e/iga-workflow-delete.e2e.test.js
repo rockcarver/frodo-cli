@@ -26,7 +26,7 @@ describe('frodo iga workflow delete', () => {
   });
 
   test.skip(`"frodo iga workflow delete -fpi <id>": should delete a published workflow`, async () => {
-    const CMD = `frodo iga workflow delete -fpi testWorkflow9`;
+    const CMD = `frodo iga workflow delete --force -pi testWorkflow9`;
     await testSuccess(CMD, { ...igaEnv, env: { ...igaEnv.env, FRODO_TEST_NAME: '0_fpi' } });
   });
 
@@ -41,12 +41,12 @@ describe('frodo iga workflow delete', () => {
   });
 
   test.skip(`"frodo iga workflow delete --published-only -fa -y": should fail (protected OOTB workflows)`, async () => {
-    const CMD = `frodo iga workflow delete --published-only -fa -y`;
+    const CMD = `frodo iga workflow delete --published-only --force -a -y`;
     await testSuccess(CMD, { ...igaEnv, env: { ...igaEnv.env, FRODO_TEST_NAME: '0_published-only_fa_y' } });
   });
 
   test.skip(`"frodo iga workflow delete -fdp --all -y": should fail (protected OOTB workflows)`, async () => {
-    const CMD = `frodo iga workflow delete -fp --draft-only --all -y`;
+    const CMD = `frodo iga workflow delete -p --force --draft-only --all -y`;
     await testSuccess(CMD, { ...igaEnv, env: { ...igaEnv.env, FRODO_TEST_NAME: '0_fdp_all_y' } });
   });
 });

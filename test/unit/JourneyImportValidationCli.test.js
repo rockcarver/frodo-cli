@@ -61,11 +61,11 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
   trackLogin,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   verboseMessage,
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { positive: (text) => text, command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/JourneyOps', () => ({
@@ -80,7 +80,7 @@ jest.unstable_mockModule('../../src/ops/ConfigOps', () => ({
   importEntityfromFile,
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigJourneysOps',
+  '../../src/ops/configManager/FrConfigJourneysOps',
   () => ({ configManagerImportJourneys })
 );
 

@@ -35,8 +35,8 @@ function run(...args) {
   });
 }
 
-test('show, disable and enable report persisted state and effective sources', () => {
-  expect(run('settings', 'update-check', 'show')).toContain(
+test('describe, disable and enable report persisted state and effective sources', () => {
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Source: environment variable (FRODO_NO_UPDATE_CHECK)'
   );
   expect(fs.existsSync(file)).toBe(false);
@@ -47,7 +47,7 @@ test('show, disable and enable report persisted state and effective sources', ()
   expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ enabled: false });
 
   delete env.FRODO_NO_UPDATE_CHECK;
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is disabled. Source: setting.'
   );
 
@@ -93,12 +93,12 @@ test('enabled and invalid settings report checks on without rewriting the settin
     })
   );
   delete env.FRODO_NO_UPDATE_CHECK;
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is enabled. Source: setting'
   );
   expect(fs.existsSync(file)).toBe(false);
   fs.writeFileSync(file, 'not json');
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is enabled. Source: setting'
   );
   expect(fs.readFileSync(file, 'utf8')).toBe('not json');
@@ -128,7 +128,7 @@ test('the setting lives in the directory FRODO_CONFIG_PATH names, not in ~/.frod
     false
   );
   delete env.FRODO_NO_UPDATE_CHECK;
-  expect(run('settings', 'update-check', 'show')).toContain(
+  expect(run('settings', 'update-check', 'describe')).toContain(
     'Automatic update check is disabled. Source: setting.'
   );
 });

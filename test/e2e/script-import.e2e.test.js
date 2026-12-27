@@ -5,7 +5,7 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import --no-deps --script-name "Test Groovy Script" --file test/e2e/exports/all/forgeops/allScripts.script.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import --force-update --script-id 3d27b6d3-0f41-410a-9975-2e9df43d885e --file test/e2e/exports/all/forgeops/allScripts.script.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import --no-deps -i 3d27b6d3-0f41-410a-9975-2e9df43d885e -f test/e2e/exports/all/forgeops/allScripts.script.json
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import -dFf test/e2e/exports/all/forgeops/allScripts.script.json
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import --default -Ff test/e2e/exports/all/forgeops/allScripts.script.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import --no-deps --file test/e2e/exports/all/forgeops/allScripts.script.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import -FAD test/e2e/exports/all-separate/forgeops/realm/root/script
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo script import --default --no-deps --all-separate --directory test/e2e/exports/all-separate/forgeops/realm/root/script
@@ -43,8 +43,12 @@ describe('frodo script import', () => {
     });
 
     test(`"frodo script import -dFf ${allForgeopsRootScriptsExport}": should import the all scripts including defaults from the file "${allForgeopsRootScriptsExport}"`, async () => {
-        const CMD = `frodo script import -dFf ${allForgeopsRootScriptsExport}`;
-        await testSuccess(CMD, env);
+        // -d is gone from --default; the recording and the title keep its spelling
+        const CMD = `frodo script import --default -Ff ${allForgeopsRootScriptsExport}`;
+        await testSuccess(CMD, {
+            ...env,
+            env: { ...env.env, FRODO_TEST_NAME: '0_dFf' },
+        });
     });
 
     test(`"frodo script import --no-deps --file ${allForgeopsRootScriptsExport}": should not import default or unchanged scripts from the file "${allForgeopsRootScriptsExport}"`, async () => {

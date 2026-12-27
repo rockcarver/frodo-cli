@@ -5,7 +5,7 @@ import {
   ALLOW_FAILURES_HELP,
   ALLOW_FAILURES_OPTION,
 } from '../../src/utils/OperationRun.ts';
-import { esvPlaceholderTexts } from '../../src/utils/UnresolvedEsvOption.ts';
+import { esvPlaceholderTexts } from '../../src/utils/operation/UnresolvedEsvOption.ts';
 import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 import {
   CONTINUES_BUT_EXITS_ZERO,

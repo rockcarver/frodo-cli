@@ -1,6 +1,6 @@
 import { FrodoStubCommand, isFullHelpRequested } from '../FrodoCommand';
 import BaselineCmd from './security-baseline.js';
-import ChecksCmd from './security-checks.js';
+import CheckCmd from './security-check.js';
 import DescribeCmd from './security-describe.js';
 import ScanCmd from './security-scan.js';
 import {
@@ -27,6 +27,6 @@ export default function setup() {
   program.addCommand(ScanCmd().name('scan'));
   program.addCommand(DescribeCmd().name('describe'));
   program.addCommand(BaselineCmd().name('baseline'));
-  program.addCommand(ChecksCmd().name('checks'));
+  program.addCommand(CheckCmd().name('check'));
   return program;
 }

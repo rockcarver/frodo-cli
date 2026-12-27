@@ -350,7 +350,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) =>
     printed.push({
@@ -371,7 +371,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
     printed.push({ msg: String(msg), type: 'spinner-fail' }),
 }));
 
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { heading: (t) => t, positive: (t) => t, negative: (t) => t },
 }));
 
@@ -398,7 +398,7 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
 }));
 
 let savedProfileByHostName;
-jest.unstable_mockModule('../../src/utils/SavedProfiles', () => ({
+jest.unstable_mockModule('../../src/utils/connection/SavedProfiles', () => ({
   findSavedProfileByHostName: (hostName) => savedProfileByHostName?.(hostName),
 }));
 

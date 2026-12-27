@@ -429,7 +429,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     test(
-      'a write that the tenant refuses exits 1, names the mapping in the summary, and leaves it in the sync configuration; --allow-failures keeps the exit code at 0',
+      'a write that the tenant refuses exits 1, names the mapping in the summary, and leaves it in the sync configuration, also with --allow-failures: it names one object',
       async () => {
         const failing = [{ method: 'PUT', path: '/openidm/config/sync' }];
 
@@ -447,10 +447,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
             tenant: { failRequests: failing },
           }
         );
-        expect(allowed.code).toBe(0);
-        expect(allowed.output).toContain(
-          'The exit code stays 0 because --allow-failures was given.'
-        );
+        // a named delete that is not done is not done (record 0074)
+        expect(allowed.code).toBe(1);
+        expect(allowed.output).not.toContain('--allow-failures was given');
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
       },
       TIMEOUT
@@ -892,6 +891,40 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           "    - mapA: schedule 'schedule/reconA' (invokeContext.mapping), hard"
         );
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
+      },
+      TIMEOUT
+    );
+
+    // https://github.com/rockcarver/frodo-cli/issues/1510: the plan used to say that such an entry cannot be deleted and
+    // counts as a failed delete, but a delete of all writes the sync configuration without it and exits 0
+    test.each([[[]], [['-t', 'alpha_user']]])(
+      'an entry without a name is deleted with the others (%j): the plan says so, and the dry run exits as the delete does',
+      async (filter) => {
+        const sync = {
+          _id: 'sync',
+          mappings: [
+            mapping('mapA'),
+            { source: 'managed/alpha_user', target: 'system/Zion/User' },
+          ],
+        };
+        const dry = await deleteMappings([...filter, '-d'], {
+          tenant: { store: { sync } },
+        });
+
+        expect(dry.code).toBe(0);
+        expect(dry.output).toContain(
+          '1 entry of the sync configuration has no name: it is deleted with the others.'
+        );
+        expect(dry.output).not.toContain('cannot be deleted');
+        expect(changes()).toEqual([]);
+
+        const real = await deleteMappings([...filter, '-y'], {
+          tenant: { store: { sync } },
+        });
+
+        expect(real.code).toBe(0);
+        expect(real.output).not.toContain('failed');
+        expect(await syncNames()).toEqual([]);
       },
       TIMEOUT
     );

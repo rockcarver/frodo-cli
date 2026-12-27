@@ -206,13 +206,17 @@ export function spend(comments, { now, days = 7 }) {
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
 
 /**
- * The workflows are named "Issue Concierge <code> <Name>". Before the product took its name they were "Concierge <code> <Name>",
- * and the runs of the last days still carry that one, so both are the Concierge's.
+ * The workflows that stay files are named "Issue Concierge <code> <Name>", and the entry workflow that holds the plain handlers as
+ * jobs is named "Issue Concierge" alone, so the prefix may end the name. Before the product took its name they were "Concierge <code>
+ * <Name>", and the runs of the last days still carry that one, so both are the Concierge's.
  */
-export const GATE_PREFIX = /^(?:Issue )?Concierge /;
+export const GATE_PREFIX = /^(?:Issue )?Concierge(?: |$)/;
 
-/** A workflow name without the product's prefix: "1a ▸ Issue Worker". The same under either prefix. */
-export const shortGateName = (name) => String(name || '').replace(GATE_PREFIX, '');
+/** A workflow name without the product's prefix: "1a ▸ Issue Worker", the same under either prefix. The entry workflow keeps its name. */
+export const shortGateName = (name) => {
+  const full = String(name || '');
+  return full.replace(GATE_PREFIX, '') || full;
+};
 
 /**
  * The health of the gates from their runs: when each last succeeded, and which failed in the last `days` days.

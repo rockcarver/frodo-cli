@@ -30,7 +30,7 @@ const actualSelect =
   await import('../../src/utils/interactive/EscapableSelectPrompt.ts');
 const actualPrint =
   await import('../../src/utils/interactive/AuthoringPrintState.ts');
-const actualConsole = await import('../../src/utils/Console.ts');
+const actualConsole = await import('../../src/utils/terminal/Console.ts');
 const actualPromptGate =
   await import('../../src/utils/interactive/PromptGate.ts');
 
@@ -54,7 +54,7 @@ jest.unstable_mockModule(
     authSucceededForFlush: () => false,
   })
 );
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...actualConsole,
   printError,
   verboseMessage,
@@ -77,6 +77,8 @@ const { registerEntityPickFamilies } =
   await import('../../src/utils/interactive/EntityPickFamilies.ts');
 const { registerEntityPickFamily } =
   await import('../../src/utils/interactive/EntityPickRegistry.ts');
+const { forgetPromptInterrupt, notePromptInterrupt } =
+  await import('../../src/utils/interactive/PromptInterrupt.ts');
 
 const entities = (...names) => names.map((name) => ({ name }));
 
@@ -480,6 +482,23 @@ describe('rule 4: a list too long to show whole asks for a search text first', (
     // one match is no choice
     expect(escapableSelect).not.toHaveBeenCalled();
     expect(command.getOptionValue('nodeId')).toBe('zion');
+  });
+
+  it('lets Ctrl+C at the search prompt end the command, not as a list that failed to load', async () => {
+    const command = nodeCommand();
+    const search = searchedPick('', entities('zion'));
+    withPicks(command, [search.pick]);
+    const interrupt = new Error('User force closed the prompt with SIGINT');
+    promptInput.mockImplementation(async () => {
+      notePromptInterrupt();
+      throw interrupt;
+    });
+    try {
+      await expect(resolveFamilyEntityPicks(command)).rejects.toBe(interrupt);
+      expect(printError).not.toHaveBeenCalled();
+    } finally {
+      forgetPromptInterrupt();
+    }
   });
 
   it('declines the pick when the search text is left empty', async () => {

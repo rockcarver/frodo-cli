@@ -26,7 +26,7 @@ Arguments:
 
 Options:
   -a, --all                        Import all email templates from single file.
-                                   Cannot be used with -i or -A.
+                                   Cannot be used with -i, -A or --raw.
   -A, --all-separate               Import all email templates from separate
                                    files (*.template.email.json) in the current
                                    directory. Cannot be used with -i, -f or -a.

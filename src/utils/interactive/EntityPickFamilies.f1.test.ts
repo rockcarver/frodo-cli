@@ -68,16 +68,17 @@ describe('which agent commands get a picker', () => {
   it('gives the AI agents the same pickers under their own group as under agent ai (cli#1271)', () => {
     expect(pickOf(['aiagent', 'delete'])).toHaveLength(1);
     expect(pickOf(['aiagent', 'export'])).toHaveLength(1);
-    expect(pickOf(['aiagent', 'describe'])).toEqual([]);
+    expect(pickOf(['aiagent', 'describe'])).toHaveLength(1);
     expect(pickOf(['aiagent', 'import'])).toEqual([]);
   });
 
-  it('leaves out describe, which takes -i as optional and describes every agent without it', () => {
-    for (const path of [
-      ['agent', 'describe'],
-      ...typed.map(({ group }) => ['agent', group, 'describe']),
-    ]) {
-      expect(pickOf(path)).toEqual([]);
+  it('leaves out the describe of every type, which takes -i as optional and describes every agent without it', () => {
+    expect(pickOf(['agent', 'describe'])).toEqual([]);
+  });
+
+  it('gives describe of one type, which needs -i, one picker', () => {
+    for (const { group } of typed) {
+      expect(pickOf(['agent', group, 'describe'])).toHaveLength(1);
     }
   });
 

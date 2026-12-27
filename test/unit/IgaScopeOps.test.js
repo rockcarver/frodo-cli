@@ -73,7 +73,7 @@ const makeTable = () => {
 const createProgressIndicator = jest.fn(() => 'indicator');
 const stopProgressIndicator = jest.fn();
 const updateProgressIndicator = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   buildConditionFilterTreeOutput: jest.fn(),
   createKeyValueTable: jest.fn(makeTable),
   createProgressIndicator,
@@ -84,7 +84,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator,
   updateProgressIndicator,
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 

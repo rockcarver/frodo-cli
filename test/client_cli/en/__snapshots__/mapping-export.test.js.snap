@@ -12,7 +12,7 @@ Arguments:
   password                                         Password.
 
 Options:
-  -a, --all                                        Export all mappings. Cannot be used with -i or -A.
+  -a, --all                                        Export all mappings. Cannot be used with -i, -A or -x.
   -A, --all-separate                               Export all mappings into separate JSON files in directory -D. Cannot be used with -i, -f or -a.
   --allow-failures                                 Report operations that fail, but still exit with code 0. Without this option the command runs every operation, prints a summary of what failed and exits with code 1.
   -c, --connector-id <connector-id>                Connector id. If specified, limits mappings to that particular connector; Cannot be used with -i.

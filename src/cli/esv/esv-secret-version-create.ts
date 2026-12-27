@@ -5,7 +5,8 @@ import {
   createVersionOfSecret,
   createVersionOfSecretFromFile,
 } from '../../ops/cloud/SecretsOps';
-import { verboseMessage } from '../../utils/Console.js';
+import { markSecret } from '../../utils/interactive/SecretOptions';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -23,10 +24,12 @@ export default function setup() {
     .description('Create new version of secret.')
     .addOption(new Option('-i, --secret-id <secret-id>', 'Secret id.'))
     .addOption(
-      new Option(
-        '--value <value>',
-        'Secret value. Cannot be used with -f.'
-      ).conflicts(['file'])
+      markSecret(
+        new Option(
+          '--value <value>',
+          'Secret value. Cannot be used with -f.'
+        ).conflicts(['file'])
+      )
     )
     .addOption(
       new Option(

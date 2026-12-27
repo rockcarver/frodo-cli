@@ -20,7 +20,7 @@ import {
   scrubKnownValues,
   sensitiveNames,
   WITHHELD,
-} from '../../src/utils/McpResultScrub.ts';
+} from '../../src/utils/domain/McpResultScrub.ts';
 import { leastCpuMilliseconds } from '../utils/CpuTime.js';
 import {
   captureSwallowedError,

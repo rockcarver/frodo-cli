@@ -4,22 +4,25 @@ exports[`CLI help interface for 'config push apps' should be expected english 1`
 "Usage: frodo config push apps [options] [host] [realm] [username] [password]
 
 [Experimental] Import applications from the folders
-realms/<realm>/applications/<name>/ that "pull apps" writes. For each
-application the scripts it uses, its connector and mappings, its OAuth2 client
-and its SAML providers are imported first, then the circles of trust the
-providers are members of, and the application itself last. An application is
-matched by its name: the tenant's application of that name is updated in place,
-and a new one is created if there is none. The secret of an OAuth2 client is
-read from the environment variable named in its file (APP_<NAME>_CLIENT_SECRET);
-an application whose variable is not set is not imported. A key set that a pull
-replaced by \${APP_<NAME>_JWKSET} is filled from that variable, which holds the
-key set as JSON text. Members, owners and roles of an application, and the
-glossary values and request forms of Identity Governance tenants, are never
-changed.
+realms/<realm>/applications/<name>/ that "pull apps" writes. Everything of an
+application is read and checked before anything of it is written; then the
+scripts it uses, its connector and mappings, its OAuth2 client, its SAML
+providers and the circles of trust the providers are members of are imported,
+and the application itself last. An application is matched by its name: the
+tenant's application of that name is updated in place, and a new one is created
+if there is none. The secret of an OAuth2 client is read from the environment
+variable named in its file (APP_<REALM>_<NAME>_CLIENT_SECRET); an application
+whose variable is not set, or a confidential client that needs a secret and
+whose file holds none, is not imported. A key set that a pull replaced by
+\${APP_<REALM>_<NAME>_JWKSET} is filled from that variable, which holds the key
+set as JSON text. The ESVs that the files refer to have to exist in the target.
+Members, owners and roles of an application, and the glossary values and request
+forms of Identity Governance tenants, are never changed.
 
-Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
-does not exist, comments included: it can stop AM from starting. The command
-refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
 https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 (formerly: applications)
 
@@ -43,20 +46,21 @@ Options:
   --allow-failures        Report operations that fail, but still exit with code
                           0. Without this option the command runs every
                           operation, prints a summary of what failed and exits
-                          with code 1. It does not write script text that names
-                          an ESV that does not exist: that is what
-                          --allow-unresolved-esv is for.
-  --allow-unresolved-esv  Write script text that names an ESV placeholder
-                          (\`&{esv.<name>}\`) for an ESV that the tenant does not
-                          hold, or that could not be checked when the ESVs of
-                          the tenant could not be read. Without it such a script
-                          is refused: it counts as a failed item, the other
-                          items still run, and the command exits with code 1. A
-                          placeholder like that can stop AM from starting, so
-                          use this option only if you know the ESV will exist.
-                          It is not --allow-failures, which only changes the
-                          exit code and never writes a refused script. Never
-                          saved as a default.
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
   -i, --app-id <id>       Application id, the id that the application has on the
                           tenant (the files of a pull do not hold it). If
                           specified, imports only the folder of that

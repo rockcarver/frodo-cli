@@ -99,7 +99,7 @@ async function startServer(extraArguments = [], environment = {}) {
 async function readJourneys(client) {
     return client.callTool({
         name: 'frodo_dispatch_read_only',
-        arguments: { skillId: 'authn.journey.readJourneys' },
+        arguments: { capabilityId: 'authn.journey.readJourneys' },
     });
 }
 

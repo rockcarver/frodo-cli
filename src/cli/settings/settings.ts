@@ -1,10 +1,10 @@
-import { errorMessage } from '../../utils/Console';
 import {
   escapableSelect,
   ESCAPE,
 } from '../../utils/interactive/EscapableSelectPrompt';
 import { EXIT_ALL_SIGNAL } from '../../utils/interactive/ExitAll';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import { errorMessage } from '../../utils/terminal/Console';
 import { FrodoStubCommand, STEP_BACK_FROM_ACTION } from '../FrodoCommand';
 import AirGapCmd from './settings-airgap';
 import ConfigManagerLayoutCmd from './settings-config-manager-layout';
@@ -34,8 +34,8 @@ export default function setup() {
     .description(
       'Manage CLI settings.\n\n' +
         'Run without a sub-command to open the interactive settings menu.\n' +
-        'Use update-check show|enable|disable to persist the automatic update-check preference; FRODO_NO_UPDATE_CHECK also disables it.\n' +
-        'Use airgap show|enable|disable to persist air-gapped mode, in which frodo makes no request to a host you did not name; FRODO_AIRGAPPED also enables it.'
+        'Use update-check describe|enable|disable to persist the automatic update-check preference; FRODO_NO_UPDATE_CHECK also disables it.\n' +
+        'Use airgap describe|enable|disable to persist air-gapped mode, in which frodo makes no request to a host you did not name; FRODO_AIRGAPPED also enables it.'
     );
 
   program.addCommand(ThemeCmd().name('theme'));

@@ -1,8 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportOrgPrivileges } from '../../../configManagerOps/FrConfigOrgPrivilegesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
+import { configManagerExportOrgPrivileges } from '../../../ops/configManager/FrConfigOrgPrivilegesOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

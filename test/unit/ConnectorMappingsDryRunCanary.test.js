@@ -11,7 +11,7 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * The dry run is not a function of the library: it is the real replacement of the `sync` configuration
  * (`frodo.idm.mapping.pushConnectorMappingsConfig(reader, true)`) with one folder more in the listing of `sync/mappings`, a
  * folder that the reader does not hold, so that the library refuses the replacement and sends nothing (see
- * `readerThatRefusesOneFolder` in src/configManagerOps/FrConfigConnectorMappingOps.ts). That "nothing is sent" rests on three
+ * `readerThatRefusesOneFolder` in src/ops/configManager/FrConfigConnectorMappingOps.ts). That "nothing is sent" rests on three
  * behaviours of the installed frodo-lib that nothing else in the CLI states:
  *
  * 1. the library lists the mappings through `reader.listDirectory('sync/mappings')`, so a folder added to that listing is one of

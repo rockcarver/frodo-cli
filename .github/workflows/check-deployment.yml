@@ -25,7 +25,7 @@ on:
     paths:
       - '.github/workflows/*.md'
       - '.github/workflows/*.lock.yml'
-      - '.github/workflows/related-repo-closer.yml'
+      - '.github/workflows/issue-concierge.yml'
       - '.github/issue-concierge/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/agentic-workflows/**'

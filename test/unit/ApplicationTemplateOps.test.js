@@ -1,6 +1,6 @@
 /**
  * Unit tests for the application template commands (src/ops/ApplicationTemplateOps.ts
- * and src/utils/ApplicationTemplateSource.ts) without a tenant and without the
+ * and src/utils/domain/ApplicationTemplateSource.ts) without a tenant and without the
  * CDN. The real import graph pulls in all of frodo-lib, whose bundled ESM cannot
  * load under jest's ESM runtime, so the facade and the console are mocked before
  * the modules under test are imported (the pattern of CIMDProfileOps.test.js).
@@ -29,7 +29,7 @@
  *   prints it, and the library is still asked with the text as it listed it;
  * - an air-gapped refusal of the library fails the command and is followed by
  *   the advice for a template command (pass a file); the advice about the
- *   switch comes from `printError` (src/utils/AirGapHint.ts, cli#1307);
+ *   switch comes from `printError` (src/utils/advice/AirGapHint.ts, cli#1307);
  * - the CLI switches the catalog cache on at start, and there is no way to
  *   switch it off.
  */
@@ -156,7 +156,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -179,7 +179,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { heading: (text) => text },
 }));
 
@@ -192,8 +192,8 @@ const {
   DEFAULT_CATALOG_FILE,
 } = await import('../../src/ops/ApplicationTemplateOps.ts');
 const { catalogOptionsOf, enableTemplateCatalogCache } =
-  await import('../../src/utils/ApplicationTemplateSource.ts');
-const { textOf } = await import('../../src/utils/ApplicationTemplateView.ts');
+  await import('../../src/utils/domain/ApplicationTemplateSource.ts');
+const { textOf } = await import('../../src/utils/domain/ApplicationTemplateView.ts');
 
 const lastCall = (name) => calls.filter(([n]) => n === name).at(-1);
 
@@ -1218,7 +1218,7 @@ describe('the cache of the catalog', () => {
     expect(at).toBeGreaterThan(-1);
     expect(at).toBeLessThan(app.indexOf('new FrodoStubCommand'));
     const source = fs.readFileSync(
-      path.join(process.cwd(), 'src', 'utils', 'ApplicationTemplateSource.ts'),
+      path.join(process.cwd(), 'src', 'utils', 'domain', 'ApplicationTemplateSource.ts'),
       'utf8'
     );
     // the only variable it reads is the folder of frodo; none switches the cache

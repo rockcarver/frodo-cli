@@ -1,3 +1,5 @@
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
+import type { ClientRequest } from 'node:http';
 import {
   frodo,
   state,
@@ -5,7 +7,13 @@ import {
   type LogEventPayloadSkeleton,
   type LogTailStream,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { isNotFoundError } from '../utils/advice/ErrorCause';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createTable,
@@ -16,9 +24,7 @@ import {
   showSpinner,
   succeedSpinner,
   verboseMessage,
-} from '../utils/Console';
-import { isNotFoundError } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import { getTokens } from './AuthenticateOps';
 
 const {
@@ -250,6 +256,31 @@ export async function deleteLogApiKey(keyId) {
 }
 
 /**
+ * Preview the delete of all log API keys
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteLogApiKeys(allowFailures = false) {
+  return previewDeleteAll({
+    kind: 'log API key',
+    plural: 'log API keys',
+    read: () => getLogApiKeys(),
+    nameOf: (key) =>
+      key.name ? `${key.api_key_id} (${key.name})` : key.api_key_id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one log API key
+ * @param {string} keyId key id
+ * @returns {Promise<boolean>} true if the key is there, false otherwise
+ */
+export async function previewDeleteLogApiKey(keyId: string) {
+  return previewDeleteOne('log API key', keyId, () => getLogApiKey(keyId));
+}
+
+/**
  * Delete all log API keys
  * @param {boolean} allowFailures true to report keys that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -304,6 +335,19 @@ function logPollError(error: unknown) {
   return { status, reset };
 }
 
+/** The signals that stop a tail: Ctrl+C, `kill` and a terminal that closes. */
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
+/** The diagnostics channel on which Node says each HTTP request that starts. */
+const REQUEST_START = 'http.client.request.start';
+
+/**
+ * Tails the logs until it is stopped or gives up. A tail runs until somebody
+ * stops it, so a stop is its normal end (record 0074): the answer is true. The
+ * handlers go with the first signal, so that a second one ends a tail that a
+ * poll without an answer still holds.
+ * @returns {Promise<boolean>} true if the tail was stopped, false if it gave up
+ */
 export async function tailLogs(
   source: string,
   levels: string[],
@@ -312,12 +356,81 @@ export async function tailLogs(
   stream?: LogTailStream,
   {
     keepTrying = false,
-    sleep = (milliseconds: number) =>
-      new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
+    sleep,
     now = Date.now,
+  }: {
+    keepTrying?: boolean;
+    sleep?: (milliseconds: number) => Promise<void>;
+    now?: () => number;
   } = {}
 ): Promise<boolean> {
-  const tailStream = stream ?? createLogTailStream(source);
+  let pauseTimer: NodeJS.Timeout | undefined;
+  let stopping = false;
+  let stop: () => void;
+  // the requests in flight while the tail runs: the library takes no signal to
+  // end a poll, and one that gets no answer would hold the process until it
+  // times out
+  const inFlight = new Set<ClientRequest>();
+  const track = (message: unknown) => {
+    const { request } = message as { request: ClientRequest };
+    inFlight.add(request);
+    request.once('close', () => inFlight.delete(request));
+  };
+  subscribe(REQUEST_START, track);
+  const stopped = new Promise<boolean>((resolve) => {
+    stop = () => {
+      stopping = true;
+      // neither a pause nor a poll must hold the process after the stop
+      clearTimeout(pauseTimer);
+      inFlight.forEach((request) => request.destroy());
+      release();
+      resolve(true);
+    };
+  });
+  const release = () =>
+    STOP_SIGNALS.forEach((signal) => process.off(signal, stop));
+  STOP_SIGNALS.forEach((signal) => process.on(signal, stop));
+  const pause =
+    sleep ??
+    ((milliseconds: number) =>
+      new Promise<void>((resolve) => {
+        pauseTimer = setTimeout(resolve, milliseconds);
+      }));
+  try {
+    // the loop of a tail that was stopped ends with the poll that the stop ended
+    return await Promise.race([
+      stopped,
+      followLogs(stream ?? createLogTailStream(source), levels, txid, nf, {
+        keepTrying,
+        sleep: pause,
+        now,
+        stopping: () => stopping,
+      }),
+    ]);
+  } finally {
+    release();
+    unsubscribe(REQUEST_START, track);
+  }
+}
+
+/** Polls and prints until it gives up: the loop of {@link tailLogs}. */
+async function followLogs(
+  tailStream: LogTailStream,
+  levels: string[],
+  txid: string,
+  nf: string[],
+  {
+    keepTrying,
+    sleep,
+    now,
+    stopping,
+  }: {
+    keepTrying: boolean;
+    sleep: (milliseconds: number) => Promise<void>;
+    now: () => number;
+    stopping: () => boolean;
+  }
+): Promise<boolean> {
   let failures = 0;
   let pauses = 0;
   let outageSince = 0;
@@ -325,6 +438,7 @@ export async function tailLogs(
     let delay = 5000;
     try {
       const events = await tailStream.poll();
+      if (stopping()) return true;
       const noiseFilter = nf == null ? getDefaultNoiseFilter() : nf;
       const filteredLogs = events.filter(
         (el) =>
@@ -357,6 +471,7 @@ export async function tailLogs(
       failures = 0;
       pauses = 0;
     } catch (error) {
+      if (stopping()) return true;
       const { status, reset } = logPollError(error);
       // a step of the pause schedule is used up only by a pause taken from it
       const nextPause = () =>

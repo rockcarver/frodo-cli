@@ -112,6 +112,7 @@ On a PingOne Advanced Identity Cloud tenant, `--browser` and `--device` use the 
 | Governance | no | no | yes |
 | Configuration promotion | no | no | yes |
 | Release information | no | no | yes |
+| Environment features | no | no | yes |
 | Certificates | no | no | yes |
 | Custom domains | no | no | yes |
 | Content security policy | no | no | yes |

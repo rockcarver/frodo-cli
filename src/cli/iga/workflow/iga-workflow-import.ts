@@ -7,7 +7,11 @@ import {
   importWorkflowsFromFile,
   importWorkflowsFromFiles,
 } from '../../../ops/cloud/iga/IgaWorkflowOps';
-import { printMessage, verboseMessage } from '../../../utils/Console.js';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
+import {
+  printMessage,
+  verboseMessage,
+} from '../../../utils/terminal/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -48,9 +52,11 @@ export default function setup() {
       ).conflicts(['workflowId', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not import any dependencies (email templates, request forms, events, etc.).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not import any dependencies (email templates, request forms, events, etc.).'
+        )
       )
     )
     .requireOneOf({

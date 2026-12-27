@@ -1,5 +1,5 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { printMessage } from '../utils/Console';
+import { printMessage } from '../utils/terminal/Console';
 
 const { queryManagedObjects } = frodo.idm.managed;
 const { getRealmManagedOrganization } = frodo.idm.organization;

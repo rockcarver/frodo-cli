@@ -1,8 +1,8 @@
-import { successMessage, warnMessage } from '../../utils/Console';
 import {
   activatePersistedTheme,
   detectAndPersistTheme,
-} from '../../utils/ThemeConfig';
+} from '../../utils/settings/ThemeConfig';
+import { successMessage, warnMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

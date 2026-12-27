@@ -26,7 +26,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
   ...actual,
   sameOnAnyFileSystem: (name) => name.toWellFormed().normalize('NFC').toLowerCase().normalize('NFC'),
 }));
-const { fsFileSetWriter } = await import('../../src/utils/FsFileSetWriter.ts');
+const { fsFileSetWriter } = await import('../../src/utils/configtree/FsFileSetWriter.ts');
 
 let layout;
 let root;

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * The steps of `config-manager pull all` that read a file from the config folder
@@ -27,12 +28,13 @@ const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 );
-const allOps = path.resolve(root, 'src/configManagerOps/FrConfigAllOps.ts');
+const allOps = path.resolve(root, 'src/ops/configManager/FrConfigAllOps.ts');
 
 let deploymentType = 'cloud';
 let workingDirectory = '.';
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
+    config: configOfStub,
     utils: {
       // where `pull all` says it writes
       getWorkingDirectory: () => workingDirectory,
@@ -62,7 +64,7 @@ for (const [, names, from] of source.matchAll(
   spies.set(target, exports);
 }
 // the real step wrapper and run tracker print through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 spies.set(consoleTarget, {
   ...spies.get(consoleTarget),
   printError: jest.fn(),
@@ -74,7 +76,8 @@ for (const [target, exports] of spies) {
 }
 const { printError, printMessage, verboseMessage } = spies.get(consoleTarget);
 const exporter = (file, name) =>
-  spies.get(path.resolve(root, 'src/configManagerOps', file))[name];
+  (spies.get(path.resolve(root, 'src/ops/configManager', file)) ??
+    spies.get(path.resolve(root, 'src/configManagerOps', file)))[name];
 
 const {
   configManagerExportAllWithConfigFolder,
@@ -160,7 +163,7 @@ beforeEach(() => {
   }
   // the layout of the tree is not what these tests are about: `pull all` decides none (the exporters get undefined)
   spies
-    .get(path.resolve(root, 'src/utils/TreeLayout'))
+    .get(path.resolve(root, 'src/utils/settings/TreeLayout'))
     .decideApplicationLayout.mockImplementation(() => undefined);
 });
 

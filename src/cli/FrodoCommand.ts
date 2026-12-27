@@ -5,7 +5,14 @@ import {
   state,
   type RetryStrategy,
 } from '@rockcarver/frodo-lib';
-import { AddHelpTextContext, Argument, Command, Help, Option } from 'commander';
+import {
+  AddHelpTextContext,
+  Argument,
+  Command,
+  Help,
+  Option,
+  type ErrorOptions,
+} from 'commander';
 import propertiesReader from 'properties-reader';
 import {
   setCredentialOverride,
@@ -14,19 +21,8 @@ import {
   setUseDeviceFlow,
 } from '../ops/AuthenticateOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
-import { realmFolderOf } from '../utils/ConfigTreePath.js';
-import {
-  cleanupProgressIndicators,
-  createProgressIndicator,
-  curlirizeMessage,
-  debugMessage,
-  printError,
-  printMessage,
-  stopProgressIndicator,
-  updateProgressIndicator,
-  verboseMessage,
-} from '../utils/Console.js';
-import { isTruthyOptInValue } from '../utils/EnvFlags.js';
+import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo.js';
 import { flushAuthoringPrint } from '../utils/interactive/AuthoringPrintState.js';
 // Type-only: the credential vocabulary lives in the interactive layer
 // (see docs/INTERACTIVE-COMMANDS.md, layering).
@@ -42,7 +38,11 @@ import {
 import { EXIT_ALL, EXIT_ALL_SIGNAL } from '../utils/interactive/ExitAll.js';
 import { isLoneNegated } from '../utils/interactive/OptionConflicts.js';
 import { passStateApplied } from '../utils/interactive/PassLogin.js';
-import { positionalValue } from '../utils/interactive/PositionalArgs.js';
+import {
+  positionalIndex,
+  positionalValue,
+  replacePositionalValue,
+} from '../utils/interactive/PositionalArgs.js';
 import { canPrompt, setNeverPrompt } from '../utils/interactive/PromptGate.js';
 import {
   declareRealmPickerOnlyWith,
@@ -53,17 +53,30 @@ import {
   markSecret,
   SECRET_OPTION_HELP,
 } from '../utils/interactive/SecretOptions.js';
-import { setMachineOutput } from '../utils/MachineOutput.js';
-import {
-  ALLOW_FAILURES_HELP,
-  ALLOW_FAILURES_OPTION,
-} from '../utils/OperationRun.js';
+import { refuseForgivenessOfNamedDelete } from '../utils/operation/NamedDelete.js';
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
   allowFailuresHelpWithEsv,
   esvPlaceholderTexts,
   unresolvedEsvOption,
-} from '../utils/UnresolvedEsvOption.js';
+} from '../utils/operation/UnresolvedEsvOption.js';
+import {
+  ALLOW_FAILURES_HELP,
+  ALLOW_FAILURES_OPTION,
+} from '../utils/OperationRun.js';
+import { isTruthyOptInValue } from '../utils/settings/EnvFlags.js';
+import {
+  cleanupProgressIndicators,
+  createProgressIndicator,
+  curlirizeMessage,
+  debugMessage,
+  printError,
+  printMessage,
+  stopProgressIndicator,
+  updateProgressIndicator,
+  verboseMessage,
+} from '../utils/terminal/Console.js';
+import { setMachineOutput } from '../utils/terminal/MachineOutput.js';
 import { assertAliasesFree, copyOptionAliases } from './OptionAlias.js';
 import {
   deferMissingMandatoryOption,
@@ -821,6 +834,12 @@ export const hostArgument = new Argument(
   'AM base URL, e.g.: https://cdk.iam.example.com/am. To use a connection profile, just specify a unique substring or alias.'
 );
 
+// FRODO_REALM is read in two places: as the default of the realm argument, and by the library for a command that sets no
+// realm (`state.getRealm()`). Its slashes come off here, before either one reads it.
+if (process.env.FRODO_REALM) {
+  process.env.FRODO_REALM = trimRealmSlashes(process.env.FRODO_REALM);
+}
+
 const realmArgument = new Argument(
   '[realm]',
   "Realm. Specify realm as '/' for the root realm or 'realm' or '/parent/child' otherwise."
@@ -974,13 +993,15 @@ const serviceAccountJwkFileOption = withHelpGroup(
   OptionCategory.Authentication
 );
 
-const amsterPrivateKeyPassphraseOption = withHelpGroup(
-  new Option(
-    '--passphrase <passphrase>',
-    'The passphrase for the Amster private key if it is encrypted.'
-  ),
-  AUTHENTICATION_OPTIONS_HEADING,
-  OptionCategory.Authentication
+const amsterPrivateKeyPassphraseOption = markSecret(
+  withHelpGroup(
+    new Option(
+      '--passphrase <passphrase>',
+      'The passphrase for the Amster private key if it is encrypted.'
+    ),
+    AUTHENTICATION_OPTIONS_HEADING,
+    OptionCategory.Authentication
+  )
 );
 
 const amsterPrivateKeyFileOption = withHelpGroup(
@@ -1001,7 +1022,7 @@ cloud:    A ForgeRock Identity Cloud environment. \n\
 forgeops: A ForgeOps CDK or CDM deployment. \n\
 The detected or provided deployment type controls certain behavior like obtaining an Identity \
 Management admin token or not and whether to export/import referenced email templates or how \
-to walk through the tenant admin login flow of Identity Cloud and handle MFA'
+to walk through the tenant admin login flow of Identity Cloud and handle MFA.'
   ).choices(DEPLOYMENT_TYPES),
   CONNECTION_OPTIONS_HEADING,
   OptionCategory.Connection
@@ -2469,7 +2490,8 @@ function enforceOptionStabilityAndWarn(actionCommand: Command): void {
  * far. It is the first thing a command does, before anything prompts or logs in, and it reads the
  * value that the action will get, which is the default (FRODO_REALM) when none was typed: commander
  * does not parse a default, so a parser on the argument would miss it. The exit code is 1, as for an
- * empty selector (see SelectorOption.ts).
+ * empty selector (see SelectorOption.ts). The message names no value: a word in the place of the realm
+ * is often a password.
  * @param actionCommand Concrete command being executed.
  */
 function refuseInvalidRealm(actionCommand: Command): void {
@@ -2477,12 +2499,59 @@ function refuseInvalidRealm(actionCommand: Command): void {
   const realm = positionalValue(actionCommand, 'realm');
   if (realm === undefined) return;
   try {
-    realmFolderOf(realm);
+    realmFolderOf(trimRealmSlashes(realm));
   } catch {
+    const typed = actionCommand.args[positionalIndex(actionCommand, 'realm')];
+    const value = typed ? 'command-argument value' : 'the value of FRODO_REALM';
     actionCommand.error(
-      `error: command-argument value '${realm}' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
+      `error: ${value} is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
       { exitCode: 1, code: 'commander.invalidArgument' }
     );
+  }
+}
+
+/**
+ * Refuses a host that holds a user name or a password, wherever it is given:
+ * the host argument, an option that takes a host and the environment variables
+ * that stand in for them. It runs before anything reads the host, so that no
+ * message and no log line can name it.
+ * @param actionCommand Concrete command being executed.
+ */
+function refuseHostUserInfo(actionCommand: Command): void {
+  if (positionalIndex(actionCommand, 'host') !== -1) {
+    const host = positionalValue(actionCommand, 'host');
+    refuseUserInfo(
+      actionCommand,
+      host ?? process.env.FRODO_HOST,
+      host === undefined ? 'FRODO_HOST' : "argument 'host'"
+    );
+  }
+  for (const option of actionCommand.options) {
+    const isIdmHost = option.attributeName() === idmHostOption.attributeName();
+    if (!isIdmHost && !option.flags.includes('<host url>')) continue;
+    const value: string | undefined = actionCommand.getOptionValue(
+      option.attributeName()
+    );
+    const fromEnvironment = isIdmHost && value === undefined;
+    refuseUserInfo(
+      actionCommand,
+      fromEnvironment ? process.env.FRODO_IDM_HOST : value,
+      fromEnvironment ? 'FRODO_IDM_HOST' : `option '${option.flags}'`
+    );
+  }
+}
+
+/**
+ * Takes the slashes off the realm argument, once and before anything reads it: `/alpha` is the realm `alpha` for the action,
+ * the pickers and frodo-lib's state alike. A realm that is typed and one that is the default are treated the same.
+ * @param actionCommand Concrete command being executed.
+ */
+function trimRealmArgument(actionCommand: Command): void {
+  const realm = positionalValue(actionCommand, 'realm');
+  if (realm === undefined) return;
+  const trimmed = trimRealmSlashes(realm);
+  if (trimmed !== realm) {
+    replacePositionalValue(actionCommand, 'realm', trimmed);
   }
 }
 
@@ -2876,11 +2945,13 @@ export class FrodoStubCommand extends Command {
     // on every FrodoCommand in the ancestry and all receive the same
     // actionCommand, so dedupe on the executing command.
     this.hook('preAction', (_thisCommand, actionCommand) => {
+      refuseHostUserInfo(actionCommand);
       refuseInvalidRealm(actionCommand);
+      trimRealmArgument(actionCommand);
       refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
-      // `--json` and `--scriptFriendly` mean a program reads the output: the
+      // `--json` and `--script-friendly` mean a program reads the output: the
       // notes that are meant for a person (what a new login can do) stay silent.
       if (
         actionCommand.getOptionValue('json') === true ||
@@ -2912,6 +2983,8 @@ export class FrodoStubCommand extends Command {
       // what the pass picked or edited is a selector as well; what was typed was checked above, before
       // anything prompted
       refuseInvalidSelectors(actionCommand);
+      // after the pass: a picked object is a named one
+      refuseForgivenessOfNamedDelete(actionCommand);
     });
   }
 
@@ -3128,6 +3201,98 @@ export class FrodoStubCommand extends Command {
     return this;
   }
 
+  /**
+   * An unknown option is named without what came with it: `--pasword=...` and
+   * `-p...` hold the value that was typed, and commander's own message prints
+   * the whole word. A word that does not look like the name of an option (it may
+   * be a password that starts with a dash) is not printed at all.
+   * @param flag The word that no option matches.
+   */
+  unknownOption(flag: string): void {
+    const name =
+      /^(--[a-z]+(-[a-z]+)*)(=|$)/.exec(flag)?.[1] ??
+      /^-[a-zA-Z]/.exec(flag)?.[0];
+    if (name === undefined) {
+      this.error('error: unknown option', { code: 'commander.unknownOption' });
+    }
+    // commander's own message, with its suggestion, for the name alone
+    (
+      Command.prototype as unknown as {
+        unknownOption(this: Command, flag: string): void;
+      }
+    ).unknownOption.call(this, name);
+  }
+
+  /**
+   * A value that the parser of an option or an argument refuses (a number of
+   * seconds that is none, a value that is not one of the choices) is not printed:
+   * commander's message holds it, and it may be a password typed in the place of
+   * another value. The words of the parser stay, which say what is wanted. An
+   * empty value is shown as empty, it holds nothing.
+   * @param target The option or argument whose parser runs.
+   * @param value The value that was given.
+   * @param previous The value that the parser has made so far.
+   * @param invalidArgumentMessage commander's words for a refused value.
+   * @returns What the parser makes of the value.
+   */
+  _callParseArg(
+    target: Option | Argument,
+    value: string,
+    previous: unknown,
+    invalidArgumentMessage: string
+  ): unknown {
+    return (
+      Command.prototype as unknown as {
+        _callParseArg(
+          this: Command,
+          target: Option | Argument,
+          value: string,
+          previous: unknown,
+          invalidArgumentMessage: string
+        ): unknown;
+      }
+    )._callParseArg.call(
+      this,
+      target,
+      value,
+      previous,
+      value === ''
+        ? invalidArgumentMessage
+        : invalidArgumentMessage.replace(` '${value}'`, '')
+    );
+  }
+
+  /**
+   * The refusals that would repeat what was typed. An unknown command is named
+   * by the group that does not know it, never by the word: a line without its
+   * command word puts the host or a password where the word is expected. The
+   * suggestion that commander adds stays, it holds only names of commands. An
+   * extra argument is refused without naming any value: the line that has one
+   * too many is usually one that holds a password (a realm typed on a command
+   * that takes none), and commander's own message lists every argument that was
+   * given.
+   */
+  override error(message: string, errorOptions?: ErrorOptions): never {
+    if (errorOptions?.code === 'commander.unknownCommand') {
+      const suggestion =
+        /'(\n\(Did you mean [^\n']*\?\))$/.exec(message)?.[1] ?? '';
+      const group = ['frodo', commandPathOf(this)].filter(Boolean).join(' ');
+      return super.error(
+        `error: unknown command for '${group}'.${suggestion}`,
+        errorOptions
+      );
+    }
+    if (errorOptions?.code !== 'commander.excessArguments') {
+      return super.error(message, errorOptions);
+    }
+    const expected = this.registeredArguments.length;
+    const where = this.parent ? ` for '${this.name()}'` : '';
+    return super.error(
+      `error: too many arguments${where}. Expected ${expected} argument${expected === 1 ? '' : 's'} but got ${this.args.length}.`,
+      errorOptions
+    );
+  }
+
   override addCommand(
     command: Command,
     opts?: Parameters<Command['addCommand']>[1]
@@ -3255,15 +3420,15 @@ export class FrodoStubCommand extends Command {
     // a descendant leaf also declares, silently defeating the leaf's
     // own --no-prompt), so commander would reject it as unknown --
     // handle it HERE as the legacy bare-stub behavior instead: print
-    // this command's help and exit 0 (no picker, no action).
+    // this command's help (no picker, no action). Nothing was done, so
+    // it ends as the same line without a terminal does: exit code 1
+    // (record 0074), as commander ends a group with no sub-command.
     if (
       self._actionHandler === null &&
       positional.length === 0 &&
       unknown.some((token) => token === '--no-prompt')
     ) {
-      this.outputHelp();
-      // eslint-disable-next-line no-restricted-syntax -- stops after the help path of the command framework (record 0033)
-      process.exit(0);
+      this.help({ error: true });
     }
     // Action path (bare invocation of an action-bearing stub): the
     // action may throw STEP_BACK (its interactive mode was DECLINED) --
@@ -4015,7 +4180,6 @@ export class FrodoCommand extends FrodoStubCommand {
     super(name);
 
     this.types = types;
-    this.allowExcessArguments();
     const commandOmits = new Set(omits);
     const supportsCloud = types.includes(constants.CLOUD_DEPLOYMENT_TYPE_KEY);
     const supportsForgeops = types.includes(
@@ -4272,7 +4436,7 @@ export class FrodoCommand extends FrodoStubCommand {
    * a command that pushes a file set (`files: true`) says script text or
    * configuration file. A command that pushes one object has no
    * `--allow-failures`, so its help does not speak of other items (the texts
-   * are `esvPlaceholderTexts` in `src/utils/UnresolvedEsvOption.ts`).
+   * are `esvPlaceholderTexts` in `src/utils/operation/UnresolvedEsvOption.ts`).
    *
    * A command that reaches the guard on some of its paths only (`config push
    * all-static`, `config push oauth2-agents`) keeps the words of its class and
@@ -4441,13 +4605,8 @@ export class FrodoCommand extends FrodoStubCommand {
 
     // handle arguments first
     for (const [i, v] of writtenByPass ? [] : command.args.entries()) {
-      if (!command._args[i]) {
-        printMessage(
-          `${command.args.length} arguments supplied but command only supports ${command._args.length}.`,
-          'warn'
-        );
-        break;
-      }
+      // commander refuses an extra argument before anything runs
+      if (!command._args[i]) break;
       const arg = command._args[i].name();
       // handle only default arguments
       if (Object.keys(stateMap).includes(arg)) {

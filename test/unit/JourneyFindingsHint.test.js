@@ -16,7 +16,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { authn: { journey: { validateJourneys } } },
   state: { getVerbose: () => verbose },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   debugMessage,
   printMessage,
 }));

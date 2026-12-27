@@ -24,7 +24,9 @@ const EXPECTED = {
   'frodo journey export': ['journeyId'],
   'frodo journey validate': ['journeyId'],
   'frodo node delete': ['nodeId', 'nodeName'],
+  'frodo node describe': ['nodeId', 'nodeName'],
   'frodo node export': ['nodeId', 'nodeName'],
+  'frodo node type describe': ['nodeId', 'nodeName'],
   'frodo script delete': ['scriptId', 'scriptName'],
   'frodo script describe': ['scriptId', 'scriptName'],
   'frodo script export': ['scriptId', 'scriptName'],
@@ -59,8 +61,6 @@ describe('entity pickers of journey, node, script, theme and email template', ()
     for (const path of [
       'frodo journey describe',
       'frodo journey import',
-      'frodo node describe',
-      'frodo node type describe',
       'frodo node import',
       'frodo script import',
       'frodo theme import',

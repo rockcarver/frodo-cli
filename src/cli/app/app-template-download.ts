@@ -1,8 +1,8 @@
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { downloadApplicationTemplateCatalog } from '../../ops/ApplicationTemplateOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

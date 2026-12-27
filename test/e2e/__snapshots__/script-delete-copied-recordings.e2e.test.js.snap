@@ -23,7 +23,7 @@ exports[`frodo script delete "frodo script delete -a -p FrodoDeletePrefix -y -m 
 exports[`frodo script delete "frodo script delete -d -n FrodoDeleteByName -m forgeops": should dry-run delete a specific script by name in forgeops 1`] = `""`;
 
 exports[`frodo script delete "frodo script delete -d -n FrodoDeleteByName -m forgeops": should dry-run delete a specific script by name in forgeops 2`] = `
-"Dry run: Deleting script FrodoDeleteByName (a2ed93ac-ac7b-4ee5-8a5e-0e2ffb3a35d4) in realm /alpha
+"Dry run: Deleting script FrodoDeleteByName (a2ed93ac-ac7b-4ee5-8a5e-0e2ffb3a35d4) in realm alpha
 "
 `;
 

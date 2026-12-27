@@ -1,6 +1,6 @@
 {
   "name": "@rockcarver/frodo-cli",
-  "version": "5.0.0-40",
+  "version": "5.0.0-45",
   "type": "module",
   "description": "A command line interface to manage ForgeRock Identity Cloud tenants, ForgeOps deployments, and classic deployments.",
   "keywords": [
@@ -36,7 +36,8 @@
     "dist/**/*.cjs.map",
     "LICENSE",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
     "test": "npm run test:only",
@@ -92,7 +93,8 @@
       ]
     },
     "globalSetup": "./global-jest-setup.js",
-    "testSequencer": "<rootDir>/tools/TimingSequencer.cjs"
+    "testSequencer": "<rootDir>/tools/TimingSequencer.cjs",
+    "testEnvironment": "<rootDir>/tools/StreamGuardEnvironment.cjs"
   },
   "contributors": [
     {
@@ -123,13 +125,13 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@ianvs/prettier-plugin-sort-imports": "4.7.1",
-    "@inquirer/confirm": "6.4.2",
-    "@inquirer/core": "^12.0.1",
+    "@inquirer/confirm": "8.0.1",
+    "@inquirer/core": "^14.0.1",
     "@jest/test-sequencer": "30.5.2",
     "@modelcontextprotocol/client": "^2.0.0",
     "@modelcontextprotocol/node": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
-    "@rockcarver/frodo-lib": "5.0.0-76",
+    "@rockcarver/frodo-lib": "5.0.0-97",
     "@types/fs-extra": "^11.0.1",
     "@types/jest": "30.0.0",
     "@types/node": "^26.6.4",
@@ -140,11 +142,13 @@
     "cli-table3": "^0.6.3",
     "commander": "^15.0.0",
     "compare-versions": "^6.1.0",
-    "eslint": "10.16.0",
-    "eslint-config-prettier": "10.1.9",
-    "eslint-plugin-import-x": "4.19.0",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-import-x": "4.20.1",
+    "fast-wrap-ansi": "0.2.2",
     "fs-extra": "^11.1.1",
     "jest": "30.5.2",
+    "jest-environment-node": "30.5.2",
     "log-update": "^4.0.0",
     "loglevel": "^1.9.1",
     "map-stream": "^0.0.7",
@@ -158,9 +162,9 @@
     "tinyrainbow": "^3.0.3",
     "tmp": "^0.2.3",
     "ts-jest": "^29.1.4",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.10",
     "typescript": "^5.9.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "winston": "^3.19.0",
     "zod": "^4.3.6"
   },

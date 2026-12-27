@@ -38,7 +38,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getOutputFile: () => undefined,
   },
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 for (const modulePath of [

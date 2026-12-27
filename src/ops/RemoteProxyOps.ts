@@ -7,12 +7,14 @@ import {
   type RemoteProxyExportInterface,
   type RemoteProxySkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
+import { describeFailure, OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -23,12 +25,16 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { describeFailure, OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { pushIntoFolder } from './FileSetRuns';
-import { nothingSeenOfFiles, readerOfFiles } from './FlatFileNarrowing';
-import { leftAloneWords } from './ObjectFolderNarrowing';
+} from '../utils/terminal/Console';
+import { pullToFolder, pushIntoFolder, pushSurroundings } from './FileSetRuns';
+import {
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+} from './FlatFileNarrowing';
+import { findingsOfId, keepingAll, readSelection } from './ListSelection';
+import { leftAloneWords, type JsonObject } from './ObjectFolderNarrowing';
+import { nothingSeenOfSelection } from './SelectedObjects';
 
 const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
   frodo.utils;
@@ -200,30 +206,6 @@ function warnForeignSecrets(importData: RemoteProxyExportInterface): void {
       `These remote proxies carry secrets that were encrypted for ${origin ? `another tenant (${origin})` : 'an unknown tenant'}, so this tenant may be unable to use them: ${bound
         .map(({ name, properties }) => `${name} (${properties.join(', ')})`)
         .join(', ')}. Use ESV placeholders instead.`,
-      'warn'
-    );
-  }
-}
-
-/**
- * Warn about remote proxies that address their receiving tenant with a fixed
- * URL: a promotion carries the address to the next environment unchanged.
- * @param {Record<string, RemoteProxySkeleton>} proxies the proxies by name
- */
-function warnFixedHostUrls(proxies: Record<string, RemoteProxySkeleton>): void {
-  const fixed = Object.entries(proxies)
-    .map(([name, proxy]) => ({
-      name,
-      properties: remoteProxy.getFixedHostUrls(proxy),
-    }))
-    .filter(({ properties }) => properties.length > 0);
-  if (fixed.length > 0) {
-    printMessage(
-      `These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: ${fixed
-        .map(({ name, properties }) => `${name} (${properties.join(', ')})`)
-        .join(
-          ', '
-        )}. Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.`,
       'warn'
     );
   }
@@ -981,6 +963,36 @@ export async function deleteRemoteProxy(proxyId: string): Promise<boolean> {
 }
 
 /**
+ * Preview the delete of all remote proxies
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteRemoteProxies(
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll<RemoteProxySkeleton>({
+    kind: 'remote proxy',
+    plural: 'remote proxies',
+    read: () => remoteProxy.readRemoteProxies(),
+    nameOf: getName,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one remote proxy
+ * @param {string} proxyId name of the remote proxy
+ * @returns {Promise<boolean>} true if the proxy is there, false otherwise
+ */
+export async function previewDeleteRemoteProxy(
+  proxyId: string
+): Promise<boolean> {
+  return previewDeleteOne('remote proxy', proxyId, () =>
+    remoteProxy.readRemoteProxy(proxyId)
+  );
+}
+
+/**
  * Delete all remote proxies
  * @param {boolean} allowFailures true to report remote proxies that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -1013,13 +1025,13 @@ export async function deleteRemoteProxies(
 
 /**
  * Export the remote proxies in fr-config-manager style: one file per proxy,
- * `remote-proxies/<name>.json`, holding the proxy as IDM returns it. Secrets
- * that only this tenant can decrypt are flagged; a tenant without remote proxies
- * writes nothing.
- * Every remote proxy is one operation of an {@link OperationRun}: a proxy whose file cannot be
- * written is printed and named in one summary, and the others are still written. A failure to read
- * the remote proxies, or a named proxy that does not exist, ends the command whatever
- * `--allow-failures` says.
+ * `remote-proxies/<name>.json`. The library's file-set pull (`pullRemoteProxiesConfig`, run through `pullToFolder`) reads the
+ * remote proxies of the tenant with one request, writes every secret as a reference to an ESV and gives a notice for each
+ * reference and for a proxy with a fixed host; a tenant without remote proxies writes nothing.
+ * Every remote proxy is one operation of an {@link OperationRun}: a proxy that cannot be written is printed and named in one
+ * summary, and the others are still written. A failure to read the remote proxies, or a named proxy that does not exist, ends
+ * the command whatever `--allow-failures` says.
+ * The library takes the proxy that is named (`select`), so the command only reads its answer (`src/ops/ListSelection.ts`).
  * @param {string} name optional name: export only that remote proxy
  * @param {boolean} quiet true to say nothing when there is no remote proxy (the step of `pull all`)
  * @param {boolean} allowFailures true to report proxies that could not be exported but still succeed. Default: false
@@ -1030,44 +1042,28 @@ export async function configManagerExportRemoteProxies(
   quiet: boolean = false,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'remote proxy', allowFailures });
-  try {
-    const proxies = name
-      ? [await remoteProxy.readRemoteProxy(name)]
-      : keepAddressable(await remoteProxy.readRemoteProxies());
-    const written: Record<string, RemoteProxySkeleton> = {};
-    const pulledPaths = new PulledPaths();
-    for (const proxy of proxies) {
-      const proxyName = getName(proxy);
-      await run.run(proxyName, () => {
-        // the tenant names the remote proxy: its name is the name of its file here, never a path
-        pulledPaths.owner = proxyName;
-        saveJsonToFile(
-          proxy,
-          getFilePath(
-            pulledFilePath(
-              `${CONFIG_MANAGER_DIRECTORY}/${nameInFolder(proxyName)}.json`,
-              pulledPaths
-            ),
-            true
-          ),
-          false,
-          true
-        );
-        written[proxyName] = proxy;
-      });
-    }
-    if (proxies.length === 0 && !quiet) {
-      printMessage('No remote proxies found.', 'info');
-    }
-    warnTenantBoundSecrets(written);
-    warnFixedHostUrls(written);
-    return run.finish();
-  } catch (error) {
-    printError(error, 'Error exporting remote proxies');
-    if (run.hasFailures) run.finish();
+  // whether the library gave a file or a finding, of any proxy or of the one that was named
+  let found = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      let pulled = await remoteProxy.pullRemoteProxiesConfig(
+        name ? { name } : undefined
+      );
+      if (name) {
+        pulled = findingsOfId(pulled, `${REMOTE_PROXY_ID_PREFIX}${name}`);
+      }
+      found = pulled.fileSet.files.length + pulled.findings.length > 0;
+      return withoutEmptyFolders(pulled);
+    },
+    'remote proxies',
+    { unit: 'remote proxy', allowFailures: allowFailures && !name }
+  );
+  if (name && !found) {
+    printMessage(`Remote proxy '${printable(name)}' not found.`, 'error');
+    return false;
   }
-  return false;
+  if (!found && !quiet) printMessage('No remote proxies found.', 'info');
+  return succeeded;
 }
 
 /**
@@ -1077,9 +1073,9 @@ export async function configManagerExportRemoteProxies(
  * never by the name of the file. Every file is one operation of an {@link OperationRun}: a file or a proxy that the library
  * refuses is printed and named in one summary, and the proxies of the other files are still imported. A missing folder, a
  * folder without proxy files and a named proxy without a file end the command whatever `--allow-failures` says.
- * The library takes no name for this type, so `src/ops/FlatFileNarrowing.ts` narrows what the library may read to the file
- * that holds the id of the proxy that was named; that goes when the library takes the name itself. A secret that was
- * encrypted by another tenant is imported as it is, and a fixed host is not warned about on a push: the references that a
+ * The library takes the proxy that is named (`select`), so the command only reads its answer (`src/ops/ListSelection.ts`); it
+ * refuses the two files of one id that a push names, which the library would not do for a file that it cannot read. A secret
+ * that was encrypted by another tenant is imported as it is, and a fixed host is not warned about on a push: the references that a
  * pull writes for the secrets, and the notice that a pull gives for a fixed host, say it where it can be changed.
  * @param {string} name optional name: import only that remote proxy
  * @param {boolean} allowFailures true to report proxies that could not be imported but still succeed. Default: false
@@ -1096,31 +1092,41 @@ export async function configManagerImportRemoteProxies(
     printError(error, 'Error importing remote proxies');
     return false;
   }
-  const run = new OperationRun({ unit: 'remote proxy', allowFailures });
-  const seen = nothingSeenOfFiles();
+  const run = new OperationRun({
+    unit: 'remote proxy',
+    allowFailures: allowFailures && !name,
+  });
+  const selection = nothingSeenOfSelection();
+  const seen = { ...nothingSeenOfFiles(), ...selection };
+  const isNamed = (proxy: JsonObject): boolean =>
+    proxy._id === `${REMOTE_PROXY_ID_PREFIX}${name}`;
   const directory = getFilePath(CONFIG_MANAGER_DIRECTORY);
+  const leftOut: string[] = [];
+  let missing = false;
   const succeeded = await pushIntoFolder(
-    (reader) =>
-      remoteProxy.pushRemoteProxiesConfig(
-        readerOfFiles(
-          reader,
-          CONFIG_MANAGER_DIRECTORY,
-          name
-            ? (proxy) => {
-                const found = proxy._id === `${REMOTE_PROXY_ID_PREFIX}${name}`;
-                return { keep: found, found };
-              }
-            : undefined,
-          seen,
-          frodo.state,
-          { named: name !== undefined }
-        )
-      ),
+    async (reader) => {
+      const files = readerOfFiles(
+        reader,
+        CONFIG_MANAGER_DIRECTORY,
+        name ? keepingAll(isNamed) : undefined,
+        seen,
+        pushSurroundings().fill,
+        name ? { refusesSharedId: isNamed } : {}
+      );
+      if (!name) return remoteProxy.pushRemoteProxiesConfig(files);
+      const selected = readSelection(
+        await remoteProxy.pushRemoteProxiesConfig(files, { name }),
+        selection
+      );
+      leftOut.push(...selected.leftOut);
+      missing = selected.missing;
+      return selected.outcomes;
+    },
     'remote proxies',
     run
   );
   if (succeeded === undefined) return false;
-  for (const left of seen.leftOut) {
+  for (const left of leftOut) {
     printMessage(leftAloneWords(printable(left), 'remote proxy'), 'warn');
   }
   if (seen.folderMissing || (!name && seen.files === 0)) {
@@ -1128,7 +1134,7 @@ export async function configManagerImportRemoteProxies(
     return false;
   }
   // a file that could not be read may have been the named one: its failure says so
-  if (name && !seen.found && !run.hasFailures) {
+  if (missing && !run.hasFailures) {
     printMessage(
       `Remote proxy '${name}' not found: no file in ${directory} holds the _id '${REMOTE_PROXY_ID_PREFIX}${name}'.`,
       'error'

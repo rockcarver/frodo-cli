@@ -13,12 +13,12 @@
  */
 import { jest } from '@jest/globals';
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: () => {},
   printError: () => {},
   verboseMessage: () => {},
 }));
-jest.unstable_mockModule('../../src/utils/Version', () => ({
+jest.unstable_mockModule('../../src/utils/settings/Version', () => ({
   getCliBuildTimestamp: () => 'test-build',
 }));
 

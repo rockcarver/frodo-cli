@@ -10,8 +10,8 @@ import { jest } from '@jest/globals';
  */
 const printed = [];
 // the rule of the circles of trust is the one of frodo saml cot delete (CirclesOfTrustOps), which brings the whole console with it
-const realConsole = await import('../../src/utils/Console.ts');
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+const realConsole = await import('../../src/utils/terminal/Console.ts');
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...realConsole,
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>

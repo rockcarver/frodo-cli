@@ -7,8 +7,9 @@ import { Command } from 'commander';
  * several operations: each one adds the shared `--allow-failures` option
  * (`.multiOp()`), hands its value to the ops function, and exits 1 when the ops
  * function reports a failure or when the login fails (a failed login ends the
- * command with the login error only). What the ops functions do is covered by
- * BulkConfigManagerIgaLocalesSchedulesServicesTelemetryFailures.test.js.
+ * command with the login error only). What the ops functions do is covered by the
+ * tables that run the real commands (ConfigManagerIgaWorkflowsFakeTenant.test.js
+ * and the tables of the other types).
  */
 
 const OPS = [
@@ -63,15 +64,15 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     }
   },
 }));
-// the help of some commands colours its usage examples (src/utils/ColorTheme.ts reads the
+// the help of some commands colours its usage examples (src/utils/terminal/ColorTheme.ts reads the
 // library's terminal theme when it is imported, which this test's library mock does not have)
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
   printMessage,
 }));
@@ -82,7 +83,7 @@ for (const file of [
   'FrConfigServiceOps',
   'FrConfigTelemetryOps',
 ]) {
-  jest.unstable_mockModule(`../../src/configManagerOps/${file}`, () => ops);
+  jest.unstable_mockModule(`../../src/ops/configManager/${file}`, () => ops);
 }
 
 /**

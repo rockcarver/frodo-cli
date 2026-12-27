@@ -60,7 +60,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   verboseMessage,
   printError: jest.fn(),
@@ -75,7 +75,7 @@ jest.unstable_mockModule('../../src/ops/MappingOps', () => ({
   deleteMappings,
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorMappingOps',
+  '../../src/ops/configManager/FrConfigConnectorMappingOps',
   () => ({ configManagerDeleteMappings, showMappingDeletePlan })
 );
 

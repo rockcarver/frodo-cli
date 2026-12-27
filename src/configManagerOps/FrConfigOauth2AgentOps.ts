@@ -19,11 +19,7 @@ import {
   plainOverrides,
   toPlainShape,
 } from '../ops/AgentFileShape';
-import {
-  readAgentFile,
-  redactedKeySetMessage,
-  redactKeySets,
-} from '../ops/AgentKeySets';
+import { writableKeySets } from '../ops/AgentKeySets';
 import {
   objectNameInFile,
   ownedObjectMessage,
@@ -38,6 +34,12 @@ import {
   skippedForDedicatedKind,
 } from '../ops/DedicatedAgentKinds';
 import { pullIntoFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  clearOperationalAttributes,
+  realmList,
+} from '../utils/configtree/FrConfig';
+import { isLinkThatCannotBeFollowed } from '../utils/configtree/FsFileSetReader';
 import {
   isOneSafeSegment,
   nameInFolder,
@@ -45,19 +47,16 @@ import {
   PulledPaths,
   realmFolderOf,
 } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
+import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
   verboseMessage,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
-import { isLinkThatCannotBeFollowed } from '../utils/FsFileSetReader';
-import { OperationRun } from '../utils/OperationRun';
-import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
-import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
+} from '../utils/terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {
@@ -401,7 +400,11 @@ export async function configManagerExportOAuth2Agents(
 ): Promise<boolean> {
   const words = FAMILY_WORDS[family];
   try {
-    const run = new OperationRun({ unit: words.unit, allowFailures });
+    // one agent or client that is asked for is not forgiven
+    const run = new OperationRun({
+      unit: words.unit,
+      allowFailures: allowFailures && agentId === undefined,
+    });
     // only an OAuth2 client can be owned by an application, so the other family never asks
     const owned =
       family !== 'agents' && skipsOwnedObjects(layout)
@@ -457,22 +460,13 @@ export async function configManagerExportOAuth2Agents(
             config = mergeDeep(config, plainOverrides(client.overrides));
           }
           // a key set with private or secret key material is never written (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
-          for (const redacted of redactKeySets(
-            config as Record<string, unknown>,
-            client.id
-          )) {
-            printMessage(
-              redactedKeySetMessage(
-                OAUTH2_CLIENT_AGENT_TYPE,
-                client.id,
-                realm,
-                redacted
-              ),
-              'warn'
-            );
-          }
           saveJsonToFile(
-            config,
+            writableKeySets(
+              config as Record<string, unknown>,
+              OAUTH2_CLIENT_AGENT_TYPE,
+              client.id,
+              realm
+            ),
             getFilePath(clientFile, true),
             false,
             false,
@@ -898,10 +892,8 @@ export async function configManagerImportAgents(
             `${realmDir}/${OAUTH2_CLIENT_AGENT_TYPE}/${file}`,
             async () => {
               // a key set that a pull replaced by a variable is filled from it as JSON text (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
-              const client = readAgentFile(
-                path.join(clientDir, file),
-                (clientFile) => readJsonFile(clientFile),
-                state
+              const client = readJsonFile(
+                path.join(clientDir, file)
               ) as IdObjectSkeletonInterface;
               const clientId = client._id;
               // nothing is sent for a file that holds no id: it would be written to an object named `undefined`

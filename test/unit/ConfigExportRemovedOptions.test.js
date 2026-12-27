@@ -105,7 +105,8 @@ describe('frodo config export no longer declares -s and -o (#1085)', () => {
   test('a short option bundle that holds -s or -o is rejected too', () => {
     const { status, stderr } = run(['-aso', HOST]);
     expect(status).toBe(1);
-    expect(stderr).toMatch(/error: unknown option '-so'/);
+    // the letter is named, not what is written after it
+    expect(stderr).toMatch(/error: unknown option '-s'/);
   });
 
   test('control: the same command line without them gets past the parser', () => {

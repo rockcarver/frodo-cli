@@ -52,7 +52,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 
 /** What the commands printed, one text for each call. */
 let printed = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (message) => printed.push(String(message)),
   printError: (error, message) =>
     printed.push(`${message ?? ''} ${error?.message ?? error}`.trim()),
@@ -61,13 +61,13 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 
 let realms = ['alpha', 'bravo'];
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   realmList: async () => realms,
 }));
 
-const themes = await import('../../src/configManagerOps/FrConfigThemeOps.ts');
+const themes = await import('../../src/ops/configManager/FrConfigThemeOps.ts');
 const services =
-  await import('../../src/configManagerOps/FrConfigServiceOps.ts');
+  await import('../../src/ops/configManager/FrConfigServiceOps.ts');
 
 let tmp;
 

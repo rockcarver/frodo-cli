@@ -5,7 +5,7 @@ import {
   exportServicesToFiles,
   exportServiceToFile,
 } from '../../ops/ServiceOps.js';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
@@ -105,7 +105,8 @@ export default function setup() {
             const outcome = await exportServicesToFile(
               options.file,
               globalConfig,
-              options.metadata
+              options.metadata,
+              options.allowFailures
             );
             if (!outcome) process.exitCode = 1;
           }

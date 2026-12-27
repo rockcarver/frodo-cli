@@ -454,8 +454,8 @@ export function realApi(env, repo) {
     },
     // A pull request is closed with the signal token (pull requests: write), so that the janitor's close event runs.
     closePull: (number) => json('PATCH', `repos/${repo}/pulls/${number}`, { state: 'closed' }, signal),
-    // Deleting a branch needs contents: write, which this job's token does not have (workflows/commands.yml). The names are
-    // handed to the job that has it, through the step's output; main() writes them.
+    // Deleting a branch needs contents: write, which this job's token does not have (the job `commands-delete-branches` of
+    // workflows/issue-concierge.yml). The names are handed to the job that has it, through the step's output; main() writes them.
     branchesToDelete: [],
     deleteBranch(branch) {
       this.branchesToDelete.push(branch);

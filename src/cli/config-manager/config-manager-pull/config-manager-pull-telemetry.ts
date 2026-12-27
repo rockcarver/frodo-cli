@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportTelemetry } from '../../../configManagerOps/FrConfigTelemetryOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
+import { configManagerExportTelemetry } from '../../../ops/configManager/FrConfigTelemetryOps';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -19,7 +19,7 @@ export default function setup() {
     .description('Export telemetry exporters.')
     .option(
       '-c, --category <category>',
-      'Telemetry category to export (e.g. otlp, splunk).'
+      'Telemetry category to export (otlp or splunk).'
     )
     .addOption(
       selectorOption(

@@ -7,8 +7,9 @@ import {
   importJourneysFromFile,
   importJourneysFromFiles,
 } from '../../ops/JourneyOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
@@ -47,9 +48,11 @@ export default function setup() {
       ).default(false, 'off')
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not include any dependencies (scripts, email templates, SAML entity providers and circles of trust, social identity providers, themes).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not include any dependencies (scripts, email templates, SAML entity providers and circles of trust, social identity providers, themes).'
+        )
       )
     )
     .addOption(

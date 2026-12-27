@@ -39,8 +39,10 @@ Options:
                                  &{esv.zion.proxy.secret}. Without a value, it
                                  is asked for (input hidden) or, when input is
                                  piped, read from stdin.
-  --disabled                     Disable the remote proxy.
-  --enabled                      Enable the remote proxy.
+  --disabled                     Disable the remote proxy. Cannot be used with
+                                 --enabled.
+  --enabled                      Enable the remote proxy. Cannot be used with
+                                 --disabled.
   -i, --proxy-id <proxy-id>      Remote proxy name. (pick from remote proxy)
                                  (prompts if missing)
   --instance-url <url>           IDM URL of the receiving tenant.

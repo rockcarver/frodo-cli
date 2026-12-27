@@ -10,14 +10,17 @@ import {
   type ScriptSkeleton,
 } from '@rockcarver/frodo-lib';
 import chokidar from 'chokidar';
-import { configManagerDeleteScripts } from '../configManagerOps/FrConfigScriptOps';
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
 import {
   extractDataToFile,
   getExtractedData,
   getFullExportConfig,
   getIdLocations,
 } from '../utils/Config';
+import { refuseListedId } from '../utils/ListedId';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -30,11 +33,8 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
+import { configManagerDeleteScripts } from './configManager/FrConfigScriptOps';
 import {
   createScriptFilter,
   filterScriptExport,
@@ -45,7 +45,6 @@ import wordwrap from './utils/Wordwrap';
 
 const {
   getTypedFilename,
-  isValidUrl,
   saveJsonToFile,
   titleCase,
   isBase64Encoded,
@@ -739,9 +738,10 @@ export function isScriptExtracted(script: string | string[]): boolean {
   if (Array.isArray(script)) {
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is string array`);
     extracted = false;
-  } else if (isValidUrl(script as string)) {
+  } else if (typeof script === 'string' && script.startsWith('file://')) {
+    // not tested as a URL: a name in the reference may hold `%XX`, which no host of a URL does
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is extracted`);
-    extracted = script.startsWith('file://');
+    extracted = true;
   } else if (isBase64Encoded(script)) {
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is base64-encoded`);
     extracted = false;
@@ -775,7 +775,11 @@ export async function importScriptsFromFile(
 ): Promise<boolean> {
   const filePath = getFilePath(file);
   debugMessage(`Cli.ScriptOps.importScriptsFromFile: start`);
-  const run = new OperationRun({ unit: 'script', allowFailures });
+  // a script that is asked for is not forgiven, nor a library script that it needs
+  const run = new OperationRun({
+    unit: 'script',
+    allowFailures: allowFailures && !id && !name,
+  });
   try {
     await handleScriptFileImport(id, name, filePath, options, false, run);
     debugMessage(`Cli.ScriptOps.importScriptsFromFile: end`);

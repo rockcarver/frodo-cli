@@ -1,4 +1,4 @@
-import { printMessage } from '../../../utils/Console';
+import { printMessage } from '../../../utils/terminal/Console';
 
 /**
  * Refuses a scope id or name that is nothing but blanks, before the command

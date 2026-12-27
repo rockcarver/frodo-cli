@@ -2,7 +2,7 @@ import confirm from '@inquirer/confirm';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { createTable, printMessage } from '../../utils/Console.js';
+import { createTable, printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { checkForUpdates, applyUpdates } = frodo.cloud.startup;
@@ -107,6 +107,10 @@ export default function setup() {
                 ) {
                   process.exitCode = 1;
                 }
+              } else {
+                // a no is not done (record 0074)
+                printMessage('Nothing was applied.', 'warn');
+                process.exitCode = 1;
               }
             }
           }

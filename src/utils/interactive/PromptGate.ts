@@ -37,7 +37,8 @@ import {
   usePrefix,
   useState,
 } from '@inquirer/core';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import {
   descriptionPanelLines,
   navigationMenuItems,
@@ -46,6 +47,7 @@ import {
   stripAnsi,
 } from './NavigationMenu';
 import { canPrompt, notePromptRendered } from './PromptGateState';
+import { promptInterrupted } from './PromptInterrupt';
 import { useTerminalWidth } from './TerminalWidth';
 
 export {
@@ -134,11 +136,12 @@ export async function promptPassword(
 /**
  * Terminal conditions outside the user's in-prompt choices: stdin EOF
  * (Ctrl-D, e.g. the driver's shutdown write) and Ctrl-C both reject the
- * prompt with @inquirer/core's ExitPromptError. For gap-fills both mean
+ * prompt with @inquirer/core's ExitPromptError. For a gap-fill EOF means
  * "no value supplied" and must degrade to the declined result (`''`) so
  * the caller falls through to its pre-existing missing-input error --
- * never a raw stack trace. (Escape is handled in-prompt, so it never
- * reaches this wrapper.)
+ * never a raw stack trace. Ctrl-C is not a decline: it interrupts the
+ * command, as at every other prompt, so the error goes on. (Escape is
+ * handled in-prompt, so it never reaches this wrapper.)
  */
 async function runTextPrompt(
   config: TextInputConfig,
@@ -153,7 +156,9 @@ async function runTextPrompt(
       { clearPromptOnDone: true }
     );
   } catch (error) {
-    if (error instanceof ExitPromptError) return EMPTY_INPUT;
+    if (error instanceof ExitPromptError && !promptInterrupted()) {
+      return EMPTY_INPUT;
+    }
     throw error;
   }
 }
@@ -217,10 +222,10 @@ const TextPrompt = createPrompt(
     const shown = cfg.suppress ? '*'.repeat(value.length) : value;
 
     if (status === 'declined') {
-      return `${prefix} ${cfg.message} ${c.muted('(no input)')}`;
+      return `${prefix} ${terminalSafe(cfg.message)} ${c.muted('(no input)')}`;
     }
     if (status === 'done') {
-      return `${prefix} ${cfg.message} ${c.positive(shown)}`;
+      return `${prefix} ${terminalSafe(cfg.message)} ${c.positive(terminalSafe(shown))}`;
     }
 
     // Idle view: readline's native echo of the buffer is muted (see

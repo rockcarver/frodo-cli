@@ -14,7 +14,8 @@
  */
 
 import type { Command, Option } from 'commander';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
+import { terminalSafe } from '../terminal/TerminalSafe';
 import { valueOfFlag } from './OptionConflicts';
 import { realmUseOf } from './RealmUse';
 import { isSecretOption, SECRET_MASK } from './SecretOptions';
@@ -50,6 +51,17 @@ let previewDeploymentType: string | undefined;
  */
 export function setDeploymentTypeForPreview(type: string | undefined): void {
   previewDeploymentType = type;
+}
+
+/**
+ * Takes the type of a login over the one that was known before it, which may
+ * be of another host (one that was edited on the connection page). It adds
+ * none where none was known: what the preview omits stays omitted.
+ */
+export function correctDeploymentTypeForPreview(
+  type: string | undefined
+): void {
+  if (previewDeploymentType && type) previewDeploymentType = type;
 }
 
 /**
@@ -306,7 +318,8 @@ export function renderCommandPreview(
   command: Command,
   readiness: CommandReadiness
 ): string {
-  const serialized = serializeCommand(command);
+  // a picked value can be a name that the tenant gave
+  const serialized = terminalSafe(serializeCommand(command));
   if (isCommandReady(command, readiness)) {
     return c.positive(serialized);
   }

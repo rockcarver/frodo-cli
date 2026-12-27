@@ -5,7 +5,11 @@ import {
 } from '@rockcarver/frodo-lib';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { provisionCreds } from '../../ops/LogOps';
-import { printError, printMessage, verboseMessage } from '../../utils/Console';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { getConnectionProfile, saveConnectionProfile } = frodo.conn;

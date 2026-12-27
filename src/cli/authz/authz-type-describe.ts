@@ -4,7 +4,7 @@ import {
   describeResourceType,
   describeResourceTypeByName,
 } from '../../ops/ResourceTypeOps';
-import { verboseMessage } from '../../utils/Console.js';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

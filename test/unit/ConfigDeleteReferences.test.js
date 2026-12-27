@@ -10,7 +10,7 @@ const found = {};
 const deleted = [];
 const regular = [];
 let readJourneysError;
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
 }));
@@ -40,7 +40,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigJourneysOps',
+  '../../src/ops/configManager/FrConfigJourneysOps',
   () => ({
     configManagerDeleteJourneys: async (...args) => {
       regular.push(args);

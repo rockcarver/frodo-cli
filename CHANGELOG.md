@@ -7,6 +7,89 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-45] - 2026-12-27
+
+### Added
+- Introduced a server feature that displays secrets as stored by the tenant, enhancing transparency in data handling. (commit a4add73ad)
+- Implemented a unified set of command line conventions to standardize command behavior and improve user experience. (commit 5c36c03c9)
+
+### Changed
+- Updated `frodo-lib` to version 5.0.0-97, which includes enhancements to keep secrets out of results, history, and pulled files. (commit cdd6aea9c)
+- Standardized exit codes across commands: 0 for successful completion, 1 for failure or cancellation, and 130 for interruption via Ctrl+C. (commit 686b59a7c)
+- Commands now adhere to a single set of command line conventions, ensuring consistency across the CLI. (commit 5c36c03c9)
+
+### Fixed
+- Resolved an issue where passwords passed as arguments to typed commands were not masked, ensuring sensitive information is protected. (commit 31f626f47)
+- Addressed inconsistencies in data handling for `push`, `export`, and `delete` commands, improving reliability and accuracy. (commit 9694cf0f8)
+- Corrected behavior to ensure that the `--allow-failures` flag is retained during delete operations involving multiple actions. (commit 25738831b)
+
+## [v5.0.0-44] - 2026-12-26
+
+### Added
+- Added support for running `config pull` and `config push` of secrets, SAML, service objects, IGA workflows, and telemetry on the library's file-set functions, enhancing the consistency and reliability of these operations. (#1799, #1790, #1793, #1794, #1788)
+- Included license notices of bundled packages in the npm package and release binaries, providing transparency about third-party components. (#1817)
+- Implemented stricter handling of credentials and sensitive information, ensuring they are not exposed in logs or output. (#1851)
+
+### Changed
+- Modified `config push` and `config pull` commands to utilize the library's selector for objects like scripts, themes, services, and more, ensuring more accurate and efficient operations. (#1809, #1820, #1826)
+- Adjusted `config push` and `config pull` commands to fail when a named object cannot be delivered, regardless of the `--allow-failures` flag, ensuring stricter error handling. (#1838, #1809)
+- Improved `frodo authz set delete` command to clarify that it deletes both policy sets and their associated policies. (#1828)
+
+### Removed
+- Removed the ability to save a host containing user information as a default, enhancing security by preventing accidental exposure of sensitive data. (#1851)
+
+### Fixed
+- Resolved an issue where credentials were inadvertently included in output and saved defaults. Now, credentials are kept out of output and saved defaults, and the server logs in with the requested credentials. (#1851)
+- Corrected behavior to ensure that a realm is taken without surrounding slashes, preventing incorrect realm handling. (#1836)
+- Addressed an issue where `config push apps -n` would exit with code 0 even when the application list could not be read. It now exits with code 1 in such cases. (#1808)
+
+### Security
+- Introduced the ability to take security check values as options in `frodo security check describe` and `frodo security check validate`. The commands now require options instead of positional arguments. Additionally, the commands to print local settings have been renamed to `describe`, while the old `show` command names remain as aliases. (#1852)
+- Implemented the display of the journey path in a table format in `frodo security describe`, improving readability and understanding of journey findings. (#1834)
+- Enhanced `frodo security scan` to print the path of a CRITICAL journey finding directly under its line, allowing for immediate assessment without a second command. (#1791)
+- Updated `frodo-lib` to version 5.0.0-96, which includes improvements such as showing other paths of a journey finding in `frodo security describe`. (#1850)
+- Enhanced the security of the MCP server by requiring a bearer token over HTTP, even on loopback. (#400ae9be7)
+
+## [v5.0.0-43] - 2026-12-19
+
+### Security
+- Updated `frodo-lib` to version 5.0.0-81, which includes enhancements such as the experimental security lookup `find`, improving the ability to return findings for specific IDs. This update ensures compatibility and addresses potential issues. (#1741)
+
+## [v5.0.0-42] - 2026-12-18
+
+### Added
+- Introduced `--reset` option to `frodo config delete`, allowing users to reset configurations to platform defaults. This includes a reset phase engine that handles the reset process. (#1725, #1723)
+- Added `--include <type>` option to `frodo config delete`, enabling selective deletion of ESV secrets only when specified. (#1717)
+
+### Fixed
+- Bumped `frodo-lib` to version 5.0.0-79, ensuring compatibility and addressing potential issues. (#1724)
+
+### Security
+- Implemented progress display for `frodo security scan` and baseline commands, providing real-time feedback during long-running operations. (#1721)
+- Displayed check IDs in the headings of security findings groups in `frodo security scan` and `frodo security baseline diff`, enhancing clarity. (#1712)
+- Renamed `frodo security checks` command group to `frodo security check`, aligning with naming conventions. Commands `list`, `describe`, `status`, and `validate` are now under the singular group. (#1716)
+- Updated `frodo-lib` to version 5.0.0-80, incorporating changes where security mitigations are now read as levels. (#1731)
+
+## [v5.0.0-41] - 2026-12-17
+
+### Added
+- Introduced `frodo iga event` commands, including `delete`, `describe`, `export`, `import`, and `list`, for managing Identity Cloud with IGA events. (#1693)
+- Added `-M, --modified-properties` option to `frodo idm export` and `frodo iga scope export`, allowing users to specify modified properties during export. (#1695)
+
+### Changed
+- `frodo_discover` now includes server details such as policy, credential type, and versions, enhancing the information available to agents. (#1676)
+- `frodo config pull` and `config push` for `managed-objects` and `cors` now utilize the library's file-set functions, improving consistency and integration. (#1702)
+- `frodo config pull` and `config push` for `themes` and `services` have been updated to use the library's file-set functions, enhancing efficiency. (#1682)
+- `frodo config pull scripts` and `config push scripts` now call the library's file-set functions for improved consistency. (#1680)
+
+### Fixed
+- Addressed an issue where `frodo mcp server start --transport http` would fail after the first request due to SDK transport reuse. The server now uses the SDK's request handler to manage HTTP endpoints correctly. (#1706)
+- Improved error reporting for `config push connector-mappings` by listing local folders before confirmation, ensuring errors are reported without unnecessary tenant requests. (#1689)
+
+### Security
+- Enhanced user guidance in `frodo security baseline create` by providing instructions on adding a realm when a baseline file already exists. (#1701)
+- Updated `frodo-lib` to version 5.0.0-77, ensuring compatibility and addressing any potential vulnerabilities. (#1709)
+
 ## [v5.0.0-40] - 2026-12-11
 
 ### Added
@@ -3510,6 +3593,11 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-45]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-44...v5.0.0-45
+[v5.0.0-44]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-43...v5.0.0-44
+[v5.0.0-43]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-42...v5.0.0-43
+[v5.0.0-42]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-41...v5.0.0-42
+[v5.0.0-41]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-40...v5.0.0-41
 [v5.0.0-40]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-39...v5.0.0-40
 [v5.0.0-39]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-38...v5.0.0-39
 [v5.0.0-38]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-37...v5.0.0-38

@@ -17,7 +17,7 @@
 // HTML (and comments), images, and `@` mentions (a mention in a bot's comment would notify a stranger). It is capped
 // in length. A pull request without a usable section gets the old one-line comment.
 //
-// Install: copy to .github/scripts/resolution.mjs. The workflow `waiting-for-release.yml` and
+// Install: copy to .github/scripts/resolution.mjs. The job `waiting-for-release` of the entry workflow and
 // scripts/related-repo-closer.mjs import it, and it imports opt-out.mjs, so install that too.
 import { execFileSync } from 'node:child_process';
 import { isOptedOut, labelNames, optedOutReason } from './opt-out.mjs';

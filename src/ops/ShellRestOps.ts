@@ -1,3 +1,4 @@
+import { inspect, type InspectContext } from 'node:util';
 import { frodo, state } from '@rockcarver/frodo-lib';
 
 /*
@@ -303,7 +304,11 @@ async function request(
       if (failure.response) {
         const result = toResult(failure.response);
         lastResult = result;
-        throw new ShellRestError(result, { cause: error });
+        throw new ShellRestError(result, {
+          cause: error,
+          printableBody: frodo.utils.getPrintableResponseData(error),
+          printableHeaders: printableHeadersOf(error),
+        });
       }
       throw new Error(
         `${method.toUpperCase()} ${url} failed: ${failure.message}`,
@@ -333,24 +338,91 @@ function toResult(response: RestResponse): ShellRestResult {
 }
 
 /**
+ * The headers of an answer as they may be printed: as the view that the error
+ * of a request writes as JSON holds them (frodo-lib gives its request errors
+ * that view: a sensitive value and the sensitive values of a URL are replaced,
+ * and the value of a header that is not on its short list is left out). None
+ * for an error without that view.
+ */
+function printableHeadersOf(error: unknown): unknown {
+  const view = (
+    error as { toJSON?: () => { response?: { headers?: unknown } } }
+  ).toJSON?.();
+  return view?.response?.headers ?? {};
+}
+
+/**
  * Error carrying the full REST result so scripts can inspect status/body,
  * with a message that surfaces the server's own code/message/reason fields
  * (what IDM and AM error bodies carry) instead of axios noise.
+ *
+ * `result` holds the answer as the server sent it, for a script that asks for
+ * it. What is written of the error (its message, what `util.inspect` shows and
+ * its JSON) holds the body and the headers as they may be printed,
+ * `printableBody` and `printableHeaders`.
  */
 export class ShellRestError extends Error {
   readonly result: ShellRestResult;
+  readonly #printableBody: unknown;
+  readonly #printableHeaders: unknown;
 
-  constructor(result: ShellRestResult, options?: { cause?: unknown }) {
-    const body = result.data as Record<string, unknown> | undefined;
+  constructor(
+    result: ShellRestResult,
+    options: {
+      cause?: unknown;
+      printableBody?: unknown;
+      printableHeaders?: unknown;
+    } = {}
+  ) {
+    const printableBody =
+      'printableBody' in options ? options.printableBody : result.data;
+    const body = printableBody as Record<string, unknown> | undefined;
     const detail =
       body?.['message'] ??
       body?.['reason'] ??
       body?.['error_description'] ??
       body?.['error'] ??
       '';
-    super(`HTTP ${result.status}${detail ? `: ${detail}` : ''}`, options);
+    super(
+      `HTTP ${result.status}${detail ? `: ${detail}` : ''}`,
+      'cause' in options ? { cause: options.cause } : undefined
+    );
     this.name = 'ShellRestError';
     this.result = result;
+    this.#printableBody = printableBody;
+    this.#printableHeaders =
+      'printableHeaders' in options ? options.printableHeaders : result.headers;
+  }
+
+  /** The error as JSON writes it: the result with the headers and the body as they may be printed. */
+  toJSON(): { name: string; result: Record<string, unknown> } {
+    return {
+      name: this.name,
+      result: {
+        ...this.result,
+        headers: this.#printableHeaders,
+        data: this.#printableBody,
+      },
+    };
+  }
+
+  /** The error as the console shows it: as any error is shown, with the same result as its JSON. */
+  [inspect.custom](
+    depth: number,
+    options: InspectContext,
+    show: typeof inspect
+  ): string {
+    // nested below the depth that is shown, as any error is then: by its name
+    if (depth < 0) return options.stylize(`[${this.name}]`, 'special');
+    const view = new Error(
+      this.message,
+      this.cause === undefined ? undefined : { cause: this.cause }
+    );
+    view.stack = this.stack;
+    return show(Object.assign(view, { result: this.toJSON().result }), {
+      ...options,
+      depth,
+    });
   }
 }
 

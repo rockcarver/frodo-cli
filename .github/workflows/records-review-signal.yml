@@ -1,0 +1,22 @@
+name: Records review signal
+
+# Tells the workflow "Records re-run" (https://github.com/gearsnlevers/record-keeper/blob/main/docs/rerun.md) that a review was submitted or dismissed. It does nothing else: it decides nothing, and it ends.
+#
+# GitHub runs a workflow on this event from the file of the pull request, so a pull request can change this file or delete it. That is why it must decide nothing:
+# a pull request that edits or deletes it can only switch the automatic re-run off for itself, and the check is then re-run by hand (Re-run on the run of the check,
+# a push, or an edit of the pull request), as it is in a repository that does not have these two workflows. Which pull request, which reviews and what to re-run are
+# decided by "Records re-run", which GitHub takes from the default branch. The job has no `if:`, and the trigger no `paths:` or `branches:`, so that nothing skips it
+# unseen. It has no permission, no secret and no checkout, and it runs nothing that the pull request holds.
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: A review was submitted or dismissed
+        run: echo "A review was submitted or dismissed; Records re-run decides what follows."

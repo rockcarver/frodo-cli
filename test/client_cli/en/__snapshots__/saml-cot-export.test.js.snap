@@ -25,16 +25,16 @@ Options:
   -a, --all              Export all the circles of trust in a realm to a single
                          file. Cannot be used with -i or -A.
   -A, --all-separate     Export all the circles of trust in a realm as separate
-                         files <cot-id>.cot.saml.json. Cannot be used with -i or
-                         -a.
+                         files <cot-id>.cot.saml.json. Cannot be used with -i,
+                         -a or -f.
   --allow-failures       Report operations that fail, but still exit with code
                          0. Without this option the command runs every
                          operation, prints a summary of what failed and exits
                          with code 1.
   -f, --file [file]      Name of the export file. Cannot be used with -A.
                          Defaults to <cot-id>.cot.saml.json.
-  -i, --cot-id <cot-id>  Circle of trust id/name. If specified, -a or -A cannot
-                         be used. (pick from circle of trust)
+  -i, --cot-id <cot-id>  Circle of trust id/name. Cannot be used with -a or -A.
+                         (pick from circle of trust)
   -N, --no-metadata      Does not include metadata in the export file.
   -h, --help             Help
   -hh, --help-more       Help with all options.

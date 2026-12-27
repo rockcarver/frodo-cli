@@ -67,6 +67,10 @@ const LIBRARY_REFUSAL =
 const LIBRARY_REFUSAL_OF_A_SCRIPT =
   'the script refers to a file that is not inside the folder of the scripts.';
 
+/** What the library says when a script of a mapping that a push names leaves the folder of the mapping. */
+const LIBRARY_REFUSAL_OF_A_MAPPING =
+  'a script of the mapping refers to a file outside the folder of the mapping';
+
 const COMMANDS = [
   {
     command: 'connector-mappings',
@@ -82,10 +86,12 @@ const COMMANDS = [
       },
     }),
     control: { ref: 'm1.onCreate.js', file: 'sync/mappings/m1/m1.onCreate.js' },
-    // the library keeps a reference with a path as a file of the IDM server and reads none; the CLI refuses one that leaves the folder
+    // the library keeps a reference with a path as a file of the IDM server and reads none; it refuses one that leaves the folder
     keepsPaths: true,
     // the push names the mapping, so the folder above is not listed
     hostile: ['../decoy-one.txt', ...up2, ...colon(1)],
+    // the push names the mapping, so the library selects it and refuses the reference, in its own words
+    refusal: LIBRARY_REFUSAL_OF_A_MAPPING,
   },
   {
     command: 'connector-mappings (the file of the mapping)',
@@ -383,7 +389,7 @@ suite(
     });
 
     /** A journey as pull writes it: the folder, the file of the journey and one node. */
-    const journey = (name) => ({
+    const journey = (name, script = 'none') => ({
       [`realms/alpha/journeys/${name}/${name}.json`]: {
         _id: name,
         entryNodeId: 'n1',
@@ -401,7 +407,7 @@ suite(
       [`realms/alpha/journeys/${name}/nodes/n1.json`]: {
         _id: 'n1',
         _type: { _id: 'ScriptedDecisionNode' },
-        script: 'none',
+        script,
         outcomes: ['true'],
         inputs: ['*'],
         outputs: ['*'],
@@ -438,15 +444,15 @@ suite(
         command: 'journeys',
         args: [],
         entities: {},
-        files: { ...journey('Plain'), ...journey('Login:SSO') },
+        // `Plain` needs a script that no file holds and fails; `Login:SSO` needs none (`[Empty]`) and is pushed
+        files: { ...journey('Plain'), ...journey('Login:SSO', '[Empty]') },
         exit: 1,
         attempted: [
-          '2 of 2 journeys failed',
-          'journey Login:SSO',
-          'journey Plain',
+          '1 of 2 journeys failed',
+          'Error processing alpha/Plain',
         ],
-        // the fake tenant answers the lists that a push of journeys reads as empty
-        fakeOptions: { emptyCollections: true },
+        // the fake tenant answers the lists that a push of journeys reads as empty, and accepts what is written
+        fakeOptions: { emptyCollections: true, acceptWrites: true },
       },
     ])('push $command, a name with a colon', (c) => {
       it(
@@ -462,10 +468,12 @@ suite(
 
           expect(output).not.toContain('No journey files found');
           if (c.attempted) {
-            // the fake tenant has no routes for the nodes of a journey, so every journey fails on the
-            // tenant: what counts is that both were attempted, and the folder with the colon was not skipped
-            expect(output).not.toContain('No journey files found');
+            // one journey fails for its script, and the one with the colon is pushed: its folder was found, not skipped
             for (const text of c.attempted) expect(output).toContain(text);
+            expect(output).not.toContain('alpha/Login:SSO');
+            expect(decodeURIComponent(JSON.stringify(writes()))).toContain(
+              'Login:SSO'
+            );
           } else {
             expect(decodeURIComponent(JSON.stringify(writes()))).toContain(
               'Login:SSO'

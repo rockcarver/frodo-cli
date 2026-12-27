@@ -275,7 +275,7 @@ suite(
             const { status, stdout, stderr } = frodo(['describe']);
 
             expect(stderr).toContain(
-              'Specify the agent to describe with -i, --agent-id.'
+              "required option '-i, --agent-id <agent-id>' not specified"
             );
             expect(stdout).toBe('');
             expect(status).toBe(1);
@@ -738,7 +738,7 @@ suite(
           const { status, stdout, stderr } = run(['agent', type], ['describe']);
 
           expect(stderr).toContain(
-            'Specify the agent to describe with -i, --agent-id.'
+            "required option '-i, --agent-id <agent-id>' not specified"
           );
           expect(stdout).toBe('');
           expect(status).toBe(1);

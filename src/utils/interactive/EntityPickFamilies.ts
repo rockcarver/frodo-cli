@@ -27,22 +27,33 @@ import {
   type ScriptSkeleton,
   type SecretSkeleton,
   type SecretStoreMappingSkeleton,
+  type SecurityCheck,
   type ThemeSkeleton,
   type TreeSkeleton,
   type VariableSkeleton,
   type WorkflowGroup,
 } from '@rockcarver/frodo-lib';
 import type { Command } from 'commander';
-import { catalogOptionsOf } from '../ApplicationTemplateSource';
-import { displayNameOf, groupTemplates } from '../ApplicationTemplateView';
-import { ENDPOINT_ID_PREFIX, isDeletableEndpoint } from '../EndpointSelection';
-import { isNotFoundError } from '../ErrorCause';
-import { isPlainName } from '../PlainName';
+import { isNotFoundError } from '../advice/ErrorCause';
 import {
   sameHost,
   savedConnectionProfiles,
   type SavedProfile,
-} from '../SavedProfiles';
+} from '../connection/SavedProfiles';
+import { catalogOptionsOf } from '../domain/ApplicationTemplateSource';
+import {
+  displayNameOf,
+  groupTemplates,
+} from '../domain/ApplicationTemplateView';
+import {
+  ENDPOINT_ID_PREFIX,
+  isDeletableEndpoint,
+} from '../domain/EndpointSelection';
+import {
+  loadSecurityChecks,
+  type SecurityCatalogueOptions,
+} from '../domain/SecurityCatalogue';
+import { isPlainName } from '../PlainName';
 import { getActiveActionCommand } from './ActiveActionCommandState';
 import { entityPick } from './EntityPickers';
 import { commandPathOf, registerEntityPickFamily } from './EntityPickRegistry';
@@ -106,6 +117,17 @@ type EmailTemplateSkeleton = Awaited<
 /** The name of an email template: its configuration id without the type prefix. */
 function emailTemplateName(template: EmailTemplateSkeleton): string {
   return template._id?.replace('emailTemplate/', '') ?? '';
+}
+
+/**
+ * The security checks that a command with these options loads, by id. They
+ * are read from this machine: the checks that come with frodo and the layers
+ * of the user's own.
+ */
+function securityChecksById(options: SecurityCatalogueOptions) {
+  return [...loadSecurityChecks(options).loaded.checks].sort((a, b) =>
+    a.id.localeCompare(b.id)
+  );
 }
 
 /** A secret store (the library exports no name for the union of the store types). */
@@ -220,7 +242,6 @@ export function registerEntityPickFamilies(): void {
   for (const { family, kind, read } of typedFamilies) {
     registerEntityPickFamily({
       family,
-      except: ['describe'],
       picks: [
         entityPick<AgentSkeleton>({
           name: 'agentId',
@@ -301,7 +322,7 @@ export function registerEntityPickFamilies(): void {
     except: ['add'],
     picks: [
       entityPick<ServiceAccountRow>({
-        name: 'name',
+        name: 'serviceAccountName',
         kind: 'service account',
         needsLogin: false,
         load: async () =>
@@ -312,6 +333,29 @@ export function registerEntityPickFamilies(): void {
           ),
         label: (account) => account.name,
         description: (account) => account.svcacctId,
+      }),
+    ],
+  });
+
+  // The check of `security check describe -i`. The command is local, so the
+  // pick needs no login; its list follows `--catalogue` and `--policy`, also
+  // when the editor sets them while the picker is open.
+  registerEntityPickFamily({
+    family: 'security check',
+    picks: [
+      entityPick<SecurityCheck>({
+        name: 'checkId',
+        kind: 'security check',
+        needsLogin: false,
+        reloadAfterEdit: true,
+        load: async () => securityChecksById({}),
+        loadFor: async (command) => securityChecksById(command.opts()),
+        label: (check) => check.id,
+        description: (check) => check.name ?? check.title,
+        search: (check, query) =>
+          `${check.id} ${check.name ?? check.title}`
+            .toLowerCase()
+            .includes(query.toLowerCase()),
       }),
     ],
   });
@@ -601,12 +645,6 @@ export function registerEntityPickFamilies(): void {
     picks: [
       entityPick<ConfigEntity>({
         name: 'entityId',
-        kind: 'config entity',
-        load: () => frodo.idm.config.readConfigEntities(),
-        label: (entity) => entity._id ?? '',
-      }),
-      entityPick<ConfigEntity>({
-        name: 'id',
         kind: 'config entity',
         load: () => frodo.idm.config.readConfigEntities(),
         label: (entity) => entity._id ?? '',
@@ -1238,14 +1276,11 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // `describe` and `type describe` take -i and -n as an optional filter
-  // (every custom node, or every node type, without them). `import` names a
-  // node in a file (left out by default). The id and the name conflict: the
-  // runner asks for one of them, see EntityPickers.
+  // `describe` and `type describe` need -i or -n (or, for a node type, -t).
+  // `import` names a node in a file (left out by default). The id and the name
+  // conflict: the runner asks for one of them, see EntityPickers.
   registerEntityPickFamily({
     family: 'node',
-    except: ['describe', 'type describe'],
-    onRequest: ['describe', 'type describe'],
     picks: [
       entityPick<CustomNodeSkeleton>({
         name: 'nodeId',
@@ -1426,8 +1461,8 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // The AM services: `service export -i` (`--service-id`) and `service delete -i`
-  // (`--id`). `-g` switches between the services of the realm and the global
+  // The AM services: `service export -i` and `service delete -i`
+  // (`--service-id`). `-g` switches between the services of the realm and the global
   // ones, so the loader reads it from the command.
   type AmService = Awaited<
     ReturnType<typeof frodo.service.getListOfServices>
@@ -1440,9 +1475,9 @@ export function registerEntityPickFamilies(): void {
 
   registerEntityPickFamily({
     family: 'service',
-    picks: ['serviceId', 'id'].map((name) =>
+    picks: [
       entityPick<AmService>({
-        name,
+        name: 'serviceId',
         kind: 'service',
         load: () => services(false),
         loadFor: (command) =>
@@ -1450,8 +1485,8 @@ export function registerEntityPickFamilies(): void {
         label: (service) => service._id ?? '',
         description: (service) =>
           typeof service.name === 'string' ? service.name : undefined,
-      })
-    ),
+      }),
+    ],
   });
 
   // `connector`: the IDM connectors, by id. The configuration of the connector

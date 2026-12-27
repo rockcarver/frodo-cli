@@ -16,7 +16,7 @@ import {
 
 const printError = jest.fn();
 const printMessage = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage,
 }));

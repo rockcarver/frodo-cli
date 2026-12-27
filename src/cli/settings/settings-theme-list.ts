@@ -1,9 +1,9 @@
-import c from '../../utils/ColorTheme';
-import { createTable, printMessage } from '../../utils/Console';
 import {
   getActiveThemeName,
   listThemeDefinitions,
-} from '../../utils/ThemeConfig';
+} from '../../utils/settings/ThemeConfig';
+import c from '../../utils/terminal/ColorTheme';
+import { createTable, printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

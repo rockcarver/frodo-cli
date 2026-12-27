@@ -11,9 +11,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import open from 'open';
 import { accessNoticeLines } from '../utils/AccessProfileText';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { isTruthyOptInValue } from '../utils/EnvFlags';
-import { printErrorHint } from '../utils/ErrorCodeHints';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 // The active-command registry, not ResolveInteractiveInputs itself: that
 // file's graph reaches the frodo-lib-importing interactive prompts, which
 // breaks tests that mock frodo-lib wholesale (see ActiveActionCommandState).
@@ -34,8 +32,15 @@ import {
   unsupportedDeploymentTypeMessage,
 } from '../utils/interactive/PassLogin';
 import { canPrompt } from '../utils/interactive/PromptGateState';
-import { isMachineOutput } from '../utils/MachineOutput';
 import { question } from '../utils/Prompt';
+import { isTruthyOptInValue } from '../utils/settings/EnvFlags';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
+import { printErrorHint } from '../utils/terminal/ErrorCodeHints';
+import { isMachineOutput } from '../utils/terminal/MachineOutput';
 
 export type { CredentialOverrideType };
 
@@ -274,7 +279,7 @@ async function login(
     getCredentialOverride()
   );
   verboseMessage(
-    `Connected to ${state.getHost()} [${
+    `Connected to ${removeUserInfo(state.getHost())} [${
       state.getRealm() ? state.getRealm() : 'root'
     }] as ${tokens.subject}`
   );
@@ -552,7 +557,7 @@ export async function getTokensInteractive(
       promptHandler: cliBrowserLoginPromptHandler,
     });
     verboseMessage(
-      `Connected to ${state.getHost()} [${
+      `Connected to ${removeUserInfo(state.getHost())} [${
         state.getRealm() ? state.getRealm() : 'root'
       }] as ${tokens.subject}`
     );

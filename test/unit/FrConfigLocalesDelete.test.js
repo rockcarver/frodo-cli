@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of locales, behind `frodo idm locale delete` (configManagerDeleteLocales in
- * src/configManagerOps/FrConfigLocalesOps.ts), without a tenant. The facade and
+ * src/ops/configManager/FrConfigLocalesOps.ts), without a tenant. The facade and
  * the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime); OperationRun and ErrorCause
  * stay real. The recorded end-to-end replay cannot notice that no request was
@@ -71,7 +71,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   // like the real one: the message of the caller (when there is one), then the error
   printError: (error, message) => {
@@ -91,7 +91,7 @@ jest.unstable_mockModule('../../src/ops/FileSetRuns', () => ({
 }));
 
 const { configManagerDeleteLocales } =
-  await import('../../src/configManagerOps/FrConfigLocalesOps.ts');
+  await import('../../src/ops/configManager/FrConfigLocalesOps.ts');
 
 beforeEach(() => {
   printed.length = 0;

@@ -75,7 +75,7 @@ const updateProgressIndicator = jest.fn();
 const getTableRowsFromArray = jest.fn((table, header, rows) =>
   table.push([header, rows.join(', ')])
 );
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   buildConditionFilterTreeOutput: jest.fn(() => ['a filter']),
   createKeyValueTable: jest.fn(makeTable),
   createProgressIndicator,
@@ -88,7 +88,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 // the colours are the identity, except where a test turns the tags on to see which colour a cell gets
 let tagColours = false;
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy(
     {},
     {
@@ -645,21 +645,28 @@ describe('import of one event by id or name (-i, -n)', () => {
     expect(printed()).toContain('forbidden');
   });
 
-  test('--allow-failures keeps a failed import successful and still says it failed', async () => {
-    event.importEvents.mockImplementation(
-      async (data, id, name, options, callback) => {
-        callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
-        return [];
-      }
-    );
+  test.each([
+    ['its id', () => [A.id, undefined]],
+    ['its name', () => [undefined, A.name]],
+  ])(
+    '--allow-failures does not forgive a failed import of the one event that is named by %s',
+    async (_by, selected) => {
+      event.importEvents.mockImplementation(
+        async (data, id, name, options, callback) => {
+          callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
+          return [];
+        }
+      );
 
-    expect(
-      await ops.importEventFromFile('events.json', A.id, undefined, true)
-    ).toBe(true);
+      expect(
+        await ops.importEventFromFile('events.json', ...selected(), true)
+      ).toBe(false);
 
-    expect(stopped()[2]).toBe('fail');
-    expect(printed()).toContain('--allow-failures');
-  });
+      expect(stopped()[2]).toBe('fail');
+      expect(printed()).toContain('1 of 1 event failed');
+      expect(printed()).not.toContain('--allow-failures');
+    }
+  );
 
   test('an error that the library reports for a dependency fails the import, whichever event it was for', async () => {
     event.importEvents.mockImplementation(

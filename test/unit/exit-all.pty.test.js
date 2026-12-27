@@ -76,9 +76,12 @@ describe('double-ESC exit-all', () => {
             { type: 'key', name: 'escape' },
             { type: 'sleep', ms: 2500 },
             { type: 'capture', label: 'afterDoubleEsc' },
+            { type: 'wait_exit', timeoutMs: 15000 },
           ],
         });
 
+        // left before the command was done: not done (record 0074)
+        expect(result.exitCode).toBe(1);
         const after = result.captures.afterDoubleEsc.plain;
         // The grace hint rendered between the presses (discoverability),
         // and the unwind ended the session: the editor's frame erased
@@ -122,9 +125,12 @@ describe('double-ESC exit-all', () => {
             { type: 'key', name: 'escape' },
             { type: 'sleep', ms: 2500 },
             { type: 'capture', label: 'afterPickerDoubleEsc' },
+            { type: 'wait_exit', timeoutMs: 15000 },
           ],
         });
 
+        // left before the command was done: not done (record 0074)
+        expect(result.exitCode).toBe(1);
         const after = result.captures.afterPickerDoubleEsc.plain;
         expect(after).toMatch(/esc again to exit all/);
         expect(after).not.toMatch(/Optional options for/);
@@ -398,9 +404,12 @@ describe('double-ESC exit-all', () => {
             { type: 'key', name: 'escape' },
             { type: 'sleep', ms: 2500 },
             { type: 'capture', label: 'afterNestedDoubleEsc' },
+            { type: 'wait_exit', timeoutMs: 15000 },
           ],
         });
 
+        // left before the command was done: not done (record 0074)
+        expect(result.exitCode).toBe(1);
         const after = result.captures.afterNestedDoubleEsc.plain;
         expect(after).toMatch(/esc again to exit all/);
         // NOT the parent picker re-opening.

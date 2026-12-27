@@ -124,7 +124,7 @@ export function startFrodo({ args, homeDir, env = {}, watchdogMs = 120_000 }) {
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  // printMessage writes to stderr (utils/Console.ts), so the link arrives there.
+  // printMessage writes to stderr (utils/terminal/Console.ts), so the link arrives there.
   let output = '';
   child.stdout.on('data', (chunk) => {
     output += chunk;

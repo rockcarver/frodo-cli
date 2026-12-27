@@ -3,8 +3,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { deleteManagedObjectTypeCli } from '../../ops/IdmOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -33,7 +33,7 @@ export default function setup() {
     .addOption(new Option('-y, --yes', 'Answer y/yes to all prompts.'))
     .addOption(
       new Option(
-        '-f, --force',
+        '--force',
         "Delete even if the type has existing records, or if the record count can't be confirmed."
       )
     )

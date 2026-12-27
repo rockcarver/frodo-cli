@@ -50,7 +50,7 @@ const TIMEOUT = 120000;
 const TIME_LIMIT_MS = 30000;
 const SET_ID = 'zz-set';
 const FAILING_REQUEST = '/policies';
-// the frames of the spinner of src/utils/Console.ts (arcSpinner) and the text of the indicator
+// the frames of the spinner of src/utils/terminal/Console.ts (arcSpinner) and the text of the indicator
 const SPINNER_LINE = new RegExp(`[◜◠◝◞◡◟] Deleting ${SET_ID}\\.\\.\\.$`);
 
 describe('authz set delete -i when the policy list answers 500', () => {

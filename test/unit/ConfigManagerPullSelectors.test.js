@@ -23,6 +23,7 @@
  */
 import { jest } from '@jest/globals';
 import {
+  isNamedBy,
   pulledObjectFolders,
   recordingFileSetWriter,
 } from '../utils/ObjectFolderFileSets.js';
@@ -71,17 +72,29 @@ const lib = {
   },
   authn: {
     node: {
-      // the pull of the library: one request, every custom node, one folder for each
-      pullCustomNodesConfig: jest.fn(async () =>
-        pulledObjectFolders(
+      // the pull of the library: one request, every custom node or the one that is selected, one folder for each
+      pullCustomNodesConfig: jest.fn(async (select) => {
+        const chosen = world.customNodes.filter(
+          (node) => !select || isNamedBy(select, node)
+        );
+        return pulledObjectFolders(
           'custom-nodes/nodes',
-          world.customNodes.map((node) => ({
+          chosen.map((node) => ({
             name: node.displayName,
             json: { ...node, script: { file: `${node.displayName}.js` } },
             files: { [`${node.displayName}.js`]: node.script },
-          }))
-        )
-      ),
+          })),
+          select && chosen.length === 0
+            ? [
+                {
+                  kind: 'unreadable',
+                  ...select,
+                  message: 'the list holds no custom node with this id',
+                },
+              ]
+            : []
+        );
+      }),
       // no pull of the custom nodes reads one node by name any more
       readCustomNode: jest.fn(async (id, name) =>
         world.customNodes.find((n) => n.displayName === name)
@@ -90,24 +103,110 @@ const lib = {
   },
   cloud: {
     iga: {
-      // the export takes the steps out of what it reads: every read is a copy
+      // the library lists, chooses and splits: a file for each workflow that the selection and the read only rule keep
       workflow: {
-        readWorkflows: jest.fn(async () =>
-          JSON.parse(JSON.stringify(world.workflows))
-        ),
+        pullIgaWorkflowsConfig: jest.fn(async (includeReadOnly, select) => {
+          const chosen = world.workflows.filter(
+            (workflow) =>
+              (includeReadOnly || workflow.mutable) &&
+              (!select ||
+                (select.id !== undefined
+                  ? workflow.id === select.id
+                  : workflow.name === select.name))
+          );
+          return {
+            fileSet: {
+              files: chosen.map(({ name }) => ({
+                path: `iga/workflows/${name}/${name}.json`,
+                content: '{}\n',
+              })),
+              ownedFolders: [],
+            },
+            findings:
+              select && chosen.length === 0
+                ? [
+                    {
+                      kind: 'unreadable',
+                      ...select,
+                      message: 'no workflow has it',
+                    },
+                  ]
+                : [],
+          };
+        }),
       },
     },
     secret: {
       readSecrets: jest.fn(async () => world.secrets.map((s) => ({ ...s }))),
-      readVersionsOfSecret: jest.fn(async () => [
-        { status: 'ENABLED' },
-        { status: 'DESTROYED' },
-      ]),
+      // the pull of the library: one file for each secret, or the one that `{ id }` selects; a selection that no secret has is
+      // a finding, and so is an empty one
+      pullSecretsConfig: jest.fn(async (select) => {
+        if (select && !select.id) {
+          return {
+            fileSet: { files: [], ownedFolders: [] },
+            findings: [{ kind: 'refused', message: 'the selection is empty' }],
+          };
+        }
+        const found = world.secrets.filter(
+          (s) => select === undefined || s._id === select.id
+        );
+        return {
+          fileSet: {
+            files: found.map((s) => ({
+              path: `esvs/secrets/${s._id}.json`,
+              content: JSON.stringify({ _id: s._id }),
+            })),
+            ownedFolders: select ? [] : ['esvs/secrets'],
+          },
+          findings:
+            select && found.length === 0
+              ? [
+                  {
+                    kind: 'unreadable',
+                    id: select.id,
+                    message: 'the list holds no secret with this id',
+                  },
+                ]
+              : [],
+        };
+      }),
     },
     variable: {
       readVariables: jest.fn(async () =>
         world.variables.map((v) => ({ ...v }))
       ),
+      // the pull of the library: one file for each variable, or the one that `{ id }` selects; a selection that no variable has
+      // is a finding, and so is an empty one
+      pullVariablesConfig: jest.fn(async (select) => {
+        if (select && !select.id) {
+          return {
+            fileSet: { files: [], ownedFolders: [] },
+            findings: [{ kind: 'refused', message: 'the selection is empty' }],
+          };
+        }
+        const found = world.variables.filter(
+          (v) => select === undefined || v._id === select.id
+        );
+        return {
+          fileSet: {
+            files: found.map((v) => ({
+              path: `esvs/variables/${v._id}.json`,
+              content: JSON.stringify({ _id: v._id }),
+            })),
+            ownedFolders: select ? [] : ['esvs/variables'],
+          },
+          findings:
+            select && found.length === 0
+              ? [
+                  {
+                    kind: 'unreadable',
+                    id: select.id,
+                    message: 'the list holds no variable with this id',
+                  },
+                ]
+              : [],
+        };
+      }),
     },
   },
 };
@@ -123,7 +222,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   FrodoError: class FrodoError extends Error {},
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -136,7 +235,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator: (id, message, status) =>
     printed.push({ msg: String(message), type: status ?? 'info' }),
 }));
-jest.unstable_mockModule('../../src/utils/FsFileSetWriter', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FsFileSetWriter', () => ({
   fsFileSetWriter: () => recordingFileSetWriter(written),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
@@ -147,13 +246,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerExportCustomNodes } =
-  await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
+  await import('../../src/ops/configManager/FrConfigCustomNodesOps.ts');
 const { configManagerExportIgaWorkflows } =
-  await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
+  await import('../../src/ops/configManager/FrConfigIgaWorkflowsOps.ts');
 const { configManagerExportSecrets } =
-  await import('../../src/configManagerOps/FrConfigSecretOps.ts');
+  await import('../../src/ops/configManager/FrConfigSecretOps.ts');
 const { configManagerExportVariables } =
-  await import('../../src/configManagerOps/FrConfigVariableOps.ts');
+  await import('../../src/ops/configManager/FrConfigVariableOps.ts');
 
 beforeEach(() => {
   printed.length = 0;
@@ -341,6 +440,24 @@ describe('pull iga-workflows -i', () => {
     ).toBe(false);
 
     expect(written).toEqual([]);
+    expect(
+      lib.cloud.iga.workflow.pullIgaWorkflowsConfig
+    ).not.toHaveBeenCalled();
+  });
+
+  test('gives the library the selector and the choice of the read only workflows', async () => {
+    const pull = lib.cloud.iga.workflow.pullIgaWorkflowsConfig;
+    pull.mockClear();
+
+    await configManagerExportIgaWorkflows(undefined, false, false, 'wf-2');
+    await configManagerExportIgaWorkflows('Grant', true, false);
+    await configManagerExportIgaWorkflows('', false, false);
+
+    expect(pull.mock.calls).toEqual([
+      [false, { id: 'wf-2' }],
+      [true, { name: 'Grant' }],
+      [false, undefined],
+    ]);
   });
 
   test('a name still selects by name, and no selector pulls every mutable workflow', async () => {
@@ -360,7 +477,11 @@ describe('pull secrets -i', () => {
     );
 
     expect(writtenFiles()).toEqual(['esvs/secrets/esv-b.json']);
-    expect(lib.cloud.secret.readSecrets).toHaveBeenCalledTimes(1);
+    expect(lib.cloud.secret.pullSecretsConfig).toHaveBeenCalledWith(
+      { id: 'esv-b' },
+      true
+    );
+    expect(lib.cloud.secret.readSecrets).not.toHaveBeenCalled();
   });
 
   test('reports only that secret with -r', async () => {
@@ -410,7 +531,10 @@ describe('pull variables -i', () => {
     ).toBe(true);
 
     expect(writtenFiles()).toEqual(['esvs/variables/esv-y.json']);
-    expect(lib.cloud.variable.readVariables).toHaveBeenCalledTimes(1);
+    expect(lib.cloud.variable.pullVariablesConfig).toHaveBeenCalledWith({
+      id: 'esv-y',
+    });
+    expect(lib.cloud.variable.readVariables).not.toHaveBeenCalled();
   });
 
   test('reports and dumps only that variable', async () => {

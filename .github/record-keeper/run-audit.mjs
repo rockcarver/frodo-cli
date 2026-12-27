@@ -23,6 +23,8 @@ export const LOG_BRANCH = 'record-keeper/log';
 const LOG_REF = `refs/heads/${LOG_BRANCH}`;
 const LOG_LOCAL = 'refs/record-keeper/log';
 const PUSH_ATTEMPTS = 3;
+// How many times a read is made in all (the first time and the times it is asked again), and how long the run waits before the next time: 1000 milliseconds times the attempt that has just failed.
+const ATTEMPTS = 3;
 // A connection that the server closed while the program was computing, and that the program then used again.
 const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
 // What git says when another writer was first (the branch moved, or was made in between), and what it says when a rule or a hook refuses.
@@ -70,13 +72,14 @@ function apiBase(address) {
 const notWhatItNeeds = (context, url) => new CannotRun(`the answer to ${printable(url.slice(context.base.length))} is not what the audit needs`);
 
 /**
- * One request. A redirect is never followed, so the token cannot be sent to another place. A body is sent as JSON. A GET whose connection was
- * reset is made once more; a request that writes is never repeated.
+ * One request. A redirect is never followed, so the token cannot be sent to another place. A body is sent as JSON. A GET is asked again, at most
+ * `ATTEMPTS` times in all, when its connection was reset or GitHub answered it with a status from 500 to 599; the wait before each new attempt is 1000
+ * milliseconds times the number of the attempt that failed. A request that writes is never repeated, because it may have been received.
  */
 async function request(context, method, url, { body, ok = [200] } = {}) {
   const where = printable(url.slice(context.base.length));
-  let response;
-  for (let attempt = 1; response === undefined; attempt++) {
+  for (let attempt = 1; ; attempt++) {
+    let response;
     try {
       response = await context.fetch(url, {
         method,
@@ -92,15 +95,26 @@ async function request(context, method, url, { body, ok = [200] } = {}) {
         signal: AbortSignal.timeout(context.timeout),
       });
     } catch (error) {
-      if (method === 'GET' && attempt === 1 && RESET.has(error.cause?.code)) continue;
+      if (method === 'GET' && attempt < ATTEMPTS && RESET.has(error.cause?.code)) {
+        await context.sleep(1000 * attempt);
+        continue;
+      }
       throw new CannotRun(`${method} ${where} failed: ${printable(error.cause?.message || error.cause?.code || error.message).slice(0, 200)}`);
     }
-  }
-  if (!ok.includes(response.status)) throw new CannotRun(`${method} ${where} answered ${response.status}`);
-  try {
-    return { body: await response.json(), link: response.headers.get('link'), status: response.status };
-  } catch {
-    throw notWhatItNeeds(context, url);
+    if (!ok.includes(response.status)) {
+      if (method === 'GET' && attempt < ATTEMPTS && response.status >= 500 && response.status <= 599) {
+        // The answer is not read: the connection is let go, and the run asks again.
+        await response.body?.cancel();
+        await context.sleep(1000 * attempt);
+        continue;
+      }
+      throw new CannotRun(`${method} ${where} answered ${response.status}`);
+    }
+    try {
+      return { body: await response.json(), link: response.headers.get('link'), status: response.status };
+    } catch {
+      throw notWhatItNeeds(context, url);
+    }
   }
 }
 
@@ -181,8 +195,24 @@ async function readStarted(context, head) {
   return starts.length > 0 ? starts.sort()[0] : null;
 }
 
-/** The evidence file for the commits that carry an act (docs/audit-effects.md). */
-async function collectEvidence(context, commits, defaultBranch) {
+/**
+ * When the check first ran on the head of the pull request, or, for an erratum with `approval-covers: change` in the settings of the first parent
+ * (the audit lists the commits of the pull request that have the same change as `sameChange`), on the earliest of those: what the pull request check
+ * took as `--since` and `--since-change` (docs/errata-and-deviations.md). A head on which the check never ran has no start, whatever its commits did.
+ */
+async function readStartedOfChange(context, head, sameChange) {
+  const started = await readStarted(context, head);
+  if (started === null) return null;
+  const starts = [started];
+  for (const id of sameChange.filter((one) => one !== head)) {
+    const earlier = await readStarted(context, id);
+    if (earlier !== null) starts.push(earlier);
+  }
+  return starts.sort()[0];
+}
+
+/** The evidence file for the commits that carry an act (docs/audit-effects.md). `sameChange` maps a commit to the commits of its pull request that have the same change. */
+async function collectEvidence(context, commits, defaultBranch, sameChange = new Map()) {
   const evidence = {};
   for (const id of commits) {
     const pull = choosePull(await readPulls(context, id), id, defaultBranch);
@@ -193,7 +223,7 @@ async function collectEvidence(context, commits, defaultBranch) {
     const reviews = await readPages(context, `${context.base}/repos/${context.repo}/pulls/${pull.number}/reviews?per_page=100`, 'reviews', (body) => body);
     evidence[id] = {
       pull: { number: pull.number, user: pull.user ? { id: pull.user.id } : null, head: { sha: pull.head.sha }, merged_at: pull.merged_at },
-      started: await readStarted(context, pull.head.sha),
+      started: await readStartedOfChange(context, pull.head.sha, sameChange.get(id) ?? []),
       reviews,
     };
   }
@@ -289,7 +319,7 @@ function refused(result) {
 /**
  * Runs the audit. Returns { code, stdout, stderr } like the command line of record-keeper.mjs.
  * `fetch` is the one of Node, `timeout` the milliseconds for one request, `now` the clock, `maxCommits` the limit of commits with acts, `pause` the
- * milliseconds between two announcements and `sleep` how to wait; the tests replace them.
+ * milliseconds between two announcements and `sleep` how to wait (for the pause and for the wait before a read is asked again); the tests replace them.
  */
 export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API, cwd = '.', fetch = globalThis.fetch, timeout = TIMEOUT_MS, now = Date.now, maxCommits = MAX_COMMITS, pause = ANNOUNCEMENT_PAUSE_MS, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) }) {
   try {
@@ -298,14 +328,16 @@ export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API,
     if (parts.length !== 2 || !parts.every((part) => /^[A-Za-z0-9._-]{1,100}$/.test(part) && part !== '.' && part !== '..')) {
       throw new CannotRun('repository: must be owner/name');
     }
-    const context = { base: apiBase(api), repo, token, fetch, timeout };
+    const context = { base: apiBase(api), repo, token, fetch, timeout, sleep };
     const defaultBranch = await readDefaultBranch(context);
     const history = ['--repo', cwd, '--head', 'HEAD', '--adopted'];
     const listed = run(['audit', ...history, '--json']);
     if (listed.code !== 0) throw refused(listed);
-    const commits = [...new Set(JSON.parse(listed.stdout).acts.map(({ commit }) => commit))];
+    const acts = JSON.parse(listed.stdout).acts;
+    const commits = [...new Set(acts.map(({ commit }) => commit))];
     if (commits.length > maxCommits) throw new CannotRun(`more than ${maxCommits} commits with acts`);
-    const evidence = await collectEvidence(context, commits, defaultBranch);
+    const sameChange = new Map(acts.filter((act) => Array.isArray(act.sameChange)).map((act) => [act.commit, act.sameChange.filter((id) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(id))]));
+    const evidence = await collectEvidence(context, commits, defaultBranch, sameChange);
     const issuePages = await readPages(context, `${context.base}/repos/${context.repo}/issues?state=all&creator=${encodeURIComponent(BOT_LOGIN)}&per_page=100`, 'issues', (body) => body);
     const files = new Map([[EVIDENCE_FILE, Buffer.from(JSON.stringify(evidence))], [ISSUES_FILE, Buffer.from(JSON.stringify(issuePages))], [LOGINS_FILE, Buffer.from('{}')]]);
     const readFile = (file) => files.get(file) ?? fs.readFileSync(file);

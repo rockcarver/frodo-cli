@@ -47,7 +47,7 @@ Options:
                           script text or configuration file. Never saved as a
                           default.
   -i, --locale-id <id>    Locale id, it only imports the locale with the
-                          specified id (alias: -n, --name)
+                          specified id. (alias: -n, --name)
   -h, --help              Help
   -hh, --help-more        Help with all options.
   -hhh, --help-all        Help with all options, environment variables, and

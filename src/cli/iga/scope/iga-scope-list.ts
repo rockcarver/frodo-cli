@@ -3,8 +3,11 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { listScopes } from '../../../ops/cloud/iga/IgaScopeOps';
-import c from '../../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../../utils/Console.js';
+import c from '../../../utils/terminal/ColorTheme';
+import {
+  printMessage,
+  verboseMessage,
+} from '../../../utils/terminal/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

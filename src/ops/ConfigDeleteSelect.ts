@@ -1,7 +1,7 @@
-import { printError, printMessage } from '../utils/Console';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { shownName } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 /**
  * The select-plan-delete of the steps of `frodo config delete` whose type has no

@@ -22,8 +22,8 @@ import { assignedAt } from './issue-concierge-state.mjs';
 import { isClassified } from './plan-approval-resume.mjs';
 
 /**
- * What the coding agent writes when its session cannot start. The wording is GitHub's: workflows/agent-start-watch.yml reads the
- * same words in its `if:`, a test keeps the two equal, and a change in the wording shows as an issue the page lists as "with the
+ * What the coding agent writes when its session cannot start. The wording is GitHub's: the job `agent-start-watch` of
+ * workflows/issue-concierge.yml reads the same words in its `if:`, a test keeps the two equal, and a change in the wording shows as an issue the page lists as "with the
  * coding agent" with no pull request (the status issue) instead of as a held one.
  */
 export const START_FAILURE = /\bunable to start working on this issue\b/i;

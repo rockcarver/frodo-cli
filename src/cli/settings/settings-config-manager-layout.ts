@@ -1,16 +1,16 @@
 import { Option } from 'commander';
-import c from '../../utils/ColorTheme';
-import {
-  errorMessage,
-  printMessage,
-  successMessage,
-} from '../../utils/Console';
 import {
   ConfigManagerApplicationLayout,
   getConfigManagerApplicationLayout,
   setConfigManagerApplicationLayout,
-} from '../../utils/SettingsStore';
-import { TREE_LAYOUT_MARKER_FILE } from '../../utils/TreeLayout';
+} from '../../utils/settings/SettingsStore';
+import { TREE_LAYOUT_MARKER_FILE } from '../../utils/settings/TreeLayout';
+import c from '../../utils/terminal/ColorTheme';
+import {
+  errorMessage,
+  printMessage,
+  successMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 function describeLayout(layout: ConfigManagerApplicationLayout): string {
@@ -35,13 +35,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--folders',
-        'New trees get one folder per application (the default).'
+        'New trees get one folder per application (the default). Cannot be used with --kind-paths.'
       ).conflicts(['kindPaths'])
     )
     .addOption(
       new Option(
         '--kind-paths',
-        'New trees keep every object at the path of its own kind, as before applications.'
+        'New trees keep every object at the path of its own kind, as before applications. Cannot be used with --folders.'
       ).conflicts(['folders'])
     )
     .addHelpText(

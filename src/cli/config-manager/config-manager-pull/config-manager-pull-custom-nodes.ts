@@ -1,6 +1,6 @@
-import { configManagerExportCustomNodes } from '../../../configManagerOps/FrConfigCustomNodesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
+import { configManagerExportCustomNodes } from '../../../ops/configManager/FrConfigCustomNodesOps';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

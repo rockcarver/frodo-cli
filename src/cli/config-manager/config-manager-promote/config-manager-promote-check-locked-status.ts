@@ -2,8 +2,8 @@ import { frodo } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { checkLockedStatus } from '../../../ops/cloud/EnvPromotionOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -21,7 +21,7 @@ export default function setup() {
     .description('Check the lock status of the environments.')
     .option(
       '-L, --local-lock-only',
-      'Only show lock status of requested environment'
+      'Only show lock status of requested environment.'
     )
     .addHelpText(
       'after',

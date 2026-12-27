@@ -21,14 +21,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {},
   state: {},
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage,
   verboseMessage,
 }));
 
 const { configFileStep, existingConfigFile } =
-  await import('../../src/configManagerOps/ConfigFileStep');
+  await import('../../src/ops/configManager/ConfigFileStep');
 
 describe('configFileStep', () => {
   let folder;

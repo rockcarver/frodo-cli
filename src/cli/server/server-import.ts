@@ -7,7 +7,8 @@ import {
   importServersFromFile,
   importServersFromFiles,
 } from '../../ops/classic/ServerOps';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLASSIC_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -54,9 +55,11 @@ export default function setup() {
       ).conflicts(['serverId', 'serverUrl', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '-d, --default',
-        'Import server(s) along with the default server properties.'
+      markNeverSaved(
+        new Option(
+          '--default',
+          'Import server(s) along with the default server properties.'
+        )
       )
     )
     .requireOneOf({

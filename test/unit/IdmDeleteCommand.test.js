@@ -60,7 +60,7 @@ describe('frodo idm delete', () => {
   });
 
   it('logs in, then deletes the entity the option names', async () => {
-    await invoke(setupIdmDelete(), { id: 'sync' });
+    await invoke(setupIdmDelete(), { entityId: 'sync' });
     expect(getTokens).toHaveBeenCalledTimes(1);
     expect(deleteConfigEntityById).toHaveBeenCalledWith('sync');
     expect(process.exitCode).toBe(0);
@@ -68,7 +68,7 @@ describe('frodo idm delete', () => {
 
   it('fails when the delete fails', async () => {
     deleteConfigEntityById.mockResolvedValue(false);
-    await invoke(setupIdmDelete(), { id: 'sync' });
+    await invoke(setupIdmDelete(), { entityId: 'sync' });
     expect(process.exitCode).toBe(1);
   });
 

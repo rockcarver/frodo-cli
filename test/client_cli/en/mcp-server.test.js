@@ -107,7 +107,9 @@ test("'mcp server info' prints the active server summary", async () => {
         '  Supported protocol versions: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05, 2024-10-07\n'
     );
     expect(stdout).toContain('  Active profile: all\n  Active policy: admin\n');
-    expect(stdout).toMatch(/  Active skills: (\d+) \(total: \1\)\n/);
+    expect(stdout).toMatch(/  Active capabilities: (\d+) \(total: \1\)\n/);
+    expect(stdout).toMatch(/  Active special capabilities: \d+ \(available: \d+\)/);
+    expect(stdout).not.toMatch(/skill/i);
     expect(stdout).toContain('  Active tools: 5 (4 canonical, 1 discovery)\n');
 
     const info = parseJsonOutput(
@@ -123,14 +125,18 @@ test("'mcp server info' prints the active server summary", async () => {
             '2024-10-07',
         ],
     });
+    // the counts are of capabilities, under the key that says so
+    expect(info.service.capabilityCounts.active).toBeGreaterThan(0);
+    expect(info.service).not.toHaveProperty('skillCounts');
 });
 
 test("'mcp server profiles' lists registered profiles", async () => {
     const stdout = await runMcpCommand('profiles');
 
-    expect(stdout).toContain('MCP profiles (9):');
+    expect(stdout).toContain('MCP profiles (10):');
     expect(stdout).toContain('- all:');
     expect(stdout).toContain('- authentication:');
+    expect(stdout).toContain('- security:');
     expect(stdout).toContain('- self-service:');
 });
 
@@ -146,10 +152,10 @@ test("'mcp server policies' returns all policy presets", async () => {
     ]);
 });
 
-test("'mcp server skills' applies profile, policy, and limit", async () => {
+test("'mcp server capabilities' applies profile, policy, and limit", async () => {
     const info = parseJsonOutput(
         await runMcpCommand(
-            'skills',
+            'capabilities',
             '--policy',
             'read-only',
             '--profile',
@@ -164,7 +170,16 @@ test("'mcp server skills' applies profile, policy, and limit", async () => {
     expect(info.policy).toBe('read-only');
     expect(info.totalFiltered).toBeGreaterThan(0);
     expect(info.limit).toBe(1);
-    expect(info.skills).toHaveLength(1);
+    expect(info.capabilities).toHaveLength(1);
+    expect(info).not.toHaveProperty('skills');
+    // the descriptor no longer carries the name of a tool of its own (frodo-lib 5.0.0-80)
+    expect(info.capabilities[0]).not.toHaveProperty('toolName');
+});
+
+test("'mcp server skills' is gone: the command was renamed without an alias", async () => {
+    await expect(runMcpCommand('skills')).rejects.toThrow(
+        /unknown command for 'frodo mcp server'/
+    );
 });
 
 test("'mcp server tools' preserves the canonical five-tool surface", async () => {
@@ -181,15 +196,14 @@ test("'mcp server tools' preserves the canonical five-tool surface", async () =>
 
     expect(info.policy).toBe('read-only');
     expect(info.total).toBe(5);
-    expect(info.tools.map((tool) => tool.name)).toEqual(
-        expect.arrayContaining([
-            'frodo_find_skills',
-            'frodo_describe_skill',
-            'frodo_dispatch_read_only',
-            'frodo_dispatch',
-            'frodo_discover',
-        ])
-    );
+    // exactly these five: an alias that keeps an old name would show here
+    expect(info.tools.map((tool) => tool.name).sort()).toEqual([
+        'frodo_describe_capability',
+        'frodo_discover',
+        'frodo_dispatch',
+        'frodo_dispatch_read_only',
+        'frodo_find_capabilities',
+    ]);
 });
 
 test("'mcp server start --oauth-forward-resource' is refused without the proxy legs it governs, and surfaces in the startup summary when wired", async () => {
@@ -231,7 +245,8 @@ test("'mcp server start --dry-run' validates service composition", async () => {
     expect(info.profile).toBe('authentication');
     expect(info.transport).toBe('stdio');
     expect(info.toolCounts).toEqual({ total: 5, canonical: 4, discovery: 1 });
-    expect(info.skillCount).toBeGreaterThan(0);
+    expect(info.capabilityCount).toBeGreaterThan(0);
+    expect(info).not.toHaveProperty('skillCount');
 });
 
 test("'mcp server start --profile' accepts every profile 'mcp server profiles' lists, and rejects frodo-lib's internal-only 'platform-admin'/'disabled' profiles", async () => {
@@ -245,12 +260,13 @@ test("'mcp server start --profile' accepts every profile 'mcp server profiles' l
     );
     expect(info.profile).toBe('self-service');
 
+    // the refusal names the option and the choices, not the value that was given
     await expect(
         runMcpCommand('start', '--profile', 'platform-admin', '--dry-run', '--json')
-    ).rejects.toThrow(/argument 'platform-admin' is invalid/);
+    ).rejects.toThrow(/--profile <profile>' argument is invalid/);
     await expect(
         runMcpCommand('start', '--profile', 'disabled', '--dry-run', '--json')
-    ).rejects.toThrow(/argument 'disabled' is invalid/);
+    ).rejects.toThrow(/--profile <profile>' argument is invalid/);
 });
 
 test("'mcp server start' negotiates the 2026-07-28 protocol", async () => {
@@ -313,7 +329,7 @@ test("'mcp server start' does not emit unsolicited notifications/message for 202
 
     try {
         await client.callTool({
-            name: 'frodo_find_skills',
+            name: 'frodo_find_capabilities',
             arguments: { query: 'journey' },
         });
 
@@ -346,15 +362,15 @@ test("'mcp server start' emits info logs without routine stderr", async () => {
     try {
         await client.setLoggingLevel('info');
         await client.callTool({
-            name: 'frodo_find_skills',
+            name: 'frodo_find_capabilities',
             arguments: { query: 'journey' },
         });
 
-        const findSkillsLogs = logs.filter((entry) =>
-            entry.data.includes('discovery: tool=frodo_find_skills')
+        const findCapabilitiesLogs = logs.filter((entry) =>
+            entry.data.includes('discovery: tool=frodo_find_capabilities')
         );
-        expect(findSkillsLogs).toHaveLength(1);
-        expect(findSkillsLogs[0]).toEqual(
+        expect(findCapabilitiesLogs).toHaveLength(1);
+        expect(findCapabilitiesLogs[0]).toEqual(
             expect.objectContaining({
                 level: 'info',
                 logger: 'frodo-cli',
@@ -378,10 +394,10 @@ test("'mcp server start' emits info logs without routine stderr", async () => {
         await waitUntil(() =>
             stderr
                 .join('')
-                .includes('[frodo-mcp] info: discovery: tool=frodo_find_skills')
+                .includes('[frodo-mcp] info: discovery: tool=frodo_find_capabilities')
         );
         expect(stderr.join('')).toContain(
-            '[frodo-mcp] info: discovery: tool=frodo_find_skills'
+            '[frodo-mcp] info: discovery: tool=frodo_find_capabilities'
         );
         expect(stderr.join('')).not.toContain('MCP server startup summary');
     } finally {
@@ -389,7 +405,7 @@ test("'mcp server start' emits info logs without routine stderr", async () => {
     }
 });
 
-test("'mcp server start --mcp-log-level debug' logs structured find-skills criteria at info level", async () => {
+test("'mcp server start --mcp-log-level debug' logs structured find-capabilities criteria at info level", async () => {
     const logs = [];
     const stderr = [];
     const client = await connectMcpClient(
@@ -399,7 +415,7 @@ test("'mcp server start --mcp-log-level debug' logs structured find-skills crite
 
     try {
         await client.callTool({
-            name: 'frodo_find_skills',
+            name: 'frodo_find_capabilities',
             arguments: {
                 domain: 'authn',
                 objectType: 'Journey',
@@ -441,7 +457,7 @@ test.each(['--debug', '--verbose'])(
         try {
             await client.setLoggingLevel('debug');
             await client.callTool({
-                name: 'frodo_find_skills',
+                name: 'frodo_find_capabilities',
                 arguments: { query: 'journey' },
             });
 
@@ -467,7 +483,7 @@ test.each(['error', 'warn'])(
         try {
             await client.setLoggingLevel('debug');
             await client.callTool({
-                name: 'frodo_find_skills',
+                name: 'frodo_find_capabilities',
                 arguments: { query: 'journey' },
             });
             expect(logs).toEqual([]);
@@ -477,7 +493,7 @@ test.each(['error', 'warn'])(
     }
 );
 
-test('client info level receives find-skills candidate details', async () => {
+test('client info level receives find-capabilities candidate details', async () => {
     const logs = [];
     const client = await connectMcpClient(
         { supportedProtocolVersions: ['2025-11-25'] },
@@ -488,7 +504,7 @@ test('client info level receives find-skills candidate details', async () => {
         await client.setLoggingLevel('info');
         logs.length = 0;
         await client.callTool({
-            name: 'frodo_find_skills',
+            name: 'frodo_find_capabilities',
             arguments: { query: 'journey' },
         });
 

@@ -1,6 +1,8 @@
 import fs from 'fs';
 import { frodo, type RealmExportInterface } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { importItemsOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -10,9 +12,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { importItemsOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const {
   readRealm,
@@ -100,7 +100,10 @@ export async function listRealms(long = false) {
   } catch (error) {
     printMessage(error, 'error');
     printMessage(`Error listing realms: ${error.message}`, 'error');
-    printMessage(error.response?.data, 'error');
+    printMessage(
+      frodo.utils.getPrintableResponseData(error) as string | object,
+      'error'
+    );
   }
 }
 
@@ -449,7 +452,7 @@ export async function addCustomDomain(realm: string, domain: string) {
         ]);
         table.push([c.heading('Parent'), realmConfig.parentPath]);
         table.push([c.heading('Id'), realmConfig._id]);
-        printMessage(table.toString());
+        printMessage(table.toString(), 'data');
       } catch (error) {
         printMessage(`Error adding custom domain: ${error.message}`, 'error');
       }
@@ -486,7 +489,7 @@ export async function removeCustomDomain(realm: string, domain: string) {
         ]);
         table.push([c.heading('Parent'), realmConfig.parentPath]);
         table.push([c.heading('Id'), realmConfig._id]);
-        printMessage(table.toString());
+        printMessage(table.toString(), 'data');
       } catch (error) {
         printMessage(`Error removing custom domain: ${error.message}`, 'error');
       }

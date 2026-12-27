@@ -151,8 +151,11 @@ processes, 208 MB for one; measured on one machine). `FRODO_SOURCE_MAPS=1` takes
 about 120 MB of that back (327 MB), because Node then loads the maps.
 
 - **Source maps are off by default, and the opt-in is
-  `FRODO_SOURCE_MAPS=1`.** The npm package ships the maps (`dist/*.map`), but
-  Node only reads them when asked, and reading the maps of a 10 MB bundle takes
+  `FRODO_SOURCE_MAPS=1`.** The npm package ships the maps (`dist/*.map`), which
+  hold the line and column mapping and no source text
+  (`sourcemapExcludeSources` in `tsdown.config.ts`; the text was about half of
+  the download), so a trace names file, line and column and quotes no source
+  line. Node only reads them when asked, and reading the maps of a 10 MB bundle takes
   about 75 ms, a fifth of every start (and about 120 MB for an idle server).
   Without the opt-in a stack trace names lines of `dist/app.cjs` and the shared
   chunks, not the original TypeScript files; the issue template asks for a
@@ -175,7 +178,7 @@ about 120 MB of that back (327 MB), because Node then loads the maps.
   requires `./app.cjs` through a variable, so that the build emits one small
   file and does not bundle the app into it (`test/unit/LauncherCommandLine.test.js`
   pins the size and the `require` targets). The opt-in test is written out in
-  it and is the same test as `isTruthyOptInValue` in `src/utils/EnvFlags.ts`.
+  it and is the same test as `isTruthyOptInValue` in `src/utils/settings/EnvFlags.ts`.
 - **`require('@rockcarver/frodo-cli')`** (`main`; not a supported use) runs the
   CLI inside the importing program's process: the entry overwrites the
   importer's `process.argv[1]`.
@@ -481,19 +484,28 @@ variable is an internal switch, not an option; the decision record [A web consol
 ## 7. npm package contents
 
 `files` allowlist: `dist/**/*.cjs` and `dist/**/*.cjs.map` (every built
-`.cjs` and its map, at any depth), LICENSE, README.md, CHANGELOG.md; npm adds
-`package.json`. Previously (2026-10) the tarball shipped `.eslintcache`,
+`.cjs` and its map, at any depth), LICENSE, README.md, CHANGELOG.md and
+THIRD-PARTY-NOTICES.txt; npm adds `package.json`. Previously (2026-10) the tarball shipped `.eslintcache`,
 `testResults.json`, `tools/reports/*.json` (~700 KB of MCP assessment output)
 and a stray debug log. The allowlist matters even though consumers use
 `dist/`: `npm pack` is the supply-chain surface, and junk in the tarball is
 junk in every install.
+
+`THIRD-PARTY-NOTICES.txt` holds the name, version and licence text of every
+package whose code is in the bundle, read from the source maps as in the daily
+check, followed by the notices file of the bundled library.
+`tools/third-party-notices.mjs` writes it: the `Build` job for the npm package,
+which `npm-release` refuses to publish without, and each binary job for the
+zip of its binary, with the licence of the Node.js that the binary is made of.
 
 The globs must reach below `dist/` because the web shell's worker is built to
 `dist/cli/shell/engine-worker.cjs` (`frodo shell --web` spawns it). Until the
 fix that introduced `dist/**`, the allowlist matched top-level files only and
 the published tarballs had no worker. `test/e2e/npm-pack.smoke.e2e.test.js`
 lists the tarball and fails when the worker, or any other built `.cjs` or map,
-is missing, or when anything outside the allowlist is in it.
+is missing, or when anything outside the allowlist is in it. It also fails when
+a shipped map embeds source text or no longer maps a line of the bundle to its
+line of the source.
 
 ---
 
@@ -545,6 +557,10 @@ tenant smoke test included, after an update pull request that skipped it.
 
 ## 9. Dependency automation
 
+- `lockfile-refresh.yml` (weekly, and by hand) moves the lockfile within the
+  declared ranges, with versions at least 7 days old, in one pull request that
+  a person merges. The checks of that pull request get no secret and a token
+  that only reads ([PIPELINE.md](PIPELINE.md), "Lockfile refresh").
 - `dependabot.yml` (both repos): weekly npm + github-actions updates. Bundled
   packages (every package that shipped source imports, and the exact
   `@rockcarver/frodo-lib` pin) and the bundler (`tsdown`) are not grouped: each
@@ -600,6 +616,10 @@ tenant smoke test included, after an update pull request that skipped it.
   merge any pull request at any time.
   NOTE: Dependabot "rules" in repo settings only triage alerts — they cannot
   merge PRs; the workflow is the mechanism.
+- `shipped-dependencies.yml` (daily, and by hand) lists what the CLI ships of
+  other people's code, the bundled library included, and the Node.js of the
+  released binaries, and keeps the findings in one issue; it blocks nothing
+  ([PIPELINE.md](PIPELINE.md), "Shipped dependencies").
 - Known GitHub quirk (hit 3× on 2026-10-03): the mergeability service lags
   behind green check-runs — combined commit status shows `pending` with 0
   statuses and `mergeStateStatus` is BLOCKED/UNKNOWN although every check
@@ -672,4 +692,8 @@ is unaffected by the pkg→SEA migration (it builds `dist/` from source).
 | 2026-11-23 | The entry (`src/launch.ts`) no longer removes the `warning` listeners of the process. frodo-lib 5.0.0-51 imports its test recorder only when `FRODO_MOCK` is set, so the `localStorage` ExperimentalWarning that the removal hid on Node 26.5 is gone from a normal start. Measured on Node 26.5.0 with no flag: `frodo -v`, `-h`, `conn list` and a command that asks a fake tenant write the same bytes to stderr as before (no process warning; the one DEP0169 deprecation that a request prints stays silenced by `process.noDeprecation` in `src/app.ts`). `NODE_OPTIONS=--no-warnings` still silences warnings, the native binary keeps `--no-warnings` in `sea-config.json`, and a `FRODO_MOCK` run without that flag prints the `localStorage` line again. See 2.4. | — |
 | 2026-11-26 | The entry (`src/launch.ts`) turns on Node's compile cache in `<config folder>/compile-cache` (`FRODO_CONFIG_PATH`, else `~/.frodo`, only an absolute path, and an existing folder only when it is the user's own), unless `CI`, `FRODO_TEST`, `FRODO_MOCK`, `FRODO_NO_COMPILE_CACHE`, `NODE_DISABLE_COMPILE_CACHE` or `NODE_COMPILE_CACHE` says not to. A warm start of `frodo -v`, `-h` and `conn list` takes about 59 to 66 ms less CPU time, the first start about 34 to 37 ms more, once; the folder holds about 5.4 MB for each Node version and CLI build. The global setup of the tests and the Docker image switch it off. The native binary is unchanged. See 2.4 and the proposed decision record. | #1489                        |
 | 2026-12-09 | The `Test` job of `pipeline.yml` runs the Jest suites in four shards (`strategy.matrix.shard: [1, 2, 3, 4]`, `fail-fast: false`, `SHARDS: 4` in the workflow `env`, `--shard=<n>/4 --json --outputFile=jest-shard-<n>.json`), one runner each, instead of in one job: the `Test (26)` job had grown from 13 minutes (week of 2 November) to 35 (week of 7 December; median 34.5 since 1 December), 98 % of it the Jest step, and with the Build and binary jobs it made the required wall of a pull request 36.9 minutes (median). The shards are balanced by duration: `tools/TimingSequencer.cjs` (`jest.testSequencer`, replaces only `shard()`; `@jest/test-sequencer` is an exact devDependency) reads `test/jest-timings.json`, a hint of seconds per slow suite. Each shard writes a line to its step summary (`tools/jest-shard-summary.mjs`) and uploads its Jest result for 14 days. The jobs are now named `Test (26, 1)` to `Test (26, 4)`; no required check names them (`Test gate` reads their combined result), so the required checks are unchanged. `test/unit/PipelineClassification.test.js` fails when the matrix is not 1 to `SHARDS` or the Jest step divides by another number; `test/unit/TimingSequencer.test.js` checks that the shards are a partition of the suites for 1 to 8 shards | #1654                        |
+| 2026-12-18 | The classifier treats more files as non-code and more as code. Non-code: the generated rule files in `.claude/rules/`, `.github/PULL_REQUEST_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/pull_request_template.md`, the Record Keeper's pin `.github/record-keeper.yml` and kit `.github/record-keeper/` (`.claude/rules/` and the kit are also guidance, so their pull request runs `Validate guidance`). Code, in `ALWAYS_CODE` although they are Markdown: `MIGRATION.md`, `docs/BROWSER_LOGIN.md`, `docs/ESV_PLACEHOLDER_RECOVERY.md` and `docs/SECURITY_WORKFLOW.md`, which tests of the `Test` job read (a pull request that changed only one of them ran no test); `.github/README.md` was code already. The `push` trigger ignores the new non-code paths. Required checks unchanged | — |
+| 2026-12-18 | `pipeline.yml` cancels a superseded run for a push to `main` as well as for a pull request (`cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}`, the group `pipeline-<event>-<ref>` is unchanged). A dispatch (a release, or `ci-only` by hand) is never cancelled and stays in a group of its own event: a second dispatch on one ref still waits behind the running one. `test/unit/PipelineClassification.test.js` pins the three events of `on:`, so that a fourth needs a decision about the group first. Required checks unchanged | — |
+| 2026-12-20 | `@inquirer/core` 13.0.0 and `@inquirer/confirm` 7.0.0 replace the two Dependabot pull requests for them, so that one copy of the core is installed (`npm ls @inquirer/core`). Version 13 of the core no longer exports `usePagination`, the hook that the three pickers that page a list use (`EscapableSelectPrompt.ts`, `EscapableMultiSelectPrompt.ts`, `JourneyDebugPrompt.ts`), so `src/utils/interactive/Pagination.ts` is our own copy of the hook of version 12.1.2, with the MIT notice of the package in its header. The copy imports `fast-wrap-ansi`, which the core already carries: it is now a direct `devDependency` at the exact version `0.2.2` (inlined into the bundles like every package that shipped code imports; `dependencies` stays empty). It is not on the `tooling` list of `.github/dependabot.yml`, so Dependabot proposes each update of it as its own pull request and none of them is merged automatically: a person merges one after looking at what changed in its wrapping and after `test/unit/Pagination.test.js` and `test/unit/PickerScroll.pty.test.js` pass | #1757 |
+| 2026-12-26 | `@inquirer/core` 14.0.1 and `@inquirer/confirm` 8.0.1, in one step (in place of the two Dependabot pull requests, #1745 and #1748, which each move one half of the pair): the newest releases that were at least 7 days old (core 0023). Version 14 of the core rewrites its hook engine and its screen manager and removes `cancel()` of a prompt, which nothing here called, so no source of the CLI changed. On a terminal, at a yes or no question the cursor now waits directly after `(y/N)` while nothing is typed, not one blank after it (`ConfirmPrompt.pty.test.js` records it), and the core no longer moves the cursor on the old drawing before it draws the new one. The paging hook stays our own copy (`Pagination.ts`)                                                                                                                                                                                                                                                                                                                                                                | #1859 |
 | planned    | Polly→nock (library repo) — DEFERRED 2026-10-04 (deep record-harness coupling; revisit on Node 28 or real breakage)                                                                                                                                                                                                                                                                                                                                                                                                                                                 | —                            |
