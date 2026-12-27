@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-46] - 2026-12-27
+
+### Changed
+- Improved the `esv apply` command to refuse processing if input ends before a response is provided, ensuring more reliable command execution. (commit 2579cc044)
+
+### Fixed
+- Corrected the help documentation for `esv` commands to include `FRODO_EXPORT_KEY`, ensuring users have accurate information on required environment variables. (commit 49d96edd8)
+- Enhanced error messaging to clarify actions taken when a client disconnects from the MCP server, improving user understanding of server interactions. (commit 9578cfa46)
+
+### Security
+- Introduced the `--require-pqc` flag to enforce post-quantum TLS, enhancing security by ensuring stronger encryption protocols. The `frodo info` command now displays TLS negotiation details. (commit 8ee16b0a4, dca80173e)
+- Added support for security profiles, allowing users to manage and describe security configurations more effectively. This includes new commands for listing and describing security profiles. (commit d941fc0d6, 199ecbdad)
+- Updated `frodo-lib` to version 5.0.0-98, which maintains export secrets in an encrypted state, enhancing data security. (commit 280335742)
+
 ## [v5.0.0-45] - 2026-12-27
 
 ### Added
@@ -3593,6 +3607,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-46]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-45...v5.0.0-46
 [v5.0.0-45]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-44...v5.0.0-45
 [v5.0.0-44]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-43...v5.0.0-44
 [v5.0.0-43]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-42...v5.0.0-43

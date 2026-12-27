@@ -125,6 +125,12 @@ const TENANT_EFFECT = [
     commands: ['frodo conn set'],
   },
   {
+    attribute: 'requirePqc',
+    spellings: ['--require-pqc'],
+    why: 'refuses every server and proxy that cannot do the post-quantum key exchange, on every later run of the command',
+    many: { atLeast: 390 },
+  },
+  {
     attribute: 'allowFailures',
     spellings: ['--allow-failures'],
     why: 'makes the exit code 0 for operations that failed, so that a script does not see the failure',
@@ -487,6 +493,7 @@ describe('the options that answer a confirmation in advance, in the command tree
       expect(TENANT_EFFECT_ATTRIBUTES).toEqual([
         'insecure',
         'allowInsecure',
+        'requirePqc',
         'allowFailures',
         'allowUnauthenticated',
         'llt',
