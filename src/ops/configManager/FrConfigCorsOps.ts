@@ -1,5 +1,6 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../../utils/advice/ErrorCause';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import {
   isPlainName,
@@ -348,6 +349,7 @@ export async function configManagerUnknownCorsKeeps(
  * @param {boolean} options.deep true to also reset the IDM CORS filter to its defaults. Default: false
  * @param {boolean} options.plan true if the dry run is the plan shown before a question, so its lines say plan. Default: false
  * @param {string[][]} options.keep with `deep`, the key paths of the filter whose values are kept. Default: none
+ * @param {KeepRule} options.keepConfiguration for a delete of all, why a configuration is kept (a preset)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerDeleteCors(
@@ -358,7 +360,13 @@ export async function configManagerDeleteCors(
     deep = false,
     plan = false,
     keep = [],
-  }: { deep?: boolean; plan?: boolean; keep?: string[][] } = {}
+    keepConfiguration,
+  }: {
+    deep?: boolean;
+    plan?: boolean;
+    keep?: string[][];
+    keepConfiguration?: KeepRule;
+  } = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty id must never select every configuration
   const named = id !== undefined;
@@ -386,7 +394,12 @@ export async function configManagerDeleteCors(
   if (!listFailed) {
     const selected = named
       ? listed.filter((configuration) => configuration._id === id)
-      : listed;
+      : withoutKept(
+          listed,
+          'CORS configuration',
+          keepConfiguration,
+          (configuration) => ({ id: configuration._id as string })
+        );
     if (named && selected.length === 0) {
       printMessage(
         `CORS configuration ${shownIdInSingleQuotes(id)} not found.`,

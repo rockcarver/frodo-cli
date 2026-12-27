@@ -33,14 +33,44 @@ import {
  * answer says what the plan shows as kept and as not found.
  */
 
-/** One object as a step lists it: the names that a pattern may match, and the name that the lines show. */
-export type PresetObject = { names: string[]; shown: string };
+/** One object as a step lists it (see `ConfigDeletePresetObjects.ts`). */
+export type PresetObject = {
+  /** What a pattern may match. */
+  names: string[];
+  /** What the lines call it. */
+  shown: string;
+  /** The ids that the delete of the step removes it by, when they are not the names. */
+  keys?: string[];
+  /** The singular and plural, when the type has several sorts of objects. */
+  noun?: [string, string];
+  /** The object as the tenant listed it. */
+  raw?: unknown;
+};
+
+/** An object that is kept because a kept object holds it or needs it. */
+export type PresetDerived = {
+  type: string;
+  /** The realm of an object of a realm type. */
+  realm?: string;
+  /** What names it, as the delete step asks for it. */
+  id: string;
+  /** What the lines call one of its type, and the object. */
+  one: string;
+  shown: string;
+  /** Why it is kept, as a line says it: `part of application 'x', which the preset keeps`. */
+  reason: string;
+};
 
 /** How the objects of one type are listed for a preset, and what they are called. */
 export type PresetLister = {
   one: string;
   many: string;
   list: (realm?: string) => Promise<PresetObject[]>;
+  /** The objects that are kept with a kept one; `all` is every object of the type, as listed. */
+  derive?: (
+    kept: PresetObject,
+    all: PresetObject[]
+  ) => Omit<PresetDerived, 'realm'>[];
 };
 
 /** The listers by type: the types whose objects a preset can keep by name. */
@@ -62,10 +92,14 @@ export type PresetKeptGroup = {
 /** What the checks found. */
 export type PresetResolution = {
   kept: PresetKeptGroup[];
+  /** What is kept because a kept object holds or needs it. */
+  derived?: PresetDerived[];
   /** What the preset names and this tenant does not have, one line each. */
   notFound: string[];
   /** Lines about entries that this run does not use. */
   notes: string[];
+  /** What kept objects need that the run deletes. */
+  warnings?: string[];
 };
 
 /** How many entries a refusal or a note names before it says how many more there are. */
@@ -299,6 +333,7 @@ export async function resolvePreset(
   );
   const offered = offeredTypes(facts.deployment);
   const kept: PresetKeptGroup[] = [];
+  const derived: PresetDerived[] = [];
   const wanted: Wanted[] = [];
   const outside: string[] = [];
   for (const type of typesWithObjects(preset)) {
@@ -352,17 +387,49 @@ export async function resolvePreset(
           refusal: `The ${lister.many}${realm === undefined ? '' : ` of realm ${quoted(realm)}`} cannot be read, so what the preset ${name} keeps cannot be checked.`,
         };
       }
-      const names: string[] = [];
-      const ids: string[] = [];
-      const used = new Set<string>();
+      const groups = new Map<string, PresetKeptGroup>();
       for (const object of objects) {
         const matching = patterns.filter((pattern) =>
           object.names.some((one) => matchesPattern(pattern, one))
         );
         if (matching.length === 0) continue;
-        names.push(object.shown);
-        ids.push(...object.names);
-        for (const pattern of matching) used.add(pattern);
+        const [one, many] = object.noun ?? [lister.one, lister.many];
+        const group = groups.get(one) ?? {
+          type,
+          realm,
+          one,
+          many,
+          names: [],
+          ids: [],
+          patterns: [],
+        };
+        groups.set(one, group);
+        group.names.push(object.shown);
+        for (const id of [...(object.keys ?? []), ...object.names]) {
+          if (!group.ids.includes(id)) group.ids.push(id);
+        }
+        for (const pattern of matching) {
+          if (pattern.includes('*') && !group.patterns.includes(pattern)) {
+            group.patterns.push(pattern);
+          }
+        }
+        for (const one of lister.derive?.(object, objects) ?? []) {
+          // what belongs to the tenant has no realm
+          const realmOfOne = PRESET_OBJECT_TYPES.realm.includes(one.type)
+            ? realm
+            : undefined;
+          if (
+            !preset.exclude.has(one.type) &&
+            !derived.some(
+              (other) =>
+                other.type === one.type &&
+                other.realm === realmOfOne &&
+                other.id === one.id
+            )
+          ) {
+            derived.push({ ...one, realm: realmOfOne });
+          }
+        }
       }
       const everyName = objects.flatMap((object) => object.names);
       for (const entry of entries) {
@@ -375,17 +442,7 @@ export async function resolvePreset(
           }
         }
       }
-      if (names.length > 0 && !excluded) {
-        kept.push({
-          type,
-          realm,
-          one: lister.one,
-          many: lister.many,
-          names,
-          ids,
-          patterns: [...used].filter((pattern) => pattern.includes('*')),
-        });
-      }
+      if (!excluded) kept.push(...groups.values());
     }
   }
   for (const entry of wanted.filter((one) => !one.matched)) {
@@ -398,8 +455,21 @@ export async function resolvePreset(
     };
   }
   outside.push(...valuesOutside(preset, facts));
+  // what the preset keeps by name itself is not listed a second time
+  const direct = new Set(
+    kept.flatMap((group) =>
+      group.ids.map((id) => JSON.stringify([group.type, group.realm, id]))
+    )
+  );
   return {
-    resolution: { kept, notFound, notes: notesOf(preset, facts, outside) },
+    resolution: {
+      kept,
+      derived: derived.filter(
+        (one) => !direct.has(JSON.stringify([one.type, one.realm, one.id]))
+      ),
+      notFound,
+      notes: notesOf(preset, facts, outside),
+    },
   };
 }
 

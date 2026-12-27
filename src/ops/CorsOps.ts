@@ -1,3 +1,4 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
 import {
   configManagerDeleteCors,
   configManagerResetCorsFilter,
@@ -24,7 +25,12 @@ export async function deleteCors(
   corsId?: string,
   dryRun = false,
   allowFailures = false,
-  options: { deep?: boolean; plan?: boolean; keep?: string[][] } = {}
+  options: {
+    deep?: boolean;
+    plan?: boolean;
+    keep?: string[][];
+    keepConfiguration?: KeepRule;
+  } = {}
 ): Promise<boolean> {
   return configManagerDeleteCors(corsId, dryRun, allowFailures, options);
 }

@@ -20,9 +20,11 @@ import {
   checkKeptValues,
   presetName,
   resolvePreset,
+  type PresetDerived,
   type PresetListers,
   type PresetResolution,
 } from './ConfigDeletePresetResolve';
+import type { WarningFacts } from './ConfigDeletePresetWarnings';
 import type { MissingPath } from './ConfigDeleteResetCore';
 import {
   allResetItems,
@@ -116,6 +118,11 @@ export type DeleteDeps = {
   listers?: PresetListers;
   /** Which of the kept paths of a preset neither the CORS filter nor its default holds. */
   unknownFilterKeeps?: (keep: string[][]) => Promise<MissingPath[]>;
+  /** What kept objects need that the run deletes. */
+  warnings?: (
+    facts: WarningFacts,
+    deps: { listers: PresetListers; setRealm: (realm: string) => void }
+  ) => Promise<string[]>;
   /** What uses the ESVs of the tenant, asked before the first step that deletes one. Without it those steps delete none. */
   scanEsvUses?: (request: EsvScanRequest) => Promise<EsvScanReport>;
 };
@@ -190,30 +197,74 @@ const KEPT_BY_PRESET: Spared = Object.freeze({
  * @param {string} type the name of the step
  * @param {string | undefined} realm the realm of a realm step
  * @param {Function | undefined} esvUses why an ESV is kept, for the steps that delete ESVs
+ * @param {PresetDerived[]} derived what is kept with a kept object
  * @returns {object} the `spare` member of the context, or none
  */
 function spareFor(
   preset: ConfigDeletePreset | undefined,
   type: string,
   realm: string | undefined,
-  esvUses: StepContext['spare']
+  esvUses: StepContext['spare'],
+  derived: PresetDerived[] = []
 ): Pick<StepContext, 'spare'> {
   if (preset === undefined) {
     return esvUses === undefined ? {} : { spare: esvUses };
   }
   const patterns = objectPatterns(preset, type, realm);
-  const byPreset = ({ id, name }: { id: string; name?: string }) =>
-    patterns.some(({ pattern }) =>
-      [id, name].some(
-        (one) => typeof one === 'string' && matchesPattern(pattern, one)
+  const needed = derived.filter(
+    (one) => one.type === type && (one.realm ?? realm) === realm
+  );
+  const byPreset = ({ id, name }: { id: string; name?: string }) => {
+    if (
+      patterns.some(({ pattern }) =>
+        [id, name].some(
+          (one) => typeof one === 'string' && matchesPattern(pattern, one)
+        )
       )
-    )
-      ? KEPT_BY_PRESET
-      : undefined;
+    ) {
+      return KEPT_BY_PRESET;
+    }
+    const part = needed.find((one) => one.id === id || one.id === name);
+    return part === undefined
+      ? undefined
+      : { reason: part.reason, refused: false };
+  };
   if (!ESV_STEPS.has(type)) return { spare: byPreset };
   return esvUses === undefined
     ? {}
     : { spare: (object) => byPreset(object) ?? esvUses(object) };
+}
+
+/** What is kept with what the preset keeps. */
+function derivedOf(request: DeleteRequest): PresetDerived[] {
+  return presetOf(request) === undefined
+    ? []
+    : (request.preset?.resolution.derived ?? []);
+}
+
+/** The steps whose objects can name a journey. */
+const HOLDER_STEPS = new Set([
+  'oauth-clients',
+  'saml',
+  'agents',
+  'authz-policies',
+  'oauth-cimd-profiles',
+]);
+
+/** The objects that a preset keeps by name in a realm and that can name a journey, as `<step>:<id>`. */
+function presetHeldIn(
+  request: DeleteRequest,
+  realm: string | undefined
+): Set<string> {
+  if (presetOf(request) === undefined) return new Set();
+  return new Set([
+    ...(request.preset?.resolution.kept ?? [])
+      .filter((group) => HOLDER_STEPS.has(group.type) && group.realm === realm)
+      .flatMap((group) => group.ids.map((id) => `${group.type}:${id}`)),
+    ...derivedOf(request)
+      .filter((one) => HOLDER_STEPS.has(one.type) && one.realm === realm)
+      .map((one) => `${one.type}:${one.id}`),
+  ]);
 }
 
 /** The key paths of the CORS filter that the preset keeps on a reset. */
@@ -548,6 +599,9 @@ function standingOf(
       for (const id of group.ids) {
         stays.add(`${standingKey(group.realm, group.type)}:${id}`);
       }
+    }
+    for (const one of derivedOf(request)) {
+      stays.add(`${standingKey(one.realm, one.type)}:${one.id}`);
     }
     // an application leaves what it owns of a type that is left alone
     for (const [type, kind] of [
@@ -886,11 +940,18 @@ function presetHeadLines(
       kept.push(`  values kept on reset: ${values.join('; ')}`);
     }
   }
-  const realms = [...new Set(resolution.kept.map((group) => group.realm))];
+  const derived = resolution.derived ?? [];
+  const realms = [
+    ...new Set([
+      ...resolution.kept.map((group) => group.realm),
+      ...derived.map((one) => one.realm),
+    ]),
+  ];
   // the realms first, then the tenant
   realms.sort((a, b) => Number(a === undefined) - Number(b === undefined));
   for (const realm of realms) {
     if (realm !== undefined) kept.push(`  realm ${shownName(realm, 80)}:`);
+    const indent = realm === undefined ? '  ' : '    ';
     for (const group of resolution.kept.filter((one) => one.realm === realm)) {
       const names = group.names.map((name) => `'${shownName(name, 80)}'`);
       const patterns =
@@ -898,7 +959,12 @@ function presetHeadLines(
           ? ` (${group.patterns.map((pattern) => shownName(pattern, 80)).join(', ')})`
           : '';
       kept.push(
-        `${realm === undefined ? '  ' : '    '}${names.length === 1 ? group.one : group.many} ${names.join(', ')}${patterns}`
+        `${indent}${names.length === 1 ? group.one : group.many} ${names.join(', ')}${patterns}`
+      );
+    }
+    for (const one of derived.filter((other) => other.realm === realm)) {
+      kept.push(
+        `${indent}${one.one} '${shownName(one.shown, 80)}' (${shownName(one.reason, 200)})`
       );
     }
   }
@@ -937,7 +1003,7 @@ function presetCounts(request: DeleteRequest): {
       ? 0
       : (request.preset?.resolution.kept ?? []).reduce(
           (sum, group) => sum + group.names.length,
-          0
+          derivedOf(request).length
         );
   return { objects, types: leftAloneOf(request).length };
 }
@@ -981,7 +1047,36 @@ export async function preparePreset(
       { listers, setRealm }
     );
     if (Object.hasOwn(found, 'refusal')) return found;
-    if (!resetOn(request)) return found;
+    const warnings = ownMember<NonNullable<DeleteDeps['warnings']>>(
+      deps,
+      'warnings'
+    );
+    const warned = async (resolution: PresetResolution) => ({
+      resolution: {
+        ...resolution,
+        warnings:
+          warnings === undefined
+            ? []
+            : await warnings(
+                {
+                  preset,
+                  realms: request.realms,
+                  steps: plannedSteps(withPreset),
+                  resolution,
+                  authnReset:
+                    resetOn(request) &&
+                    includedBy(withPreset).has('authn') &&
+                    !preset.exclude.has('authn'),
+                },
+                { listers, setRealm }
+              ),
+      },
+    });
+    if (!resetOn(request)) {
+      return await warned(
+        (found as { resolution: PresetResolution }).resolution
+      );
+    }
     const now = (
       ownMember<NonNullable<DeleteDeps['now']>>(deps, 'now') ??
       (() => new Date())
@@ -1022,12 +1117,10 @@ export async function preparePreset(
     if (Object.hasOwn(values, 'refusal')) return values as { refusal: string };
     const { resolution } = found as { resolution: PresetResolution };
     const { notFound } = values as { notFound: string[] };
-    return {
-      resolution: {
-        ...resolution,
-        notFound: [...resolution.notFound, ...notFound],
-      },
-    };
+    return await warned({
+      ...resolution,
+      notFound: [...resolution.notFound, ...notFound],
+    });
   } finally {
     if (realmBefore !== undefined) deps.setRealm(realmBefore);
   }
@@ -1108,6 +1201,11 @@ export async function runConfigDelete(
     reset ? allResetItems(facts, rows) : []
   )) {
     printMessage(line);
+  }
+  for (const line of presetOf(request) === undefined
+    ? []
+    : (request.preset?.resolution.warnings ?? [])) {
+    printMessage(line, 'warn');
   }
 
   // a step that cannot spare the platform defaults of the baseline does not run
@@ -1231,7 +1329,22 @@ export async function runConfigDelete(
               undefined,
           leftAlone: excludedBy(request),
           filterKeeps: filterKeepsOf(request),
-          ...spareFor(presetOf(request), step.name, realm, kept),
+          presetHeld: presetHeldIn(request, realm),
+          sparedIn: (type: string) =>
+            spareFor(
+              presetOf(request),
+              type,
+              realm,
+              undefined,
+              derivedOf(request)
+            ).spare,
+          ...spareFor(
+            presetOf(request),
+            step.name,
+            realm,
+            kept,
+            derivedOf(request)
+          ),
         })
       );
       if (result.ok && result.left === 0) {

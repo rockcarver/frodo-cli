@@ -1,4 +1,5 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { printMessage } from '../utils/terminal/Console';
 import {
   configManagerDeleteSoftwarePublishers,
@@ -39,7 +40,8 @@ function realmOfConnection(): string | undefined {
 export async function deleteSoftwarePublishers(
   publisherId?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const realm = realmOfConnection();
   if (!realm) return false;
@@ -47,7 +49,8 @@ export async function deleteSoftwarePublishers(
     publisherId,
     realm,
     dryRun,
-    allowFailures
+    allowFailures,
+    keep
   );
 }
 

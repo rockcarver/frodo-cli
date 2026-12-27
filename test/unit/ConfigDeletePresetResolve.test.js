@@ -145,7 +145,12 @@ describe('what a preset keeps', () => {
   test('a list that no preset names is not read', async () => {
     const { read, resolution } = await resolve(preset({}));
     expect(read).toEqual([]);
-    expect(resolution).toEqual({ kept: [], notFound: [], notes: [] });
+    expect(resolution).toEqual({
+      kept: [],
+      derived: [],
+      notFound: [],
+      notes: [],
+    });
   });
 });
 

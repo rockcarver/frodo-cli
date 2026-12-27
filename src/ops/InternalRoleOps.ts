@@ -3,6 +3,7 @@ import { frodo, type InternalRoleExportInterface } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { listedIdRefusal } from '../utils/ListedId';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import {
   ALLOW_FAILURES_OPTION,
   OperationRun,
@@ -430,7 +431,8 @@ export async function deleteRoles(
   selector: RoleDeleteSelector,
   dryRun: boolean = false,
   allowFailures: boolean = false,
-  plainIdsOnly: boolean = false
+  plainIdsOnly: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const typed =
     'roleId' in selector
@@ -461,7 +463,10 @@ export async function deleteRoles(
     for (const role of systemRoles) {
       printMessage(`Keeping internal system role: ${roleLabel(role)}`);
     }
-    selected = roles;
+    selected = withoutKept(roles, 'internal role', keep, (role) => ({
+      id: role._id as string,
+      name: role.name,
+    }));
   } else {
     const typedValue = typed as string;
     // a system role is named by its id or its name: refuse both, whichever

@@ -3,6 +3,7 @@ import { causeOf } from '../../utils/advice/ErrorCause';
 import { fileFilter } from '../../utils/configtree/FrConfig';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import { printError, printMessage } from '../../utils/terminal/Console';
@@ -198,12 +199,14 @@ const SCHEDULE_ID_PREFIX = 'schedule/';
  * @param {string} name Optional exact schedule name (for example `taskscan_activate`). If omitted (undefined), targets all schedules. An empty name is an error, never "all".
  * @param {boolean} dryRun Show which schedules would be deleted without deleting them.
  * @param {boolean} allowFailures True to succeed although some schedules could not be deleted (the failures are still summarised)
+ * @param {KeepRule} [keep] for a delete of all schedules, why one is kept (a preset): it is named and not deleted
  * @returns {Promise<boolean>} False if the name is empty, the schedules cannot be read, a named schedule does not exist, or a schedule cannot be deleted (unless failures are allowed for a deletion); true otherwise, also when there is nothing to delete and no schedule was named.
  */
 export async function configManagerDeleteSchedules(
   name?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty name must never
   // select every schedule
@@ -229,10 +232,11 @@ export async function configManagerDeleteSchedules(
     return false;
   }
   if (!named) {
-    selectedSchedules = withoutBuiltIns(
-      selectedSchedules,
+    selectedSchedules = withoutKept(
+      withoutBuiltIns(selectedSchedules, 'schedule', SCHEDULE_ID_PREFIX),
       'schedule',
-      SCHEDULE_ID_PREFIX
+      keep,
+      (schedule) => ({ id: schedule._id.slice(SCHEDULE_ID_PREFIX.length) })
     );
   }
   if (selectedSchedules.length === 0) {

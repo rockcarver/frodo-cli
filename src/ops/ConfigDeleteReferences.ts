@@ -284,6 +284,7 @@ export type KeptJourney = {
  * @param {SelfIdentity[]} self the identities of the run: a holder that is one of them is named in `identity`
  * @param {ReadonlySet<string>} stillThere the holders that the steps before the journeys spared, as `<step>:<id>`
  * @param {ReadonlySet<string>} leftAlone the steps that a preset leaves alone: their objects are kept holders
+ * @param {ReadonlySet<string>} presetHeld the holders that a preset keeps by name, as `<step>:<id>`
  * @returns {Promise<KeptJourney[]>} the journeys that are kept, in the order of the list
  */
 export async function keptJourneys(
@@ -291,7 +292,8 @@ export async function keptJourneys(
   deletedBefore: ReadonlySet<string>,
   self: SelfIdentity[] = [],
   stillThere: ReadonlySet<string> = new Set(),
-  leftAlone: ReadonlySet<string> = new Set()
+  leftAlone: ReadonlySet<string> = new Set(),
+  presetHeld: ReadonlySet<string> = new Set()
 ): Promise<KeptJourney[]> {
   const kept: KeptJourney[] = [];
   for (const id of journeyIds) {
@@ -301,7 +303,11 @@ export async function keptJourneys(
       if (keeping.length > 0) {
         const preset = keeping.filter((reference) => {
           const step = HOLDER_STEP[reference.source];
-          return step !== undefined && leftAlone.has(step);
+          return (
+            step !== undefined &&
+            (leftAlone.has(step) ||
+              ('id' in reference && presetHeld.has(`${step}:${reference.id}`)))
+          );
         });
         kept.push({
           id,

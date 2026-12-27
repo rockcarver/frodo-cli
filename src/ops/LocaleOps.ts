@@ -1,3 +1,4 @@
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { configManagerDeleteLocales } from './configManager/FrConfigLocalesOps';
 
 /**
@@ -15,7 +16,8 @@ import { configManagerDeleteLocales } from './configManager/FrConfigLocalesOps';
 export async function deleteLocales(
   localeName?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteLocales(localeName, dryRun, allowFailures);
+  return configManagerDeleteLocales(localeName, dryRun, allowFailures, keep);
 }

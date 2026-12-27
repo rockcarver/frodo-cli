@@ -18,6 +18,7 @@ import {
   getIdLocations,
 } from '../utils/Config';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -1135,7 +1136,8 @@ function refuseListedScript(run: OperationRun, script: ScriptLike): boolean {
 export async function deleteAllScripts(
   filters: ScriptFilters = {},
   allowFailures: boolean = false,
-  prefixes: string[] = []
+  prefixes: string[] = [],
+  keep?: KeepRule
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -1145,9 +1147,12 @@ export async function deleteAllScripts(
   const run = new OperationRun({ unit: 'script', allowFailures });
   try {
     const filtered = hasScriptFilters(filters) || prefixes.length > 0;
-    const scripts = withPrefix(
-      await readFilteredNonDefaultScripts(filters),
-      prefixes
+    const scripts = withoutKept(
+      withPrefix(await readFilteredNonDefaultScripts(filters), prefixes),
+      'script',
+      keep,
+      (script) => ({ id: script._id, name: script.name }),
+      ` in realm '${state.getRealm()}'`
     );
     let deleted = 0;
     for (const script of scripts) {
@@ -1212,12 +1217,16 @@ function withPrefix(scripts: ScriptLike[], prefixes: string[]): ScriptLike[] {
  */
 export async function printScriptDeletePlan(
   filters: ScriptFilters = {},
-  prefixes: string[] = []
+  prefixes: string[] = [],
+  keep?: KeepRule
 ): Promise<boolean> {
   try {
-    const scripts = withPrefix(
-      await readFilteredNonDefaultScripts(filters),
-      prefixes
+    const scripts = withoutKept(
+      withPrefix(await readFilteredNonDefaultScripts(filters), prefixes),
+      'script',
+      keep,
+      (script) => ({ id: script._id, name: script.name }),
+      ` in realm '${state.getRealm()}'`
     );
     if (scripts.length === 0) {
       printMessage('No scripts found to delete.');

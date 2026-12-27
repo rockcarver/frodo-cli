@@ -13,6 +13,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -768,7 +769,8 @@ export async function deleteCustomNode(
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteCustomNodes(
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -778,7 +780,12 @@ export async function deleteCustomNodes(
   const run = new OperationRun({ unit: 'custom node', allowFailures });
   try {
     const report = run.resultCallback<CustomNodeSkeleton>();
-    for (const node of await readCustomNodes()) {
+    for (const node of withoutKept(
+      await readCustomNodes(),
+      'custom node',
+      keep,
+      (one) => ({ id: one._id, name: one.displayName })
+    )) {
       if (
         refuseListedId({
           run,
@@ -854,8 +861,16 @@ export async function previewCustomNodeDelete(
  * deleted.
  * @returns {Promise<boolean>} false if the custom nodes cannot be read, true otherwise
  */
-export async function printCustomNodesDeletePlan(): Promise<boolean> {
-  return configManagerDeleteCustomNodes(undefined, true, false);
+export async function printCustomNodesDeletePlan(
+  keep?: KeepRule
+): Promise<boolean> {
+  return configManagerDeleteCustomNodes(
+    undefined,
+    true,
+    false,
+    undefined,
+    keep
+  );
 }
 
 /**

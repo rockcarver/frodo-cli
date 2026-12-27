@@ -10,6 +10,7 @@ import { causeOf } from '../../utils/advice/ErrorCause';
 import { isLinkThatCannotBeFollowed } from '../../utils/configtree/FsFileSetReader';
 import { isThere } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import {
@@ -230,7 +231,8 @@ export async function configManagerDeleteTelemetry(
   category?: TelemetryExporterCategory,
   name?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'telemetry exporter', allowFailures });
   let telemetry: Awaited<ReturnType<typeof readTelemetry>>;
@@ -240,7 +242,7 @@ export async function configManagerDeleteTelemetry(
     printError(error);
     return false;
   }
-  const selected: { category: string; exporter: LogExporterSkeleton }[] = [];
+  let selected: { category: string; exporter: LogExporterSkeleton }[] = [];
   const seen = new Set<string>();
   for (const [exporterCategory, exporters] of Object.entries(telemetry ?? {})) {
     if (category !== undefined && exporterCategory !== category) continue;
@@ -254,6 +256,12 @@ export async function configManagerDeleteTelemetry(
       selected.push({ category: exporterCategory, exporter });
     }
   }
+  selected = withoutKept(
+    selected,
+    'log exporter',
+    name === undefined ? keep : undefined,
+    ({ exporter }) => ({ id: String(exporter?.id) })
+  );
   if (selected.length === 0) {
     if (name !== undefined) {
       printMessage(

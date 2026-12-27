@@ -1,4 +1,5 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { printMessage } from '../utils/terminal/Console';
 import {
   selectPlanDelete,
@@ -67,16 +68,19 @@ export function resourceTypeCandidates(
  * @param {string} run.realm the realm
  * @param {boolean} run.dryRun true to say what would be deleted and delete nothing
  * @param {boolean} run.allowFailures true to forgive a failed delete
+ * @param {KeepRule} [run.keep] why an object is kept (a preset): it is named and not deleted
  * @returns {Promise<StepOutcome>} whether it went well, and what was left because an earlier object was left
  */
 export async function deleteAuthzOfRealm({
   realm,
   dryRun,
   allowFailures,
+  keep,
 }: {
   realm: string;
   dryRun: boolean;
   allowFailures: boolean;
+  keep?: KeepRule;
 }): Promise<StepOutcome> {
   const operations = [
     {
@@ -111,7 +115,11 @@ export async function deleteAuthzOfRealm({
       noun,
       nouns,
       realm,
-      list,
+      list: async () =>
+        (await list()).map((candidate) => ({
+          ...candidate,
+          keep: keep?.(candidate.id, candidate.label?.replace(/ \(.*\)$/s, '')),
+        })),
       remove,
       dryRun,
       allowFailures,

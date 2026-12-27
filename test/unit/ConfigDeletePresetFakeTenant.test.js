@@ -237,13 +237,13 @@ describe('what a preset names and the tenant does not have', () => {
     expect(tenant.writes()).toEqual([]);
   });
 
-  test('a keep of a type that this version cannot keep by name refuses before the first write', () => {
+  test('an object of another type is kept too, and the run deletes the rest', () => {
     const file = tenant.preset({ keep: { objects: { journeys: ['Login'] } } });
     const result = tenant.run(`config delete --all --preset ${file} -y`);
 
-    expect(result.status).toBe(1);
-    expect(result.output).toContain('which this version cannot do yet');
-    expect(tenant.writes()).toEqual([]);
+    expect(result.status).toBe(0);
+    expect(tenant.writes().join('\n')).not.toContain('/trees/Login');
+    expect(tenant.writes().join('\n')).toContain('/trees/Checkout');
   });
 });
 
@@ -396,9 +396,7 @@ describe('the ESVs of what a preset leaves', () => {
       keep: { values: { 'email-provider': ['host'] } },
     });
     const plan = tenant.run(`config delete --all --reset --preset ${file} -d`);
-    expect(plan.output).toContain(
-      "Keeping variable 'esv-by-email'"
-    );
+    expect(plan.output).toContain("Keeping variable 'esv-by-email'");
     const result = tenant.run(
       `config delete --all --reset --preset ${file} -y`
     );
@@ -414,7 +412,10 @@ describe('the ESVs of what a preset leaves', () => {
     });
     const result = tenant.run(`config delete --all --preset ${file} -y`);
 
-    expect(result.status).toBe(1);
-    expect(result.output).toContain('which this version cannot do yet');
+    expect(result.status).toBe(0);
+    expect(deleted('esv-unused')).toBe(false);
+    expect(result.output).toContain(
+      "Keeping variable 'esv-unused': kept by the preset."
+    );
   });
 });

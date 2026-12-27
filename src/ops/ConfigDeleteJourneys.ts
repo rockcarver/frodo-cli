@@ -6,6 +6,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -181,6 +182,8 @@ async function deleteSparing(
  * @param {ReadonlySet<string>} [run.stillThere] what those steps left standing, as `<step>:<id>`: the holders that a step spared
  * @param {SelfIdentity[]} [run.self] the identities of the run: a journey that one of them names is kept also with `--force`
  * @param {ReadonlySet<string>} [run.leftAlone] the steps that a preset leaves alone: a journey that their objects name stays, which is expected
+ * @param {ReadonlySet<string>} [run.presetHeld] the holders that a preset keeps by name, as `<step>:<id>`: a journey that they name stays, which is expected
+ * @param {KeepRule} [run.keep] why a preset keeps a journey: it is named and not deleted
  * @returns {Promise<JourneysOutcome>} the outcome
  */
 export async function deleteJourneysOfRealm({
@@ -192,6 +195,8 @@ export async function deleteJourneysOfRealm({
   stillThere = new Set(),
   self = [],
   leftAlone = new Set(),
+  presetHeld = new Set(),
+  keep,
 }: {
   realm: string;
   dryRun: boolean;
@@ -201,6 +206,8 @@ export async function deleteJourneysOfRealm({
   stillThere?: ReadonlySet<string>;
   self?: SelfIdentity[];
   leftAlone?: ReadonlySet<string>;
+  presetHeld?: ReadonlySet<string>;
+  keep?: KeepRule;
 }): Promise<JourneysOutcome> {
   let journeys: TreeSkeleton[];
   try {
@@ -209,12 +216,24 @@ export async function deleteJourneysOfRealm({
     printError(error, `Error reading the journeys of realm '${realm}'`);
     return { ok: false, kept: [] };
   }
+  // what the preset keeps by name is left as it is, whatever names it
+  const presetKept: string[] = [];
+  const others = journeys.filter((journey) => {
+    const why = keep?.(journey._id as string);
+    if (why === undefined) return true;
+    printMessage(
+      `Keeping journey '${printable(journey._id as string)}' in realm '${realm}': ${why}.`
+    );
+    presetKept.push(journey._id as string);
+    return false;
+  });
   const kept = await keptJourneys(
-    journeys.map((journey) => journey._id as string),
+    others.map((journey) => journey._id as string),
     before,
     self,
     stillThere,
-    leftAlone
+    leftAlone,
+    presetHeld
   );
   // the regular delete of all journeys deletes inside the library, where the CLI cannot refuse an id: a
   // journey whose id is not a plain name, or is no text at all (a listing can hold a number or null), sends the run
@@ -222,7 +241,7 @@ export async function deleteJourneysOfRealm({
   const unsafe = journeys.some(
     (journey) => typeof journey._id !== 'string' || !isPlainName(journey._id)
   );
-  if (kept.length === 0 && !unsafe) {
+  if (kept.length === 0 && !unsafe && presetKept.length === 0) {
     const ok = await configManagerDeleteJourneys(
       undefined,
       realm,
@@ -233,13 +252,13 @@ export async function deleteJourneysOfRealm({
   }
   const keptIds = new Set(kept.map((journey) => journey.id));
   let ok = await deleteSparing(
-    journeys.filter((journey) => !keptIds.has(journey._id as string)),
+    others.filter((journey) => !keptIds.has(journey._id as string)),
     realm,
     dryRun,
     allowFailures
   );
   const stillKept: string[] = [];
-  const stays: string[] = [];
+  const stays: string[] = [...presetKept];
   for (const journey of kept) {
     // what a preset keeps is never deleted and never cleared out of: its journey stays, and that is what was asked for
     if (Object.hasOwn(journey, 'preset') && !journey.unreadable) {

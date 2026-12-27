@@ -11,6 +11,7 @@ import { confirmBulkDelete } from '../../utils/BulkDeleteGuard';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import { isThere } from '../../utils/configtree/TreeLinks';
 import { nameInFolder } from '../../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import {
   reasonOf,
   unreadableSources,
@@ -1173,11 +1174,17 @@ async function deleteAllMappings(
 export async function showMappingDeletePlan(
   connectorId?: string,
   moType?: string,
-  asPlan: boolean = false
+  asPlan: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   let mappings: MappingSkeleton[];
   try {
-    mappings = await frodo.idm.mapping.readMappings(connectorId, moType);
+    mappings = withoutKept(
+      await frodo.idm.mapping.readMappings(connectorId, moType),
+      'mapping',
+      keep,
+      (mapping) => ({ id: mapping.name })
+    );
   } catch (error) {
     printError(error, 'Error reading the mappings');
     return false;

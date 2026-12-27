@@ -5,6 +5,7 @@ import {
   FrodoError,
   type EmailTemplateSkeleton,
 } from '@rockcarver/frodo-lib';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -607,9 +608,15 @@ export async function importFirstEmailTemplateFromFile(
  */
 export async function deleteEmailTemplates(
   templateId?: string,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteEmailTemplates(templateId, false, allowFailures);
+  return configManagerDeleteEmailTemplates(
+    templateId,
+    false,
+    allowFailures,
+    keep
+  );
 }
 
 /**
@@ -621,7 +628,8 @@ export async function deleteEmailTemplates(
  * @returns {Promise<boolean>} true if successful, false if the email templates cannot be read or the named one does not exist
  */
 export async function previewEmailTemplateDelete(
-  templateId?: string
+  templateId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteEmailTemplates(templateId, true, false);
+  return configManagerDeleteEmailTemplates(templateId, true, false, keep);
 }

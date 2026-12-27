@@ -13,6 +13,7 @@ import {
   getExtractedData,
 } from '../utils/Config';
 import { nameInFolder } from '../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -619,7 +620,20 @@ function hasNoThemeConfiguration(error: unknown): boolean {
  * @param {boolean} allowFailures true to report a failed delete but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, also when there was nothing to delete, false otherwise
  */
-export async function deleteThemes(allowFailures = false): Promise<boolean> {
+/** The themes of the realm, for a delete that keeps some: a realm without theme configuration has none. */
+async function _readThemesToKeep() {
+  try {
+    return await frodo.theme.readThemes();
+  } catch (error) {
+    if (hasNoThemeConfiguration(error)) return [];
+    throw error;
+  }
+}
+
+export async function deleteThemes(
+  allowFailures = false,
+  keep?: KeepRule
+): Promise<boolean> {
   const run = new OperationRun({ unit: 'realm', allowFailures });
   await run.run(state.getRealm(), async () => {
     const indicatorId = createProgressIndicator(
@@ -628,7 +642,20 @@ export async function deleteThemes(allowFailures = false): Promise<boolean> {
       `Deleting all realm themes...`
     );
     try {
-      await _deleteThemes();
+      // the library deletes all themes of the realm: when a preset keeps one, the others are deleted one by one
+      const themes = keep ? await _readThemesToKeep() : [];
+      const targets = withoutKept(
+        themes,
+        'theme',
+        keep,
+        (theme) => ({ id: theme._id, name: theme.name }),
+        ` in realm '${state.getRealm()}'`
+      );
+      if (targets.length < themes.length) {
+        for (const theme of targets) await frodo.theme.deleteTheme(theme._id);
+      } else {
+        await _deleteThemes();
+      }
       stopProgressIndicator(
         indicatorId,
         `Deleted all realm themes.`,
@@ -664,7 +691,8 @@ export async function deleteThemes(allowFailures = false): Promise<boolean> {
  */
 export async function previewThemeDelete(
   themeName?: string,
-  themeId?: string
+  themeId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
   const realm = state.getRealm();
   if (!realm || realm === DEFAULT_REALM_KEY) {
@@ -672,7 +700,14 @@ export async function previewThemeDelete(
     printMessage('The realm of the theme delete is not set.', 'error');
     return false;
   }
-  return configManagerDeleteThemes(themeName, realm, true, false, themeId);
+  return configManagerDeleteThemes(
+    themeName,
+    realm,
+    true,
+    false,
+    themeId,
+    keep
+  );
 }
 
 /**

@@ -32,6 +32,28 @@ export type SpareOwnedObject = (object: {
   id: string;
 }) => string | undefined;
 
+/** What a preset keeps of the applications: whole applications, and objects that they own. */
+export type ApplicationKeeps = {
+  application?: (record: ApplicationRecord) => string | undefined;
+  owned?: SpareOwnedObject;
+};
+
+/** Takes the applications that a preset keeps out of the candidates, and names each. */
+function withoutKeptApplications(
+  candidates: Candidate[],
+  realmName: string,
+  keeps: ApplicationKeeps
+): Candidate[] {
+  return candidates.filter(({ record }) => {
+    const reason = keeps.application?.(record);
+    if (reason === undefined) return true;
+    printMessage(
+      `Keeping application '${printable(record.name)}' in realm '${printable(realmName)}': ${reason}.`
+    );
+    return false;
+  });
+}
+
 /** The owner that stands for a preset in the ownership index, so that the library keeps the object: no application has this name. */
 const PRESET_OWNER = '\u0000preset';
 
@@ -313,7 +335,7 @@ async function printPlan(
  * @param {string} name optional name: only that application (needs a single realm)
  * @param {string} realm optional realm. Default: every realm (the root realm of a Cloud tenant has no applications)
  * @param {string} id optional id of one application instead of a name (needs a single realm too)
- * @param {SpareOwnedObject} [spare] why a preset keeps an owned object
+ * @param {ApplicationKeeps} keeps what a preset keeps of the applications
  * @returns {Promise<Preview>} whether the applications could be read, and how many a run would refuse because their connector is active
  */
 async function preview(
@@ -321,7 +343,7 @@ async function preview(
   name?: string,
   realm?: string,
   id?: string,
-  spare?: SpareOwnedObject
+  keeps: ApplicationKeeps = {}
 ): Promise<Preview> {
   // what the command line names: an id, or a name (an empty name means all applications)
   const selected = id ?? (name || undefined);
@@ -341,7 +363,11 @@ async function preview(
       state.setRealm(currentRealm);
       let candidates: Candidate[];
       try {
-        candidates = await readCandidates(name, id);
+        candidates = withoutKeptApplications(
+          await readCandidates(name, id),
+          currentRealm,
+          keeps
+        );
       } catch (error) {
         printError(
           error,
@@ -359,7 +385,7 @@ async function preview(
         async () => (ownership ??= await frodo.app.readApplicationOwnership()),
         name || id ? undefined : run,
         realms.length > 1,
-        spare
+        keeps.owned
       );
     }
     if (found === 0) printMessage('No applications found to delete.');
@@ -407,7 +433,7 @@ export async function showApplicationDeletePlan(
  * @param {boolean} dryRun true to show what would be deleted and delete nothing; an application that a run would refuse is a failure of the preview too. Default: false
  * @param {boolean} allowFailures true to report operations that failed but still succeed. Default: false
  * @param {string} id optional id (`_id`) of the one application to delete instead of a name (needs a single realm too). The id is looked for in the list of applications that a delete of all reads, so no other request is made; an id that the realm does not have ends the command whatever `--allow-failures` says, like a name that cannot be read. An empty id selects nothing, so it is not found (the command refuses an empty value before it connects).
- * @param {SpareOwnedObject} [spare] why a preset keeps an object that an application owns: such an object is not deleted, and that is no failure
+ * @param {ApplicationKeeps} [keeps] what a preset keeps: an application that it keeps is not deleted with anything that it owns, and an owned object that it keeps is not deleted; that is no failure
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerDeleteApplications(
@@ -416,14 +442,14 @@ export async function configManagerDeleteApplications(
   dryRun: boolean = false,
   allowFailures: boolean = false,
   id?: string,
-  spare?: SpareOwnedObject
+  keeps: ApplicationKeeps = {}
 ): Promise<boolean> {
   // what the command line names: an id, or a name (an empty name means all applications)
   const selected = id ?? (name || undefined);
   if (dryRun) {
     // an application whose id is not a plain name is a failed item of the plan, as it is of the run
     const planRun = new OperationRun({ unit: 'application', allowFailures });
-    const outcome = await preview(planRun, name, realm, id, spare);
+    const outcome = await preview(planRun, name, realm, id, keeps);
     const idsAreFine = planRun.finish();
     if (!outcome.ok) return false;
     if (outcome.refused === 0) return idsAreFine;
@@ -455,7 +481,11 @@ export async function configManagerDeleteApplications(
       state.setRealm(currentRealm);
       let candidates: Candidate[];
       try {
-        candidates = await readCandidates(name, id);
+        candidates = withoutKeptApplications(
+          await readCandidates(name, id),
+          currentRealm,
+          keeps
+        );
       } catch (error) {
         printError(
           error,
@@ -506,7 +536,7 @@ export async function configManagerDeleteApplications(
           ownership ??= await frodo.app.readApplicationOwnership();
           const spared = new Map(
             ownedObjects(record).flatMap((object) => {
-              const reason = spare?.(object);
+              const reason = keeps.owned?.(object);
               return reason === undefined
                 ? []
                 : [[`${object.kind}\u0000${object.id}`, { object, reason }]];

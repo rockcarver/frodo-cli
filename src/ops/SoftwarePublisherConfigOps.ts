@@ -20,6 +20,7 @@
  * The delete of the publishers below is not a file-set function: it reads the agents of the realm and deletes by id.
  */
 import { frodo } from '@rockcarver/frodo-lib';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import {
   agentKindFilePath,
   deleteAgentKind,
@@ -175,13 +176,15 @@ export async function configManagerDeleteSoftwarePublishers(
   name?: string,
   realm?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   return deleteAgentKind(SOFTWARE_PUBLISHER_KIND, deleteHooks, {
     name,
     realm,
     dryRun,
     allowFailures,
+    keep,
   });
 }
 

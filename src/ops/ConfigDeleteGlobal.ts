@@ -1,4 +1,5 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { printMessage } from '../utils/terminal/Console';
 import {
   selectPlanDelete,
@@ -50,9 +51,11 @@ export function workflowCandidates(
 export async function deleteIgaWorkflows({
   dryRun,
   allowFailures,
+  keep,
 }: {
   dryRun: boolean;
   allowFailures: boolean;
+  keep?: KeepRule;
 }): Promise<StepOutcome> {
   if (!state.getIsIGA()) {
     printMessage('Skipped: this tenant has no IGA, so it has no workflows.');
@@ -62,7 +65,12 @@ export async function deleteIgaWorkflows({
     noun: 'workflow',
     nouns: 'workflows',
     list: async () =>
-      workflowCandidates(await frodo.cloud.iga.workflow.readWorkflows()),
+      workflowCandidates(await frodo.cloud.iga.workflow.readWorkflows()).map(
+        (candidate) => ({
+          ...candidate,
+          keep: candidate.keep ?? keep?.(candidate.id),
+        })
+      ),
     remove: ({ item }) =>
       // not forced: a workflow that a request type names is refused and is one failed item
       item?.status === 'published'
@@ -121,9 +129,11 @@ export function remoteProxyCandidates(
 export async function deleteRemoteProxiesOfTenant({
   dryRun,
   allowFailures,
+  keep,
 }: {
   dryRun: boolean;
   allowFailures: boolean;
+  keep?: KeepRule;
 }): Promise<StepOutcome> {
   const outcome = await selectPlanDelete({
     noun: 'remote proxy',
@@ -133,7 +143,7 @@ export async function deleteRemoteProxiesOfTenant({
       return remoteProxyCandidates(
         await proxy.readRemoteProxies(),
         `${proxy.REMOTE_PROXY_TYPE}/`
-      );
+      ).map((candidate) => ({ ...candidate, keep: keep?.(candidate.id) }));
     },
     remove: (candidate) =>
       frodo.idm.remoteProxy.deleteRemoteProxy(candidate.id),

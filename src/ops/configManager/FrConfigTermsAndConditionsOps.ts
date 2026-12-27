@@ -1,5 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../../utils/advice/ErrorCause';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import {
   printError,
@@ -147,7 +148,8 @@ async function readTermsAndConditions(): Promise<any | undefined> {
 export async function configManagerDeleteTermsAndConditions(
   name?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   if (name === '') {
     printMessage(
@@ -164,7 +166,12 @@ export async function configManagerDeleteTermsAndConditions(
     const selectedVersions =
       name !== undefined
         ? versions.filter((entry) => entry.version === name)
-        : versions;
+        : withoutKept(
+            versions,
+            'terms and conditions version',
+            keep,
+            (entry) => ({ id: String(entry.version) })
+          );
     if (selectedVersions.length === 0) {
       if (name !== undefined) {
         printMessage(
