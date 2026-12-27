@@ -36,6 +36,7 @@ import {
   savedConnectionProfiles,
 } from '../utils/connection/SavedProfiles';
 import {
+  bundledProfiles,
   DefaultSecurityProfileId,
   loadSecurityChecks,
   localOptions,
@@ -47,7 +48,7 @@ import {
   type SecurityCatalogueOptions,
 } from '../utils/domain/SecurityCatalogue';
 import { terminalProgress } from '../utils/operation/TerminalProgress';
-import { OperationRun } from '../utils/OperationRun';
+import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
 import { printable, shownName } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -380,6 +381,115 @@ function printProfileNotes(
       `WARNING profile ${profile.id} does not run: ${notRun.map(oneLine).join(', ')}`,
       'warn'
     );
+}
+
+/** One value of a policy: its path, the value and where it comes from. A list is one value. */
+interface PolicyValue {
+  path: string[];
+  value: unknown;
+  from: string;
+}
+
+/** The values that a policy holds, each with its path. */
+function policyValues(
+  policy: unknown,
+  from: string,
+  path: string[] = []
+): PolicyValue[] {
+  if (policy && typeof policy === 'object' && !Array.isArray(policy))
+    return Object.entries(policy).flatMap(([key, value]) =>
+      policyValues(value, from, [...path, key])
+    );
+  return path.length ? [{ path, value: policy, from }] : [];
+}
+
+/**
+ * The policy values that the profile and the policy file of a run set, the value that counts for each path: the
+ * policy file is applied on the profile, which is applied on the profile that it extends. A layer of the catalogue
+ * holds no policy value.
+ */
+function setPolicyValues(
+  options: SecurityOptions,
+  local: LocalOptions
+): PolicyValue[] {
+  const bundled = bundledProfiles(options);
+  const profile =
+    typeof local.profile === 'string'
+      ? bundled.find((entry) => entry.profile === local.profile)
+      : local.profile;
+  const extended =
+    typeof local.profile === 'string'
+      ? undefined
+      : bundled.find(
+          (entry) =>
+            entry.profile === (profile?.extends ?? DefaultSecurityProfileId)
+        );
+  const from = `profile ${profile?.profile}`;
+  const values = new Map<string, PolicyValue>();
+  for (const value of [
+    ...policyValues(extended?.policy, from),
+    ...policyValues(profile?.policy, from),
+    ...policyValues(local.policy, `the policy file ${local.policyFile}`),
+  ])
+    values.set(JSON.stringify(value.path), value);
+  return [...values.values()];
+}
+
+/**
+ * The digest of the shipped policy with these values alone. A scan of no check reads nothing, and the baseline that it
+ * returns holds the digest of its merged policy.
+ */
+async function digestOfPolicy(
+  options: SecurityOptions,
+  policy?: Record<string, unknown>
+): Promise<unknown> {
+  const report = await frodo.security.scan({
+    policy,
+    checks: [],
+    versions: runtimeVersions(options),
+  });
+  return report.nextBaseline?.policySha256;
+}
+
+/** A policy value as a warning names it. */
+function policyValueText(value: unknown): string {
+  if (Array.isArray(value) && !value.length) return 'an empty list';
+  const text = Array.isArray(value)
+    ? value.map((entry) => String(entry)).join(', ')
+    : String(value);
+  return shortened(oneLine(text), SUMMARY_TITLE_LENGTH).text;
+}
+
+/**
+ * Every policy value that the profile or the policy file sets differently from the shipped default, each said once a
+ * run: a threshold that is loosened drops findings, and nothing is weakened silently. Whether a value differs is what
+ * the library says of it: the shipped policy with that value alone has another digest than the shipped one.
+ */
+async function printPolicyNotes(
+  options: SecurityOptions,
+  local: LocalOptions
+): Promise<void> {
+  const values = setPolicyValues(options, local);
+  if (!values.length) return;
+  const shipped = await digestOfPolicy(options);
+  for (const { path, value, from } of values) {
+    const alone = path.reduceRight<unknown>(
+      (member, key) => ({ [key]: member }),
+      value
+    ) as Record<string, unknown>;
+    let digest: unknown;
+    try {
+      digest = await digestOfPolicy(options, alone);
+    } catch {
+      // a key of a custom layer's own, which has no default; or a value that the run itself refuses
+      continue;
+    }
+    if (digest !== shipped)
+      printMessage(
+        `WARNING ${oneLine(from)} sets policy ${oneLine(path.join('.'))} to ${policyValueText(value)}, which is not the default`,
+        'warn'
+      );
+  }
 }
 
 /** The components of the platform, as a person reads them. Only `am` has realms. */
@@ -1249,7 +1359,7 @@ async function overRealms<Answer extends RealmAnswer>(
       ask: question.askNoRealm,
     });
   const reports: Answer[] = [];
-  const outcomes: { name: string; failure?: string }[] = [];
+  const outcomes: { name: string; ofRealm: boolean; failure?: string }[] = [];
   let realmsScanned = 0;
   // One indicator for the run, on stderr, at a terminal and not under --verbose or --debug: a bar over the realms,
   // or a spinner for the one realm there is. It names the realm that is being scanned and counts those that are
@@ -1271,11 +1381,15 @@ async function overRealms<Answer extends RealmAnswer>(
         reports.push(answer);
         if (turn.ofRealm) realmsScanned++;
         question.onAnswer?.(answer);
-        outcomes.push({ name: turn.name });
+        outcomes.push({ name: turn.name, ofRealm: turn.ofRealm });
       } catch (error) {
         // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
         printScanError(error);
-        outcomes.push({ name: turn.name, failure: causeOf(error) });
+        outcomes.push({
+          name: turn.name,
+          ofRealm: turn.ofRealm,
+          failure: causeOf(error),
+        });
         scanned = false;
       }
       verboseMessage(
@@ -1289,21 +1403,38 @@ async function overRealms<Answer extends RealmAnswer>(
   } finally {
     progress.stop();
   }
-  // The summary says that --allow-failures keeps the exit code at 0 only when it does: a realm that failed is
-  // forgiven only when another realm was scanned (see exitCodeOf), and a finding or an unreadable source of
-  // a realm that was scanned still decides the exit code.
-  const run = new OperationRun({
-    unit: 'realm',
-    allowFailures:
-      !!question.allowFailures &&
-      realmsScanned > 0 &&
-      reports.every((report) => report.exitCode === 0),
-  });
-  for (const outcome of outcomes)
+  // The summary says that --allow-failures keeps the exit code at 0 only when it does: a failure is forgiven only
+  // when a realm was scanned (see exitCodeOf), and a finding or an unreadable source of what was scanned still
+  // decides the exit code.
+  const forgiven =
+    !!question.allowFailures &&
+    realmsScanned > 0 &&
+    reports.every((report) => report.exitCode === 0);
+  // the summary counts realms; what has no realm is not one, and its failure is said on its own
+  const run = new OperationRun({ unit: 'realm', allowFailures: forgiven });
+  for (const outcome of outcomes.filter((outcome) => outcome.ofRealm))
     if (outcome.failure === undefined) run.recordSuccess();
     else run.recordFailure(oneLine(outcome.name), oneLine(outcome.failure));
   run.finish();
-  return { reports, total: paths.length, failed: run.hasFailures };
+  const noRealm = outcomes.find(
+    (outcome) => !outcome.ofRealm && outcome.failure !== undefined
+  );
+  if (noRealm) {
+    // the summary of the realms has said already that the exit code stays 0
+    const stays =
+      forgiven && !run.hasFailures
+        ? `\nThe exit code stays 0 because ${ALLOW_FAILURES_OPTION} was given.`
+        : '';
+    printMessage(
+      `What has ${NO_REALM} could not be scanned: ${oneLine(noRealm.failure)}${stays}`,
+      forgiven ? 'warn' : 'error'
+    );
+  }
+  return {
+    reports,
+    total: paths.length,
+    failed: run.hasFailures || !!noRealm,
+  };
 }
 
 /**
@@ -1356,10 +1487,11 @@ function unknownSelection(
  * @param reports the reports of the realms that were scanned
  * @param local the local files of the run
  */
-function printRunNotes(
+async function printRunNotes(
   reports: SecurityScanReport[],
+  options: SecurityOptions,
   local: LocalOptions
-): void {
+): Promise<void> {
   if (reports.some((report) => !report.deploymentValidated)) {
     printMessage(
       'NOTICE this deployment type is best-effort and has not been validated for security scans',
@@ -1374,6 +1506,7 @@ function printRunNotes(
       `WARNING the policy leaves out entries of the default list ${change.path}: ${change.removed.map((entry) => oneLine(String(entry))).join(', ')}`,
       'warn'
     );
+  await printPolicyNotes(options, local);
 }
 
 /**
@@ -1517,7 +1650,7 @@ export async function scanSecurity(
     profileChanged(run.reports[0], baseline.data)
   )
     printMessage(PROFILE_CHANGED, 'warn');
-  printRunNotes(run.reports, local);
+  await printRunNotes(run.reports, options, local);
   printUnreadableAdvice(run.reports);
   return exitCodeOf(run, options.allowFailures);
 }
@@ -2338,7 +2471,7 @@ export async function describeSecurityFinding(
         checks: [],
       });
       profile = basis.profile.id;
-      printRunNotes([basis], local);
+      await printRunNotes([basis], options, local);
     } catch (error) {
       printScanError(error, `Error describing finding ${options.findingId}`);
       return false;
@@ -2375,9 +2508,10 @@ export async function listSecurityChecks(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
+    const { loaded, customLayerWarnings, local } = loadSecurityChecks(options);
     printCatalogueWarnings(loaded, customLayerWarnings);
     printProfileNotes(loaded.profile);
+    await printPolicyNotes(options, local);
     if (options.json) {
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
@@ -2437,7 +2571,7 @@ export async function describeSecurityCheck(
   options: SecurityOptions
 ): Promise<boolean> {
   try {
-    const { loaded, customLayerWarnings } = loadSecurityChecks(options);
+    const { loaded, customLayerWarnings, local } = loadSecurityChecks(options);
     const check = loaded.checks.find((entry) => entry.id === id);
     if (!check) {
       printMessage(
@@ -2459,6 +2593,7 @@ export async function describeSecurityCheck(
     }
     printCatalogueWarnings(loaded, customLayerWarnings);
     printProfileNotes(loaded.profile, id);
+    await printPolicyNotes(options, local);
     return true;
   } catch (error) {
     printError(error, `Error describing security check ${id}`);
@@ -2604,6 +2739,7 @@ export async function statusSecurityChecks(
       local.customLayerWarnings
     );
     printProfileNotes(status.profile);
+    await printPolicyNotes(options, local);
     return true;
   } catch (error) {
     printError(error, 'Error reading security catalogue status');
@@ -2650,7 +2786,7 @@ async function scanForBaselineWrite(
     scan: { pruneBaseline: options.prune },
   });
   if ('refused' in run) return undefined;
-  printRunNotes(run.reports, local);
+  await printRunNotes(run.reports, options, local);
   const refusal = refusalToWrite(run, verb);
   if (refusal) {
     printMessage(refusal, 'error');
@@ -2936,7 +3072,7 @@ export async function diffSecurityBaseline(
     for (const change of changes)
       printMessage(`Baseline metadata changed: ${change}`, 'warn');
   }
-  printRunNotes(run.reports, local);
+  await printRunNotes(run.reports, options, local);
   printUnreadableAdvice(run.reports);
   return exitCodeOf(run);
 }
