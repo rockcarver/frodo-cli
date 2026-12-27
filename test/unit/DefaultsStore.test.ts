@@ -382,7 +382,6 @@ describe('a confirmation bypass is never saved', () => {
  * The same holds for every command of the real tree (ConfirmationBypassDefaults.test.js).
  */
 const TENANT_EFFECT = [
-  'allowCustomAutomatic',
   'allowFailures',
   'allowInsecure',
   'allowUnauthenticated',
@@ -422,7 +421,6 @@ function makeTenantEffectCommand(): Command {
   command.addOption(new Option('--long', 'Long listing').default(false));
   command.addOption(new Option('--dry-run', 'Plan only'));
   for (const flags of [
-    '--allow-custom-automatic',
     '--allowed-hosts <host...>',
     '-E, --env <key=value>',
     '--env-file <file>',

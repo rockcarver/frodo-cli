@@ -43,205 +43,309 @@ const finish = [
   { type: 'sleep', ms: 300 },
 ];
 
-suite(
-  'security mitigate and security revert ask before each change',
-  () => {
-    let home;
-    let recordPath;
-    let fakeAm;
-    let jwk;
+suite('security mitigate and security revert ask before each change', () => {
+  let home;
+  let recordPath;
+  let fakeAm;
+  let jwk;
 
-    beforeAll(() => {
-      ensureFrodoArtifact();
-      jwk = JSON.stringify(
-        generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
-          format: 'jwk',
-        })
+  beforeAll(() => {
+    ensureFrodoArtifact();
+    jwk = JSON.stringify(
+      generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+        format: 'jwk',
+      })
+    );
+  });
+
+  beforeEach(() => {
+    home = createShellTestHome();
+    recordPath = path.join(home, 'requests.jsonl');
+  });
+
+  afterEach(() => {
+    fakeAm?.stop();
+    fakeAm = undefined;
+    removeShellTestHome(home);
+  });
+
+  async function tenant({ realms = ['alpha', 'bravo'], ...options } = {}) {
+    const settings = () => ({
+      _id: '',
+      trees: { [FLAG]: false },
+      accountlockout: { loginFailureLockoutMode: false },
+    });
+    fakeAm = await startFakeAm({
+      recordPath,
+      journey: 'service-account',
+      realms,
+      authnSettings: Object.fromEntries(
+        realms.map((realm) => [realm, settings()])
+      ),
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '/environment/info',
+          body: { immutable: false, locked: false },
+        },
+      ],
+      ...options,
+    });
+  }
+
+  function run(verb, args, actions) {
+    return runShellScenario({
+      homeDir: home,
+      cwd: home,
+      allowPrompting: true,
+      env: {
+        FRODO_HOST: '',
+        FRODO_REALM: '',
+        FRODO_USERNAME: '',
+        FRODO_PASSWORD: '',
+        FRODO_CREDENTIAL: '',
+        FRODO_NO_PROMPT: '',
+        FRODO_NO_UPDATE_CHECK: '1',
+        FRODO_CONNECTION_PROFILES_PATH: path.join(home, 'Connections.json'),
+        FRODO_SA_ID: 'test-account',
+        FRODO_SA_JWK: jwk,
+        NO_COLOR: '__FRODO_PTY_MITIGATE__',
+      },
+      args: [
+        'security',
+        verb,
+        ...args,
+        `http://127.0.0.1:${fakeAm.port}/am`,
+        '--type',
+        'cloud',
+      ],
+      actions: [...actions, ...finish],
+    });
+  }
+
+  const writes = () =>
+    readRequests(recordPath)
+      .filter((request) => request.method === 'PUT')
+      .map((request) =>
+        request.url.includes('/realms/alpha/') ? 'alpha' : 'bravo'
       );
-    });
 
-    beforeEach(() => {
-      home = createShellTestHome();
-      recordPath = path.join(home, 'requests.jsonl');
-    });
+  const journals = () => {
+    const folder = path.join(home, '.frodo/security-scan');
+    return fs.existsSync(folder)
+      ? fs.readdirSync(folder).filter((file) => file.endsWith('.journal.json'))
+      : [];
+  };
 
-    afterEach(() => {
-      fakeAm?.stop();
-      fakeAm = undefined;
-      removeShellTestHome(home);
-    });
+  test.each([
+    ['n', 'n', 1],
+    ['nothing, which takes the default no', '', 1],
+    ['Ctrl+C', 'ctrl_c', 130],
+  ])(
+    'answering %s writes nothing',
+    async (_what, text, exitCode) => {
+      await tenant({ realms: ['alpha'] });
+      const result = await run('mitigate', ['-a'], answer(APPLY, text));
+      expect(result.exitCode).toBe(exitCode);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
 
-    async function tenant({ realms = ['alpha', 'bravo'], ...options } = {}) {
-      const settings = () => ({
-        _id: '',
-        trees: { [FLAG]: false },
-        accountlockout: { loginFailureLockoutMode: false },
-      });
-      fakeAm = await startFakeAm({
-        recordPath,
-        journey: 'service-account',
-        realms,
-        authnSettings: Object.fromEntries(
-          realms.map((realm) => [realm, settings()])
-        ),
-        answerRequests: [
+  test(
+    'each finding is asked about on its own: a no for the first and a yes for the second writes only the second',
+    async () => {
+      await tenant();
+      const result = await run(
+        'mitigate',
+        ['-a'],
+        [
+          ...answer(`${APPLY}[^?]*realm /alpha`, 'n'),
+          ...answer(`${APPLY}[^?]*realm /bravo`, 'y'),
+        ]
+      );
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain('Not approved');
+      expect(result.plainOutput.indexOf('confirm:')).toBeLessThan(
+        result.plainOutput.indexOf(APPLY)
+      );
+      expect(writes()).toEqual(['bravo']);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a yes writes, and a revert asks too: a no leaves it, a yes puts it back',
+    async () => {
+      await tenant();
+      const applied = await run(
+        'mitigate',
+        ['-a'],
+        [
+          ...answer(`${APPLY}[^?]*realm /alpha`, 'y'),
+          ...answer(`${APPLY}[^?]*realm /bravo`, 'n'),
+        ]
+      );
+      expect(applied.plainOutput).toContain('Applied:');
+      expect(writes()).toEqual(['alpha']);
+      const [journal] = journals();
+      const [entry] = JSON.parse(
+        fs.readFileSync(
+          path.join(home, '.frodo/security-scan', journal),
+          'utf8'
+        )
+      ).journal.entries;
+
+      const declined = await run(
+        'revert',
+        ['-i', entry.findingId],
+        answer(PUT_BACK, 'n')
+      );
+      expect(declined.exitCode).toBe(1);
+      expect(writes()).toEqual(['alpha']);
+
+      const reverted = await run(
+        'revert',
+        ['-i', entry.findingId],
+        answer(PUT_BACK, 'y')
+      );
+      expect(reverted.exitCode).toBe(0);
+      expect(reverted.plainOutput).toContain('Reverted:');
+      expect(writes()).toEqual(['alpha', 'alpha']);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'nothing is written before the last question: a yes and then Ctrl+C writes nothing',
+    async () => {
+      await tenant();
+      const result = await run(
+        'mitigate',
+        ['-a'],
+        [
+          ...answer(`${APPLY}[^?]*realm /alpha`, 'y'),
+          ...answer(`${APPLY}[^?]*realm /bravo`, 'ctrl_c'),
+        ]
+      );
+      expect(result.exitCode).toBe(130);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  /** Mitigates the realm alpha without a terminal, and adds a second entry that can be put back. */
+  async function twoEntries(options = {}) {
+    await tenant({ realms: ['alpha'], ...options });
+    const applied = await run('mitigate', ['-a', '-y'], []);
+    expect(applied.exitCode).toBe(0);
+    const file = path.join(home, '.frodo/security-scan', journals()[0]);
+    const document = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const [entry] = document.journal.entries;
+    document.journal.entries.push({
+      ...entry,
+      id: 'second-entry',
+      run: 'second-run',
+      findingId: 'SEC-ATH-0000000B',
+    });
+    fs.writeFileSync(file, JSON.stringify(document));
+    return {
+      file,
+      ids: ['-i', entry.findingId, '-i', 'SEC-ATH-0000000B'],
+      first: entry.findingId,
+    };
+  }
+
+  test(
+    'a revert writes nothing before the last question either',
+    async () => {
+      const { file, ids, first } = await twoEntries();
+      const before = fs.readFileSync(file, 'utf8');
+      const result = await run('revert', ids, [
+        ...answer(`${PUT_BACK} ${first}`, 'y'),
+        ...answer(`${PUT_BACK} SEC-ATH-0000000B`, 'ctrl_c'),
+      ]);
+      expect(result.exitCode).toBe(130);
+      expect(writes()).toEqual(['alpha']);
+      expect(fs.readFileSync(file, 'utf8')).toBe(before);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a revert asks nothing when the plan of a later entry cannot be read',
+    async () => {
+      // the mitigation reads the settings five times, then each entry once
+      const { ids } = await twoEntries({
+        failRequests: [
           {
             method: 'GET',
-            path: '/environment/info',
-            body: { immutable: false, locked: false },
+            path: '/realms/alpha/realm-config/authentication',
+            nth: 7,
           },
         ],
-        ...options,
       });
-    }
+      const result = await run('revert', ids, []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Nothing was asked and nothing was changed'
+      );
+      expect(result.plainOutput).not.toContain(PUT_BACK);
+      expect(writes()).toEqual(['alpha']);
+    },
+    TIMEOUT
+  );
 
-    function run(verb, args, actions) {
-      return runShellScenario({
-        homeDir: home,
-        cwd: home,
-        allowPrompting: true,
-        env: {
-          FRODO_HOST: '',
-          FRODO_REALM: '',
-          FRODO_USERNAME: '',
-          FRODO_PASSWORD: '',
-          FRODO_CREDENTIAL: '',
-          FRODO_NO_PROMPT: '',
-          FRODO_NO_UPDATE_CHECK: '1',
-          FRODO_CONNECTION_PROFILES_PATH: path.join(home, 'Connections.json'),
-          FRODO_SA_ID: 'test-account',
-          FRODO_SA_JWK: jwk,
-          NO_COLOR: '__FRODO_PTY_MITIGATE__',
-        },
-        args: [
-          'security',
-          verb,
-          ...args,
-          `http://127.0.0.1:${fakeAm.port}/am`,
-          '--type',
-          'cloud',
+  // the reads of alpha: the scan, then the plan, then the plan that the library makes to say whether it would write
+  test.each([
+    ['the plan', 2],
+    ['the question to the library whether it would write', 3],
+  ])(
+    'a finding for which the read of %s fails is not asked about, and neither is any other',
+    async (_what, nth) => {
+      await tenant({
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/realms/alpha/realm-config/authentication',
+            nth,
+          },
         ],
-        actions: [...actions, ...finish],
       });
-    }
+      const result = await run('mitigate', ['-a'], []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Nothing was asked and nothing was changed'
+      );
+      expect(result.plainOutput).not.toContain(APPLY);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
 
-    const writes = () =>
-      readRequests(recordPath)
-        .filter((request) => request.method === 'PUT')
-        .map((request) =>
-          request.url.includes('/realms/alpha/') ? 'alpha' : 'bravo'
-        );
-
-    const journals = () => {
-      const folder = path.join(home, '.frodo/security-scan');
-      return fs.existsSync(folder)
-        ? fs
-            .readdirSync(folder)
-            .filter((file) => file.endsWith('.journal.json'))
-        : [];
-    };
-
-    test.each([
-      ['n', 'n', 1],
-      ['nothing, which takes the default no', '', 1],
-      ['Ctrl+C', 'ctrl_c', 130],
-    ])(
-      'answering %s writes nothing',
-      async (_what, text, exitCode) => {
-        await tenant({ realms: ['alpha'] });
-        const result = await run('mitigate', ['-a'], answer(APPLY, text));
-        expect(result.exitCode).toBe(exitCode);
-        expect(writes()).toEqual([]);
-        expect(journals()).toEqual([]);
-      },
-      TIMEOUT
-    );
-
-    test(
-      'each finding is asked about on its own: a no for the first and a yes for the second writes only the second',
-      async () => {
-        await tenant();
-        const result = await run(
-          'mitigate',
-          ['-a'],
-          [
-            ...answer(`${APPLY}[^?]*realm /alpha`, 'n'),
-            ...answer(`${APPLY}[^?]*realm /bravo`, 'y'),
-          ]
-        );
-        expect(result.exitCode).toBe(1);
-        expect(result.plainOutput).toContain('Not approved');
-        expect(result.plainOutput.indexOf('confirm:')).toBeLessThan(
-          result.plainOutput.indexOf(APPLY)
-        );
-        expect(writes()).toEqual(['bravo']);
-      },
-      TIMEOUT
-    );
-
-    test(
-      'a yes writes, and a revert asks too: a no leaves it, a yes puts it back',
-      async () => {
-        await tenant();
-        const applied = await run(
-          'mitigate',
-          ['-a'],
-          [
-            ...answer(`${APPLY}[^?]*realm /alpha`, 'y'),
-            ...answer(`${APPLY}[^?]*realm /bravo`, 'n'),
-          ]
-        );
-        expect(applied.plainOutput).toContain('Applied:');
-        expect(writes()).toEqual(['alpha']);
-        const [journal] = journals();
-        const [entry] = JSON.parse(
-          fs.readFileSync(
-            path.join(home, '.frodo/security-scan', journal),
-            'utf8'
-          )
-        ).journal.entries;
-
-        const declined = await run(
-          'revert',
-          ['-i', entry.findingId],
-          answer(PUT_BACK, 'n')
-        );
-        expect(declined.exitCode).toBe(1);
-        expect(writes()).toEqual(['alpha']);
-
-        const reverted = await run(
-          'revert',
-          ['-i', entry.findingId],
-          answer(PUT_BACK, 'y')
-        );
-        expect(reverted.exitCode).toBe(0);
-        expect(reverted.plainOutput).toContain('Reverted:');
-        expect(writes()).toEqual(['alpha', 'alpha']);
-      },
-      TIMEOUT
-    );
-
-    test(
-      'a list that could not be completed is not asked about, and nothing is written',
-      async () => {
-        await tenant({
-          failRequests: [
-            {
-              method: 'GET',
-              path: '/realms/bravo/realm-config/authentication',
-            },
-          ],
-        });
-        const result = await run('mitigate', ['-a', '--allow-failures'], []);
-        expect(result.exitCode).toBe(1);
-        expect(result.plainOutput).toContain(
-          'Nothing was asked and nothing was changed'
-        );
-        expect(result.plainOutput).not.toContain(APPLY);
-        expect(writes()).toEqual([]);
-        expect(journals()).toEqual([]);
-      },
-      TIMEOUT
-    );
-  }
-);
+  test(
+    'a list that could not be completed is not asked about, and nothing is written',
+    async () => {
+      await tenant({
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/realms/bravo/realm-config/authentication',
+          },
+        ],
+      });
+      const result = await run('mitigate', ['-a', '--allow-failures'], []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Nothing was asked and nothing was changed'
+      );
+      expect(result.plainOutput).not.toContain(APPLY);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+});

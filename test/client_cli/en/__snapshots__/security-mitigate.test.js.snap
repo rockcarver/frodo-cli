@@ -17,11 +17,9 @@ Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.
 
 Exit code 0: every selected change was made, or there was none to make. Exit
-code 1: something was not made, was refused or was not approved. A dry run ends
-with the exit code of the run that it previews, except for a write that the
-platform would refuse. With --allow-failures the failures that the run lists do
-not set the exit code. When something that the plan needs cannot be read, a run
-that would ask asks nothing and changes nothing.
+code 1: something was not made, was refused or was not approved. With
+--allow-failures the failures that the run lists do not set the exit code. A dry
+run cannot foresee a write that the platform refuses.
 
 Reads the tenant, and the baseline file if there is one. Changes the tenant,
 only after you approve each change (or with -y), and writes the journal file of
@@ -54,8 +52,6 @@ Options:
                              change, asking about each. A finding that the
                              baseline holds as accepted is left as it is. Cannot
                              be used with -i.
-  --allow-custom-automatic   Enable explicitly declared custom automatic
-                             mitigation plans. (default: false)
   --allow-failures           Report operations that fail, but still exit with
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
@@ -76,10 +72,11 @@ Options:
                              prints it. Give it once for each finding. Cannot be
                              used with -a.
   --level <level>            The level of the mitigation, for every finding of
-                             the run. Default: 1. The last level of a journey
-                             check is its hard stop, which is chosen with the
-                             word hard-stop and never with its number. (choices:
-                             "1", "2", "3", "4", "5", "hard-stop", default: "1")
+                             the run. The last level of a journey check is its
+                             hard stop, which is chosen with the word hard-stop
+                             and never with its number, and only for findings
+                             that -i names. (choices: "1", "2", "3", "4", "5",
+                             "hard-stop", default: "1")
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
   --param <assignment>       Set a parameter of a mitigation, as
                              <check>.<name>=<value>, within the bounds of the

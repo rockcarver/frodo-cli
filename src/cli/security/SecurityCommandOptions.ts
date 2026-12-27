@@ -52,7 +52,7 @@ export const levelOption = (): Option =>
   markNeverSaved(
     new Option(
       '--level <level>',
-      'The level of the mitigation, for every finding of the run. Default: 1. The last level of a journey check is its hard stop, which is chosen with the word hard-stop and never with its number.'
+      'The level of the mitigation, for every finding of the run. The last level of a journey check is its hard stop, which is chosen with the word hard-stop and never with its number, and only for findings that -i names.'
     )
       .choices(SECURITY_LEVEL_CHOICES)
       .default('1')

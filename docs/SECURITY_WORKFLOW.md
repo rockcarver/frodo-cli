@@ -217,10 +217,10 @@ $ frodo security mitigate -i SEC-ATH-012ABCDE matrix
 $ frodo security mitigate -a -y matrix /alpha
 ```
 
-- **What is changed.** `-i, --finding-id` names a finding, once for each finding. `-a, --all` takes every finding of the checks that frodo can change, and only those checks are run; a finding that the baseline holds as accepted is left as it is. Without a realm every realm is looked at.
+- **What is changed.** `-i, --finding-id` names a finding, once for each finding. `-a, --all` takes every finding of the checks that frodo can change, and only those checks are run; a finding that the baseline holds as accepted is left as it is. A finding that `-i` names is changed also when the baseline accepts it, and the command says so. Without a realm every realm is looked at.
 - **What you approve.** For each finding the change is shown (what the property holds and what it gets, and the consequences of it), then you are asked; the default is no. `-y, --yes` answers every question, and without a terminal it is required. A tenant of another type than Cloud, which does not say whether it accepts direct changes, is named as such among the consequences. The changes are made after the last question is answered, so a run that you stop with Ctrl+C at a question has changed nothing. A change is written only when the tenant still holds what was shown.
 - **Dry run.** `-d, --dry-run` reads what a run reads, says for each finding whether frodo would change it, and changes nothing and writes no file. It ends with the exit code of the run that it previews, except for a write that the platform would refuse.
-- **Levels and parameters.** `--level` chooses the level, 1 by default; the hard stop is chosen with `--level hard-stop`, never with its number. `--param <check>.<name>=<value>` sets a parameter of a mitigation.
+- **Levels and parameters.** `--level` chooses the level, 1 by default; the hard stop is chosen with `--level hard-stop`, never with its number, and only for findings that `-i` names: with `-a` it is refused. `--param <check>.<name>=<value>` sets a parameter of a mitigation.
 - **Exit codes.** 0: every selected change was made, or there was none to make. 1: something was not made, was refused or was not approved (a no is never forgiven by `--allow-failures`). When a part of what the plan needs cannot be read, a run that would ask asks nothing and changes nothing.
 
 ### The journal
@@ -234,7 +234,7 @@ $ frodo security revert -i SEC-ATH-012ABCDE -d matrix
 $ frodo security revert --run-id 7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35 matrix
 ```
 
-`mitigate` prints the `revert` command of each run that it makes. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. The entries of one realm are put back in a run: the realm that you name, else the default realm of the deployment. The finding comes back with the change.
+`mitigate` prints the `revert` command of each run in which a change was applied. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. The entries of one realm are put back in a run: the realm that you name, else the default realm of the deployment. The finding comes back with the change.
 
 ## The baseline file
 

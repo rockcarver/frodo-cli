@@ -108,6 +108,18 @@ export const NEVER_WRITTEN_REASONS = [
   'The change has not been shown to work on this type of deployment',
 ];
 
+/** The reason of the library when the environment information of a tenant could not be had. */
+export const UNANSWERED_ENVIRONMENT_REASON =
+  'The environment did not say whether it accepts direct changes';
+
+/**
+ * Whether a result says that something could not be read, so that the plan of a run is not complete: nothing is asked
+ * then (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md).
+ */
+const isReadFailure = (result: SecurityWriteResult): boolean =>
+  result.status === 'unreadable' ||
+  result.reason === UNANSWERED_ENVIRONMENT_REASON;
+
 /** The hook of a call that must not write: it refuses, and remembers that the library asked it to save. */
 function rehearsalHook() {
   const hook = {
@@ -456,9 +468,13 @@ async function planFinding(
     journal,
     saveJournal: rehearsal.save,
   });
-  return rehearsal.reached
-    ? { finding, plan, outcome: 'ready' }
-    : { finding, plan, outcome: 'not-done', reason: result.reason };
+  if (rehearsal.reached) return { finding, plan, outcome: 'ready' };
+  return {
+    finding,
+    plan,
+    outcome: isReadFailure(result) ? 'unreadable' : 'not-done',
+    reason: result.reason,
+  };
 }
 
 const levelsText = (levels: SecurityMitigationLevel[]): string =>
@@ -510,7 +526,10 @@ function printPlan(planned: Planned): void {
 const asTyped = (file: string): string =>
   /^[\w./-]+$/.test(file) ? file : `'${file.replace(/'/g, `'\\''`)}'`;
 
-/** What a run that wrote says about undoing it. */
+/**
+ * What a run that wrote says about undoing it. The library puts back an entry that was applied and no other, so the
+ * command to type is printed for those, and what became of another one is said.
+ */
 function printUndo(
   entries: SecurityJournalEntry[],
   journal: SecurityJournalFile,
@@ -518,8 +537,18 @@ function printUndo(
 ): void {
   if (!entries.length) return;
   printMessage(`Journal: ${journal.file}`, 'info');
+  for (const entry of entries)
+    if (entry.status === 'unexpected' || entry.status === 'pending')
+      printMessage(
+        `security revert does not put back ${entry.findingId}: what the write did is not as expected or not known. Look at it in the tenant.`,
+        'warn'
+      );
   const file = options.file ? ` -f ${asTyped(options.file)}` : '';
-  const runs = new Map(entries.map((entry) => [entry.run, entry.realm]));
+  const runs = new Map(
+    entries
+      .filter((entry) => entry.status === 'applied')
+      .map((entry) => [entry.run, entry.realm])
+  );
   for (const [run, realm] of runs)
     printMessage(
       `To undo: frodo security revert --run-id ${run}${file} <connection> ${realm}`,
@@ -535,14 +564,21 @@ function printResult(
 ): boolean {
   const ok = result.status === done;
   const word = done === 'applied' ? 'Applied' : 'Reverted';
+  // a revert takes the id from the journal file, which a person can edit
+  const id = printable(result.findingId);
   if (ok)
     printMessage(
-      `${word}: ${result.findingId}, realm ${realmLabel(realm)}.${result.reason ? ` ${result.reason}` : ''}`,
+      `${word}: ${id}, realm ${realmLabel(realm)}.${result.reason ? ` ${result.reason}` : ''}`,
       'data'
+    );
+  else if (result.status === 'gone')
+    printMessage(
+      `${id}: ${result.reason ?? 'The finding is not there any more'}. Nothing to do.`,
+      'info'
     );
   else
     printMessage(
-      `${result.findingId}: ${result.status}${result.reason ? `: ${result.reason}` : ''}`,
+      `${id}: ${result.status}${result.reason ? `: ${result.reason}` : ''}`,
       'error'
     );
   if (result.differences?.length)
@@ -620,6 +656,11 @@ export async function mitigateSecurityFindings(
     let declined = false;
     for (const item of planned) {
       printPlan(item);
+      if (!options.all && item.finding.status === 'acknowledged')
+        printMessage(
+          `Note: the baseline holds ${item.finding.id} as accepted. -i names it, so it is treated like any other finding.`,
+          'warn'
+        );
       if (item.outcome === 'gone') {
         printMessage(
           `${item.finding.id}: ${item.reason ?? 'The finding is not there any more'}. Nothing to do.`,
@@ -692,6 +733,8 @@ export async function mitigateSecurityFindings(
         else run.recordFailure(result.findingId, result.reason);
         stopped ||= stopsTheRun(result);
       }
+      // a journal that could not be saved cannot say what the next write did either
+      stopped ||= journal.saveFailed;
     }
     printUndo(written, journal, options);
     if (journal.saveFailed)
@@ -795,10 +838,11 @@ export async function revertSecurityFindings(
       return false;
     }
     const realm = namedRealm(options as SecurityOptions);
-    const approved: SecurityJournalEntry[] = [];
-    let declined = false;
+    // every entry is looked at before the first question: a question about a list that is known to be incomplete is
+    // not asked, and nothing of such a list is put back
+    const looked: { entry: SecurityJournalEntry; refusal?: string }[] = [];
+    let incomplete = false;
     for (const entry of entries) {
-      printDocument(entryParts(entry), { maxDepth: 0 });
       const rehearsal = rehearsalHook();
       const results = await frodo.security.mitigate.revert({
         journal: structuredClone(journal.journal),
@@ -809,45 +853,65 @@ export async function revertSecurityFindings(
       });
       // the library selects by run and finding, so two entries of one finding in one run would be put back together,
       // under one answer: no run of frodo writes such a journal
-      const reason =
-        results.length !== 1
+      const two = results.length !== 1;
+      if (!two && rehearsal.reached) {
+        looked.push({ entry });
+        continue;
+      }
+      incomplete ||= !rehearsal.reached && results.some(isReadFailure);
+      looked.push({
+        entry,
+        refusal: two
           ? 'The journal holds two entries of one run for this finding: it was edited'
-          : results[0].reason;
-      if (results.length !== 1 || !rehearsal.reached) {
-        printMessage(`${entry.findingId}: ${reason}`, 'error');
+          : results[0].reason,
+      });
+    }
+    const approved: SecurityJournalEntry[] = [];
+    let declined = false;
+    for (const { entry, refusal } of looked) {
+      const id = printable(entry.findingId);
+      printDocument(entryParts(entry), { maxDepth: 0 });
+      if (refusal !== undefined) {
+        printMessage(`${id}: ${refusal}`, 'error');
         if (realmLabel(entry.realm) !== realmLabel(realm ?? state.getRealm()))
           printMessage(
             `The entry is of realm ${realmLabel(entry.realm)}: name it after the connection to revert it.`,
             'info'
           );
-        run.recordFailure(entry.findingId, reason);
+        run.recordFailure(id, refusal);
         continue;
       }
+      if (incomplete) continue;
       if (options.dryRun) {
-        printMessage(
-          `Dry run: frodo would put this back for ${entry.findingId}.`,
-          'data'
-        );
+        printMessage(`Dry run: frodo would put this back for ${id}.`, 'data');
         run.recordSuccess();
         continue;
       }
       if (
         options.yes ||
         (await options.confirm({
-          what: `put back the change for finding ${entry.findingId} on ${targetOf(entry.realm)}, which brings the finding back`,
-          declined: `Not approved: ${entry.findingId} is left as it is.`,
+          what: `put back the change for finding ${id} on ${targetOf(entry.realm)}, which brings the finding back`,
+          declined: `Not approved: ${id} is left as it is.`,
         }))
       )
         approved.push(entry);
       else declined = true;
+    }
+    if (incomplete) {
+      printMessage(
+        'Nothing was asked and nothing was changed: not everything that the plan needs could be read.',
+        'error'
+      );
+      run.finish({ forgive: false });
+      return false;
     }
     let stopped = false;
     for (const runId of new Set(approved.map((entry) => entry.run))) {
       const group = approved.filter((entry) => entry.run === runId);
       if (stopped) {
         for (const entry of group) {
-          printMessage(`${entry.findingId}: not tried`, 'error');
-          run.recordFailure(entry.findingId, 'Not tried');
+          printMessage(`${printable(entry.findingId)}: not tried`, 'error');
+          run.recordFailure(printable(entry.findingId), 'Not tried');
         }
         continue;
       }
@@ -861,9 +925,10 @@ export async function revertSecurityFindings(
       for (const result of results) {
         if (printResult(result, 'reverted', result.entry?.realm))
           run.recordSuccess();
-        else run.recordFailure(result.findingId, result.reason);
+        else run.recordFailure(printable(result.findingId), result.reason);
         stopped ||= stopsTheRun(result);
       }
+      stopped ||= journal.saveFailed;
     }
     if (journal.saveFailed)
       printMessage(

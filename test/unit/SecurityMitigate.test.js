@@ -186,7 +186,9 @@ describe('the journal file', () => {
     const file = join(work, 'matrix.journal.json');
     const fresh = await SecurityJournalFile.open(file, environment);
     writeFileSync(file, 'written by another run');
-    await expect(fresh.save(empty)).rejects.toThrow('changed since it was read');
+    await expect(fresh.save(empty)).rejects.toThrow(
+      'changed since it was read'
+    );
     expect(fresh.saveFailed).toBe(true);
     expect(readFileSync(file, 'utf8')).toBe('written by another run');
 
@@ -196,7 +198,9 @@ describe('the journal file', () => {
     const second = await SecurityJournalFile.open(file, environment);
     await first.save(empty);
     writeFileSync(file, `${readFileSync(file, 'utf8')}\n`);
-    await expect(second.save(empty)).rejects.toThrow('changed since it was read');
+    await expect(second.save(empty)).rejects.toThrow(
+      'changed since it was read'
+    );
   });
 
   test('a file that cannot be written rejects the save, which is why the library makes no write', async () => {
@@ -342,6 +346,45 @@ describe('a change on a deployment that does not say whether it accepts one', ()
     ).resolves.toBe(false);
     expect(printed()).toContain('could not be saved');
     expect(readFileSync(file, 'utf8')).toBe('written by another run');
+  });
+
+  test('after a journal that could not be saved, the next realm is not written', async () => {
+    const file = join(work, 'matrix.journal.json');
+    frodo.security.find.mockImplementation(async (id) => {
+      const found = finding(Number(id.at(-1)));
+      return {
+        findings: [{ ...found, realm: id.endsWith('1') ? '/alpha' : '/bravo' }],
+        coverage: { complete: true, sourcesUnreadable: [] },
+        located: {},
+      };
+    });
+    const written = [];
+    // a rehearsal ends at the first save, which its hook refuses; a write saves once before and once after
+    frodo.security.mitigate.apply.mockImplementation(
+      async (findings, options) => {
+        if (!findings.length) return [];
+        try {
+          await options.saveJournal({ schema: 1, entries: [] });
+        } catch {
+          return findings.map((one) => ({
+            findingId: one.id,
+            status: 'refused',
+          }));
+        }
+        written.push(options.realm);
+        writeFileSync(file, 'written by another run');
+        await expect(
+          options.saveJournal({ schema: 1, entries: [] })
+        ).rejects.toThrow();
+        return findings.map((one) => ({
+          findingId: one.id,
+          status: 'applied',
+        }));
+      }
+    );
+    await expect(run({ confirm: jest.fn(), yes: true })).resolves.toBe(false);
+    expect(written).toEqual(['/alpha']);
+    expect(printed()).toContain('not tried');
   });
 
   test('a dry run asks nothing and applies nothing', async () => {

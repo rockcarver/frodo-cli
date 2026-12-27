@@ -11,6 +11,10 @@ export const PLAN_HEADING = 'Plan (nothing is deleted yet):';
 export const DRY_RUN_HELP =
   'A dry run (-d) deletes nothing and follows --allow-failures like the run it previews.\nA plan with a failure asks nothing.\n';
 
+/** The same two sentences for a command that changes and does not delete. */
+export const DRY_RUN_CHANGE_HELP =
+  'A dry run (-d) changes nothing and follows --allow-failures like the run it previews.\nA plan with a failure asks nothing.\n';
+
 /**
  * A plan for the question of a delete that starts with {@link PLAN_HEADING}.
  * @param {() => Promise<boolean>} plan prints what would be deleted and resolves to false if that failed

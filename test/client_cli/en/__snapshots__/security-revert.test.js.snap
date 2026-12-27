@@ -11,11 +11,14 @@ Only entries of one realm are put back in a run: the realm that is named, else
 the default realm of the deployment. Without --run-id, the last entry of each
 finding that -i names is the one that is put back.
 
+Every entry is looked at before the first question. When something that one of
+them needs cannot be read, nothing is put back, also with -y.
+
 Exit code 0: every selected change was put back. Exit code 1: something was not
 put back, was refused (also a change that was put back before) or was not
-approved. A dry run ends with the exit code of the run that it previews, except
-for a write that the platform would refuse. With --allow-failures the failures
-that the run lists do not set the exit code.
+approved. With --allow-failures the failures that the run lists do not set the
+exit code, except a part that could not be read. A dry run cannot foresee a
+write that the platform refuses.
 
 Reads the tenant and the journal file. Changes the tenant back, only after you
 approve each change (or with -y), and records it in the journal file. A dry run

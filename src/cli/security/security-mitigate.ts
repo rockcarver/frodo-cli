@@ -5,7 +5,9 @@ import { mitigateSecurityFindings } from '../../ops/SecurityMitigateOps';
 import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
+import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 import {
   findingIdsOption,
@@ -22,7 +24,7 @@ const WHAT_CAN_CHANGE =
   'Frodo can make one change today: it makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly), on a Cloud tenant that accepts direct changes. The levels of the journey checks are shown and refused, and so is every other change, which you make by hand.';
 
 const EXIT_CODES =
-  'Exit code 0: every selected change was made, or there was none to make. Exit code 1: something was not made, was refused or was not approved. A dry run ends with the exit code of the run that it previews, except for a write that the platform would refuse. With --allow-failures the failures that the run lists do not set the exit code. When something that the plan needs cannot be read, a run that would ask asks nothing and changes nothing.';
+  'Exit code 0: every selected change was made, or there was none to make. Exit code 1: something was not made, was refused or was not approved. With --allow-failures the failures that the run lists do not set the exit code. A dry run cannot foresee a write that the platform refuses.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security mitigate');
@@ -96,24 +98,19 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
-    )
-    .addOption(
-      new Option(
         '--no-custom-layer-warning',
         'Silence only run-level custom-layer warnings.'
       )
     )
+    .addHelpText('after', DRY_RUN_CHANGE_HELP)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
         `  Show what would be changed for every finding that frodo can change, and change nothing:\n` +
         c.command(`  $ frodo security mitigate -a -d ${s.connId}\n`) +
-        `  Mitigate one finding, after being asked:\n` +
+        `  Show what would be changed for one finding, and change nothing:\n` +
         c.command(
-          `  $ frodo security mitigate -i ${s.securityFindingId} ${s.connId}\n`
+          `  $ frodo security mitigate -i ${s.securityFindingId} -d ${s.connId}\n`
         ) +
         `  Mitigate every finding that frodo can change in one realm without asking, which is required without a terminal:\n` +
         c.command(
@@ -137,6 +134,15 @@ export default function setup() {
         options,
         command
       );
+      // a hard stop disables: it is applied to a finding that a person named, never to whatever a run finds
+      if (options.all && options.level === 'hard-stop') {
+        printMessage(
+          'The hard stop is not applied with -a: name each finding with -i.',
+          'error'
+        );
+        process.exitCode = 1;
+        return;
+      }
       if (
         !checkProceed({
           what: 'mitigate security findings',

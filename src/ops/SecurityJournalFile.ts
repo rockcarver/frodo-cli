@@ -13,6 +13,7 @@ import { frodo, FrodoError, type SecurityJournal } from '@rockcarver/frodo-lib';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
 import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import { normalizedHost } from '../utils/connection/SavedProfiles';
+import { printable } from '../utils/PlainName';
 
 const { getFilePath } = frodo.utils;
 
@@ -53,8 +54,11 @@ function journalOf(
   let document: unknown;
   try {
     document = JSON.parse(text.replace(/^\uFEFF/, ''));
-  } catch (error) {
-    throw new FrodoError(`Error parsing JSON from ${path}`, error);
+  } catch {
+    // the message of the parser quotes the start of the file, which may be any file that was named by mistake
+    throw new FrodoError(
+      `${path} is not a journal of frodo security mitigate (it is not JSON): it is left as it is`
+    );
   }
   if (
     !isObject(document) ||
@@ -74,7 +78,7 @@ function journalOf(
     document.deployment !== environment.deployment
   )
     throw new FrodoError(
-      `Refusing to use journal ${path}: it was made for ${removeUserInfo(document.host)} (${document.deployment}), not for ${removeUserInfo(environment.host)} (${environment.deployment})`
+      `Refusing to use journal ${path}: it was made for ${printable(removeUserInfo(document.host))} (${printable(document.deployment)}), not for ${removeUserInfo(environment.host)} (${environment.deployment})`
     );
   return document.journal as unknown as SecurityJournal;
 }

@@ -5,6 +5,7 @@ import { revertSecurityFindings } from '../../ops/SecurityMitigateOps';
 import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
+import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import { findingIdsOption } from './SecurityCommandOptions.js';
@@ -16,8 +17,11 @@ const DESCRIPTION =
 const WHICH_REALM =
   'Only entries of one realm are put back in a run: the realm that is named, else the default realm of the deployment. Without --run-id, the last entry of each finding that -i names is the one that is put back.';
 
+const ALL_OR_NOTHING =
+  'Every entry is looked at before the first question. When something that one of them needs cannot be read, nothing is put back, also with -y.';
+
 const EXIT_CODES =
-  'Exit code 0: every selected change was put back. Exit code 1: something was not put back, was refused (also a change that was put back before) or was not approved. A dry run ends with the exit code of the run that it previews, except for a write that the platform would refuse. With --allow-failures the failures that the run lists do not set the exit code.';
+  'Exit code 0: every selected change was put back. Exit code 1: something was not put back, was refused (also a change that was put back before) or was not approved. With --allow-failures the failures that the run lists do not set the exit code, except a part that could not be read. A dry run cannot foresee a write that the platform refuses.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security revert');
@@ -26,7 +30,7 @@ export default function setup() {
     .summary('Put back what security mitigate changed, from its journal.')
     .description(
       securityDescription(
-        `${DESCRIPTION}\n\n${WHICH_REALM}\n\n${EXIT_CODES}`,
+        `${DESCRIPTION}\n\n${WHICH_REALM}\n\n${ALL_OR_NOTHING}\n\n${EXIT_CODES}`,
         'revert'
       )
     )
@@ -65,6 +69,7 @@ export default function setup() {
         'Put the changes back without asking. Required when there is no terminal, unless -d is given.'
       )
     )
+    .addHelpText('after', DRY_RUN_CHANGE_HELP)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -72,9 +77,9 @@ export default function setup() {
         c.command(
           `  $ frodo security revert -i ${s.securityFindingId} -d ${s.connId}\n`
         ) +
-        `  Put back the changes of one run, after being asked:\n` +
+        `  Put back the changes of one run without asking, which is required without a terminal:\n` +
         c.command(
-          `  $ frodo security revert --run-id ${s.securityRunId} ${s.connId}\n`
+          `  $ frodo security revert --run-id ${s.securityRunId} -y ${s.connId}\n`
         ) +
         `  Put back one finding of a realm without asking, from a journal file of your own:\n` +
         c.command(

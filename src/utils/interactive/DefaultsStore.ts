@@ -127,10 +127,7 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  *   service-account describe` and `mcp server start`) prints credentials, or
  *   hands them to an AI client;
  * - `allowedHosts` and `externalIdpIssuer` (of `mcp server start`) widen what
- *   the server accepts;
- * - `allowCustomAutomatic` (`--allow-custom-automatic` of the `security`
- *   commands) lets a catalogue layer of a person mark its mitigation
- *   automatic, and `security mitigate` writes to the tenant.
+ *   the server accepts.
  *
  * `--default` and `--no-deps` change what an import writes, and only what
  * an export reads: the imports and pushes that declare them mark them as never
@@ -160,7 +157,6 @@ export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'showSecrets',
   'allowedHosts',
   'externalIdpIssuer',
-  'allowCustomAutomatic',
 ];
 
 /** Whether the attribute name is one of the options that change what a run does to a tenant or its connection. */
