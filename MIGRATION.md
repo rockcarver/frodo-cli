@@ -13,6 +13,13 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: `frodo dcc session` asks whether Direct Configuration Changes applies before it sends anything to the session**:
+
+- **What changed**: on a tenant that takes direct changes (`immutable` is `false` in `/environment/info`), and on an immutable environment that does not have the feature `customer-controlled-config` installed, `init`, `apply` and `abort` send nothing to the session, say why and exit with 1. `state` says the same and exits with 0; with `--json` it prints `{ "editable": false, "applicable": false, "reason": "direct-changes" }` (or `"not-enabled"`) with a `message`.
+- **The check** reads `/environment/info` and, on an immutable environment, the environment features, which needs the scope `fr:idc:feature:read`; a service account that holds that scope and not `fr:idc:feature:*` is asked for it with a token of its own. When it cannot be told (a user or browser login cannot read the features), the command is sent as before, and a failure names the missing scope.
+- **A failure with `--json`** is now written to stderr as `{ "error": "..." }`; before, nothing was written.
+- **What to change**: a pipeline that runs `init`, `apply` or `abort` against a tenant where Direct Configuration Changes does not apply gets exit code 1 now; leave these steps out for such a tenant, or run `frodo dcc session state --json` first and skip them when the output holds `applicable`.
+
 **Added: `frodo security mitigate` and `frodo security revert`** change the tenant: `mitigate` makes findings go away, after you approve each change, and records it in a journal file; `revert` puts back what that journal records. `frodo security` is an experimental feature. Frodo makes one change today, the HttpOnly flag of the sign-in cookie of a realm on a Cloud tenant; every other change is shown and refused. The guide is [the security workflow](docs/SECURITY_WORKFLOW.md#fix-a-finding-with-mitigate-and-revert-it).
 
 **Breaking change: a push fails on a link that leads nowhere or round in a loop** ([a link is not a missing folder](https://github.com/rockcarver/frodo-cli/issues/1646)): `config push`, `config push all-static` and `config import -A` left such a folder or file out with exit code 0, or said that it was not there. They now name the link (`The link 'realms/alpha/realm-config/agents' leads nowhere.`), do the rest of the run, and exit with 1 (`--allow-failures` acts as for any failed item). A tree without links is pushed as before. What else changes for a tree with links:

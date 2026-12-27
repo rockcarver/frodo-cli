@@ -4,12 +4,95 @@ import {
 } from '@rockcarver/frodo-lib';
 import { sleep } from '../../utils/configtree/FrConfig';
 import { printError, printMessage } from '../../utils/terminal/Console';
+import {
+  FEATURE_READ_SCOPE,
+  isMissingScope,
+  readDccAvailability,
+  type DccAvailability,
+} from './DccAvailabilityOps';
 
 const APPLIED_MESSAGE = `Configuration applied and direct configuration session ended. Use 'frodo dcc session init' to start a new session.`;
+
+/** The scope of init, apply and abort. */
+const SESSION_SCOPE = 'fr:idc:direct-configuration:session:*';
+/** The scope of state. */
+const SESSION_READ_SCOPE = `fr:idc:direct-configuration:session:read (or ${SESSION_SCOPE})`;
+
+/** Why a tenant on which DCC does not apply is such a tenant. */
+const NOT_APPLICABLE = {
+  'direct-changes':
+    'This tenant takes direct changes: Direct Configuration Changes (DCC) is not needed here.',
+  'not-enabled':
+    'Direct Configuration Changes (DCC) is not enabled for this environment.',
+};
+
+/**
+ * A command that changes the session ends here when DCC does not apply: say why.
+ * @param {DccAvailability} dcc whether DCC applies
+ * @param {boolean} json print the message as an object, as the other failures are
+ * @returns {boolean} true if nothing must be sent
+ */
+function refused(dcc: DccAvailability, json: boolean): boolean {
+  if (dcc.verdict !== 'direct-changes' && dcc.verdict !== 'not-enabled') {
+    return false;
+  }
+  const message = `${NOT_APPLICABLE[dcc.verdict]} Nothing was sent.`;
+  printMessage(json ? JSON.stringify({ error: message }) : message, 'error');
+  return true;
+}
+
+/**
+ * Report a call of the session API that failed, and name the scopes that the login lacks.
+ * @param {Error} error what the call raised
+ * @param {boolean} json print the error as an object
+ * @param {DccAvailability} dcc whether DCC applies
+ * @param {string} scope the scope that the call needs
+ */
+function reportSessionError(
+  error: Error,
+  json: boolean,
+  dcc: DccAvailability,
+  scope: string
+) {
+  if (json) {
+    printMessage(JSON.stringify({ error: error.message }), 'error');
+  } else {
+    printError(error);
+  }
+  if (isMissingScope(error)) {
+    printMessage(
+      `The login lacks the scope ${scope} that this command needs.`,
+      'info'
+    );
+  }
+  if (dcc.featureScopeMissing) {
+    printMessage(
+      `Could not check whether Direct Configuration Changes is enabled for this environment: the login lacks the scope ${FEATURE_READ_SCOPE} (or fr:idc:feature:*), which only a service account can have.`,
+      'info'
+    );
+  }
+}
 
 export async function readDirectConfigurationSessionState(
   json: boolean = false
 ): Promise<boolean> {
+  const dcc = await readDccAvailability();
+  // state changes nothing: it says that DCC does not apply and is done
+  if (dcc.verdict === 'direct-changes' || dcc.verdict === 'not-enabled') {
+    const message = NOT_APPLICABLE[dcc.verdict];
+    if (json) {
+      const report = {
+        editable: false,
+        applicable: false,
+        reason: dcc.verdict,
+        message,
+      };
+      printMessage(JSON.stringify(report, null, 2), 'data');
+    } else {
+      printMessage(message);
+    }
+    return true;
+  }
   try {
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.readDirectConfigurationSessionState();
@@ -28,7 +111,7 @@ export async function readDirectConfigurationSessionState(
     }
     return true;
   } catch (error) {
-    printError(json ? { error: error.message } : error);
+    reportSessionError(error, json, dcc, SESSION_READ_SCOPE);
     return false;
   }
 }
@@ -36,6 +119,8 @@ export async function readDirectConfigurationSessionState(
 export async function initDirectConfigurationSession(
   json: boolean = false
 ): Promise<boolean> {
+  const dcc = await readDccAvailability();
+  if (refused(dcc, json)) return false;
   try {
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.initDirectConfigurationSession();
@@ -55,7 +140,7 @@ export async function initDirectConfigurationSession(
     }
     return true;
   } catch (error) {
-    printError(json ? { error: error.message } : error);
+    reportSessionError(error, json, dcc, SESSION_SCOPE);
     return false;
   }
 }
@@ -70,6 +155,8 @@ export async function applyDirectConfigurationSession(
   json: boolean = false,
   wait: boolean = false
 ): Promise<boolean> {
+  const dcc = await readDccAvailability();
+  if (refused(dcc, json)) return false;
   try {
     let response: DirectConfigurationSessionState =
       await frodo.cloud.env.applyDirectConfigurationSession();
@@ -112,7 +199,7 @@ export async function applyDirectConfigurationSession(
     printMessage(APPLIED_MESSAGE);
     return true;
   } catch (error) {
-    printError(json ? { error: error.message } : error);
+    reportSessionError(error, json, dcc, SESSION_SCOPE);
     return false;
   }
 }
@@ -120,6 +207,8 @@ export async function applyDirectConfigurationSession(
 export async function abortDirectConfigurationSession(
   json: boolean = false
 ): Promise<boolean> {
+  const dcc = await readDccAvailability();
+  if (refused(dcc, json)) return false;
   try {
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.abortDirectConfigurationSession();
@@ -137,7 +226,7 @@ export async function abortDirectConfigurationSession(
     }
     return true;
   } catch (error) {
-    printError(json ? { error: error.message } : error);
+    reportSessionError(error, json, dcc, SESSION_SCOPE);
     return false;
   }
 }

@@ -64,6 +64,12 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({ sleep }));
+// the check of whether DCC applies is DccAvailability.test.js and DccSessionGate.test.js
+jest.unstable_mockModule('../../src/ops/cloud/DccAvailabilityOps', () => ({
+  FEATURE_READ_SCOPE: 'fr:idc:feature:read',
+  isMissingScope: () => false,
+  readDccAvailability: jest.fn(async () => ({ verdict: 'applies' })),
+}));
 
 const { applyDirectConfigurationSession: apply } =
   await import('../../src/ops/cloud/EnvDirectConfigurationControlOps');
@@ -319,6 +325,9 @@ describe('apply with wait', () => {
     expect(await apply(true, true)).toBe(false);
 
     expect(dataOut()).toEqual([]);
-    expect(printError).toHaveBeenCalledWith({ error: 'apply was refused' });
+    expect(printMessage).toHaveBeenCalledWith(
+      JSON.stringify({ error: 'apply was refused' }),
+      'error'
+    );
   });
 });

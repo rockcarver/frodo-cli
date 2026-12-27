@@ -331,14 +331,20 @@
  * tenant without the endpoint. A write that must fail is made to fail by FAKE_AM_FAIL_REQUESTS: `{ "method": "PUT",
  * "path": "/properties/<property>" }` fails that one property and no other. The managed configuration itself is served,
  * stored and changed by FAKE_AM_IDM_ENTITIES_FILE above (`managed`, and `repo.ds` for a pull).
- * FAKE_AM_DIRECT_CONFIGURATION_FILE=<path> names a JSON object `{ apply?, states? }` that makes the
+ * FAKE_AM_DIRECT_CONFIGURATION_FILE=<path> names a JSON object `{ apply?, states?, info?, features?, accountScopes? }` that makes the
  * fake serve the direct configuration session of a Cloud tenant, and the list of service account
  * scopes that a service account login reads (`GET /environment/scopes/service-accounts`, which
  * names the scopes of the session API). `PUT /environment/direct-configuration/session/init`
  * answers `{ editable: true }` and `.../abort` answers `{ editable: false }`; `.../apply` answers
  * `apply` (default `{ editable: false }`, as the real tenant does); `GET .../state` answers the next
  * entry of `states` (default `[{ editable: false }]`) and then the last one again, so a test scripts
- * the statuses a wait polls through. The request log holds every call. Without the option the whole
+ * the statuses a wait polls through. `GET /environment/info` answers `info` and
+ * `GET /environment/feature` answers `{ result: features }` when they are given (a tenant without
+ * them answers 404). `accountScopes` is the list of scopes of the service account: the token
+ * request of a service account is then answered as the platform answers it, `400 invalid_scope`
+ * with the scopes that the account lacks, or the token with the scopes that were asked for (a
+ * token for `fr:idc:feature:read` alone ends with `.feature-read`, so a test sees which request
+ * used which). The request log holds every call. Without the option the whole
  * session API answers 404.
  * FAKE_AM_PROMOTION_FILE=<path> names a JSON object that makes the fake serve the environment promotion API of
  * a Cloud tenant (`/environment/promotion/...`, and the service account scopes that a service account login
@@ -1924,6 +1930,32 @@ const server = http.createServer((req, res) => {
           error_description: process.env.FAKE_AM_GRANT_ERROR,
         });
       }
+      const accountScopes = directConfiguration?.accountScopes;
+      if (accountScopes && body.includes('client_id=service-account')) {
+        const asked = (new URLSearchParams(body).get('scope') ?? '')
+          .split(' ')
+          .filter(Boolean);
+        const unsupported = asked.filter(
+          (scope) => !accountScopes.includes(scope)
+        );
+        if (unsupported.length > 0 || asked.length === 0) {
+          return send(400, {
+            error: 'invalid_scope',
+            error_description: asked.length
+              ? `Unsupported scope for service account: ${unsupported.join(',')}`
+              : 'Unknown/invalid scope(s)',
+          });
+        }
+        return send(200, {
+          access_token:
+            asked.join(' ') === 'fr:idc:feature:read'
+              ? `${accessToken}.feature-read`
+              : accessToken,
+          token_type: 'Bearer',
+          expires_in: 3600,
+          scope: asked.join(' '),
+        });
+      }
       return send(200, {
         access_token: accessToken,
         token_type: 'Bearer',
@@ -1956,6 +1988,20 @@ const server = http.createServer((req, res) => {
             ],
           },
         ]);
+      }
+      if (
+        req.method === 'GET' &&
+        route === '/environment/info' &&
+        directConfiguration.info
+      ) {
+        return send(200, directConfiguration.info);
+      }
+      if (
+        req.method === 'GET' &&
+        route === '/environment/feature' &&
+        directConfiguration.features
+      ) {
+        return send(200, { result: directConfiguration.features });
       }
       if (req.method === 'PUT' && route === `${session}init`) {
         return send(200, { editable: true });
