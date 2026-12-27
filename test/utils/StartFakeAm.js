@@ -47,7 +47,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.realms] realm names the realm list answers with (default: it answers 404)
  * @param {{method: string, path: string, nth?: number, echo?: {text: string, padding?: number}}[]} [options.failRequests] requests that answer with HTTP 500 (path is a URL fragment); `nth` makes only the n-th matching request fail (without it every matching request fails); `echo` adds a `detail.echo` of that text, `@PADDING@` in it replaced by `padding` characters
  * @param {boolean} [options.acceptWrites] answers every `PUT`, `POST` and `PATCH` that no route serves with `200` and the body it was sent, so a command that pushes many configurations runs through on a tenant that holds none of them (default: they answer 404); a read that nothing serves still answers 404, so combine it with `emptyCollections` for the lists
- * @param {{method: string, path: string, status?: number, body?: unknown, text?: string, nth?: number}[]} [options.answerRequests] requests (path is a URL fragment) that are answered with the `status` (default 200) and the JSON value `body` (`null` and `[]` included) or the raw `text` (`''` is an answer with no body) instead of what the fake serves; `nth` makes only the n-th matching request get it; `failRequests` is checked first (default: none)
+ * @param {{method: string, path: string, status?: number, body?: unknown, text?: string, headers?: Record<string, string>, nth?: number}[]} [options.answerRequests] requests (path is a URL fragment) that are answered with the `status` (default 200) and the JSON value `body` (`null` and `[]` included) or the raw `text` (`''` is an answer with no body, `headers` adds response headers to it) instead of what the fake serves; `nth` makes only the n-th matching request get it; `failRequests` is checked first (default: none)
  * @param {object[]} [options.logApiKeys] keys returned by the log API key list
  * @param {{ source: string, timestamp: string, payload: object }[]} [options.logEvents] log events the Log API tail serves (`GET /monitoring/logs/tail`): the first call gets the events of the sources it names, later calls none (default: the route answers 404)
  * @param {string[]} [options.agentTypes] ids the agent type list of the realm answers with; an empty array is a realm that offers no type (default: it answers 404)
@@ -65,6 +65,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {Record<string, Record<string, string>>} [options.journeys] journeys the fake serves, reads and deletes, as `{ <journey>: { <node id>: <node type> } }` (default: the routes answer 404)
  * @param {{ location: 'hosted' | 'remote', entityId: string, config: object }[]} [options.samlProviders] SAML entity providers served as AM serves them: stubs with the location, reads without a location, a PUT that replaces the config; a path with a wrong location answers 404 (default: the routes answer as they do without the option)
  * @param {boolean} [options.enforceJourneyReferences] makes the delete of a journey answer 400 while an OAuth2 client of `agents` or a SAML provider of `samlProviders` still names it, as Access Management refuses it (default: the delete goes through)
+ * @param {boolean} [options.journeyNodeReads] a `GET` of a node of `journeys` by id answers its type (a scripted node with no script), as an export of a journey reads it (default: 404, a tenant whose journeys name nodes that it does not have)
  * @param {Record<string, string>} [options.nodes] nodes that no journey holds (orphaned nodes), as `{ <node id>: <node type> }`, served by node type together with the nodes of `journeys`, and removed by a delete of the node (default: none)
  * @param {string} [options.accessToken] the `access_token` that the service-account journey answers a token request with (default: `fake-service-account-token`)
  * @param {string} [options.sessionToken] the `tokenId` that a plain login ends with (default: `fake-token`)
@@ -138,6 +139,7 @@ export async function startFakeAm({
   acceptWrites,
   journeys,
   enforceJourneyReferences,
+  journeyNodeReads,
   nodes,
   samlProviders,
   accessToken,
@@ -368,6 +370,7 @@ export async function startFakeAm({
       ...(enforceJourneyReferences
         ? { FAKE_AM_ENFORCE_JOURNEY_REFERENCES: '1' }
         : {}),
+      ...(journeyNodeReads ? { FAKE_AM_JOURNEY_NODE_READS: '1' } : {}),
       ...(accessToken ? { FAKE_AM_ACCESS_TOKEN: accessToken } : {}),
       ...(sessionToken ? { FAKE_AM_SESSION_TOKEN: sessionToken } : {}),
       ...(tokenScope ? { FAKE_AM_TOKEN_SCOPE: tokenScope } : {}),
