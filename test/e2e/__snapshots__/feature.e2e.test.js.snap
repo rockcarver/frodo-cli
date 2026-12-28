@@ -3,7 +3,7 @@
 exports[`frodo feature (list/describe/validate) "frodo feature describe -i groups --source idm": should describe the groups feature 1`] = `
 "groups
 Source            │idm
-Status            │-
+Status            │installed
 Installed version │1
 Available versions│1"
 `;
@@ -11,14 +11,14 @@ Available versions│1"
 exports[`frodo feature (list/describe/validate) "frodo feature describe -i groups --source idm": should describe the groups feature 2`] = `""`;
 
 exports[`frodo feature (list/describe/validate) "frodo feature list --source idm": should list tenant-configuration features 1`] = `
-"groups
-request/access (not installed)
-aiagent
-am/2fa/profiles (not installed)
+"aiagent
+am/2fa/profiles
 audit/activity/watchedFields/wildcard
-certification/entitlement (not installed)
+certification/entitlement
+groups
 indexed/strings/6thru20
-password/timestamps"
+password/timestamps
+request/access"
 `;
 
 exports[`frodo feature (list/describe/validate) "frodo feature list --source idm": should list tenant-configuration features 2`] = `""`;

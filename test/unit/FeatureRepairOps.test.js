@@ -777,7 +777,7 @@ describe('repairFeature, the outcome', () => {
       expect(everything()).not.toContain('frodo idm import');
     });
 
-    test('with --restore-customizations the plan and the summary say the customization is put back, and that the registry reads "not installed" meanwhile', async () => {
+    test('with --restore-customizations the plan and the summary say the customization is put back, and that the registry reads "uninstalled" meanwhile', async () => {
       idmFeature.planIdmFeatureRepair.mockResolvedValue(repairPlanRestoring);
       idmFeature.repairIdmFeature.mockResolvedValue(repairResultRestoring);
 
@@ -793,7 +793,7 @@ describe('repairFeature, the outcome', () => {
       );
       expect(text).toContain('Put back 1 customization, as asked:');
       expect(text).toContain(
-        'The registry reads "not installed" while it is in place.'
+        'The registry reads "uninstalled" while it is in place.'
       );
       expect(text).not.toContain('Replaced 1 customization');
       expect(text).not.toContain('replaces 1 customization');

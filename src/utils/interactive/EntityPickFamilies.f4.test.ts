@@ -178,7 +178,7 @@ describe('the feature picker', () => {
     expect(await offered('describe')).toEqual([
       ['matrix', 'cloud, installed 2.1'],
       ['nebuchadnezzar', 'cloud, installing'],
-      ['zion', 'idm, not installed'],
+      ['zion', 'idm, uninstalled'],
     ]);
     expect(read.both).toHaveBeenCalledTimes(1);
   });
@@ -186,16 +186,24 @@ describe('the feature picker', () => {
   it('reads and offers only the source that --source names', async () => {
     const read = spies();
     expect(await offered('install', { source: 'idm' })).toEqual([
-      ['zion', 'idm, not installed'],
+      ['zion', 'idm, uninstalled'],
     ]);
     expect(read.both).not.toHaveBeenCalled();
     expect(read.cloud).not.toHaveBeenCalled();
   });
 
+  it('says uninstalled for a cloud feature that the platform has as uninstalled', async () => {
+    spies();
+    expect(await offered('install', { source: 'cloud' })).toEqual([
+      ['matrix', 'cloud, installed 2.1'],
+      ['oracle', 'cloud, uninstalled'],
+    ]);
+  });
+
   it('offers validate the IDM features only, whatever --source says', async () => {
     const read = spies();
     expect(await offered('validate', { source: 'cloud' })).toEqual([
-      ['zion', 'idm, not installed'],
+      ['zion', 'idm, uninstalled'],
     ]);
     expect(read.cloud).not.toHaveBeenCalled();
   });
