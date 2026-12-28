@@ -22,10 +22,10 @@
  * layer existed: same errors, same exit codes.
  */
 
+import { promptingOptedOut } from './PromptOptOut';
 import { clearTransientFrame } from './TransientFrame';
 
-/** Module-scoped hard kill switch for protocol-channel surfaces. */
-let neverPrompt = false;
+export { resetNeverPromptForTests, setNeverPrompt } from './PromptOptOut';
 
 /**
  * Prompts actually rendered this process (incremented by the prompt
@@ -57,31 +57,11 @@ export function promptsRendered(): number {
 }
 
 /**
- * Permanently disables prompting for the remainder of this process. Used
- * by surfaces whose stdin/stdout are a protocol channel by construction
- * (e.g. the MCP server's stdio transport) as belt-and-braces alongside
- * the natural isTTY check.
- */
-export function setNeverPrompt(): void {
-  neverPrompt = true;
-}
-
-/**
- * Test-only escape hatch: clears the kill switch so a test can exercise
- * the other gate conditions in any order. Not part of the product
- * surface.
- */
-export function resetNeverPromptForTests(): void {
-  neverPrompt = false;
-}
-
-/**
  * Whether prompts may fire in this process right now. Pure (no I/O) and
  * cheap, so it can be consulted per prompt.
  */
 export function canPrompt(): boolean {
-  if (neverPrompt) return false;
-  if (process.env.FRODO_NO_PROMPT) return false;
+  if (promptingOptedOut()) return false;
   if (process.env.FRODO_TEST === '1') return false;
   return !!process.stdin.isTTY && !!process.stdout.isTTY;
 }

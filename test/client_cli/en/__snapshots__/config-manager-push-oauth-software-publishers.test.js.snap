@@ -10,8 +10,11 @@ that does not exist is created and one that does is replaced by the file. A
 realm that does not offer the agent type is skipped with a warning. Each \${NAME}
 is filled from -E/--env NAME=value, else from --env-file, else from the
 environment variable NAME of the process (a file that names a variable copies
-its value into what is pushed). A file that has a variable as its key set (a
-pull writes \${APP_<REALM>_<ID>_JWKSET} for a key set with a private or secret
+its value into what is pushed). Credential variables of frodo, of CI systems, of
+cloud providers and of package registries, such as GITHUB_TOKEN or
+AWS_SECRET_ACCESS_KEY, are never read from the process, and the names of the
+variables that were read are listed. A file that has a variable as its key set
+(a pull writes \${APP_<REALM>_<ID>_JWKSET} for a key set with a private or secret
 key) is filled from that variable, which holds the key set as JSON text. No
 publisher is ever deleted. A software publisher is a trust anchor: a software
 statement it signs is accepted when a client registers itself, so read the files

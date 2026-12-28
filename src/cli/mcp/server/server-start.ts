@@ -10,6 +10,9 @@ import {
   cliBrowserLoginPromptHandler,
   getTokens,
   getUseDeviceFlow,
+  keepFromUserLogin,
+  keepToTheSignIn,
+  stopAskingForCodes,
 } from '../../../ops/AuthenticateOps.js';
 import { loadClaimMappingConfig } from '../../../ops/McpClaimMapping.js';
 import {
@@ -418,14 +421,17 @@ export default function setup() {
         throw new Error('--json is only supported with --dry-run.');
       }
       const transport = opts.transport ?? 'stdio';
-      if (transport === 'stdio') {
-        // Belt and braces: a stdio MCP server's stdin/stdout ARE the
-        // protocol channel, so nothing in this process may ever prompt.
-        // (Pipes are non-TTY anyway, so the PromptGate's natural check
-        // already refuses; this makes the guarantee explicit rather than
-        // relying on the environment.) See PromptGate.
-        setNeverPrompt();
-      }
+      // A server has nobody to answer, on either transport: nothing in this
+      // process may prompt (a stdio server's stdin and stdout ARE the protocol
+      // channel; this makes the guarantee explicit rather than relying on the
+      // terminal check of the PromptGate), and no call of the server goes on to
+      // a user login, which may ask for a code. The request-scoped instances
+      // take the second from this state.
+      setNeverPrompt();
+      keepFromUserLogin();
+      // A code is not read from the protocol channel. A person who starts an
+      // HTTP server can still type the code of the sign-in they chose.
+      if (transport === 'stdio') stopAskingForCodes();
       const authToken =
         transport === 'http' ? resolveMcpAuthToken(opts) : undefined;
       if (opts.oauthResourceServer) {
@@ -610,6 +616,7 @@ export default function setup() {
             useDeviceFlow: getUseDeviceFlow(),
             promptHandler: cliBrowserLoginPromptHandler,
           });
+          keepToTheSignIn();
         } else if (!(await getTokens())) {
           // the login of every command, which applies the credential that the
           // operator asked for and has said why it failed
@@ -617,6 +624,8 @@ export default function setup() {
           return;
         }
       }
+      // from here on the server serves: a token refresh asks for no code either
+      stopAskingForCodes();
       const activeHost = sanitizeHost(state.getHost());
       // TODO(oauth-resource-server): confirmed live that both hydration
       // catalogs unconditionally fail in this mode -- the facade used below

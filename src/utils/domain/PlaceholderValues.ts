@@ -9,7 +9,7 @@
  * `FrodoCommand.fillsPlaceholdersFromProcessEnvironment`).
  */
 export const PLACEHOLDER_VALUES_RULE =
-  'is filled from -E/--env NAME=value, else from --env-file, else from the environment variable NAME of the process (a file that names a variable copies its value into what is pushed).';
+  'is filled from -E/--env NAME=value, else from --env-file, else from the environment variable NAME of the process (a file that names a variable copies its value into what is pushed). Credential variables of frodo, of CI systems, of cloud providers and of package registries, such as GITHUB_TOKEN or AWS_SECRET_ACCESS_KEY, are never read from the process, and the names of the variables that were read are listed.';
 
 /** The rule as a sentence of its own. */
 export const PLACEHOLDER_VALUES_SENTENCE = `Each \${NAME} ${PLACEHOLDER_VALUES_RULE}`;

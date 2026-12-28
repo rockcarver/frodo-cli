@@ -39,6 +39,10 @@ const {
  * whose request log shows which source filled the placeholder of a pushed
  * issuer. No tenant, no secrets, no master key; a temporary HOME and working
  * directory keep it away from real files.
+ *
+ * The library does not read a credential variable of a CI system or a cloud
+ * provider, and notes the names of the variables it read, which the command
+ * then says. The two tests of that run only with a library that does both.
  */
 
 const NAME = 'ZION_PLACEHOLDER_URL';
@@ -108,6 +112,9 @@ describe('the help says where the values come from', () => {
     expect(proc).toBeGreaterThan(file);
     // and it warns that a file copies the value of a variable it names
     expect(rule).toContain('copies its value into what is pushed');
+    // and says which variables are never read, and that the names are listed
+    expect(rule).toContain('are never read from the process');
+    expect(rule).toContain('the names of the variables that were read');
     expect(rule).not.toContain('are not read');
   });
 });
@@ -165,6 +172,10 @@ describe('only the config push commands let a placeholder fall back to the proce
 });
 
 const suite = process.platform === 'win32' ? describe.skip : describe;
+const itWithNotedNames =
+  typeof state.getNamesTakenFromProcessEnvironment === 'function'
+    ? it
+    : it.skip;
 
 suite('push and pull oauth-issuers against a fake tenant', () => {
   const TIMEOUT = 120000;
@@ -351,6 +362,46 @@ suite('push and pull oauth-issuers against a fake tenant', () => {
           { [NAME]: FROM_ENV }
         );
         expect(flagOverBoth.code).toBe(0);
+        expect(pushedValues()).toEqual(new Set([FROM_FLAG]));
+      },
+      TIMEOUT
+    );
+
+    itWithNotedNames(
+      'names the variable it read from the process, and not its value',
+      async () => {
+        const run = await tenant({ oauthIssuers: [] });
+        writeIssuer('zion-new', `\${${NAME}}`);
+
+        const { code, output } = await push(run, [], { [NAME]: FROM_ENV });
+
+        expect(code).toBe(0);
+        expect(output).toContain(
+          `Values were taken from these environment variables: ${NAME}`
+        );
+        expect(output).not.toContain(FROM_ENV);
+      },
+      TIMEOUT
+    );
+
+    itWithNotedNames(
+      'refuses a credential variable of a platform, and takes it when -E gives it',
+      async () => {
+        const run = await tenant({ oauthIssuers: [] });
+        writeIssuer('zion-new', '${GITHUB_TOKEN}');
+
+        const refused = await push(run, [], { GITHUB_TOKEN: FROM_ENV });
+        expect(refused.code).toBe(1);
+        expect(refused.output).toContain(
+          'No value found for placeholder "GITHUB_TOKEN"'
+        );
+        expect(refused.output).not.toContain(FROM_ENV);
+        expect(puts()).toEqual([]);
+
+        const given = await push(run, ['-E', `GITHUB_TOKEN=${FROM_FLAG}`], {
+          GITHUB_TOKEN: FROM_ENV,
+        });
+        expect(given.code).toBe(0);
         expect(pushedValues()).toEqual(new Set([FROM_FLAG]));
       },
       TIMEOUT
