@@ -484,7 +484,7 @@ describe('pull saml without a config file', () => {
     ]);
   });
 
-  test('with a file the realm that was given is not used and no list is read', async () => {
+  test('with a file, a realm that is given limits its entries, and no list is read', async () => {
     const file = writeConfig('saml.json', samlFileOf('alpha', 'bravo'));
 
     expect(await configManagerExportSaml(file, false, undefined, 'bravo')).toBe(
@@ -492,9 +492,7 @@ describe('pull saml without a config file', () => {
     );
 
     expect(listCalls).toEqual([]);
-    expect(paths().filter((p) => p.startsWith('realms/alpha/'))).not.toEqual(
-      []
-    );
+    expect(paths().filter((p) => p.startsWith('realms/alpha/'))).toEqual([]);
     expect(paths().filter((p) => p.startsWith('realms/bravo/'))).not.toEqual(
       []
     );
@@ -777,7 +775,7 @@ describe('pull oauth2-agents without a config file', () => {
     ]);
   });
 
-  test('with a file the realm that was given is not used and no list is read', async () => {
+  test('with a file, a realm that is given limits its entries, and no list is read', async () => {
     const file = writeConfig(
       'oauth2-agents.json',
       agentsFileOf('alpha', 'bravo')
@@ -788,7 +786,8 @@ describe('pull oauth2-agents without a config file', () => {
     ).toBe(true);
 
     expect(listCalls).toEqual([]);
-    expect(paths().filter((p) => p.startsWith('realms/alpha/'))).not.toEqual(
+    expect(paths().filter((p) => p.startsWith('realms/alpha/'))).toEqual([]);
+    expect(paths().filter((p) => p.startsWith('realms/bravo/'))).not.toEqual(
       []
     );
   });

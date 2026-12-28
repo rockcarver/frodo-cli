@@ -11,7 +11,7 @@ export default function setup() {
   program
     .summary('Import raw configurations.')
     .description(
-      'Import raw configurations. A realm argument (or FRODO_REALM) limits the push to the files whose path is of that realm (/am/json/realms/root/realms/<realm>/...) and of no realm; without one every file of the raw folder is pushed.'
+      'Import raw configurations.\n\nA realm argument (or FRODO_REALM) limits the push to the files whose path is of that realm (/am/json/realms/root/realms/<realm>/...) and of no realm; without one every file of the raw folder is pushed.'
     )
     .addOption(
       new Option(

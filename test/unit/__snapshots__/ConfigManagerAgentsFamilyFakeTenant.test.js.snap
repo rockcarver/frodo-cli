@@ -1215,7 +1215,6 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
-    "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -6821,7 +6820,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
-    "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [

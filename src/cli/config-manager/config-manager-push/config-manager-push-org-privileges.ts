@@ -27,7 +27,7 @@ export default function setup() {
   program
     .summary('Import organization privileges config.')
     .description(
-      `Import organization privileges config. A realm argument (or FRODO_REALM) limits the push to the configuration of that realm and the global privilege assignments; without one every configuration of the folder is pushed.`
+      `Import organization privileges config.\n\nA realm argument (or FRODO_REALM) limits the push to the configuration of that realm and the global privilege assignments; without one every configuration of the folder is pushed.`
     )
     .addOption(
       selectorOption(

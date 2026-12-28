@@ -3,7 +3,6 @@ import { frodo, state, type ConfigTypeInfo } from '@rockcarver/frodo-lib';
 import { configManagerImportMetadata } from '../../configManagerOps/FrConfigMetadataOps';
 import { configManagerExportOAuth2Agents } from '../../configManagerOps/FrConfigOauth2AgentOps';
 import { configManagerExportRaw } from '../../configManagerOps/FrConfigRawOps';
-import { limitedRealm } from '../../utils/configtree/RealmLimit';
 import {
   folderNamesOf,
   isThere,
@@ -275,19 +274,15 @@ const rawFileStep = (): StepRun =>
       configFileStep(
         'raw config',
         'raw.json',
-        (file) => {
-          const realm = limitedRealm(options.realm);
-          return realm === undefined
-            ? configManagerExportRaw(file)
-            : configManagerExportRaw(
-                file,
-                false,
-                undefined,
-                false,
-                undefined,
-                realm
-              );
-        },
+        (file) =>
+          configManagerExportRaw(
+            file,
+            false,
+            undefined,
+            false,
+            undefined,
+            options.realm
+          ),
         { optional: true }
       )(options),
     // what a step made by configFileStep says about itself, see withConfigFolderCheck

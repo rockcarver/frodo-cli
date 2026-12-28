@@ -32,7 +32,7 @@ export default function setup() {
       'Deprecated: pushes what "push oauth-clients" and "push agents" push together.'
     )
     .description(
-      `Deprecated: pushes what "push oauth-clients" and "push agents" push together. ${PUSH_REALM_SENTENCE}`
+      `Deprecated: pushes what "push oauth-clients" and "push agents" push together.\n\n${PUSH_REALM_SENTENCE}`
     )
     .withStability(
       'deprecated',

@@ -12,7 +12,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo config push authz-policies');
   program
     .summary('Import authorization policies.')
-    .description(`Import authorization policies. ${PUSH_REALM_SENTENCE}`)
+    .description(`Import authorization policies.\n\n${PUSH_REALM_SENTENCE}`)
     .multiOp()
     .usesRealm()
     .writesEsvPlaceholders({ files: true })

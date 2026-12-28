@@ -27,14 +27,14 @@ exports[`config pull and push of the SAML providers and circles of trust against
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --config-file picks providers and circles, names files and replaces values; the realm argument is not used: what the command printed 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --config-file picks providers and circles, names files and replaces values: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --config-file picks providers and circles, names files and replaces values; the realm argument is not used: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: --config-file picks providers and circles, names files and replaces values: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
@@ -963,6 +963,42 @@ exports[`config pull and push of the SAML providers and circles of trust against
   ],
   "untouched": [],
   "written": {},
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a realm argument limits the providers and circles of a --config-file to that realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
+Only realm 'bravo' was asked for: the entries of the config file for the realm 'alpha' are not used.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a realm argument limits the providers and circles of a --config-file to that realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/bravo/realm-config/saml2?_queryFilter=entityId eq 'urn:zion:bravo'&_fields=*",
+    "GET /json/realms/root/realms/bravo/realm-config/saml2/hosted/dXJuOnppb246YnJhdm8",
+    "GET /am/saml2/jsp/exportmetadata.jsp?entityid=urn:zion:bravo&realm=bravo",
+  ],
+  "untouched": [
+    "saml.json",
+  ],
+  "written": {
+    "realms/bravo/realm-config/saml/hosted/urn_zion_bravo.json": "{
+  "config": {
+    "_id": "dXJuOnppb246YnJhdm8",
+    "_rev": "1",
+    "entityId": "urn:zion:bravo",
+    "identityProvider": {}
+  },
+  "metadata": "<EntityDescriptor entityID=\\"urn:zion:bravo\\"/>"
+}
+",
+  },
 }
 `;
 

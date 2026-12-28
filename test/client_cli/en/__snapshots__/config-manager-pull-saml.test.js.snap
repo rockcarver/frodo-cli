@@ -35,10 +35,10 @@ Options:
   --config-file <file>  A JSON file that lists the SAML providers and circles of
                         trust to pull, with replacements. Without it, every
                         provider and every circle of trust of every realm is
-                        pulled. The realm argument narrows a pull without a
-                        file; with a file the realms of the file are pulled and
-                        the realm argument is not used. Cannot be used with -i
-                        or --cot-id.
+                        pulled. The realm argument (or FRODO_REALM) narrows the
+                        pull, also with a file: the entries of the file for
+                        other realms are not used. Cannot be used with -i or
+                        --cot-id.
   --cot-id <id>         Circle of trust id. If specified, pulls only that circle
                         of trust. Needs a single realm (the realm argument).
                         Cannot be used with -i or --config-file.
