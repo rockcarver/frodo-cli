@@ -12,6 +12,7 @@ import {
   saveJsonToFile,
   saveTextToFile,
 } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import {
   previewDeleteAll,
   previewDeleteOne,
@@ -489,6 +490,7 @@ export async function importSaml2ProvidersFromFiles(
   for (const file of jsonFiles) {
     let fileData: Saml2ExportInterface;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error, `Error importing providers from ${file}`);

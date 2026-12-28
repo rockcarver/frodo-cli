@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import { realmList } from '../utils/configtree/FrConfig';
-import { folderNamesOf, isThere } from '../utils/configtree/TreeLinks';
+import {
+  folderNamesOf,
+  isThere,
+  refuseLinkOut,
+} from '../utils/configtree/TreeLinks';
 import {
   readTreeLayout,
   type ApplicationLayoutDecision,
@@ -91,6 +95,8 @@ export function objectNameInFile(
   fallback: string
 ): string {
   try {
+    // nothing is read through a link that leads out of the tree: the push refuses such a file and names the link
+    refuseLinkOut(getWorkingDirectory(), file);
     const name = pick(JSON.parse(fs.readFileSync(file, 'utf8')));
     return typeof name === 'string' && name !== '' ? name : fallback;
   } catch {
@@ -123,6 +129,7 @@ function readApplicationRecordsOfFolder(
   if (!isThere(applicationsDir) || !isDirectory(applicationsDir)) {
     return { records, problems };
   }
+  refuseLinkOut(treeDir, applicationsDir);
   const folders = folderNamesOf(applicationsDir).sort();
   for (const folder of folders) {
     const where = `realms/${realmFolder}/applications/${folder}`;
@@ -130,6 +137,7 @@ function readApplicationRecordsOfFolder(
       const recordFile = path.join(applicationsDir, folder, 'application.json');
       // a link that cannot be followed is named as that: the read would say that there is no such file
       isThere(recordFile);
+      refuseLinkOut(treeDir, recordFile);
       const record = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
       if (
         typeof record !== 'object' ||

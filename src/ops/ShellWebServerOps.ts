@@ -9,6 +9,7 @@ import sea from 'node:sea';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { liveSecrets, scrubKnownValues } from '../utils/domain/McpResultScrub';
 import { maskOutputText } from '../utils/domain/SecretText';
+import { promptingOptedOut } from '../utils/interactive/PromptOptOut';
 import { printError } from '../utils/terminal/Console';
 import { HistoryEntry } from './ShellHistoryOps';
 import { WebEngine } from './ShellWebEngineOps';
@@ -282,6 +283,9 @@ export type TabEngineCommand = {
  *
  * Only the first case carries {@link ENGINE_WORKER_ENV}; the others remove it,
  * so the child of an engine never has a way to become another one.
+ *
+ * An engine is a process of its own, which `--no-prompt` of this one does not
+ * reach: with prompting turned off it is handed on as `FRODO_NO_PROMPT`.
  * @param inSea whether this process is the native binary
  * @param env the environment of this process
  * @param workerScript the worker file of the bundle (a test passes its own)
@@ -294,6 +298,7 @@ export function tabEngineCommand(
 ): TabEngineCommand {
   const childEnv: NodeJS.ProcessEnv = { ...env };
   delete childEnv[ENGINE_WORKER_ENV];
+  if (promptingOptedOut()) childEnv.FRODO_NO_PROMPT ||= '1';
   if (inSea) {
     return {
       command: process.execPath,
