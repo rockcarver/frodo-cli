@@ -82,6 +82,12 @@ export const LABELS = [
     why: 'the same command line as the recording, with -y: the push reads the privileges of the tenant first and asks when a file lacks one that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
   },
   {
+    file: 'config-manager-push-remote-servers.e2e.test.js',
+    cmd: 'frodo config-manager push remote-servers -y -D test/e2e/exports/fr-config-manager/forgeops/ -m forgeops',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: the push reads the connector servers of the tenant first and asks when the file lacks one that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
     file: 'config-manager-push-managed-objects.e2e.test.js',
     cmd: 'frodo config-manager push managed-objects -y -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
     pin: '0_D_m',

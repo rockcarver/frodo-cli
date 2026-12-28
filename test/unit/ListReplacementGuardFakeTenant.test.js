@@ -124,6 +124,7 @@ suite(
         acceptWrites: true,
         emptyCollections: true,
         idmEntities: tenantEntities(),
+        realms: ['alpha', 'bravo'],
       });
       return new Promise((resolve, reject) => {
         const child = cp.spawn(
