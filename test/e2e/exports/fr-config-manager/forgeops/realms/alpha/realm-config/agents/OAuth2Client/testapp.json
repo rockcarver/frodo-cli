@@ -332,5 +332,6 @@
     "userinfoSignedResponseAlg": {
       "inherited": false
     }
-  }
+  },
+  "userpassword": "${APP_ALPHA_TESTAPP_CLIENT_SECRET}"
 }
