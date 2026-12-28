@@ -238,39 +238,38 @@ suite('security mitigate and security revert ask before each change', () => {
     TIMEOUT
   );
 
-  /** Mitigates the realm alpha without a terminal, and adds a second entry that can be put back. */
+  /** Mitigates both realms without a terminal: the journal holds an entry of each, that of alpha first. */
   async function twoEntries(options = {}) {
-    await tenant({ realms: ['alpha'], ...options });
+    await tenant(options);
     const applied = await run('mitigate', ['-a', '-y'], []);
     expect(applied.exitCode).toBe(0);
     const file = path.join(home, '.frodo/security-scan', journals()[0]);
-    const document = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const [entry] = document.journal.entries;
-    document.journal.entries.push({
-      ...entry,
-      id: 'second-entry',
-      run: 'second-run',
-      findingId: 'SEC-ATH-0000000B',
-    });
-    fs.writeFileSync(file, JSON.stringify(document));
+    const [first, second] = ['/alpha', '/bravo'].map(
+      (realm) =>
+        JSON.parse(fs.readFileSync(file, 'utf8')).journal.entries.find(
+          (entry) => entry.realm === realm
+        ).findingId
+    );
     return {
       file,
-      ids: ['-i', entry.findingId, '-i', 'SEC-ATH-0000000B'],
-      first: entry.findingId,
+      ids: ['-i', first, '-i', second],
+      first,
+      second,
     };
   }
 
   test(
     'a revert writes nothing before the last question either',
     async () => {
-      const { file, ids, first } = await twoEntries();
+      const { file, ids, first, second } = await twoEntries();
       const before = fs.readFileSync(file, 'utf8');
       const result = await run('revert', ids, [
         ...answer(`${PUT_BACK} ${first}`, 'y'),
-        ...answer(`${PUT_BACK} SEC-ATH-0000000B`, 'ctrl_c'),
+        ...answer(`${PUT_BACK} ${second}`, 'ctrl_c'),
       ]);
       expect(result.exitCode).toBe(130);
-      expect(writes()).toEqual(['alpha']);
+      // the two writes of the mitigation and no other
+      expect(writes()).toEqual(['alpha', 'bravo']);
       expect(fs.readFileSync(file, 'utf8')).toBe(before);
     },
     TIMEOUT
@@ -307,14 +306,14 @@ suite('security mitigate and security revert ask before each change', () => {
   test(
     'a revert asks nothing when the plan of a later entry cannot be read',
     async () => {
-      // the mitigation with -a reads the settings six times (the scan twice: for the cookie check and for the default
-      // journey), then each entry once
+      // the mitigation with -a reads the settings of a realm six times (the scan twice: for the cookie check and for
+      // the default journey), then each entry once
       const { ids } = await twoEntries({
         failRequests: [
           {
             method: 'GET',
-            path: '/realms/alpha/realm-config/authentication',
-            nth: 8,
+            path: '/realms/bravo/realm-config/authentication',
+            nth: 7,
           },
         ],
       });
@@ -324,7 +323,7 @@ suite('security mitigate and security revert ask before each change', () => {
         'Nothing was asked and nothing was changed'
       );
       expect(result.plainOutput).not.toContain(PUT_BACK);
-      expect(writes()).toEqual(['alpha']);
+      expect(writes()).toEqual(['alpha', 'bravo']);
     },
     TIMEOUT
   );
