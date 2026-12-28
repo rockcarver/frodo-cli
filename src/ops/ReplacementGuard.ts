@@ -21,11 +21,18 @@ export type ReplacementGuard = {
   dryRun?: boolean;
 };
 
+/** What the words say of an entry whose name is not what a person knows it by: the label of a theme is its name. */
+export type Labels = ReadonlyMap<string, string>;
+
 /** The names of the entries that the files hold, and the files that give no name. */
-export type FileNames = { names: string[]; unusable: string[] };
+export type FileNames = {
+  names: string[];
+  unusable: string[];
+  labels?: Labels;
+};
 
 /** The names of the entries that the tenant holds, and how many of its entries have no name that is a text. */
-export type TenantNames = { names: string[]; unnamed: number };
+export type TenantNames = { names: string[]; unnamed: number; labels?: Labels };
 
 /** What is replaced, and the words for it. */
 export type Replacement = {
@@ -85,7 +92,7 @@ export async function namesInFolder(
  * @returns {string} the words, `none` when there is none
  */
 function deletedWords(names: string[], unnamed: number, noun: string): string {
-  const shown = names.map(printable).join(', ');
+  const shown = names.join(', ');
   const without = `${unnamed} ${noun}${unnamed === 1 ? '' : 's'} without a name`;
   if (unnamed === 0) return shown === '' ? 'none' : shown;
   return shown === '' ? without : `${shown} and ${without}`;
@@ -117,14 +124,20 @@ export async function guardOfReplacement(
     printError(error as Error, replacement.readFailed);
     return 'refused';
   }
-  const { names: tenant, unnamed } = stored;
-  const { names: files, unusable } = await held();
+  const { names: tenant, unnamed, labels: tenantLabels } = stored;
+  const { names: files, unusable, labels: fileLabels } = await held();
+  const labelOf = (name: string) =>
+    printable(tenantLabels?.get(name) ?? fileLabels?.get(name) ?? name);
   const deleted = tenant.filter((name) => !files.includes(name));
   const replaced = [...new Set(files)].filter((name) => tenant.includes(name));
   const added = [...new Set(files)].filter((name) => !tenant.includes(name));
   const shown = (names: string[]) =>
-    names.length > 0 ? names.map(printable).join(', ') : 'none';
-  const inWords = deletedWords(deleted, unnamed, replacement.unnamedNoun);
+    names.length > 0 ? names.map(labelOf).join(', ') : 'none';
+  const inWords = deletedWords(
+    deleted.map(labelOf),
+    unnamed,
+    replacement.unnamedNoun
+  );
   const showPlan = async () => {
     printMessage(
       `${replacement.heading}\n` +

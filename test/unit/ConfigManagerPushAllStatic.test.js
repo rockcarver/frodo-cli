@@ -120,6 +120,14 @@ const {
   deploymentMapAllStatic,
 } = await import(allOps);
 
+/** The steps that replace a configuration which holds a list, in the order of the table. */
+const REPLACING_STEPS = [
+  'connector-mappings',
+  'kba',
+  'managed-objects',
+  'terms-and-conditions',
+];
+
 /**
  * What each step is, written out here and not read from the table, so that the table is checked against it:
  * the import it calls and the arguments (`push <command>` passes the same), and the path of the tree that
@@ -649,16 +657,14 @@ describe('the guard of the connector mappings step', () => {
     STEPS[type].includes('connector-mappings')
   );
 
-  test('the connector mappings step and the managed objects step of every deployment that has them carry a guard, and no other step does', () => {
+  test('the steps that replace a list of the tenant carry a guard on every deployment that has them, and no other step does', () => {
     expect(withMappings).toEqual(['cloud', 'forgeops']);
     for (const type of Object.keys(STEPS)) {
       const guarded = deploymentMapAllStatic[type]
         .filter((step) => step.preflight)
         .map((step) => step.name);
       expect(guarded).toEqual(
-        withMappings.includes(type)
-          ? ['connector-mappings', 'managed-objects']
-          : []
+        withMappings.includes(type) ? REPLACING_STEPS : []
       );
     }
   });
@@ -865,17 +871,13 @@ describe('a dry run of the push', () => {
       .exec(closing())?.[1]
       .split(', ');
 
-  test('only the connector mappings step and the managed objects step of the deployments that have them declare a plan', () => {
+  test('only the steps that replace a list of the tenant declare a plan', () => {
     for (const type of Object.keys(STEPS)) {
       expect(
         deploymentMapAllStatic[type]
           .filter((step) => step.dryRun)
           .map((step) => step.name)
-      ).toEqual(
-        withMappings.includes(type)
-          ? ['connector-mappings', 'managed-objects']
-          : []
-      );
+      ).toEqual(withMappings.includes(type) ? REPLACING_STEPS : []);
     }
   });
 

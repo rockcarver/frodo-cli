@@ -16,7 +16,7 @@ This import defines the schema of the following managed object type(s), not just
   - alpha_application
   - bravo_application
 
-Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively. It also agrees to the deletion of the managed object types that the import lacks: --dry-run shows them.
+Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively.
 Import aborted.
 "
 `;
@@ -35,7 +35,7 @@ This import defines the schema of the following managed object type(s), not just
   - javascript
   - groovy
 
-Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively. It also agrees to the deletion of the managed object types that the import lacks: --dry-run shows them.
+Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively.
 Import aborted.
 "
 `;
@@ -58,7 +58,7 @@ This import defines the schema of the following managed object type(s), not just
   - alpha_application
   - bravo_application
 
-Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively. It also agrees to the deletion of the managed object types that the import lacks: --dry-run shows them.
+Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively.
 Import aborted.
 "
 `;
@@ -77,7 +77,7 @@ This import defines the schema of the following managed object type(s), not just
   - javascript
   - groovy
 
-Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively. It also agrees to the deletion of the managed object types that the import lacks: --dry-run shows them.
+Refusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively.
 Import aborted.
 "
 `;

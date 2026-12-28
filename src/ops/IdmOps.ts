@@ -609,10 +609,10 @@ function selectedEntities(
 }
 
 /**
- * The gate of `idm schema object import`: it asks before the import deletes a managed object type or a connector mapping
- * (`guardOfConfigWrites`), and then, as it always did, before it changes the schema of a type. A run that will be refused for
- * the schema anyway, because nobody can be asked, reads nothing: its refusal names `-y`, what `-y` also agrees to, and
- * `--dry-run`. A dry run shows the plan and names the types whose schema the file defines, and asks nothing.
+ * The gate of `idm schema object import`: it asks before the import deletes anything that the configuration that it writes
+ * holds (`guardOfConfigWrites`), and then, as it always did, before it changes the schema of a type. When nobody can be asked,
+ * both say what they found, so that nobody gives `-y` having seen one of them only. A dry run shows the plan and names the
+ * types whose schema the file defines, and asks nothing.
  * @param {ReplacementGuard} guard what the command line said
  * @returns {ImportGate} the gate
  */
@@ -622,20 +622,20 @@ export function schemaImportGate(guard: ReplacementGuard): ImportGate {
       { objects?: { name: string; schema?: unknown }[] } | undefined;
     const schemaTypes = getSchemaBearingObjectNames(managed?.objects || []);
     warnSchemaChanges(schemaTypes);
-    const askSchema = schemaTypes.length > 0 && !guard.dryRun;
-    const refusedForSchema = askSchema && !guard.yes && !canPrompt();
-    if (!refusedForSchema) {
-      const outcome = await guardOfConfigWrites(
-        configWritesOf(entities, from),
-        guard
-      );
-      if (outcome !== 'go' || !askSchema) return outcome;
-    }
-    if (!(await confirmSchemaChange(guard.yes === true, true))) {
+    const outcome = await guardOfConfigWrites(
+      configWritesOf(entities, from),
+      guard
+    );
+    // a person who said no is not asked a second question
+    if (guard.dryRun || (outcome === 'refused' && canPrompt())) return outcome;
+    if (
+      schemaTypes.length > 0 &&
+      !(await confirmSchemaChange(guard.yes === true))
+    ) {
       printMessage('Import aborted.', 'warn');
       return 'refused';
     }
-    return 'go';
+    return outcome;
   };
 }
 
@@ -657,18 +657,14 @@ export function warnSchemaChanges(names: string[]): void {
 /**
  * The question about a change of the schema of a managed object type.
  * @param {boolean} yes true if `-y` was given
- * @param {boolean} replaces true if the import writes the whole configuration, so that `-y` also agrees to deletions, which the refusal says
  * @returns {Promise<boolean>} true if the import may go on; a refusal has been printed otherwise
  */
-export function confirmSchemaChange(
-  yes: boolean,
-  replaces = false
-): Promise<boolean> {
+export function confirmSchemaChange(yes: boolean): Promise<boolean> {
   return confirmChange({
     question:
       '\nSchema changes affect every existing and future record of that managed object type. Continue?',
     yes,
-    hint: `Pass -y/--yes to proceed with this schema change non-interactively.${replaces ? ' It also agrees to the deletion of the managed object types that the import lacks: --dry-run shows them.' : ''}`,
+    hint: 'Pass -y/--yes to proceed with this schema change non-interactively.',
   });
 }
 

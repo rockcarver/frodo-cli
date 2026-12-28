@@ -5,14 +5,14 @@ exports[`CLI help interface for 'config push raw' should be expected english 1`]
 
 [Experimental] Import raw configurations.
 
-Each configuration is written as its file holds it. The file of
-openidm/config/managed replaces the managed configuration of the tenant, so the
-managed object types that the file lacks are deleted, and the file of
-openidm/config/sync replaces the sync configuration, so the connector mappings
-that it lacks are deleted: when the tenant holds such a type or mapping, a
-terminal is asked first, before anything is written, and the answer no sends
-nothing at all; without a terminal the command refuses, sends nothing and exits
-with code 1 (-y goes ahead without asking).
+Each configuration is written as its file holds it, so what the file of
+openidm/config/managed, sync, ui/themerealm, selfservice.terms or
+selfservice.kba lacks of its list (managed object types, connector mappings,
+themes, terms and conditions versions, security questions) is deleted: when the
+tenant holds something that a file would delete, a terminal is asked first,
+before anything is written, and the answer no sends nothing at all; without a
+terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead
+without asking).
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -34,19 +34,16 @@ Options:
                     Without this option the command runs every operation, prints
                     a summary of what failed and exits with code 1.
   -d, --dry-run     Send nothing: list the raw configurations that a push would
-                    write, check that each file can be read, and for
-                    openidm/config/managed and openidm/config/sync show which
-                    managed object types or connector mappings it would replace,
-                    add and delete.
+                    write, check that each file can be read, and for the
+                    configurations above show what it would replace, add and
+                    delete.
   --path <path>     The path of the service object configuration.
   --stdin           Read configuration from standard input. Requires --path.
-  -y, --yes         Do not ask for confirmation before the managed or the sync
-                    configuration of the tenant is replaced. Only a push of
-                    openidm/config/managed or openidm/config/sync asks, and only
-                    when the tenant holds managed object types or connector
-                    mappings that the file lacks (they are deleted); without a
-                    terminal, as with --stdin, it refuses in that case unless -y
-                    or -d is given.
+  -y, --yes         Do not ask for confirmation before the push deletes
+                    anything. Only a push of one of the configurations above
+                    asks, and only when the tenant holds something that the file
+                    lacks; without a terminal, as with --stdin, it refuses in
+                    that case unless -y or -d is given.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage

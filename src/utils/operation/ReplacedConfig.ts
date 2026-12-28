@@ -1,11 +1,22 @@
 /**
- * The two configuration objects of Identity Management whose write as a whole deletes what the data lacks: `managed` holds the
- * managed object types, and `sync` the connector mappings. A name of a configuration is read as a server reads it: without a
- * query, with its escapes decoded, its `.` and `..` segments resolved and its path parameters left out.
+ * The configuration objects of Identity Management that hold a list of things with identities of their own, and whose write as
+ * a whole therefore deletes what the data lacks: `managed` holds the managed object types, `sync` the connector mappings,
+ * `ui/themerealm` the themes of every realm, `selfservice.terms` the versions of the terms and conditions and
+ * `selfservice.kba` the security questions. A name of a configuration is read as a server reads it: without a query, with its
+ * escapes decoded, its `.` and `..` segments resolved and its path parameters left out.
  */
 
-/** The configuration that holds a list of named objects. */
-export type ReplacedConfig = 'managed' | 'sync';
+/** The configurations, by the id that they are written under. */
+export const REPLACED_CONFIG_IDS = {
+  managed: 'managed',
+  sync: 'sync',
+  themes: 'ui/themerealm',
+  terms: 'selfservice.terms',
+  kba: 'selfservice.kba',
+} as const;
+
+/** A configuration that holds such a list. */
+export type ReplacedConfig = keyof typeof REPLACED_CONFIG_IDS;
 
 /**
  * A path as a server reads it, without a leading or trailing slash.
@@ -28,17 +39,19 @@ function asRead(value: string): string {
 }
 
 /**
- * Which of the two configurations the id of an IDM configuration object names.
+ * Which of these configurations the id of an IDM configuration object names.
  * @param {string} id the id, as an import writes it (`managed`)
  * @returns {ReplacedConfig | undefined} the configuration, or undefined for any other
  */
 export function replacedConfigOf(id: string): ReplacedConfig | undefined {
   const name = asRead(id);
-  return name === 'managed' || name === 'sync' ? name : undefined;
+  return (Object.keys(REPLACED_CONFIG_IDS) as ReplacedConfig[]).find(
+    (config) => REPLACED_CONFIG_IDS[config] === name
+  );
 }
 
 /**
- * Which of the two configurations the path of a raw request writes.
+ * Which of these configurations the path of a raw request writes.
  * @param {string | undefined} path the path in the tenant, as a raw push takes it (`/openidm/config/managed`)
  * @returns {ReplacedConfig | undefined} the configuration, or undefined for any other
  */

@@ -433,8 +433,9 @@ export function exportItem(
 
 /**
  * What `config import` asks before it sends anything: the configuration objects of IDM that the import holds are written as
- * they are, and the ones named `managed` and `sync` replace what the tenant holds (see `IdmReplacementGuard.ts`). They are
- * written on a Cloud or ForgeOps deployment, with the static configuration only.
+ * they are, and the ones that hold a list replace what the tenant holds (see `IdmReplacementGuard.ts`). They are written on a
+ * Cloud or ForgeOps deployment, with the static configuration only. The import of workflows, which is dynamic configuration of
+ * an Identity Governance tenant, removes request form assignments (see `cloud/iga/FormAssignmentGuard.ts`).
  * @param {FullExportInterface} data what the import writes
  * @param {FullImportOptions} options the options of the import
  * @param {ReplacementSource} from where the data comes from
@@ -453,15 +454,22 @@ async function gateOfFullImport(
     options.includeStatic !== false &&
     (deploymentType === frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY ||
       deploymentType === frodo.utils.constants.FORGEOPS_DEPLOYMENT_TYPE_KEY);
+  const writesWorkflows =
+    state.getIsIGA?.() &&
+    options.includeDynamic !== false &&
+    !!data.global?.workflow;
   const outcome = await gate(
     writesIdm
       ? ((data.global?.idm ?? {}) as unknown as Record<string, unknown>)
       : {},
-    from
+    from,
+    writesWorkflows
+      ? [{ data: data.global as unknown as WorkflowExportInterface }]
+      : undefined
   );
   if (outcome === 'preview') {
     printMessage(
-      `Dry run: nothing was sent. Only the managed configuration and the sync configuration are looked at: what else the import holds was not checked.${options.cleanServices ? ' --clean would delete each service that the import holds and write it again.' : ''}`,
+      `Dry run: nothing was sent. Only what the import would delete is looked at: what else it holds was not checked.${options.cleanServices ? ' --clean would delete each service that the import holds and write it again.' : ''}`,
       'info'
     );
   }

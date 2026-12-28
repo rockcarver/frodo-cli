@@ -48,7 +48,7 @@ export default function setup() {
   program
     .summary('Import IDM configuration objects.')
     .description(
-      'Import IDM configuration objects.\n\nEach object is written as a whole. Writing "managed" deletes the managed object types that the import lacks, and writing "sync" the connector mappings: when the tenant holds such a type or mapping, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import IDM configuration objects.\n\nEach object is written as a whole, so what it holds a list of is deleted where the import lacks it: the managed object types of "managed", the connector mappings of "sync", the themes of "ui/themerealm", the versions of the terms and conditions of "selfservice.terms" and the security questions of "selfservice.kba". When the tenant holds one that the import lacks, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
     )
     .addOption(
       new Option(
@@ -89,13 +89,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-y, --yes',
-        'Do not ask for confirmation before the managed or the sync configuration of the tenant is replaced. The command asks only when the import writes one of them and the tenant holds managed object types or connector mappings that the import lacks (they are deleted); without a terminal it refuses in that case unless -y or -d is given.'
+        'Do not ask for confirmation before the import deletes anything. The command asks only when the import writes one of the configurations above and the tenant holds something in it that the import lacks; without a terminal it refuses in that case unless -y or -d is given.'
       )
     )
     .addOption(
       new Option(
         '-d, --dry-run',
-        'Send nothing: say which config entities the import would write, and for the managed and the sync configuration show which managed object types or connector mappings it would replace, add and delete.'
+        'Send nothing: say which config entities the import would write, and for the configurations above show what it would replace, add and delete.'
       )
     )
     .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)

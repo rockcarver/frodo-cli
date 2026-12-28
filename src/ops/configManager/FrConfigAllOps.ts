@@ -10,6 +10,7 @@ import {
 } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import type { ReplacedConfig } from '../../utils/operation/ReplacedConfig';
 import { OperationRun } from '../../utils/OperationRun';
 import {
   decideApplicationLayout,
@@ -20,6 +21,10 @@ import { configManagerExportAiAgents } from '../AiAgentConfigOps';
 import { configManagerExportApplications } from '../ApplicationConfigOps';
 import { configManagerExportCIMDProfiles } from '../CIMDProfileConfigOps';
 import { pullToFolder, pushFromFolder } from '../FileSetRuns';
+import {
+  guardPushOfConfigFile,
+  previewPushOfConfigFile,
+} from '../IdmReplacementGuard';
 import { configManagerExportTrustedJwtIssuers } from '../OAuth2TrustedJwtIssuerConfigOps';
 import {
   configManagerExportRemoteProxies,
@@ -248,6 +253,22 @@ const managedReplacementGuard = (
 ): Promise<boolean> => guardPushOfAllManagedObjects({ yes: options.yes });
 
 /**
+ * The `preflight` and the `dryRun` of a step that pushes one file that replaces a configuration which holds a list (the
+ * security questions, the terms and conditions): the run asks before the first step writes, as for the managed objects.
+ * @param {ReplacedConfig} config the configuration
+ * @param {string} file the file that the step pushes
+ * @returns {Pick<AllStep, 'preflight' | 'dryRun'>} the two functions of the step
+ */
+const replacingFile = (
+  config: ReplacedConfig,
+  file: string
+): Pick<AllStep, 'preflight' | 'dryRun'> => ({
+  preflight: (options) =>
+    guardPushOfConfigFile(config, file, { yes: options.yes }),
+  dryRun: () => previewPushOfConfigFile(config, file),
+});
+
+/**
  * A step that reads a file from the config folder, like {@link configFileStep}, and pulls everything
  * when the file is not there: the file selects what is pulled, and without it the exporter gets
  * `null`. The exporter also gets the options of the run: the realm that narrows a pull without a
@@ -444,6 +465,7 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
     import: () =>
       pushFromFolder((reader) => frodo.idm.config.pushKbaConfig(reader), 'KBA'),
     reads: readsPaths('kba/selfservice.kba.json'),
+    ...replacingFile('kba', 'kba/selfservice.kba.json'),
   }),
   locales: staticSteps('locales', {
     export: () => configManagerExportLocales(),
@@ -534,6 +556,7 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
       ),
     import: () => configManagerImportTermsAndConditions(),
     reads: readsPaths('terms-conditions/terms-conditions.json'),
+    ...replacingFile('terms', 'terms-conditions/terms-conditions.json'),
   }),
   themes: staticSteps('themes', {
     export: (options) => configManagerExportThemes(options.realm),

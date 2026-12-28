@@ -64,6 +64,18 @@ export const LABELS = [
     why: 'the same command line as the recording, with -y: a push of all the mappings reads the sync configuration of the tenant first and asks when the folder lacks a mapping that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
   },
   {
+    file: 'config-manager-push-kba.e2e.test.js',
+    cmd: 'frodo config-manager push kba -y -D test/e2e/exports/fr-config-manager/forgeops/ -m forgeops',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: the push reads the security questions of the tenant first and asks when the file lacks one that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
+    file: 'config-manager-push-terms-and-conditions.e2e.test.js',
+    cmd: 'frodo config-manager push terms-and-conditions -y -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: the push reads the terms and conditions of the tenant first and asks when the file lacks a version that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
     file: 'config-manager-push-managed-objects.e2e.test.js',
     cmd: 'frodo config-manager push managed-objects -y -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
     pin: '0_D_m',

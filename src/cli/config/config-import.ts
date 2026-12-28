@@ -25,7 +25,7 @@ export default function setup() {
   program
     .summary('Import the full configuration from JSON.')
     .description(
-      'Import the full configuration from JSON.\n\nThe configuration objects of Identity Management are written as they are. The one named "managed" deletes the managed object types that the import lacks, and one named "sync" the connector mappings: when the tenant holds such a type or mapping, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import the full configuration from JSON.\n\nThe configuration objects of Identity Management are written as they are, so what one holds a list of is deleted where the import lacks it: the managed object types of "managed", the connector mappings of "sync", the themes of "ui/themerealm", the versions of the terms and conditions of "selfservice.terms" and the security questions of "selfservice.kba". The import of IGA workflows also removes the request form assignments to workflow nodes that are gone after it. When the import would delete something, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
     )
     .addOption(
       new Option(
@@ -49,13 +49,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-y, --yes',
-        'Do not ask for confirmation before --clean deletes services, or before the import replaces the managed or the sync configuration of the tenant, which is asked only when the tenant holds managed object types or connector mappings that the import lacks (they are deleted). Without a terminal a command that would ask is refused unless -y or -d is given.'
+        'Do not ask for confirmation before --clean deletes services, or before the import deletes what it lacks of the lists above, which is asked only when there is something to delete. Without a terminal a command that would ask is refused unless -y or -d is given.'
       )
     )
     .addOption(
       new Option(
         '-d, --dry-run',
-        'Send nothing and ask nothing: show which managed object types and connector mappings the import would replace, add and delete. It does not look at anything else that the import holds. --clean deletes nothing with it.'
+        'Send nothing and ask nothing: show what the import would delete of the lists above, and which request form assignments it would remove. It does not look at anything else that the import holds. --clean deletes nothing with it.'
       )
     )
     .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
@@ -134,8 +134,8 @@ export default function setup() {
         `  Frodo imports every realm it finds in the export. A default export from Identity Cloud holds a root realm (its policies, policy sets and resource types, and with -R, --read-only its read-only authorization definitions), and importing it makes Frodo attempt the root realm of the target. Identity Cloud denies access to most other root realm config.\n` +
         `  To leave the root realm out, remove the realm/root directory (with -a: the root realm from the file) before you import.\n\n` +
         `Usage Examples:\n` +
-        `  The examples pass -y so that they ask nothing: without it a terminal is asked before the import deletes managed object types or connector mappings.\n` +
-        `  Show which managed object types and connector mappings an import would delete, without sending anything:\n` +
+        `  The examples pass -y so that they ask nothing: without it a terminal is asked before the import deletes anything.\n` +
+        `  Show what an import would delete, without sending anything:\n` +
         c.command(
           `  $ frodo config import -a -f Alpha.everything.json --dry-run ${s.connId}\n`
         ) +

@@ -11,7 +11,7 @@ export default function setup() {
   program
     .summary('Import raw configurations.')
     .description(
-      'Import raw configurations.\n\nEach configuration is written as its file holds it. The file of openidm/config/managed replaces the managed configuration of the tenant, so the managed object types that the file lacks are deleted, and the file of openidm/config/sync replaces the sync configuration, so the connector mappings that it lacks are deleted: when the tenant holds such a type or mapping, a terminal is asked first, before anything is written, and the answer no sends nothing at all; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import raw configurations.\n\nEach configuration is written as its file holds it, so what the file of openidm/config/managed, sync, ui/themerealm, selfservice.terms or selfservice.kba lacks of its list (managed object types, connector mappings, themes, terms and conditions versions, security questions) is deleted: when the tenant holds something that a file would delete, a terminal is asked first, before anything is written, and the answer no sends nothing at all; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
     )
     .addOption(
       new Option(
@@ -28,13 +28,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-y, --yes',
-        'Do not ask for confirmation before the managed or the sync configuration of the tenant is replaced. Only a push of openidm/config/managed or openidm/config/sync asks, and only when the tenant holds managed object types or connector mappings that the file lacks (they are deleted); without a terminal, as with --stdin, it refuses in that case unless -y or -d is given.'
+        'Do not ask for confirmation before the push deletes anything. Only a push of one of the configurations above asks, and only when the tenant holds something that the file lacks; without a terminal, as with --stdin, it refuses in that case unless -y or -d is given.'
       )
     )
     .addOption(
       new Option(
         '-d, --dry-run',
-        'Send nothing: list the raw configurations that a push would write, check that each file can be read, and for openidm/config/managed and openidm/config/sync show which managed object types or connector mappings it would replace, add and delete.'
+        'Send nothing: list the raw configurations that a push would write, check that each file can be read, and for the configurations above show what it would replace, add and delete.'
       )
     )
     .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)

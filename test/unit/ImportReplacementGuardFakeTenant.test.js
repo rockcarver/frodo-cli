@@ -370,26 +370,30 @@ suite(
         TIMEOUT
       );
 
-      it(
-        'without -y a file with a schema is refused for it, and the refusal says what -y agrees to',
-        async () => {
-          put('managed.idm.json', WITH_SCHEMA);
+      it.each([
+        [
+          '-f',
+          ['-f', 'dir/managed/managed.idm.json'],
+          'file dir/managed/managed.idm.json',
+        ],
+        ['-D', ['-D', 'dir'], 'directory dir'],
+      ])(
+        '%s without -y a file with a schema is refused for it, and the deletions are listed too, so that nobody gives -y without having seen them',
+        async (_, args, source) => {
+          put('dir/managed/managed.idm.json', WITH_SCHEMA);
 
           const { code, output } = await run([
             'idm',
             'schema',
             'object',
             'import',
-            '-f',
-            'managed.idm.json',
+            ...args,
           ]);
 
           expect(code).toBe(1);
-          expect(output).toContain(
-            'It also agrees to the deletion of the managed object types that the import lacks: --dry-run shows them.'
-          );
+          expect(output).toContain(TYPES_REFUSAL(source));
+          expect(output).toContain('- alpha_user');
           expect(output).toContain('Import aborted.');
-          expect(reads()).toEqual([]);
           expect(writes()).toEqual([]);
         },
         TIMEOUT
