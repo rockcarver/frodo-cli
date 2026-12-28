@@ -360,6 +360,8 @@ aborted) in one step. The promotion of Advanced Identity Cloud itself
 
 #### Frodo in CI pipelines: guarantee non-interactive runs
 
+[Frodo in CI](../docs/FRODO_IN_CI.md) says what a pipeline needs: the login variables and scopes, exit codes, confirmations, secrets, the layout of a pulled tree, the order of pushes and a GitHub Actions example.
+
 Frodo is interactive by design: on a terminal it can prompt for missing
 input and offer pickers for the tenant's live configuration. In an
 automated pipeline that is exactly what you do NOT want -- a command that
