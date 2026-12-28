@@ -643,6 +643,47 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
     );
 
     it(
+      'a client whose secret a secret label supplies gets no variable, and a push of it warns when no secret store of the realm maps the label',
+      async () => {
+        const run = await tenant({
+          agents: {
+            alpha: {
+              OAuth2Client: [
+                agent('label-client', {
+                  coreOAuth2ClientConfig: {
+                    clientType: 'Confidential',
+                    secretLabelIdentifier: 'zion',
+                  },
+                  advancedOAuth2ClientConfig: {
+                    tokenEndpointAuthMethod: 'client_secret_basic',
+                  },
+                }),
+              ],
+            },
+          },
+          secretStores: {
+            stores: [{ _id: 'matrix-store', type: 'FileSystemSecretStore' }],
+            mappings: {},
+          },
+        });
+        const pulled = await pull(run, 'oauth-clients', ...target());
+        expect(pulled.code).toBe(0);
+        expect(pulled.output).not.toContain('CLIENT_SECRET');
+
+        taken();
+        const pushed = await push(run, 'oauth-clients');
+
+        expect(pushed.code).toBe(0);
+        const [sent] = bodies();
+        expect(sent.coreOAuth2ClientConfig.userpassword).toBeNull();
+        expect(pushed.output).toContain(
+          "OAuth2 clients 'alpha/label-client': no secret store of the realm maps the secret label am.applications.oauth2.client.zion.secret"
+        );
+      },
+      TIMEOUT
+    );
+
+    it(
       'a push fills the variables from the environment of the process too, and the deprecated oauth2-agents does the same',
       async () => {
         const run = await tenant({ agents: confidential() });

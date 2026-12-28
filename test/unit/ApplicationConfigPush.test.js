@@ -90,6 +90,23 @@ describe('which realm and which application', () => {
     );
   });
 
+  test('what the library tells of an application that it wrote is a warning, and no failure', async () => {
+    put('realms/alpha/applications/One/application.json');
+    push.mockResolvedValue([
+      {
+        id: 'alpha/One',
+        notices: ['no secret store of the realm maps the secret label zion'],
+      },
+    ]);
+
+    expect(await configManagerImportApplications()).toBe(true);
+
+    expect(console_.printMessage).toHaveBeenCalledWith(
+      "application 'alpha/One': no secret store of the realm maps the secret label zion",
+      'warn'
+    );
+  });
+
   test('a named application of the one realm folder that holds applications, the folder root read as the realm /', async () => {
     put('realms/root/applications/One/application.json');
 
