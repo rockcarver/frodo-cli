@@ -612,31 +612,29 @@ describe('secretstore import', () => {
       expect(summary()).toContain('1 of 2 secret stores failed');
     });
 
-    test('a secret store whose mapping failed counts once, as failed, although the library also reports it as imported', async () => {
+    test('a secret store with refused mappings counts once, as failed, and every refused mapping is printed', async () => {
       virtualFiles.set(
         file,
-        stores(store('a', 2), store('b', 2), store('c', 0), store('d', 1))
+        stores(store('a', 2), store('b', 2), store('c', 0))
+      );
+      const refused = new FrodoError(
+        'Error importing alpha realm secret store b',
+        [
+          new FrodoError('Error importing secret mapping zion.one', [
+            new Error('refused one'),
+          ]),
+          new FrodoError('Error importing secret mapping zion.two', [
+            new Error('refused two'),
+          ]),
+        ]
       );
       importSecretStores()
         .mockReset()
         .mockImplementation(async (data, _global, _id, _type, callback) => {
-          // a: imported with both mappings
-          callback(undefined, { ...data.secretstore.a });
-          // b: a mapping failed, the library reports the error and then the store with the mappings done so far
-          callback(
-            new FrodoError('Error importing secret store mapping b-m1', [
-              new Error('could not import b-m1'),
-            ])
-          );
-          callback(undefined, { _id: 'b', mappings: [{ _id: 'b-m0' }] });
-          // c: no mappings, imported
-          callback(undefined, { _id: 'c', mappings: [] });
-          // d: the whole store failed
-          callback(
-            new FrodoError('Error importing secret store d', [
-              new Error('boom'),
-            ])
-          );
+          callback(undefined, data.secretstore.a);
+          // a store of which a mapping was refused is reported once, as one error that names each of them
+          callback(refused);
+          callback(undefined, data.secretstore.c);
           return [];
         });
 
@@ -644,8 +642,10 @@ describe('secretstore import', () => {
         false
       );
 
+      expect(printError).toHaveBeenCalledTimes(1);
+      expect(printError.mock.calls[0][0]).toBe(refused);
       expect(summary()).toBe(
-        '2 of 4 secret stores failed:\n  - Error importing secret store mapping b-m1: could not import b-m1\n  - Error importing secret store d: boom'
+        '1 of 3 secret stores failed:\n  - Error importing alpha realm secret store b: refused one'
       );
     });
 

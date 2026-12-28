@@ -54,7 +54,8 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {object[]} [options.cimdProfiles] CIMD profiles in the plain shape the fake serves, stores and deletes (default: the type's endpoints answer 404)
  * @param {boolean} [options.cimdCompleteOnCreate] makes a create of a CIMD profile answer with it completed by defaults, as the server does, while an update stores exactly what it is sent
  * @param {object[]} [options.features] IDM features the registry serves (`_id`, `installedVersion`, `availableVersions`, `validate`: the body the validate action answers with), reads and validate only (default: the registry answers 404)
- * @param {{ managed?: object, 'repo.ds'?: object }} [options.idmConfig] the IDM configuration `config/managed` and `config/repo.ds` answer with on a read; a write to them answers 500 (default: they answer 404)
+ * @param {{ managed?: object, 'repo.ds'?: object }} [options.idmConfig] the IDM configuration `config/managed` and `config/repo.ds` answer with on a read; a write to them answers 500, unless `idmConfigWrites` is set (default: they answer 404)
+ * @param {boolean} [options.idmConfigWrites] a `PUT` of `config/managed` or `config/repo.ds` replaces what `idmConfig` holds and answers with its body
  * @param {object} [options.cookieDomains] the cookie domains of a Cloud tenant (`{ domains: [...] }`), which the fake serves as `GET /environment/cookie-domains`, replaces with the body of a `PUT` to it and answers with that body; the request log holds the body (default: the route answers 404, and a write only with `acceptWrites`)
  * @param {{ enforced?: object, 'report-only'?: object }} [options.contentSecurityPolicy] the content security policies of a Cloud tenant (each a JSON object), which the fake serves as `GET /environment/content-security-policy/enforced` and `.../report-only` (a policy that the object does not hold answers 404), replaces with the body of a `PUT` to the same path (a `PUT` creates a policy that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body; the request log holds the body (default: the routes answer 404)
  * @param {string[]} [options.recordHeaders] names of request headers (`content-type`, `accept-api-version`, `if-match`, ...) whose values the request log adds to each line as `headers`, for the requests that carried them (default: the lines hold `method`, `url` and `body` only)
@@ -124,6 +125,7 @@ export async function startFakeAm({
   cimdRootDenied,
   features,
   idmConfig,
+  idmConfigWrites,
   idmEntities,
   cookieDomains,
   telemetry,
@@ -360,6 +362,7 @@ export async function startFakeAm({
       ...(managedObjectsStore ? { FAKE_AM_MANAGED_OBJECTS_STORE: '1' } : {}),
       ...(emptyCollections ? { FAKE_AM_EMPTY_COLLECTIONS: '1' } : {}),
       ...(acceptWrites ? { FAKE_AM_ACCEPT_WRITES: '1' } : {}),
+      ...(idmConfigWrites ? { FAKE_AM_IDM_CONFIG_WRITES: '1' } : {}),
       ...(nodes ? { FAKE_AM_NODES_FILE: written('nodes.json', nodes) } : {}),
       ...(samlProviders
         ? { FAKE_AM_SAML_FILE: written('saml.json', samlProviders) }

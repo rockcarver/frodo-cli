@@ -15,9 +15,9 @@ const {
 
 /**
  * `frodo config pull apps` and then `frodo config push apps` over the tree that the pull wrote, the real CLI of this checkout
- * against a fake tenant and the real library: what a pull writes is what a push takes. The secrets are not in the tree (ESV
- * references, which the tenant holds, and a variable for the client secret), and a second push sends the same writes as the
- * first. Skipped on Windows: the CLI binary shim is a shell script.
+ * against a fake tenant and the real library: what a pull writes is what a push takes. The secrets are not in the tree (an
+ * ESV reference for the connector, which the tenant holds, and variables for the client secret and the secret of the SAML
+ * provider), and a second push sends the same writes as the first. Skipped on Windows: the CLI binary shim is a shell script.
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 const TIMEOUT = 120000;
@@ -216,20 +216,26 @@ suite('config pull apps, then config push apps (fake tenant)', () => {
         expect(tree).not.toContain(secret);
         expect(pulled.output).not.toContain(secret);
       }
-      // what a push needs: the ESVs that the references name, and the variable of the client secret
+      // what a push needs: the ESV that the reference of the connector names, and the variables of the client secret and of
+      // the secret of the SAML provider, in which AM substitutes no reference
       const variables = [...tree.matchAll(/&\{(esv\.[^}|]+)/g)].map((match) =>
         match[1].replaceAll('.', '-')
       );
-      expect(variables).toHaveLength(2);
+      expect(variables).toHaveLength(1);
       const [variable] = tree.match(/APP_ALPHA_[A-Z0-9_]+_CLIENT_SECRET\w*/);
+      const [ofProvider] = tree.match(/SAML_PROVIDERS_ALPHA_[A-Z0-9_]+/);
       const push = () =>
         run(['push', 'apps'], {
-          env: { [variable]: '<portal secret>' },
+          env: {
+            [variable]: '<portal secret>',
+            [ofProvider]: '<sae secret>',
+          },
           fake: { variables, secrets: [] },
         });
 
       const first = await push();
       expect(first.output).not.toContain('<portal secret>');
+      expect(first.output).not.toContain('<sae secret>');
       expect(first.code).toBe(0);
       const names = first.writes.map(({ line }) => line);
       for (const written of [
@@ -243,6 +249,9 @@ suite('config pull apps, then config push apps (fake tenant)', () => {
       ]) {
         expect(names.some((line) => written.test(line))).toBe(true);
       }
+      expect(
+        first.writes.find(({ line }) => line.includes('saml2/hosted')).body
+      ).toContain('<sae secret>');
       // the record is the last write
       expect(names.at(-1)).toMatch(/alpha_application\/portal-id/);
       // the literal ${ of a text arrives as it was

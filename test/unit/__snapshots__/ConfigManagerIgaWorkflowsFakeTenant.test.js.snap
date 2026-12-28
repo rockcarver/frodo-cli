@@ -3837,7 +3837,8 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: o
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: placeholders of the JSON files are filled from -E and the environment of the process, a script is sent as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
+Values were taken from these environment variables: TWO",
   "stdout": "",
 }
 `;

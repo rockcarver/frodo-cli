@@ -1025,6 +1025,59 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
+    test.each([
+      ['a made-up finding id', 'SEC-ATH-00000000'],
+      ['the finding id of the realm that it was copied from', undefined],
+    ])(
+      'an entry that was copied to another realm, with %s, is refused, and nothing is written there',
+      async (_what, findingId) => {
+        const fake = await tenant({ realms: ['alpha', 'bravo'] });
+        const mitigate = await frodo('mitigate', fake, ['-a', '-y'], {
+          realm: 'alpha',
+        });
+        expect(mitigate.code).toBe(0);
+        // the other realm has the flag on by itself
+        const current = settings();
+        current.trees[FLAG] = true;
+        const answer = await fetch(
+          `${fake.host}/json/realms/root/realms/bravo/realm-config/authentication`,
+          { method: 'PUT', body: JSON.stringify(current) }
+        );
+        expect(answer.ok).toBe(true);
+        const writes = fake.writes().length;
+        const document = journal();
+        const [entry] = document.journal.entries;
+        const copied = findingId ?? entry.findingId;
+        document.journal.entries.push({
+          ...entry,
+          id: 'another-entry',
+          run: 'another-run',
+          findingId: copied,
+          realm: '/bravo',
+          subject: { ...entry.subject, id: '/bravo' },
+        });
+        fs.writeFileSync(journalPath(), JSON.stringify(document));
+
+        const result = await frodo('revert', fake, [
+          '-i',
+          entry.findingId,
+          '-i',
+          copied,
+          '-y',
+        ]);
+
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain(
+          'is not the id of a finding of the object that it names'
+        );
+        const written = fake.writes().slice(writes);
+        expect(written.map((write) => write.url)).toEqual([
+          expect.stringContaining('/realms/alpha/'),
+        ]);
+      },
+      TIMEOUT
+    );
+
     test(
       'a setting that was changed since is left alone',
       async () => {
@@ -1120,54 +1173,36 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
-    /** A second entry that can be put back, of another run and finding, beside the one of the mitigation. */
-    function secondEntry(entry) {
-      const document = journal();
-      document.journal.entries.push({
-        ...entry,
-        id: 'second-entry',
-        run: 'second-run',
-        findingId: 'SEC-ATH-0000000B',
-      });
-      fs.writeFileSync(journalPath(), JSON.stringify(document));
-    }
-
     test.each([
-      ['the object of the second entry', ['-y'], 'settings', 8],
-      ['the object of the second entry, in a dry run', ['-d'], 'settings', 8],
+      ['the object of the second entry', ['-y'], 'settings', 7],
+      ['the object of the second entry, in a dry run', ['-d'], 'settings', 7],
       [
         'the object of the second entry, with failures allowed',
         ['-y', '--allow-failures'],
         'settings',
-        8,
+        7,
       ],
-      ['the environment for the second entry', ['-y'], 'environment', 4],
+      ['the environment for the second entry', ['-y'], 'environment', 6],
     ])(
       'when %s cannot be read, nothing is put back and the run fails',
       async (_what, args, what, nth) => {
-        // a mitigation with -a reads the settings six times and the environment twice; then each entry reads each once
-        const { fake, entry } = await mitigated({
+        // a mitigation with -a of two realms reads the settings of each six times and the environment four times;
+        // then each entry reads each once, that of alpha before that of bravo
+        const { fake, both } = await mitigatedRealms({
           failRequests: [
             {
               method: 'GET',
               path:
                 what === 'settings'
-                  ? '/realms/alpha/realm-config/authentication'
+                  ? '/realms/bravo/realm-config/authentication'
                   : '/environment/info',
               nth,
             },
           ],
         });
-        secondEntry(entry);
         const writes = fake.writes().length;
         const before = fs.readFileSync(journalPath(), 'utf8');
-        const result = await frodo('revert', fake, [
-          '-i',
-          entry.findingId,
-          '-i',
-          'SEC-ATH-0000000B',
-          ...args,
-        ]);
+        const result = await frodo('revert', fake, [...both, ...args]);
         expect(result.code).toBe(1);
         expect(result.stderr).toContain(
           'Nothing was asked and nothing was changed'

@@ -15,12 +15,17 @@ variable named in its file (APP_<REALM>_<CLIENT ID>_CLIENT_SECRET); an
 application whose variable is not set, or a confidential client that needs a
 secret and whose file holds none, is not imported. A file without a secret, of a
 client that needs none, is sent with a userpassword of null: Cloud keeps the
-secret that it has stored, and a new client is created without one. A key set
-that a pull replaced by a variable (\${APP_<REALM>_<CLIENT ID>_JWKSET}) is filled
-from that variable, which holds the key set as JSON text. The ESVs that the
-files refer to have to exist in the target. Members, owners and roles of an
-application, and the glossary values and request forms of Identity Governance
-tenants, are never changed.
+secret that it has stored, and a new client is created without one. A client
+whose secret a secret label supplies needs none (it has a secretLabelIdentifier,
+signs in with client_secret_basic or client_secret_post and signs and encrypts
+no token with its secret); a warning says so when no secret store of the realm
+maps the label. A key set that a pull replaced by a variable
+(\${APP_<REALM>_<CLIENT ID>_JWKSET}) is filled from that variable, which holds
+the key set as JSON text. A secret of a SAML provider is filled from the
+variable that its file holds; a reference to an ESV at one refuses the
+application. The ESVs that the files refer to have to exist in the target.
+Members, owners and roles of an application, and the glossary values and request
+forms of Identity Governance tenants, are never changed.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM

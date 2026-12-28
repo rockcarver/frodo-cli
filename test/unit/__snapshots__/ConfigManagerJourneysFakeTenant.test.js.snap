@@ -50111,7 +50111,8 @@ exports[`config pull and push of journeys against a fake tenant push: a value of
 {
   "stderr": "Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
-• Finished importing alpha realm journeys",
+• Finished importing alpha realm journeys
+Values were taken from these environment variables: HOST",
   "stdout": "",
 }
 `;

@@ -12,7 +12,10 @@ export default function setup() {
   const program = new FrodoCommand('frodo config pull saml');
 
   program
-    .description('Export saml.')
+    .summary('Export saml.')
+    .description(
+      'Export saml.\n\nA secret of a provider is not written: the file has a variable ${SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>_<CHECKSUM>} in its place, which the command names and push saml fills from the variable of that name. AM substitutes no reference to an ESV in a SAML provider, so none is written. The password of basic authentication of a remote provider that a secret label supplies is left out where the realm maps the label.'
+    )
     .addOption(
       selectorOption(
         '-i, --entity-id <id>',

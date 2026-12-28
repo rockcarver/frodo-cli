@@ -538,6 +538,7 @@ const promotion = promotionScript && {
 };
 const emptyCollections = process.env.FAKE_AM_EMPTY_COLLECTIONS === '1';
 const acceptWrites = process.env.FAKE_AM_ACCEPT_WRITES === '1';
+const idmConfigWrites = process.env.FAKE_AM_IDM_CONFIG_WRITES === '1';
 const logApiKeys = readJson(process.env.FAKE_AM_LOG_API_KEYS_FILE);
 const logEvents = readJson(process.env.FAKE_AM_LOG_EVENTS_FILE);
 const oauth2Clients = (process.env.FAKE_AM_OAUTH2_CLIENTS ?? '')
@@ -2976,6 +2977,10 @@ const server = http.createServer((req, res) => {
     if (idmConfig && /\/openidm\/config\/(managed|repo\.ds)$/.test(pathname)) {
       const name = pathname.split('/').pop();
       if (req.method === 'GET' && idmConfig[name] !== undefined) {
+        return send(200, idmConfig[name]);
+      }
+      if (req.method === 'PUT' && idmConfigWrites) {
+        idmConfig[name] = JSON.parse(body);
         return send(200, idmConfig[name]);
       }
       return send(500, {

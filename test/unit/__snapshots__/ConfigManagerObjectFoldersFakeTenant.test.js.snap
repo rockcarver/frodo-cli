@@ -4182,7 +4182,8 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once the environment of the process has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Values were taken from these environment variables: ZION_NUM",
   "stdout": "",
 }
 `;
@@ -7245,7 +7246,8 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once the environment of the process has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Values were taken from these environment variables: ZION_NUM",
   "stdout": "",
 }
 `;
@@ -10367,7 +10369,8 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once the environment of the process has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Values were taken from these environment variables: ZION_NUM",
   "stdout": "",
 }
 `;

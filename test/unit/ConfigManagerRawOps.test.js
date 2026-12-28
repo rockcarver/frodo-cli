@@ -26,6 +26,7 @@ import {
 
 const exportRawConfig = jest.fn();
 const importRawConfig = jest.fn();
+const replaceRawConfigSecrets = jest.fn();
 const readJsonFile = jest.fn();
 const saveJsonToFile = jest.fn();
 const getFilePath = jest.fn();
@@ -52,7 +53,11 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       isBase64Encoded: jest.fn(),
     },
     realm: { readRealms: jest.fn() },
-    rawConfig: { exportRawConfig, importRawConfig },
+    rawConfig: {
+      exportRawConfig,
+      importRawConfig,
+      replaceRawConfigSecrets,
+    },
   },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
@@ -101,6 +106,11 @@ beforeEach(() => {
     _id: apiPath,
   }));
   importRawConfig.mockResolvedValue({});
+  // no secret in what the tenant answers, so what the library gives back is what it was given
+  replaceRawConfigSecrets.mockImplementation((apiPath, data) => ({
+    data,
+    notices: [],
+  }));
 });
 
 afterEach(() => {
@@ -123,6 +133,74 @@ const LISTED = {
   overrides: { url: 'https://zion.example.com/override' },
   pushApiVersion: { protocol: '2.0', resource: '1.0' },
 };
+
+describe('pull raw and secrets', () => {
+  const replaced = () =>
+    replaceRawConfigSecrets.mockImplementation((apiPath) => ({
+      data: { _id: apiPath, password: '${RAW_VARIABLE}' },
+      notices: ['the notice of one variable'],
+    }));
+  const warnings = () =>
+    printMessage.mock.calls
+      .filter(([, kind]) => kind === 'warn')
+      .map(([text]) => String(text));
+
+  test.each([
+    ['writes to a file', false],
+    ['prints with --stdout', true],
+  ])(
+    '%s what the library gives back for the answer, and says each variable',
+    async (_how, stdout) => {
+      replaced();
+
+      expect(
+        await configManagerExportRaw(
+          undefined,
+          false,
+          '/openidm/config/a',
+          stdout
+        )
+      ).toBe(true);
+
+      expect(replaceRawConfigSecrets).toHaveBeenCalledWith(
+        '/openidm/config/a',
+        { _id: '/openidm/config/a' }
+      );
+      const out = stdout ? documents()[0] : saved[0].object;
+      expect(out).toEqual({
+        _id: '/openidm/config/a',
+        password: '${RAW_VARIABLE}',
+      });
+      expect(warnings()).toEqual([
+        "raw config '/openidm/config/a': the notice of one variable",
+      ]);
+    }
+  );
+
+  test.each([
+    ['a file', false],
+    ['standard output', true],
+  ])(
+    'gives nothing to %s for a configuration that the library refuses, and fails',
+    async (_what, stdout) => {
+      replaceRawConfigSecrets.mockImplementation(() => {
+        throw new Error('No file is written for it');
+      });
+
+      expect(
+        await configManagerExportRaw(
+          undefined,
+          false,
+          '/openidm/config/a',
+          stdout
+        )
+      ).toBe(false);
+
+      expect(saved).toEqual([]);
+      expect(documents()).toEqual([]);
+    }
+  );
+});
 
 describe('pull raw without the new options', () => {
   test('hands every item of the file to the library as it is, and saves what the library answers as it is', async () => {

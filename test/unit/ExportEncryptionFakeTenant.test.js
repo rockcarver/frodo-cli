@@ -40,6 +40,7 @@ const tenant = () => ({
   journey: 'service-account',
   realms: ['alpha', 'bravo'],
   acceptWrites: true,
+  idmConfigWrites: true,
   agents: {
     alpha: {
       IdentityGatewayAgent: [
@@ -258,7 +259,7 @@ suite('the export files that the command line writes from a read', () => {
   );
 
   test(
-    'idm schema property export encrypts a secret default',
+    'idm schema property export encrypts a secret default, and an import of the file sends it again',
     async () => {
       const run = await frodo('idm schema property export', [
         '-o',
@@ -273,6 +274,102 @@ suite('the export files that the command line writes from a read', () => {
       const [name] = Object.keys(files);
       expect(JSON.parse(files[name]).default).toHaveProperty('$frodoSecret');
       expectNothingInTheClear(files);
+
+      // the import merges the definition into the managed object, so it opens the entry itself
+      fs.rmSync(record, { force: true });
+      const imported = await frodo('idm schema property import', [
+        '-o',
+        'alpha_matrix',
+        '-p',
+        'apiKey',
+        '-f',
+        path.join(work, name),
+        '-y',
+      ]);
+      expect(imported.status).toBe(0);
+      // the question shows both definitions, and no secret of either
+      expect(imported.stderr).toContain('"type": "string"');
+      expect(imported.stderr).toContain('"default": "<redacted>"');
+      expect(imported.stderr).not.toContain(SCHEMA_SECRET);
+      const put = readRequests(record).find(
+        (request) =>
+          request.method === 'PUT' && request.url.includes('config/managed')
+      );
+      expect(
+        JSON.parse(put.body).objects[0].schema.properties.apiKey.default
+      ).toBe(SCHEMA_SECRET);
+    },
+    TIMEOUT
+  );
+
+  test.each([
+    [
+      'import of a file that holds its secret in the clear',
+      (file) => ['idm schema property import', ['-f', file, '-y']],
+    ],
+    [
+      'update',
+      () => ['idm schema property update', ['--description', 'zion', '-y']],
+    ],
+  ])(
+    'the question of idm schema property %s prints no secret',
+    async (_, command) => {
+      const file = path.join(work, 'apiKey.json');
+      fs.writeFileSync(
+        file,
+        JSON.stringify({ type: 'string', default: 'MARKER-FILE-SECRET-0001' })
+      );
+      const [words, options] = command(file);
+
+      const run = await frodo(words, [
+        '-o',
+        'alpha_matrix',
+        '-p',
+        'apiKey',
+        ...options,
+      ]);
+
+      expect(run.stderr).toContain('Proposed:');
+      expect(run.stderr).toContain('"default": "<redacted>"');
+      expect(run.stderr).not.toContain(SCHEMA_SECRET);
+      expect(run.stderr).not.toContain('MARKER-FILE-SECRET');
+    },
+    TIMEOUT
+  );
+
+  test(
+    'idm schema property import of an encrypted secret under another property name writes nothing',
+    async () => {
+      await frodo('idm schema property export', [
+        '-o',
+        'alpha_matrix',
+        '-p',
+        'apiKey',
+        '-D',
+        work,
+      ]);
+      const [name] = Object.keys(filesOf(work));
+
+      fs.rmSync(record, { force: true });
+      const imported = await frodo('idm schema property import', [
+        '-o',
+        'alpha_matrix',
+        '-p',
+        'otherKey',
+        '-f',
+        path.join(work, name),
+        '-y',
+      ]);
+      expect(imported.status).toBe(1);
+      expect(imported.stderr).toContain('cannot be opened there');
+      expect(
+        readRequests(record).filter((request) => request.method !== 'GET')
+      ).toEqual([
+        // the sign-in of the service account
+        expect.objectContaining({
+          url: expect.stringContaining('access_token'),
+        }),
+      ]);
     },
     TIMEOUT
   );

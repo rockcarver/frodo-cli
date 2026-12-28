@@ -235,7 +235,8 @@ async function pullCircles(
  * Export SAML configurations in fr-config-manager format:
  * `realms/<realm>/realm-config/saml/{hosted,remote}/<name>.json` for the providers and
  * `realms/<realm>/realm-config/saml/COT/<id>.json` for the circles of trust, as the file-set
- * functions of the library give them (a secret of a provider is written as a reference to an ESV).
+ * functions of the library give them (a secret of a provider is written as a variable: AM substitutes no reference to an
+ * ESV in a SAML provider).
  * Without a file (`null`) everything is exported: every provider and every circle of trust of
  * the realm that was given, or of every realm of the tenant (the root realm of an Identity Cloud
  * tenant has no SAML configuration and is left out); an entity id or the id of a circle of trust

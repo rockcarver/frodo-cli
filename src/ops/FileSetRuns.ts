@@ -411,13 +411,29 @@ export function namingLinkedFolders(
 }
 
 /**
+ * Warns with what the library tells of an object that a push wrote: nothing failed, but the object may not work as it is
+ * (a client whose secret label no secret store of the realm maps).
+ * @param {string} what the type, as the message names it
+ * @param {PushOutcome} outcome the outcome of the object
+ */
+export function printPushNotices(what: string, outcome: PushOutcome): void {
+  for (const notice of outcome.notices ?? []) {
+    printMessage(
+      `${what} ${shownIdInSingleQuotes(outcome.id)}: ${printable(notice)}`,
+      'warn'
+    );
+  }
+}
+
+/**
  * Runs a push of the library with the working directory as the place that it reads its files from, counting what it did in a
  * run that the caller owns (see {@link pullIntoFolder}).
  *
  * The push says what it did for every object in its outcomes: an outcome with an error is printed (the message and its
  * causes) and fails the run, and the other outcomes are not hidden by it. An outcome that was skipped (a realm that does not
  * offer the type) is a warning with the reason that the library gave: it is no failure, and no operation of the run is
- * counted for it. Success prints nothing.
+ * counted for it. What the library tells of an object that it wrote (its `notices`: it may not work as it is) is a warning
+ * for each, and no failure. Success prints nothing else.
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: each outcome is one operation. Without it nothing is counted and the answer says what happened
@@ -441,6 +457,7 @@ export async function pushIntoFolder<T extends PushOutcome = PushOutcome>(
   let succeeded = true;
   for (const outcome of outcomes) {
     report?.(outcome);
+    printPushNotices(what, outcome);
     if (outcome.error) {
       printError(outcome.error, header);
       run?.recordFailure(

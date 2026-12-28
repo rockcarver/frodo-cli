@@ -229,6 +229,103 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
       .tenantRequests()
       .filter((r) => r.method === 'PUT' && r.pathname === pathname);
 
+  describe('secrets', () => {
+    const SECRET = 'made-up-smtp-password';
+    const MAIL_PATH = '/openidm/config/external.email';
+    const MAIL = {
+      _id: 'external.email',
+      host: 'smtp.example.com',
+      auth: { enable: true, password: SECRET },
+      reference: { password: '&{esv.smtp.password}' },
+    };
+    // made when the test runs: no private key stands in a test source (core 0013)
+    const PEM = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .trim();
+    const SCRIPT_PATH = '/openidm/config/endpoint/keyed';
+    const secretRoutes = {
+      ...ROUTES,
+      [MAIL_PATH]: MAIL,
+      [SCRIPT_PATH]: { _id: 'endpoint/keyed', source: `var k = '${PEM}';` },
+    };
+    const VARIABLE = /^\$\{(RAW_[A-Z0-9_]+)\}$/;
+
+    it(
+      'writes a variable for a secret, names it, and push raw fills it back',
+      async () => {
+        const proxy = await tenant({ routes: secretRoutes });
+
+        const pulled = await pull(proxy, ['--path', MAIL_PATH]);
+
+        expect(pulled.code).toBe(0);
+        const file = 'raw/openidm/config/external.email.json';
+        const written = fs.readFileSync(path.join(work, file), 'utf8');
+        expect(written).not.toContain(SECRET);
+        const [, name] = readJson(file).auth.password.match(VARIABLE);
+        expect(readJson(file).reference).toEqual(MAIL.reference);
+        expect(pulled.stderr).toContain(name);
+        expect(pulled.stdout + pulled.stderr).not.toContain(SECRET);
+
+        const unfilled = await push(proxy, ['--path', MAIL_PATH]);
+        expect(unfilled.code).toBe(1);
+        expect(putsTo(proxy, MAIL_PATH)).toEqual([]);
+
+        const filled = await push(proxy, [
+          '--path',
+          MAIL_PATH,
+          '-E',
+          `${name}=${SECRET}`,
+        ]);
+        expect(filled.code).toBe(0);
+        expect(JSON.parse(putsTo(proxy, MAIL_PATH)[0].body).auth.password).toBe(
+          SECRET
+        );
+      },
+      TIMEOUT
+    );
+
+    it(
+      'prints the variable with --stdout, and standard output stays one JSON document',
+      async () => {
+        const proxy = await tenant({ routes: secretRoutes });
+
+        const { code, stdout, stderr } = await pull(proxy, [
+          '--stdout',
+          '--path',
+          MAIL_PATH,
+        ]);
+
+        expect(code).toBe(0);
+        expect(JSON.parse(stdout).auth.password).toMatch(VARIABLE);
+        expect(stdout + stderr).not.toContain(SECRET);
+        expect(filesBelow(work)).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'writes no file for a secret that no variable can stand for, pulls the other items and fails',
+      async () => {
+        const proxy = await tenant({ routes: secretRoutes });
+        writeRawFile([{ path: SCRIPT_PATH }, { path: '/openidm/config/ok1' }]);
+
+        const { code, stdout, stderr } = await pull(proxy, [
+          '--config-file',
+          'raw.json',
+        ]);
+
+        expect(code).toBe(1);
+        expect(filesBelow(work)).toEqual([
+          'raw.json',
+          'raw/openidm/config/ok1.json',
+        ]);
+        expect(stdout + stderr).toContain('No file is written for it');
+        expect(stdout + stderr).not.toContain(PEM.split('\n')[1]);
+      },
+      TIMEOUT
+    );
+  });
+
   describe('--stdout', () => {
     it(
       'prints the object of --path as one valid JSON document and nothing else, in colour or not, and writes no file',

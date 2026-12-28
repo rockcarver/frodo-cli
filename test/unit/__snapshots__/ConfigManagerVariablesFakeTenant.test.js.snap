@@ -2533,7 +2533,8 @@ exports[`config pull and push of the variables against a fake tenant variables p
 exports[`config pull and push of the variables against a fake tenant variables push: the value of a placeholder comes from -E, then --env-file, then the environment of the process (the one that only the process holds is filled from it): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push variables'. This feature may change without notice.
-✔ 4 variables pushed.",
+✔ 4 variables pushed.
+Values were taken from these environment variables: ESV_D_PROCESS",
   "stdout": "",
 }
 `;
