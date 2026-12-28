@@ -4,6 +4,15 @@ How to run frodo in a pipeline against PingOne Advanced Identity Cloud: log in, 
 
 Every `frodo config pull`, `push`, `migrate` and `promote` command is experimental: names, options, output and files can change in any release. Pin one exact version, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
 
+## Promotion or DCC
+
+You cannot simply push a change of [static configuration](#static-and-dynamic-configuration) to [UAT, staging or production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics). A pipeline gets it there in one of two ways:
+
+- **Promotion**: push to the development environment, then promote with `frodo config promote`, which moves all static configuration of all realms one environment up. Use it for the normal path of a release. See [Promote](#promote).
+- **Direct Configuration Control (DCC)**: open a session in the environment itself, push what you change, then apply the session or abort it. Use it for an urgent fix, or a change that cannot wait for the rest of what development holds, in an environment that has DCC. See [Direct Configuration Control](#direct-configuration-control-dcc).
+
+Dynamic configuration needs neither: push it to each environment.
+
 ## Pin a version
 
 ```console
@@ -41,7 +50,7 @@ Grant the `:*` scopes. With these variables frodo asks for the full scope of eac
 | `fr:idc:cookie-domain:*`, `fr:idc:content-security-policy:*` | `cookie-domains` and `csp`, which are also steps of `pull all` and `push all-static`                                                                              |
 | `fr:idc:telemetry:*`, `fr:iga:*`                             | `telemetry` and `iga-workflows`                                                                                                                                   |
 | `fr:idc:promotion:*`                                         | `config promote`                                                                                                                                                  |
-| `fr:idc:direct-configuration:session:*`                      | `dcc session` ([Direct Configuration Changes](#direct-configuration-changes-dcc))                                                                                 |
+| `fr:idc:direct-configuration:session:*`                      | `dcc session` ([Direct Configuration Control](#direct-configuration-control-dcc))                                                                                 |
 
 ## Exit codes and confirmations
 
@@ -56,8 +65,7 @@ Commands that delete, restart or promote ask first. Without a terminal they refu
 - `config push connector-mappings`, and `push all-static`, when the tenant holds connector mappings that the tree lacks (`--dry-run` lists them)
 - `config push secrets --prune` and `config push restart`
 - `config delete`, and the `delete` commands that delete many objects
-
-`esv apply` differs: it asks even with `FRODO_NO_PROMPT`, and can wait for an answer while the input of the job stays open. Always give it `-y`.
+- `esv apply`, when it finds updates to apply: it restarts services
 
 ## The tree
 
@@ -96,7 +104,7 @@ A push writes what the tree holds and does not delete an object because the tree
 
 ### Static and dynamic configuration
 
-Advanced Identity Cloud [promotes](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions.html) static configuration from environment to environment; staging and production do not take direct changes to it, except in a [DCC session](#direct-configuration-changes-dcc). Dynamic configuration, among it OAuth2 clients and SAML providers, is not promoted, so a pipeline pushes it to each environment ([which is which](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-faqs.html)).
+Advanced Identity Cloud [promotes](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions.html) static configuration from environment to environment; staging and production do not take direct changes to it, except in a [DCC session](#direct-configuration-control-dcc). Dynamic configuration, among it OAuth2 clients and SAML providers, is not promoted, so a pipeline pushes it to each environment ([which is which](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-faqs.html)).
 
 `config push all-static` pushes the static types, to the environment where you may change them. It skips a type whose folder is not in the tree, with a warning. There is no `push all`: each dynamic type has its own command (`oauth-clients`, `saml`, `apps`, `agents`, `authz-policies`, `variables`, `secrets` and so on).
 
@@ -197,14 +205,13 @@ jobs:
           APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET }}
 ```
 
-## Direct Configuration Changes (DCC)
+## Direct Configuration Control (DCC)
 
 With DCC you change the static configuration of an environment that otherwise takes no direct changes, without a promotion. You open a session, push, and then apply the session or abort it. `frodo dcc session` runs the session (`state`, `init`, `apply`, `abort`); the changes are made with `config push`. Ping's public references are the [API reference](https://apidocs.id.forgerock.io/), which names the scopes, and its sample tool [fr-config-manager](https://github.com/ForgeRock/fr-config-manager/tree/main/packages/fr-config-push), which has the same four session commands. Ask Ping Identity how to get DCC for an environment.
 
-### DCC or promotion
+### DCC beside promotion
 
-- Promote to bring what you built in development to the environments above it. A promotion [always takes all static configuration of all realms](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-faqs.html#can-i-partially-promote-configuration-or-promote-the-configuration-for-an-individual-realm).
-- Use DCC to change one environment without that: an urgent fix, or a change that cannot wait for the rest of what development holds.
+- A promotion [always takes all static configuration of all realms](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-faqs.html#can-i-partially-promote-configuration-or-promote-the-configuration-for-an-individual-realm). DCC changes one environment without that.
 - When you use both, make the DCC change in development too, and commit it. Else a later promotion overwrites it with what the environment below holds.
 
 ### Where it applies
