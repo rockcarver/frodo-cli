@@ -4,14 +4,20 @@ How to run frodo in a pipeline against PingOne Advanced Identity Cloud: log in, 
 
 Every `frodo config pull`, `push`, `migrate` and `promote` command is experimental: names, options, output and files can change in any release. Pin one exact version, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
 
-## Promotion or DCC
+## The delivery chain
 
-You cannot simply push a change of [static configuration](#static-and-dynamic-configuration) to [UAT, staging or production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics). A pipeline gets it there in one of two ways:
+A change is usually written in one environment and delivered, link by link, to production:
 
-- **Promotion**: push to the development environment, then promote with `frodo config promote`, which moves all static configuration of all realms one environment up. Use it for the normal path of a release. See [Promote](#promote).
-- **Direct Configuration Control (DCC)**: open a session in the environment itself, push what you change, then apply the session or abort it. Use it for an urgent fix, or a change that cannot wait for the rest of what development holds, in an environment that has DCC. See [Direct Configuration Control](#direct-configuration-control-dcc).
+```text
+sandbox -> development -> UAT -> staging -> production
+```
 
-Dynamic configuration needs neither: push it to each environment.
+- **Sandbox to development** is the first link: authors build in sandboxes, Git collects their work, and a pipeline pushes it to development. See [Sandbox to development](#sandbox-to-development).
+- **Development to UAT, staging and production** goes one of two ways, alternatives to each other. [Static configuration](#static-and-dynamic-configuration) cannot simply be [pushed there](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics).
+  - **Promotion**: `frodo config promote` moves all static configuration of all realms one environment up. Use it for the normal path of a release. See [Promote](#promote).
+  - **Direct Configuration Control (DCC)**: open a session in the environment itself, push what you change, then apply the session or abort it. Use it for an urgent fix, or a change that cannot wait for the rest of what development holds, in an environment that has DCC. See [Direct Configuration Control](#direct-configuration-control-dcc).
+
+Dynamic configuration is not promoted and needs no session: push it to each environment. Sandbox and UAT are add-ons, so your chain may be shorter.
 
 ## Pin a version
 
@@ -156,28 +162,109 @@ $ frodo config push secretstore-mappings -D config
 
 The first command reports the new mappings as failed, the last one writes them. `--allow-failures` also lets every other failure of the first command through, so read its summary, or run `push all-static` once more without it.
 
-## Promote
+## Sandbox to development
 
-`config promote` runs the promotion of Advanced Identity Cloud. It needs a service account, and `FRODO_HOST` set to the [upper environment](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-api.html) of the two.
+A [sandbox](https://docs.pingidentity.com/pingoneaic/tenants/environments-sandbox.html) takes changes like development does, but it is outside promotion, so a frodo push is the way across. Development takes direct changes to static and dynamic configuration: push `all-static`, then each dynamic type. A sandbox gets new platform features first, so it can hold settings that development does not know yet.
+
+### Git is where the authors meet
+
+1. Start from a sandbox that holds what `main` holds. A pull overwrites files, so a sandbox that is behind takes your branch back to older contents.
+2. Work in the sandbox, then pull it over a branch. `zion` is the connection profile of the sandbox here:
+
+   ```console
+   $ frodo config pull all -D config zion
+   ```
+
+3. Read the diff and open a pull request. The pull takes all that the sandbox holds, experiments included.
+4. After the merge, the pipeline pushes `main` to development.
+
+To bring a sandbox up to `main`, push `main` to it with the commands of [the job](#a-github-actions-example-for-development). A push does not remove what others removed: delete that in your sandbox too, or [rebuild it](#rebuild-a-sandbox), or your next pull brings it back. Without a sandbox, authors work in development and pull from it, and the chain starts there.
+
+### What differs between environments
+
+The tree is one for every environment, and each job brings the values of its own:
+
+- A pull writes secrets as `${...}` variables. Give every push the values of its environment ([Secrets](#secrets)).
+- In static configuration, use `&{esv.name}`. Each environment holds its own value of the ESV, which `push variables` and `push secrets` set.
+- For another value of dynamic configuration, such as a redirect URI, an override in a config file makes the pull write a variable. `pull oauth-clients` takes one for the clients that no application owns, `overrides/oauth2-agents.json` here:
+
+  ```json
+  {
+    "alpha": {
+      "OAuth2Client": [
+        {
+          "id": "matrix-client",
+          "overrides": {
+            "coreOAuth2ClientConfig": {
+              "redirectionUris": ["${MATRIX_REDIRECT_URI}"]
+            }
+          }
+        }
+      ]
+    }
+  }
+  ```
+
+  ```console
+  $ frodo config pull oauth-clients --config-file overrides/oauth2-agents.json -D config zion
+  ```
+
+  A pull with such a file writes only what the file lists, so run it after `pull all`, and keep the file outside `config/`, where `pull all` would read it and pull only what it lists. `pull apps` takes no overrides: do not commit a sandbox value in the files of an application.
+
+### Removals do not travel
+
+A pull adds and overwrites files, and a push writes what the tree holds. So an object that you delete in the sandbox stays in the tree and in development, apart from the cases in [Deletions and differences](#deletions-and-differences).
+
+To see what is gone, pull the sandbox into an empty folder and let Git compare. The layout file, and the lists that `pull all` reads, go along:
 
 ```console
-$ frodo config promote dry-run --full --yes
-$ frodo config promote run --full --yes
+$ mkdir ../fresh && cp config/*.json ../fresh/
+$ frodo config pull all -D ../fresh zion
+$ git diff --no-index --name-status --diff-filter=D config ../fresh
 ```
 
-- `--full` locks both environments, runs, waits and unlocks. Without `--full` or `--wait`, `0` only means that the request was accepted.
-- A promotion that still runs when the wait ends (45 minutes unless `--timeout` says otherwise), or a job that is cancelled, leaves the lock in place. The command prints how to find and release it.
-- `--yes` does not answer the question about encrypted secrets; `-I` does.
-- `status`, `lock-status` and `report` print text, not JSON.
+Each line is a file of the tree that the sandbox no longer has. Trust the list only when the pull exits with `0` and you pulled every kind that the tree holds: `telemetry` and `iga-workflows` have commands of their own, and a type that is pulled from a list needs the list. Then `git rm` those files, or the job pushes the objects again.
 
-## A GitHub Actions example
+Then delete those objects in development by name. Write the commands into `removals.sh` in the same pull request; the job runs the file when a push to `main` changes it:
 
-It pushes the committed tree `config/` to a development environment. For a new environment or a new secret label, use the order above.
+```bash
+frodo journey delete -i matrix "$FRODO_HOST" alpha
+frodo oauth client delete -i zion-client "$FRODO_HOST" alpha
+frodo email template delete -i zion "$FRODO_HOST"
+```
+
+- Deleting one object by name asks nothing for these. Applications (`app delete -n`), scripts (`script delete -i`) and other kinds have `delete` commands of their own; run one with `-h`.
+- Delete what names an object before the object. A journey that something still names is not deleted.
+- A delete of what is not there exits with `1`. Replace the content of `removals.sh` each time, do not add to it.
+- If a run of the job fails before its last step, re-run that run: a later push does not run the file.
+
+Having frodo delete what Git shows as removed [is planned](https://github.com/rockcarver/frodo-cli/issues/1911).
+
+### Rebuild a sandbox
+
+To start a sandbox again from what `main` holds, empty it and push. `config delete` is experimental, cannot be undone, and deletes the configuration of the tenant and of every realm except the root realm:
+
+```console
+$ frodo config delete --all --reset --preset sandbox --dry-run zion
+$ frodo config delete --all --reset --preset sandbox zion
+```
+
+- Commit what you want to keep, then read the dry run and check which tenant it names.
+- The second command asks you to type the host name. Do not give it `-y`, and keep it out of pipelines.
+- `--preset sandbox` keeps the log exporters, CORS, the cookie domains, the email provider and the `baseurl` service of each realm. The values of ESV secrets stay too.
+- `config reset` alone does not empty a tenant: it returns settings to their defaults and deletes nothing.
+
+Then push `main` as to a new environment, in the [push order](#push-order).
+
+### A GitHub Actions example for development
+
+It pushes `config/` after every merge to `main`, then runs `removals.sh` if the merge changed it. Keep the steps of the types that your tree holds, and give each step the values of the variables in its files. For a new environment or a new secret label, use the [push order](#push-order).
 
 ```yaml
-name: Push configuration
+name: Deliver to development
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -195,15 +282,44 @@ jobs:
       FRODO_NO_UPDATE_CHECK: '1'
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 26
       - run: npm install --global @rockcarver/frodo-cli@5.0.0
+      - run: frodo config push variables -D config
+      - run: frodo config push secrets -D config
+      - run: frodo esv apply -y
       - run: frodo config push all-static -D config
-      - run: frodo config push oauth-clients -D config
+      - name: Push the dynamic configuration
         env:
           APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET }}
+          MATRIX_REDIRECT_URI: ${{ vars.MATRIX_REDIRECT_URI }}
+        run: |
+          frodo config push oauth-clients -D config
+          frodo config push saml -D config
+          frodo config push apps -D config
+      - name: Delete what this change removed
+        run: |
+          if [ -f removals.sh ] && ! git diff --quiet ${{ github.event.before }} ${{ github.sha }} -- removals.sh; then
+            bash -e removals.sh
+          fi
 ```
+
+## Promote
+
+`config promote` runs the promotion of Advanced Identity Cloud. It needs a service account, and `FRODO_HOST` set to the [upper environment](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-api.html) of the two.
+
+```console
+$ frodo config promote dry-run --full --yes
+$ frodo config promote run --full --yes
+```
+
+- `--full` locks both environments, runs, waits and unlocks. Without `--full` or `--wait`, `0` only means that the request was accepted.
+- A promotion that still runs when the wait ends (45 minutes unless `--timeout` says otherwise), or a job that is cancelled, leaves the lock in place. The command prints how to find and release it.
+- `--yes` does not answer the question about encrypted secrets; `-I` does.
+- `status`, `lock-status` and `report` print text, not JSON.
 
 ## Direct Configuration Control (DCC)
 
