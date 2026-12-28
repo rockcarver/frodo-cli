@@ -64,10 +64,9 @@ const mapping = (name) => ({
 });
 const files = (mappings) => ({
   'audit/audit.json': JSON.stringify({ _id: 'audit', auditServiceConfig: {} }),
-  'kba/selfservice.kba.json': JSON.stringify({
-    _id: 'selfservice.kba',
-    minimumAnswersToDefine: 1,
-    questions: { 1: { en: 'q' } },
+  'email-provider/external.email.json': JSON.stringify({
+    _id: 'external.email',
+    host: 'smtp.example.com',
   }),
   ...Object.fromEntries(
     mappings.map((name) => [
@@ -170,7 +169,7 @@ suite(
     const THE_THREE_WRITES = [
       'PUT /openidm/config/audit',
       'PUT /openidm/config/sync',
-      'PUT /openidm/config/selfservice.kba',
+      'PUT /openidm/config/external.email',
     ];
 
     test(

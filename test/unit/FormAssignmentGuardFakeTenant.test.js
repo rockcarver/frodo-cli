@@ -150,11 +150,16 @@ suite(
             path: '/iga/governance/requestForms?',
             body: page(forms.map(({ id, name }) => ({ id, name }))),
           },
-          // the cleanup of the library: every assignment to a workflow
+          // the cleanup of the library asks for the assignments to workflows (`objectId sw "workflow"`), which the fake does not
+          // filter by itself
           {
             method: 'GET',
-            path: '/iga/governance/requestFormAssignments?',
-            body: page(forms.flatMap(assignmentsOf)),
+            path: 'objectId%20sw%20%22workflow%22',
+            body: page(
+              forms
+                .flatMap(assignmentsOf)
+                .filter(({ objectId }) => objectId.startsWith('workflow'))
+            ),
           },
           // the second read of the workflows is the one of the cleanup, which sees what the import wrote
           {

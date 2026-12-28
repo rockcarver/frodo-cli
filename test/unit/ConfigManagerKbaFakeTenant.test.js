@@ -191,8 +191,10 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
   const pull = (started, extra = [], options) =>
     cli(['config', 'pull', 'kba', ...extra], started, options);
+  // -y for the push, which asks before it deletes: the requests that these tests count are the ones of the push (the question
+  // and what it reads are ListReplacementGuardFakeTenant.test.js)
   const push = (started, extra = [], options) =>
-    cli(['config', 'push', 'kba', ...extra], started, options);
+    cli(['config', 'push', 'kba', '-y', ...extra], started, options);
 
   /** Every request of a run besides the login and the logout, as `METHOD path`. */
   const requestsOf = ({ record }) =>
@@ -390,7 +392,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         writeFile(FILE_TEXT);
 
         const { code, stdout, stderr } = await cli(
-          ['config-manager', 'push', 'kba'],
+          ['config-manager', 'push', 'kba', '-y'],
           started
         );
 

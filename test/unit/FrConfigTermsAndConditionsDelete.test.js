@@ -47,6 +47,8 @@ const idsOf = (body) => body.versions.map((entry) => entry.version);
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   // the module under test imports the runner of the file-set functions, which loads this class from the library
   FrodoError: class FrodoError extends Error {},
+  // the push of the same module asks before it replaces, and its guard reads the state
+  state: {},
   frodo: {
     utils: {
       getFilePath: (file) => file,

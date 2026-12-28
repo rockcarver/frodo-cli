@@ -27,7 +27,7 @@ const {
  * - --dry-run (with -y or without) sends no request but reads for ANY step, asks nothing, shows the plan of the mappings step, and
  *   names every other step that a push would run and says that it did not look at them.
  * The terminal side (the plan, n, y) is ConfigManagerPushAllStaticSyncGuard.pty.test.js. The tree is three steps: the audit
- * configuration (before the mappings in the order of the push), the mappings, and the KBA (after them).
+ * configuration (before the mappings in the order of the push), the mappings, and the email provider (after them).
  *
  * No tenant, no secrets, no master key, no terminal. Skipped on Windows: the CLI binary shim is a shell script.
  */
@@ -43,18 +43,14 @@ const mapping = (name) => ({
   target: `system/${name}/account`,
 });
 const AUDIT = { _id: 'audit', auditServiceConfig: {} };
-const KBA = {
-  _id: 'selfservice.kba',
-  minimumAnswersToDefine: 1,
-  questions: { 1: { en: 'q' } },
-};
+const EMAIL = { _id: 'external.email', host: 'smtp.example.com' };
 const MARKER = 'frodo-config-manager.json';
 
 /** What the requests of a push that wrote the three steps look like, without the login and the reads of the login. */
 const THE_THREE_WRITES = [
   'PUT /openidm/config/audit',
   'PUT /openidm/config/sync',
-  'PUT /openidm/config/selfservice.kba',
+  'PUT /openidm/config/external.email',
 ];
 
 suite(
@@ -94,10 +90,10 @@ suite(
         typeof content === 'string' ? content : JSON.stringify(content)
       );
     };
-    /** The folder: the audit configuration, the KBA, and a mapping folder for each name that is given. */
+    /** The folder: the audit configuration, the email provider, and a mapping folder for each name that is given. */
     const tree = (...mappings) => {
       put('audit/audit.json', AUDIT);
-      put('kba/selfservice.kba.json', KBA);
+      put('email-provider/external.email.json', EMAIL);
       for (const name of mappings) {
         put(`sync/mappings/${name}/${name}.json`, mapping(name));
       }
@@ -366,7 +362,7 @@ suite(
           expect(output).not.toContain('Refusing');
           expect(requests()).toEqual([
             'PUT /openidm/config/audit',
-            'PUT /openidm/config/selfservice.kba',
+            'PUT /openidm/config/external.email',
           ]);
         },
         TIMEOUT
@@ -390,7 +386,7 @@ suite(
           // the mapping that the tenant holds stays, and the one of the folder is added to it
           expect(syncBodies()).toEqual([['matrixToOracle', 'zionToMatrix']]);
           expect(writes()).toContain('PUT /openidm/config/audit');
-          expect(writes()).toContain('PUT /openidm/config/selfservice.kba');
+          expect(writes()).toContain('PUT /openidm/config/external.email');
         },
         TIMEOUT
       );
@@ -399,7 +395,7 @@ suite(
       // the step is the one failed step, nothing is read for the question, and only the two other steps write.
       const THE_TWO_OTHER_WRITES = [
         'PUT /openidm/config/audit',
-        'PUT /openidm/config/selfservice.kba',
+        'PUT /openidm/config/external.email',
       ];
 
       it.each([
@@ -568,7 +564,7 @@ suite(
           },
         ],
       };
-      /** More steps than the audit configuration and the KBA: the cookie domains (Cloud only) and the CORS configuration. */
+      /** More steps than the audit configuration and the email provider: the cookie domains (Cloud only) and the CORS configuration. */
       const moreSteps = () => {
         put('cookie-domains/cookie-domains.json', { domains: ['example.com'] });
         put('cors/cors-config.json', CORS);
@@ -612,7 +608,9 @@ suite(
           expect(output).toContain(
             'Looked at (see above): connector-mappings.'
           );
-          expect(notLooked(output)).toBe('audit, cookie-domains, cors, kba');
+          expect(notLooked(output)).toBe(
+            'audit, cookie-domains, cors, email-provider'
+          );
           expect(output).toContain('the dry run says nothing about them');
           expect(output).not.toContain('Refusing');
           expect(output).not.toContain('Continue?');
@@ -652,10 +650,14 @@ suite(
       it.each([
         [
           'cloud',
-          'audit, cookie-domains, cors, kba',
+          'audit, cookie-domains, cors, email-provider',
           ['GET /openidm/config/sync'],
         ],
-        ['forgeops', 'audit, cors, kba', ['GET /openidm/config/sync']],
+        [
+          'forgeops',
+          'audit, cors, email-provider',
+          ['GET /openidm/config/sync'],
+        ],
         // a classic deployment has no IDM: no read of the sync configuration, and no mappings step
         ['classic', 'cors', []],
       ])(
@@ -694,7 +696,9 @@ suite(
           // one reason, in one clause, and the step stays among the steps that a push would run and that were not looked at
           expect(output).toContain(APPLICATION_LAYOUT);
           expect(output).not.toContain('Looked at');
-          expect(notLooked(output)).toBe('audit, connector-mappings, kba');
+          expect(notLooked(output)).toBe(
+            'audit, connector-mappings, email-provider'
+          );
         },
         TIMEOUT
       );
@@ -712,7 +716,7 @@ suite(
             "Skipping connector-mappings: 'sync/mappings' not found"
           );
           expect(output).toContain(SKIPPED);
-          expect(notLooked(output)).toBe('audit, kba');
+          expect(notLooked(output)).toBe('audit, email-provider');
         },
         TIMEOUT
       );
@@ -810,7 +814,7 @@ suite(
             'The check of connector-mappings failed (see above).'
           );
           expect(output).not.toContain('Looked at');
-          expect(notLooked(output)).toBe('audit, kba');
+          expect(notLooked(output)).toBe('audit, email-provider');
           expect(output).toContain(
             '1 of 1 step failed:\n  - connector-mappings'
           );

@@ -531,7 +531,7 @@ suite(
           );
           expect(output).toContain('deleted (only on the tenant): matrix');
           expect(output).toContain(
-            'what else the import holds was not checked'
+            'what else it holds was not checked'
           );
           expect(sent().filter(({ method }) => method !== 'GET')).toEqual([]);
         },
