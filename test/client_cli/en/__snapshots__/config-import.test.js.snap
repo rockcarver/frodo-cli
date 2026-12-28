@@ -8,13 +8,15 @@ Import the full configuration from JSON.
 The configuration objects of Identity Management are written as they are, so
 what one holds a list of is deleted where the import lacks it: the managed
 object types of "managed", the connector mappings of "sync", the themes of
-"ui/themerealm", the versions of the terms and conditions of "selfservice.terms"
-and the security questions of "selfservice.kba". The import of IGA workflows
-also removes the request form assignments to workflow nodes that are gone after
-it. When the import would delete something, a terminal is asked first, before
-anything is sent, and the answer no sends nothing; without a terminal the
-command refuses, sends nothing and exits with code 1 (-y goes ahead without
-asking).
+"ui/themerealm", the versions of the terms and conditions of
+"selfservice.terms", the security questions of "selfservice.kba", the connector
+servers, clients and groups of "provisioner.openicf.connectorinfoprovider", and
+the organization privileges of "privilegeAssignments", "privileges" and
+"<realm>OrgPrivileges". The import of IGA workflows also removes the request
+form assignments to workflow nodes that are gone after it. When the import would
+delete something, a terminal is asked first, before anything is sent, and the
+answer no sends nothing; without a terminal the command refuses, sends nothing
+and exits with code 1 (-y goes ahead without asking).
 
 Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
 does not exist, comments included: it can stop AM from starting. The command

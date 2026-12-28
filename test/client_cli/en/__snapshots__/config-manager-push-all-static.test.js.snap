@@ -47,7 +47,8 @@ Options:
                           script text or configuration file. Never saved as a
                           default.
   -d, --dry-run           Send nothing for any step, and ask nothing. It shows
-                          what the managed objects, connector mappings, kba and
+                          what the managed objects, connector mappings,
+                          connector servers, organization privileges, kba and
                           terms and conditions steps would replace, add and
                           delete (the tenant holds it and the folder lacks it),
                           and checks the folders of the managed objects and of
@@ -67,18 +68,19 @@ Options:
                           has no metadata step: there the option has no effect,
                           and the command says so.
   -y, --yes               Do not ask for confirmation before the managed
-                          objects, connector mappings, kba and terms and
-                          conditions steps replace their configurations. The
-                          command asks first, before any step writes, for each
-                          of these steps only when the tenant holds what its
-                          folder lacks (managed object types, mappings, security
-                          questions, versions: they are deleted); without a
-                          terminal it refuses in that case, and sends nothing,
-                          unless -y or --dry-run is given. The mappings of a
-                          tree in the application layout, an empty folder of a
-                          step and a classic deployment ask nothing, and -y has
-                          no effect there. With --dry-run, -y has no effect
-                          either: nothing is sent.
+                          objects, connector mappings, connector servers,
+                          organization privileges, kba and terms and conditions
+                          steps replace their configurations. The command asks
+                          first, before any step writes, for each of these steps
+                          only when the tenant holds what its folder lacks
+                          (managed object types, mappings, connector servers,
+                          privileges, security questions, versions: they are
+                          deleted); without a terminal it refuses in that case,
+                          and sends nothing, unless -y or --dry-run is given.
+                          The mappings of a tree in the application layout, an
+                          empty folder of a step and a classic deployment ask
+                          nothing, and -y has no effect there. With --dry-run,
+                          -y has no effect either: nothing is sent.
   -h, --help              Help
   -hh, --help-more        Help with all options.
   -hhh, --help-all        Help with all options, environment variables, and
