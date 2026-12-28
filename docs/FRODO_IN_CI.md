@@ -218,6 +218,7 @@ With DCC you change the static configuration of an environment that otherwise ta
 
 - **Static configuration.** Dynamic configuration and ESVs you change in every environment without a session.
 - **An environment that takes no direct changes to static configuration** ([UAT, staging and production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics)) and has DCC, which is the environment feature `customer-controlled-config`. `frodo feature list --source cloud -l` shows it.
+- Outside a session such an environment refuses a push, with exit code `1`: it says `this environment is immutable`, or, with the header of step 3, `a mutable session has not been initialised`.
 - Elsewhere frodo sends nothing to the session: `init`, `apply` and `abort` say why and exit with `1`, and `state` says why and exits with `0`. In a development or sandbox environment, push without a session.
 
 ### Scopes for DCC
@@ -228,31 +229,46 @@ With DCC you change the static configuration of an environment that otherwise ta
 
 ### The steps of a change
 
-1. **Check that no session is open.** `frodo dcc session state` then shows `Status: NO_SESSION` or `Status: SESSION_APPLIED`. Stop otherwise: the session commands take no session id, so a job cannot tell a session that it opened from one that somebody else opened.
-2. **Start a session** with `frodo dcc session init`. It returns while the tenant may still be initializing and has no `--wait`: read `state` until it says `SESSION_INITIALISED`.
-3. **Push** with `FRODO_CONFIGURATION_HEADER_OVERRIDES` set to `{"X-Configuration-Type":"mutable"}`. frodo does not add this header by itself; fr-config-manager sends it with `--direct-control`. Set it for static configuration only. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs.
-4. **Verify.** A push exits with `1` when an item fails. Then remove the pushed folder from the checkout, pull it again with the same header and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
+1. **Check that no session is open.** `frodo dcc session state` then shows `Status: NO_SESSION` or `Status: SESSION_APPLIED`. Stop otherwise: one session is open at a time and the session commands take no session id, so `apply` and `abort` would act on somebody else's session.
+2. **Start a session** with `frodo dcc session init`. While one is open it fails with `a configuration session is already in progress` and exit code `1`. It returns while the tenant may still be initializing and has no `--wait`: read `state` until it says `SESSION_INITIALISED`.
+3. **Push** with `FRODO_CONFIGURATION_HEADER_OVERRIDES` set to `{"X-Configuration-Type":"mutable"}`. frodo does not add this header by itself; fr-config-manager sends it with `--direct-control`. A push without it is also accepted in a session, but do not rely on that. Set it for static configuration only. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs.
+4. **Verify.** A push exits with `1` when an item fails, and a pull in a session returns what you pushed, before it is applied. So remove the pushed folder from the checkout, pull it again with the same header and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
 5. **Apply** with `frodo dcc session apply --wait`, or **abort** with `frodo dcc session abort`.
-6. **Never leave a session open.** When a step fails or the job is cancelled, abort. If a runner is lost before it can, look with `state` and abort by hand.
+6. **Never leave a session open.** When a step fails or the job is cancelled, abort, and then [check what the environment holds](#after-an-abort). If a runner is lost before it can, look with `state` and abort by hand.
 
 ### Waiting and exit codes
 
 | Command        | `0`                                                                        | `1`                                           |
 | -------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
 | `state`        | It said what the session does, whatever that is, or why DCC does not apply | The state could not be read                   |
-| `init`         | The session is being initialized, or is initialized                        | Anything else                                 |
+| `init`         | The session is being initialized, or is initialized                        | A session is open already, or anything else   |
 | `apply`        | The session is being applied: the tenant took the request, no more         | The apply did not start                       |
 | `apply --wait` | The session is applied, or ended before frodo saw it applied               | The apply did not start or did not go through |
 | `abort`        | The session is being aborted, or there is none                             | Anything else                                 |
 
 - The statuses are `NO_SESSION`, `SESSION_INITIALISING`, `SESSION_INITIALISED`, `SESSION_APPLYING`, `SESSION_APPLIED` and `SESSION_ABORTING`.
 - `apply --wait` reads the status every 10 seconds, prints it and has no timeout, so give the step one. It only reads: stopping it does not stop the apply.
-- `abort` has no `--wait`. Read `state` to see the session end.
+- `abort` has no `--wait`. Read `state` until it shows `NO_SESSION`. After an apply it shows `SESSION_APPLIED`.
+- In a check with email templates, `init` took about 3 minutes, `apply` 8 to 9 and `abort` about 2.
 - `--json` does not yet print valid JSON for a session, so take the status from the sentence.
+
+### After an abort
+
+`NO_SESSION` after an abort does not mean that the configuration is back at once. After the abort of a change to an email template, which is IDM configuration, the environment still returned the aborted value shortly after the session had ended. AM configuration was not tried.
+
+So verify: after a while, pull what you had pushed and compare it with the files as they were before the change. Here the change is the last commit:
+
+```console
+$ git checkout HEAD~1 -- config/email-templates
+$ frodo config pull email-templates -D after-abort
+$ diff -r config/email-templates after-abort/email-templates
+```
+
+If they still differ, start a new session, push the previous files, and apply.
 
 ### A GitHub Actions example for DCC
 
-It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`.
+It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone.
 
 ```yaml
 name: Change configuration with DCC
@@ -287,8 +303,9 @@ jobs:
           grep -qE 'Status: (NO_SESSION|SESSION_APPLIED)' state.txt
       - name: Start a session
         id: session
+        run: frodo dcc session init
+      - name: Wait until it is ready
         run: |
-          frodo dcc session init
           for attempt in $(seq 90); do
             frodo dcc session state 2>&1 | tee state.txt
             grep -q 'Status: SESSION_INITIALISED' state.txt && exit 0
@@ -307,7 +324,7 @@ jobs:
         timeout-minutes: 60
         run: frodo dcc session apply --wait
       - name: Abort a session that was not applied
-        if: (failure() || cancelled()) && steps.session.outcome != 'skipped'
+        if: (failure() || cancelled()) && steps.session.outcome != 'skipped' && steps.session.outcome != 'failure'
         run: |
           frodo dcc session state 2>&1 | tee state.txt
           grep -qE 'Status: (NO_SESSION|SESSION_APPLIED|SESSION_APPLYING|SESSION_ABORTING)' state.txt || frodo dcc session abort
