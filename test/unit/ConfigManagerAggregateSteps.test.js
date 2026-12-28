@@ -270,7 +270,16 @@ const PULL_ALL_CALLS = {
   csp: ({ file }) => ['configManagerExportCsp', file('csp-overrides.json')],
   'internal-roles': () => ['configManagerExportInternalRoles'],
   'managed-objects': managedObjects,
-  raw: ({ file }) => ['configManagerExportRaw', file('raw.json')],
+  // the realm limits the paths of the file
+  raw: ({ realm, file }) => [
+    'configManagerExportRaw',
+    file('raw.json'),
+    false,
+    undefined,
+    false,
+    undefined,
+    realm,
+  ],
   secrets: () => ['configManagerExportSecrets'],
   'service-objects': ({ file }) => [
     'configManagerExportServiceObjectsFromFile',

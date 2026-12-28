@@ -419,7 +419,20 @@ add(
   },
   {
     // changed with the library: the realms are read in the order of their folder names and the sets by name (they were read in the order of the file); the files are the same
-    id: 'authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names; the realm argument is not used',
+    id: 'authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names',
+    args: ['pull', 'authz-policies', '--config-file', 'sets.json'],
+    realms: ['alpha', 'bravo'],
+    files: {
+      'sets.json': json({ bravo: ['bravo-set'], alpha: ['z-set', 'a-set'] }),
+    },
+    world: {
+      alpha: { policySets: [set('a-set'), set('z-set')] },
+      bravo: { policySets: [set('bravo-set')] },
+    },
+  },
+  {
+    // a realm that is given limits the sets of the file (they were pulled for every realm of the file)
+    id: 'authz pull: a realm argument limits the sets of a --config-file to that realm',
     args: ['pull', 'authz-policies', 'alpha', '--config-file', 'sets.json'],
     realms: ['alpha', 'bravo'],
     files: {
@@ -660,8 +673,8 @@ add(
     files: treeOf('alpha'),
   },
   {
-    // changed with the library: only the sentence, which counts every pushed object; the command still gives the library no realm
-    id: 'authz push: the realm argument is not used, every realm folder is pushed',
+    // a realm that is given limits the push to its folder (every realm folder of the tree was pushed)
+    id: 'authz push: a realm argument pushes the folder of that realm only',
     args: ['push', 'authz-policies', 'alpha'],
     world: {
       alpha: { resourceTypes: [type()] },

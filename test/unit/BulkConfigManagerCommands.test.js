@@ -129,13 +129,15 @@ const COMMANDS = [
       stdout: true,
       pushApiVersion: { protocol: '2.1', resource: '1.0' },
     },
-    // the file, the failures, the one path, whether to print, and the push API version of the path
+    // the file, the failures, the one path, whether to print, the push API version of the path, and the realm that
+    // limits the paths
     args: (allowFailures) => [
       'raw.json',
       allowFailures,
       '/openidm/config/authentication',
       true,
       { protocol: '2.1', resource: '1.0' },
+      'alpha',
     ],
     oneOf: ['configFile', 'path'],
   },
@@ -144,7 +146,13 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-raw',
     fn: 'configManagerImportRaw',
     options: { path: '/openidm/config' },
-    args: (allowFailures) => ['/openidm/config', undefined, allowFailures],
+    // the path, no standard input, the failures and the realm that limits the files
+    args: (allowFailures) => [
+      '/openidm/config',
+      undefined,
+      allowFailures,
+      'alpha',
+    ],
   },
   {
     name: 'config-manager pull saml',
@@ -231,7 +239,7 @@ describe.each(COMMANDS)('$name', (c) => {
   });
 
   test.each([true, undefined])(
-    'hands the value of --allow-failures (%s) to the ops function as its last argument',
+    'hands the value of --allow-failures (%s) to the ops function',
     async (allowFailures) => {
       await invoke(setups[c.file](), { ...c.options, allowFailures });
 

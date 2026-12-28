@@ -8,8 +8,6 @@ import { printable } from '../PlainName';
  * or in the folder; without a realm it covers every realm.
  */
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
-
 /** What the help of a push says about its realm argument. */
 export const PUSH_REALM_SENTENCE =
   'A realm argument (or FRODO_REALM) limits the push to that realm; without one every realm folder of the tree is pushed.';
@@ -20,7 +18,9 @@ export const PUSH_REALM_SENTENCE =
  * @returns {string | undefined} the realm without the slashes around it, or undefined for every realm
  */
 export function limitedRealm(realm?: string): string | undefined {
-  if (!realm || realm === DEFAULT_REALM_KEY) return undefined;
+  if (!realm || realm === frodo.utils.constants.DEFAULT_REALM_KEY) {
+    return undefined;
+  }
   return trimRealmSlashes(realm);
 }
 

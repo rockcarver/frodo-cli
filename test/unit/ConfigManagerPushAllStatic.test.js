@@ -211,6 +211,8 @@ const SPEC = {
   },
   'org-privileges': {
     call: ['FrConfigOrgPrivilegesOps', 'configManagerImportOrgPrivileges'],
+    // the realm limits it to the configuration of that realm and the global assignments
+    args: (realm) => [undefined, false, realm],
     reads: 'org-privileges',
   },
   'password-policy': {

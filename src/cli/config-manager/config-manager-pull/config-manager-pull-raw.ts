@@ -64,7 +64,7 @@ export default function setup() {
   program
     .summary('Export raw configurations from the tenant.')
     .description(
-      'Export raw configurations from the tenant. A secret is not written: it has a variable ${...} in its place, which the command names and push raw fills, also with --stdout. A secret that no variable can stand for, such as a private key inside a script, fails its item. A realm argument (or FRODO_REALM) limits the pull to the paths of that realm and of no realm.'
+      'Export raw configurations from the tenant. A secret is not written: it has a variable ${...} in its place, which the command names and push raw fills, also with --stdout. A secret that no variable can stand for, such as a private key inside a script, fails its item.\n\nA realm argument (or FRODO_REALM) limits the pull to the paths of that realm and of no realm.'
     )
     .addOption(
       new Option(

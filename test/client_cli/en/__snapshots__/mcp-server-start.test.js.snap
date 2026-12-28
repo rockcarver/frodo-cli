@@ -70,9 +70,18 @@ Options:
   --external-idp-issuer <url>         External-IDP "shared mode": validate
                                       bearer tokens against this third-party
                                       OIDC provider (its issuer URL, e.g.
-                                      https://login.microsoftonline.com/<tenant>/v2.0)
-                                      instead of the target AM/AIC tenant.
-                                      Requires --oauth-resource-server,
+                                      https://login.microsoftonline.com/<tenant-id>/v2.0)
+                                      instead of the target AM/AIC tenant. The
+                                      URL must use https (plain http is accepted
+                                      only for this computer: localhost,
+                                      127.0.0.1, [::1]) and must be the issuer
+                                      that the provider's discovery document
+                                      names (for Entra ID: with the tenant id,
+                                      not a domain name). The jwks_uri,
+                                      authorization_endpoint and token_endpoint
+                                      of that document must use https too, and a
+                                      redirect is not followed. Requires
+                                      --oauth-resource-server,
                                       --external-idp-audience, and
                                       --claims-config together. The external
                                       identity only gates access to this server

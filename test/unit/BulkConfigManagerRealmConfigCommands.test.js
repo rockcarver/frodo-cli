@@ -138,7 +138,7 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-authz-policies',
     fn: 'configManagerImportAuthzPolicies',
     options: {},
-    args: (allowFailures) => [allowFailures],
+    args: (allowFailures) => [allowFailures, 'alpha'],
   },
   {
     name: 'config-manager pull journeys',
@@ -186,7 +186,7 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-oauth2-agents',
     fn: 'configManagerImportAgents',
     options: {},
-    args: (allowFailures) => [allowFailures],
+    args: (allowFailures) => [allowFailures, 'both', 'alpha'],
   },
   {
     name: 'config-manager pull org-privileges (one realm)',
@@ -205,11 +205,19 @@ const COMMANDS = [
     args: (allowFailures) => [undefined, allowFailures, undefined],
   },
   {
+    name: 'config-manager push org-privileges (one realm)',
+    file: 'config-manager-push/config-manager-push-org-privileges',
+    fn: 'configManagerImportOrgPrivileges',
+    options: {},
+    args: (allowFailures) => [undefined, allowFailures, 'alpha'],
+  },
+  {
     name: 'config-manager push org-privileges (all realms)',
     file: 'config-manager-push/config-manager-push-org-privileges',
     fn: 'configManagerImportOrgPrivileges',
     options: {},
-    args: (allowFailures) => [undefined, allowFailures],
+    realm: DEFAULT_REALM_KEY,
+    args: (allowFailures) => [undefined, allowFailures, DEFAULT_REALM_KEY],
   },
 ];
 
@@ -308,7 +316,7 @@ describe('config-manager push org-privileges -n', () => {
     });
     expect(
       ops.FrConfigOrgPrivilegesOps.configManagerImportOrgPrivileges.mock.calls
-    ).toEqual([['alphaOrgPrivileges', true]]);
+    ).toEqual([['alphaOrgPrivileges', true, 'alpha']]);
     expect(process.exitCode).toBe(0);
 
     ops.FrConfigOrgPrivilegesOps.configManagerImportOrgPrivileges.mockResolvedValue(

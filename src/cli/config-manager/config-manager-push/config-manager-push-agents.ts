@@ -18,7 +18,7 @@ export default function setup() {
   program
     .summary('Import agents from the files written by pull.')
     .description(
-      `Import the agents (the gateway, Java, web and policy agents and the other agent types listed below, but not the OAuth2 clients) from the files realms/<realm>/realm-config/agents/<type>/<id>.json that "pull agents" writes, from the working directory (-D). The OAuth2 clients are pushed by "push oauth-clients". ${PUSH_REALM_SENTENCE}`
+      `Import the agents (the gateway, Java, web and policy agents and the other agent types listed below, but not the OAuth2 clients) from the files realms/<realm>/realm-config/agents/<type>/<id>.json that "pull agents" writes, from the working directory (-D). The OAuth2 clients are pushed by "push oauth-clients".\n\n${PUSH_REALM_SENTENCE}`
     )
     .addHelpText(
       'after',

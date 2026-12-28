@@ -21,12 +21,13 @@ const forgeopsEnv = getEnv(fc);
 // Each FRODO_TEST_NAME below pins the recording identity of its command (the args id it was recorded under, or a fixed label); test/unit/E2eRecordingIdentity.test.js checks every pin.
 describe('frodo config-manager pull all', () => {
   // The Cloud recording is of a development tenant (frodo-cli#1102), and the replay asks for nothing that it does not
-  // hold. It exits with code 1 all the same, because of what the tenant held, and the summary names the two steps that
-  // failed ("2 of 40 steps failed"; a failed step fails the command, decision record 0040):
-  // - oauth2-agents: 5 of the 14 agents that oauth2-agents.json lists, all of the bravo realm, cannot be read (HTTP 404).
+  // hold. It exits with code 1 all the same, because of what the tenant held, and the summary names the one step that
+  // failed ("1 of 40 steps failed"; a failed step fails the command, decision record 0040):
   // - apps: each of the five mappings of the application Azure (alpha realm) is both in the sync configuration and a
   //   mapping configuration. All five are written into the application's folder from the sync configuration; only the
   //   five mapping configurations are left out (1 of 7 applications failed).
+  // The run is given the realm alpha (FRODO_REALM), so the entries of the bravo and root realms in the config files are
+  // not used; five of the agents of the bravo realm cannot be read, which made the step of the agents fail before.
   // The exit code and the files that are written are compared with the snapshots.
   test('"frodo config-manager pull all -C test/e2e/fr-config-manager-pull-config -D allDir1": should export all config in alpha realm in fr-config-manager style"', async () => {
     const dirName = 'allDir1';

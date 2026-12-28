@@ -21,7 +21,7 @@ export default function setup() {
   program
     .summary('Import OAuth2 clients from the files written by pull.')
     .description(
-      `Import the OAuth2 clients from the files realms/<realm>/realm-config/agents/OAuth2Client/<id>.json that "pull oauth-clients" writes, from the working directory (-D). The agents that "push agents" handles are not pushed here. ${PUSH_REALM_SENTENCE}`
+      `Import the OAuth2 clients from the files realms/<realm>/realm-config/agents/OAuth2Client/<id>.json that "pull oauth-clients" writes, from the working directory (-D). The agents that "push agents" handles are not pushed here.\n\n${PUSH_REALM_SENTENCE}`
     )
     .addOption(
       selectorOption(
