@@ -157,6 +157,30 @@ export const LABELS = [
 
 export const NO_RECORDING = [
   {
+    file: 'config-manager-pull-agents.e2e.test.js',
+    cmd: 'frodo config pull agents -D agentsTestDir1',
+    pin: '0_D',
+    why: 'not recorded yet: the test is skipped until it is recorded against the tenant',
+  },
+  {
+    file: 'config-manager-pull-oauth-clients.e2e.test.js',
+    cmd: 'frodo config pull oauth-clients -D oauthClientsTestDir1',
+    pin: '0_D',
+    why: 'not recorded yet: the test is skipped until it is recorded against the tenant',
+  },
+  {
+    file: 'config-manager-push-agents.e2e.test.js',
+    cmd: 'frodo config push agents -D test/e2e/exports/fr-config-manager/agents-push',
+    pin: '0_D',
+    why: 'not recorded yet: the test is skipped until it is recorded against the tenant',
+  },
+  {
+    file: 'config-manager-push-oauth-clients.e2e.test.js',
+    cmd: 'frodo config push oauth-clients -i frodo-e2e-client -D test/e2e/exports/fr-config-manager/oauth-clients-push',
+    pin: '0_i_D',
+    why: 'not recorded yet: the test is skipped until it is recorded against the tenant',
+  },
+  {
     file: 'config-import.e2e.test.js',
     cmd: 'frodo config import --all --clean --re-uuid-scripts --re-uuid-journeys --file test/e2e/exports/all/all.cloud.json --no-validate',
     pin: '0_all_clean_re-uuid-scripts_re-uuid-journeys_file_no-validate',
