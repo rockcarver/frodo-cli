@@ -1682,10 +1682,14 @@ export async function importManagedObjectSchemaPropertyFromFile(
         return false;
       }
     }
+    // the definition is merged into the type and written with it, so its encrypted secrets are opened here, where the file
+    // is: the library opens one only where an export wrote it, and an export wrote it under `properties`. After the
+    // question, which shows the file as it is and never a secret in the clear
     setSchemaProperty(
       typeConfig.schema as unknown as PropertyContainer,
       propertyName,
-      propertyData
+      getWithOpenedSecrets({ properties: { [propertyName]: propertyData } })
+        .properties[propertyName]
     );
     indicatorId = createProgressIndicator(
       'indeterminate',
