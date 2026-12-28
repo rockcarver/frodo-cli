@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-48] - 2026-12-28
+
+### Added
+- `frodo feature list` now prints feature IDs alone, with each ID appearing only once if held by both sources. The command also supports a long format (`-l, --long`) that includes additional details such as `Id`, `Source`, `Status`, `Installed Version`, and `Available Version`. (PR #1891)
+
+### Changed
+- Updated the behavior of `frodo config push all-static` to clarify that objects naming secret labels should be pushed before their mappings, as secret mappings are refused until a client names the label. (PR #1894)
+- Enhanced the `frodo feature` commands to use "uninstalled" instead of "not installed" for features that are not present. (PR #1891)
+
+### Fixed
+- Resolved an issue where export files were written through symbolic links, ensuring files are now written directly to their intended locations. (PR #1892)
+- Improved handling of SAML provider secrets and secret labels during pull and push operations, providing clearer messaging on actions taken. (commit e725c1958)
+- Addressed an issue where the help text for `pull saml` and `push saml` commands was incomplete, ensuring the first line is now retained. (commit de24dda86)
+- Fixed the display of secrets in property definitions to ensure they are masked appropriately. (commit bd4ee2065)
+- Corrected behavior to prevent continuation from a service account to a user login when prompting is turned off, and clarified the environment variables read by a command. (PR #1890)
+
+### Security
+- Bumped `frodo-lib` to version 5.0.0-102, incorporating enhancements for handling service accounts and feature scopes. (PR #1896)
+
 ## [v5.0.0-47] - 2026-12-28
 
 ### Added
@@ -3628,6 +3647,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-48]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-47...v5.0.0-48
 [v5.0.0-47]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-46...v5.0.0-47
 [v5.0.0-46]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-45...v5.0.0-46
 [v5.0.0-45]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-44...v5.0.0-45
