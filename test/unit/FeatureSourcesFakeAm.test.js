@@ -430,10 +430,11 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'describe: an IDM feature without an installed version is uninstalled, and --json holds no status',
+    'describe: an IDM feature is installed or uninstalled by its installed version, and --json holds no status',
     async () => {
       const server = await fake([LIST()]);
 
+      const installed = await run(server, ['describe', '-i', 'groups']);
       const shown = await run(server, ['describe', '-i', 'am/2fa/profiles']);
       const json = await run(server, [
         'describe',
@@ -442,8 +443,10 @@ suite('feature through the CLI, IDM and cloud features', () => {
         '--json',
       ]);
 
+      expect(installed.stdout).toMatch(/Status\s*│\s*installed/);
+      expect(installed.stdout).toMatch(/Installed version\s*│\s*1/);
       expect(shown.stdout).toMatch(/Status\s*│\s*uninstalled/);
-      expect(shown.stdout).toMatch(/Installed version\s*│\s*uninstalled/);
+      expect(shown.stdout).toMatch(/Installed version\s*│\s*-/);
       expect(JSON.parse(json.stdout)).not.toHaveProperty('status');
       expect(json.code).toBe(0);
     },

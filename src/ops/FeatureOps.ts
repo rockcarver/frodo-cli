@@ -216,7 +216,7 @@ export async function describeFeature(
           block: [
             ['Source', row.source],
             ['Status', shownStatusOf(row)],
-            ['Installed version', row.installedVersion ?? UNINSTALLED],
+            ['Installed version', row.installedVersion ?? '-'],
             ['Available versions', row.availableVersions.join(', ') || '-'],
           ],
         },

@@ -404,7 +404,7 @@ describe('describeFeature', () => {
     ]);
   });
 
-  test('an IDM feature without an installed version is uninstalled, in the status and in the installed version', async () => {
+  test('an IDM feature without an installed version has the status uninstalled and a dash for the version', async () => {
     feature.readFeature.mockResolvedValue(idmRow('am/2fa/profiles'));
 
     await describeFeature('am/2fa/profiles');
@@ -412,7 +412,7 @@ describe('describeFeature', () => {
     expect(printDocument.mock.calls[0][0][1].block).toEqual([
       ['Source', 'idm'],
       ['Status', 'uninstalled'],
-      ['Installed version', 'uninstalled'],
+      ['Installed version', '-'],
       ['Available versions', '1'],
     ]);
   });
