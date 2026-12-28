@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { frodo, state } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -9,7 +10,7 @@ import {
   stopProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { saveJsonToFile, getTypedFilename, getFilePath } = frodo.utils;
+const { getTypedFilename, getFilePath } = frodo.utils;
 const {
   exportAuthenticationSettings: _exportAuthenticationSettings,
   importAuthenticationSettings: _importAuthenticationSettings,

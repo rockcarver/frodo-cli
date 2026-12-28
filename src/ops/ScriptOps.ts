@@ -17,6 +17,7 @@ import {
   getFullExportConfigForSearch,
   getIdLocations,
 } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
 import { refuseListedId } from '../utils/ListedId';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -47,12 +48,10 @@ import wordwrap from './utils/Wordwrap';
 
 const {
   getTypedFilename,
-  saveJsonToFile,
   titleCase,
   isBase64Encoded,
   getFilePath,
   getWorkingDirectory,
-  saveToFile,
   decodeBase64,
 } = frodo.utils;
 const {

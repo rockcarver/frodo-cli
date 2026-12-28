@@ -5,6 +5,7 @@ import {
   type SocialIdentityProviderImportOptions,
   type SocialIdpSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -17,7 +18,7 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { getRealmString, getTypedFilename, saveJsonToFile } = frodo.utils;
+const { getRealmString, getTypedFilename } = frodo.utils;
 const {
   readSocialIdentityProviders,
   deleteSocialIdentityProvider,

@@ -109,7 +109,7 @@ const NOT_OF_A_PUSH = [
     'the config file of a pull',
   ],
   [
-    'src/utils/Config.ts',
+    'src/utils/configtree/ExportFiles.ts',
     'existsSync',
     1,
     'the guard of what an export writes',

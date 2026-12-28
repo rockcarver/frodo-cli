@@ -21,6 +21,7 @@ import {
   getExtractedData,
   getExtractedJsonData,
 } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
 import { idPath, nameInStem } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -60,14 +61,8 @@ const {
   toManagedObjectSchemaRelationshipReverseFields: toReverseDescriptorFields,
 } = frodo.idm.managed.schema;
 
-const {
-  getFilePath,
-  getTypedFilename,
-  readFiles,
-  getWorkingDirectory,
-  saveJsonToFile,
-  saveToFile,
-} = frodo.utils;
+const { getFilePath, getTypedFilename, readFiles, getWorkingDirectory } =
+  frodo.utils;
 
 const {
   readConfigEntities,

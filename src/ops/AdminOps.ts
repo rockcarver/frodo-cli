@@ -12,6 +12,7 @@ import {
   type Readable,
   type Writable,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -27,12 +28,8 @@ import GENERIC_EXTENSION_ATTRIBUTES from './templates/GenericExtensionAttributes
 import OAUTH2_CLIENT from './templates/OAuth2ClientTemplate.json' with { type: 'json' };
 import { cloneDeep } from './utils/OpsUtils';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getCurrentRealmManagedUser,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getCurrentRealmManagedUser } =
+  frodo.utils;
 const { get, isEqualJson } = frodo.utils.json;
 const {
   generateRfc7523AuthZGrantArtefacts: _generateRfc7523AuthZGrantArtefacts,

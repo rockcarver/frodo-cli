@@ -6,6 +6,7 @@ import {
   type ResourceTypeExportInterface,
   type ResourceTypeSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import {
   previewDeleteAll,
   previewDeleteOne,
@@ -30,7 +31,6 @@ import {
 const {
   getRealmName,
   getTypedFilename,
-  saveJsonToFile,
   titleCase,
   getFilePath,
   getWorkingDirectory,

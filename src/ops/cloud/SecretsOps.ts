@@ -12,6 +12,7 @@ import {
   getFullExportConfigForSearch,
   getIdLocations,
 } from '../../utils/Config';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
@@ -60,8 +61,7 @@ const {
   pruneVersionsOfSecret: _pruneVersionsOfSecret,
 } = frodo.cloud.secret;
 
-const { getFilePath, getTypedFilename, getWorkingDirectory, saveJsonToFile } =
-  frodo.utils;
+const { getFilePath, getTypedFilename, getWorkingDirectory } = frodo.utils;
 
 /**
  * List secrets

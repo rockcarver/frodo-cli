@@ -15,6 +15,7 @@ import {
   extractedObjectFolder,
   getExtractedJsonData,
 } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
 import { nameInStem } from '../utils/ConfigTreePath';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -37,14 +38,8 @@ import {
   resolveAllExtractedScriptsForImport,
 } from './IdmOps';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  saveToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readFiles,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readFiles } =
+  frodo.utils;
 
 const {
   createMapping,

@@ -5,6 +5,7 @@ import {
   FrodoError,
   type EmailTemplateSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import type { KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -21,13 +22,8 @@ import { configManagerDeleteEmailTemplates } from './configManager/FrConfigEmail
 import { cloneDeep } from './utils/OpsUtils';
 import wordwrap from './utils/Wordwrap';
 
-const {
-  validateImport,
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { validateImport, getTypedFilename, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const {
   EMAIL_TEMPLATE_TYPE,
   readEmailTemplates,

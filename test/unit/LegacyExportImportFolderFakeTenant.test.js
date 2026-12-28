@@ -355,9 +355,12 @@ suite('the folder of an export and of an import (fake tenant)', () => {
       async () => {
         const before = snapshot(outer, work);
 
-        const { output } = await frodo(['mapping', 'export', '-A', '-D', work], {
-          idmEntities: ENTITIES,
-        });
+        const { output } = await frodo(
+          ['mapping', 'export', '-A', '-D', work],
+          {
+            idmEntities: ENTITIES,
+          }
+        );
 
         expect(output).not.toContain('Error');
         expect(snapshot(outer, work)).toEqual(before);
@@ -543,6 +546,97 @@ suite('the folder of an export and of an import (fake tenant)', () => {
       },
       TIMEOUT
     );
+
+    /** A file of someone else, outside the export folder, and a link to it at a place of the export folder. */
+    const linkAt = (relative) => {
+      const target = path.join(outer, 'target.json');
+      fs.writeFileSync(target, OUTSIDE);
+      const link = path.join(work, relative);
+      fs.mkdirSync(path.dirname(link), { recursive: true });
+      fs.symlinkSync(target, link);
+      return target;
+    };
+
+    test.each([
+      [
+        'idm export -A: managed.idm.json, the file of all managed objects',
+        ['idm', 'export', '-A', '-D', '.'],
+        'managed/managed.idm.json',
+      ],
+      [
+        'idm export -A: sync.idm.json, the file of all mappings',
+        ['idm', 'export', '-A', '-D', '.'],
+        'sync/sync.idm.json',
+      ],
+      [
+        'idm export -a: the one file of everything, named by -f',
+        ['idm', 'export', '-a', '-f', 'all.idm.json', '-D', '.'],
+        'all.idm.json',
+      ],
+      [
+        'idm export -i: the file that -f names, without -D',
+        ['idm', 'export', '-i', 'endpoint/plain', '-x', '-f', 'one.json'],
+        'one.json',
+      ],
+    ])(
+      '%s is not written through a link',
+      async (_what, args, relative) => {
+        const target = linkAt(relative);
+
+        const { code, output } = await frodo(args, {
+          idmEntities: { ...ENTITIES },
+        });
+
+        expect(fs.readFileSync(target, 'utf8')).toBe(OUTSIDE);
+        expect(fs.lstatSync(path.join(work, relative)).isSymbolicLink()).toBe(
+          true
+        );
+        expect(output).toContain('is a link');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'idm export -A: the other files are written when one place is a link, also one that stays in the folder',
+      async () => {
+        fs.writeFileSync(path.join(work, 'other.json'), OUTSIDE);
+        fs.mkdirSync(path.join(work, 'managed'));
+        fs.symlinkSync(
+          '../other.json',
+          path.join(work, 'managed', 'managed.idm.json')
+        );
+
+        const { code, output } = await frodo(
+          ['idm', 'export', '-A', '-D', '.'],
+          { idmEntities: { ...ENTITIES } }
+        );
+
+        expect(fs.readFileSync(path.join(work, 'other.json'), 'utf8')).toBe(
+          OUTSIDE
+        );
+        expect(output).toContain('is a link');
+        expect(code).toBe(1);
+        expect(
+          fs.existsSync(path.join(work, 'endpoint/plain/plain.idm.json'))
+        ).toBe(true);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'idm export -i -f /dev/stdout: a link that the system makes is written to',
+      async () => {
+        const { code, output } = await frodo(
+          ['idm', 'export', '-i', 'endpoint/plain', '-x', '-f', '/dev/stdout'],
+          { idmEntities: { ...ENTITIES } }
+        );
+
+        expect(output).toContain('// plain endpoint');
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
   });
 
   describe('import: nothing outside the folder of a file is read', () => {
@@ -714,10 +808,7 @@ suite('the folder of an export and of an import (fake tenant)', () => {
       TIMEOUT
     );
 
-    test.each([
-      [['idm', 'import', '-A']],
-      [['config', 'import', '-A']],
-    ])(
+    test.each([[['idm', 'import', '-A']], [['config', 'import', '-A']]])(
       '%j: a reference of an entity that leaves its folder is not sent',
       async (args) => {
         file('secret.js', `// ${OUTSIDE}`);

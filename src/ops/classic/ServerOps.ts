@@ -7,6 +7,7 @@ import {
   type ServerImportOptions,
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedJsonData } from '../../utils/Config';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
 import { nameInStem } from '../../utils/ConfigTreePath';
 import {
   countItems,
@@ -23,13 +24,8 @@ import {
   updateProgressIndicator,
 } from '../../utils/terminal/Console';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readFiles,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readFiles } =
+  frodo.utils;
 
 const {
   readServers,

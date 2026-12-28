@@ -112,6 +112,18 @@ for (const [target, names] of mocked) {
   jest.unstable_mockModule(target, () => exports);
 }
 
+// the link check in front of the writers is not under test here: what the ops write reaches the
+// writers of the library, which are stubs (ExportWriteLinks.test.js tests the check)
+jest.unstable_mockModule(
+  path.resolve(root, 'src/utils/configtree/ExportFiles'),
+  () => ({
+    saveJsonToFile: (...args) => frodo.utils.saveJsonToFile(...args),
+    saveToFile: (...args) => frodo.utils.saveToFile(...args),
+    saveTextToFile: (...args) => frodo.utils.saveTextToFile(...args),
+    assertNoLinkOut: () => {},
+  })
+);
+
 const { printError, printMessage } = spies.get(consoleTarget);
 
 // the real describeJourney renders through these

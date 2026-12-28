@@ -8,6 +8,7 @@ import {
   type OAuth2TrustedJwtIssuerImportData,
   type OAuth2TrustedJwtIssuerSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { refuseListedId } from '../utils/ListedId';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -34,7 +35,6 @@ const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {
   getTypedFilename,
   titleCase,
-  saveJsonToFile,
   getFilePath,
   getRealmName,
   getWorkingDirectory,

@@ -7,6 +7,7 @@ import {
   type RemoteProxyExportInterface,
   type RemoteProxySkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import {
   previewDeleteAll,
@@ -36,8 +37,7 @@ import { findingsOfId, keepingAll, readSelection } from './ListSelection';
 import { leftAloneWords, type JsonObject } from './ObjectFolderNarrowing';
 import { nothingSeenOfSelection } from './SelectedObjects';
 
-const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
-  frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory } = frodo.utils;
 const { remoteProxy } = frodo.idm;
 
 /** Where `config-manager` keeps the remote proxies: one file per proxy, named after it. */
