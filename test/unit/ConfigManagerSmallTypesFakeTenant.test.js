@@ -198,8 +198,20 @@ suite(
 
     const pull = (type, started, extra = [], options) =>
       cli(['config', 'pull', type, ...extra], started, options);
+    // -y for the push that asks before it deletes: the requests that these tests count are the ones of the push
+    // (the question and what it reads are ListReplacementGuardFakeTenant.test.js)
     const push = (type, started, extra = [], options) =>
-      cli(['config', 'push', type, ...extra], started, options);
+      cli(
+        [
+          'config',
+          'push',
+          type,
+          ...(type === 'terms-and-conditions' ? ['-y'] : []),
+          ...extra,
+        ],
+        started,
+        options
+      );
 
     /** Every request of a run besides the login and the logout. */
     const entriesOf = ({ record }) =>
@@ -5999,7 +6011,7 @@ suite(
           options
         );
       const pushAllStatic = (started, extra = [], options) =>
-        cli(['config', 'push', 'all-static', ...extra], started, options);
+        cli(['config', 'push', 'all-static', '-y', ...extra], started, options);
 
       describe('pull all-static', () => {
         it(

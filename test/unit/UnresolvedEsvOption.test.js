@@ -1515,11 +1515,6 @@ const FILE_SET_FILES = {
     ['frodo config push email-provider'],
   'src/cli/config-manager/config-manager-push/config-manager-push-idm-authentication.ts':
     ['frodo config push idm-authentication'],
-  'src/cli/config-manager/config-manager-push/config-manager-push-kba.ts': [
-    'frodo config push kba',
-  ],
-  'src/cli/config-manager/config-manager-push/config-manager-push-remote-servers.ts':
-    ['frodo config push connector-servers'],
   'src/cli/config-manager/config-manager-push/config-manager-push-ui-config.ts':
     ['frodo config push ui-config'],
   'src/ops/configManager/FrConfigAllOps.ts': ['frodo config push all-static'],
@@ -1527,6 +1522,10 @@ const FILE_SET_FILES = {
   'src/ops/configManager/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
   'src/ops/configManager/FrConfigEndpointsOps.ts': [
     'frodo config push endpoints',
+  ],
+  'src/ops/configManager/FrConfigGuardedPush.ts': [
+    'frodo config push connector-servers',
+    'frodo config push kba',
   ],
   'src/ops/configManager/FrConfigInternalRolesOps.ts': [
     'frodo config push internal-roles',

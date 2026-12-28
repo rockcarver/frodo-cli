@@ -5,6 +5,16 @@ exports[`CLI help interface for 'config push raw' should be expected english 1`]
 
 Import raw configurations.
 
+Each configuration is written as its file holds it, so what the file of
+openidm/config/managed, sync, ui/themerealm, selfservice.terms, selfservice.kba,
+provisioner.openicf.connectorinfoprovider, privilegeAssignments, privileges or
+<realm>OrgPrivileges lacks of its list (managed object types, connector
+mappings, themes, terms and conditions versions, security questions, connector
+servers, organization privileges) is deleted: when the tenant holds something
+that a file would delete, a terminal is asked first, before anything is written,
+and the answer no sends nothing at all; without a terminal the command refuses,
+sends nothing and exits with code 1 (-y goes ahead without asking).
+
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
                     connection profile, just specify a unique substring or
@@ -24,8 +34,17 @@ Options:
   --allow-failures  Report operations that fail, but still exit with code 0.
                     Without this option the command runs every operation, prints
                     a summary of what failed and exits with code 1.
+  -d, --dry-run     Send nothing: list the raw configurations that a push would
+                    write, check that each file can be read, and for the
+                    configurations above show what it would replace, add and
+                    delete.
   --path <path>     The path of the service object configuration.
   --stdin           Read configuration from standard input. Requires --path.
+  -y, --yes         Do not ask for confirmation before the push deletes
+                    anything. Only a push of one of the configurations above
+                    asks, and only when the tenant holds something that the file
+                    lacks; without a terminal, as with --stdin, it refuses in
+                    that case unless -y or -d is given.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage

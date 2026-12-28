@@ -8,6 +8,7 @@ import {
   importWorkflowsFromFiles,
 } from '../../../ops/cloud/iga/IgaWorkflowOps';
 import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
+import { DRY_RUN_CHANGE_HELP } from '../../../utils/operation/PlanHeading';
 import {
   printMessage,
   verboseMessage,
@@ -26,7 +27,10 @@ export default function setup() {
   );
 
   program
-    .description('Import workflows.')
+    .summary('Import workflows.')
+    .description(
+      'Import workflows.\n\nAfter the import the assignments of request forms to nodes that a workflow no longer has, or to workflows that are gone, are removed. When the import would remove any, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+    )
     .addOption(
       new Option(
         '-i, --workflow-id <workflow-id>',
@@ -59,6 +63,19 @@ export default function setup() {
         )
       )
     )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before the import removes request form assignments. The command asks only when it would remove some; without a terminal it refuses in that case unless -y or -d is given.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Send nothing: show which workflows the import would write and which request form assignments it would remove. It does not check the dependencies of the workflows.'
+      )
+    )
+    .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
     .requireOneOf({
       options: ['workflowId', 'all', 'allSeparate', 'file'],
       purpose: 'what to import',
@@ -96,6 +113,8 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
+        // asked before anything is sent: see the guard
+        const guard = { yes: options.yes, dryRun: options.dryRun };
         // import by id
         if (isImportById) {
           verboseMessage(`Importing workflow "${options.workflowId}"...`);
@@ -104,7 +123,8 @@ export default function setup() {
             options.file,
             {
               deps: options.deps,
-            }
+            },
+            guard
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -118,7 +138,8 @@ export default function setup() {
             {
               deps: options.deps,
             },
-            options.allowFailures
+            options.allowFailures,
+            guard
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -131,7 +152,8 @@ export default function setup() {
             {
               deps: options.deps,
             },
-            options.allowFailures
+            options.allowFailures,
+            guard
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -140,9 +162,13 @@ export default function setup() {
           verboseMessage(
             `Importing first workflow from file "${options.file}"...`
           );
-          const outcome = await importFirstWorkflowFromFile(options.file, {
-            deps: options.deps,
-          });
+          const outcome = await importFirstWorkflowFromFile(
+            options.file,
+            {
+              deps: options.deps,
+            },
+            guard
+          );
           if (!outcome) process.exitCode = 1;
         }
       }
