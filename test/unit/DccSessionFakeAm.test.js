@@ -908,6 +908,40 @@ suite('dcc session apply through the CLI', () => {
       TIMEOUT
     );
 
+    it(
+      'a refused apply call prints what its body holds besides the message',
+      async () => {
+        const server = await fake(
+          {},
+          {
+            answerRequests: [
+              {
+                method: 'PUT',
+                path: `${SESSION}apply`,
+                status: 400,
+                body: {
+                  code: 400,
+                  reason: 'Bad Request',
+                  message: 'ESVs are missing',
+                  missingESVs: ['esv-one', 'esv-two'],
+                },
+              },
+            ],
+          }
+        );
+
+        const { code, stderr } = await session(server, ['apply', '--wait']);
+
+        expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
+        expect(stderr).toContain('ESVs are missing');
+        expect(stderr).toContain(
+          'Details from the tenant:\n  missingESVs:\n    esv-one\n    esv-two'
+        );
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
     it.each([
       [
         'init',
