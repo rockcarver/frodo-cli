@@ -3,11 +3,13 @@ import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { PUSH_REALM_SENTENCE } from '../../../utils/configtree/RealmLimit';
 import {
   CLIENT_SECRET_PUSH_SENTENCE,
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
 } from '../../../utils/domain/PlaceholderValues';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -18,13 +20,17 @@ export default function setup() {
   program
     .summary('Import OAuth2 clients from the files written by pull.')
     .description(
-      'Import the OAuth2 clients from the files realms/<realm>/realm-config/agents/OAuth2Client/<id>.json that "pull oauth-clients" writes, from the working directory (-D). The agents that "push agents" handles are not pushed here.'
+      `Import the OAuth2 clients from the files realms/<realm>/realm-config/agents/OAuth2Client/<id>.json that "pull oauth-clients" writes, from the working directory (-D). The agents that "push agents" handles are not pushed here. ${PUSH_REALM_SENTENCE}`
     )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
         `  Push every OAuth2 client file of the tree in the working directory (realms/<realm>/realm-config/agents/OAuth2Client/<id>.json) to the tenant:\n` +
         c.command(`  $ frodo config push oauth-clients ${s.connId}\n`) +
+        `  Push the OAuth2 client files of one realm only:\n` +
+        c.command(
+          `  $ frodo config push oauth-clients ${s.connId} ${s.realm}\n`
+        ) +
         `  Push from a config directory other than the working directory:\n` +
         c.command(
           `  $ frodo config push oauth-clients -D ./config ${s.connId}\n`
@@ -47,6 +53,7 @@ export default function setup() {
     )
     .addHelpText('after', ownedObjectsPushHelp('OAuth2 clients'))
     .multiOp()
+    .usesRealm()
     .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
@@ -67,7 +74,8 @@ export default function setup() {
       verboseMessage('Importing OAuth2 clients.');
       const outcome = await configManagerImportAgents(
         options.allowFailures,
-        'oauth-clients'
+        'oauth-clients',
+        realmOfRun(command, realm)
       );
       if (!outcome) process.exitCode = 1;
     });

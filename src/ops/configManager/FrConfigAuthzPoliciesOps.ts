@@ -8,7 +8,14 @@ import {
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
 import { realmList } from '../../utils/configtree/FrConfig';
-import { isThere } from '../../utils/configtree/TreeLinks';
+import {
+  entriesOfRealm,
+  leftOutRealmsMessage,
+  limitedRealm,
+  pushedRealm,
+  realmTreeFolder,
+} from '../../utils/configtree/RealmLimit';
+import { isThere, isThereOrBrokenLink } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
@@ -65,6 +72,13 @@ async function singleRealm(
     return undefined;
   }
   return realms[0];
+}
+
+/** Whether what a config file holds is an object of realms, which a realm that is given can limit. */
+function isObjectOfRealms(content: unknown): boolean {
+  return (
+    typeof content === 'object' && content !== null && !Array.isArray(content)
+  );
 }
 
 /**
@@ -274,6 +288,17 @@ export async function configManagerExportAuthzPolicySets(
       select = readJsonFile(configFile, false) as
         Record<string, string[]> | undefined;
       if (!select) return false;
+      // a realm that is given limits the sets of the file, which lists them for each realm; a file of another shape is
+      // the library's to refuse, with its words
+      if (realm !== undefined && isObjectOfRealms(select)) {
+        const limit = limitedRealm(realm);
+        const { kept, leftOut } = entriesOfRealm(select, limit);
+        if (leftOut.length > 0) {
+          printMessage(leftOutRealmsMessage(leftOut, limit), 'info');
+        }
+        if (Object.keys(kept).length === 0) return true;
+        select = kept;
+      }
       realm = undefined;
     } else if (setId !== undefined) {
       const single = await singleRealm('policy set', onlyRealm);
@@ -359,14 +384,18 @@ function pushedOf(outcomes: PushOutcome[]): {
 }
 
 /**
- * Import the resource types, policy sets and policies of every realm folder of the working directory, in that order. Every
- * file is one operation; when one of the three steps of a realm fails, the later ones of that realm are not tried.
+ * Import the resource types, policy sets and policies of every realm folder of the working directory, or of the folder of the
+ * one realm that is given, in that order. Every file is one operation; when one of the three steps of a realm fails, the later
+ * ones of that realm are not tried.
  * @param {boolean} allowFailures True to succeed although some objects could not be imported
+ * @param {string} realm The one realm to import; default: every realm folder of the tree
  * @returns {Promise<boolean>} false if the command failed
  */
 export async function configManagerImportAuthzPolicies(
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  realm?: string
 ): Promise<boolean> {
+  const onlyRealm = pushedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,
@@ -386,12 +415,30 @@ export async function configManagerImportAuthzPolicies(
       );
       return false;
     }
+    if (
+      onlyRealm !== undefined &&
+      !isThereOrBrokenLink(
+        `${getWorkingDirectory()}/${realmTreeFolder(onlyRealm)}`
+      )
+    ) {
+      stopProgressIndicator(
+        indicatorId,
+        'Error importing policy sets.',
+        'fail'
+      );
+      printMessage(
+        `No folder of realm '${printable(onlyRealm)}' found to import policy sets from: ${getWorkingDirectory()}/${realmTreeFolder(onlyRealm)}`,
+        'error'
+      );
+      return false;
+    }
     const run = new OperationRun({ unit: 'object', allowFailures });
     let pushed = { sets: 0, policies: 0, types: 0 };
     const succeeded = await pushIntoFolder(
       async (reader) => {
         const outcomes = await pushPolicySetsConfig(
-          namingLinkedFolders(reader, FOLDERS_OF_FOLDERS)
+          namingLinkedFolders(reader, FOLDERS_OF_FOLDERS),
+          onlyRealm
         );
         pushed = pushedOf(outcomes);
         return outcomes;

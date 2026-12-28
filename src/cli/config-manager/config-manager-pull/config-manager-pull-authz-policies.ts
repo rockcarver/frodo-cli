@@ -27,7 +27,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'A JSON file that lists the policy sets to pull for each realm. ex: "/Documents/policy-sets.json". Without it, every policy set of every realm is pulled. The realm argument narrows a pull without a file; with a file the realms of the file are pulled and the realm argument is not used. Cannot be used with -i or --set-id.'
+        'A JSON file that lists the policy sets to pull for each realm. ex: "/Documents/policy-sets.json". Without it, every policy set of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used. Cannot be used with -i or --set-id.'
       )
         .argParser(refuseEmptySelector)
         .conflicts(['policyId', 'setId'])
@@ -81,8 +81,7 @@ export default function setup() {
               ? `Exporting policy set "${options.setId}".`
               : 'Exporting all policy sets.'
       );
-      // With a file the realms of the file are pulled and the realm is not used;
-      // without one, the realm narrows the pull (see configManagerExportAuthzPolicySets).
+      // the realm narrows the pull, also with a config file (see the operation).
       const outcome = await configManagerExportAuthzPolicySets(
         options.configFile ?? null,
         options.allowFailures,

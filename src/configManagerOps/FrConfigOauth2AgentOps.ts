@@ -33,7 +33,18 @@ import {
   fsFileSetReader,
   isLinkThatCannotBeFollowed,
 } from '../utils/configtree/FsFileSetReader';
-import { folderNamesOf, isThere } from '../utils/configtree/TreeLinks';
+import {
+  entriesOfRealm,
+  leftOutRealmsMessage,
+  limitedRealm,
+  pushedRealm,
+  realmTreeFolder,
+} from '../utils/configtree/RealmLimit';
+import {
+  folderNamesOf,
+  isThere,
+  isThereOrBrokenLink,
+} from '../utils/configtree/TreeLinks';
 import {
   isOneSafeSegment,
   realmFolderOf,
@@ -324,7 +335,7 @@ export function configFileProblem(
  * What is asked for is one of three things. Without a config file and without an id, every agent and every OAuth2 client of
  * the realm that was given or of every realm of the tenant. With an id, the one agent or OAuth2 client that holds it, in a
  * single realm: the lists of the realm tell which type holds it (see {@link entriesOfNamedObject}), then it is read by its
- * type and its id. With a config file, the file selects what is exported and the realm is not used.
+ * type and its id. With a config file, the file selects what is exported, and a realm that is given limits it to that realm.
  *
  * Both families are the library's. The agents (every agent type that no other command pulls) are pulled by
  * `pullAgentsConfig`: it asks the realm for its agent types, lists each type that it pulls and reads each agent, or, when it
@@ -502,6 +513,15 @@ export async function configManagerExportOAuth2Agents(
         printMessage(problem, 'error');
         return false;
       }
+      // a realm that is given limits the entries of a file, which lists what to pull for each realm
+      const limit = limitedRealm(onlyRealm);
+      const { kept, leftOut } =
+        configFile === null
+          ? { kept: entries, leftOut: [] as string[] }
+          : entriesOfRealm(entries, limit);
+      if (leftOut.length > 0) {
+        printMessage(leftOutRealmsMessage(leftOut, limit), 'info');
+      }
       // the agents of the library, one group for each realm and agent type of the file, in the order of the file: the library
       // matches an override to an agent by its id alone, so an id that two types hold in one realm gets the overrides of its own type
       const groups: {
@@ -514,15 +534,15 @@ export async function configManagerExportOAuth2Agents(
         string,
         { id: string; overrides?: Record<string, unknown> }[]
       > = {};
-      for (const realm of Object.keys(entries)) {
+      for (const realm of Object.keys(kept)) {
         if (
           realm === '/' &&
           state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
         )
           continue;
-        for (const agentType of Object.keys(entries[realm])) {
+        for (const agentType of Object.keys(kept[realm])) {
           if (skippedForDedicatedKind(agentType)) {
-            const skipped = entries[realm][agentType];
+            const skipped = kept[realm][agentType];
             if (Array.isArray(skipped) && skipped.length > 0) {
               printMessage(
                 skippedEntriesMessage(realm, agentType, skipped),
@@ -532,7 +552,7 @@ export async function configManagerExportOAuth2Agents(
             continue;
           }
           if (skippedForOtherFamily(family, agentType)) {
-            const skipped = entries[realm][agentType];
+            const skipped = kept[realm][agentType];
             if (Array.isArray(skipped) && skipped.length > 0) {
               printMessage(
                 skippedOtherFamilyEntriesMessage(realm, agentType, skipped),
@@ -544,7 +564,7 @@ export async function configManagerExportOAuth2Agents(
           if (agentType === OAUTH2_CLIENT_AGENT_TYPE) {
             clients[realm] = [
               ...(clients[realm] ?? []),
-              ...entries[realm][agentType],
+              ...kept[realm][agentType],
             ];
             continue;
           }
@@ -555,7 +575,7 @@ export async function configManagerExportOAuth2Agents(
             ids: [] as string[],
             overrides: [] as KindOverrides[string],
           };
-          for (const agent of entries[realm][agentType]) {
+          for (const agent of kept[realm][agentType]) {
             group.ids.push(agent.id);
             if (agent.overrides) {
               // the library reads an overrides file written for the wrapped files of the first 5.0.0 prereleases
@@ -804,13 +824,16 @@ function namingLinkedTypeFolders(
  * `oauth2-agents` command did: the agents first, then the OAuth2 clients, in one run that counts both.
  * @param {boolean} allowFailures True to succeed although some agents could not be imported (the failures are still summarised)
  * @param {AgentFamilySelection} family What to import: the OAuth2 clients (`oauth-clients`), the other agents (`agents`) or both. Default: both
+ * @param {string} realm The one realm to import; default: every realm folder of the tree
  * @returns {Promise<boolean>} False if the realms folder is missing or an agent cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportAgents(
   allowFailures: boolean = false,
-  family: AgentFamilySelection = 'both'
+  family: AgentFamilySelection = 'both',
+  realm?: string
 ): Promise<boolean> {
   const words = FAMILY_WORDS[family];
+  const onlyRealm = pushedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,
@@ -830,7 +853,26 @@ export async function configManagerImportAgents(
       );
       return false;
     }
-    const realms: string[] = folderNamesOf(realmsDir);
+    let realms: string[];
+    if (onlyRealm === undefined) {
+      realms = folderNamesOf(realmsDir);
+    } else {
+      const folder = realmTreeFolder(onlyRealm);
+      // a folder that is a link that cannot be followed is there: the library says why it cannot be read
+      if (!isThereOrBrokenLink(`${getWorkingDirectory()}/${folder}`)) {
+        stopProgressIndicator(
+          indicatorId,
+          `${words.importLabel} import failed.`,
+          'fail'
+        );
+        printMessage(
+          `No folder of realm '${printable(onlyRealm)}' found to import ${words.exporting} from: ${getWorkingDirectory()}/${folder}`,
+          'error'
+        );
+        return false;
+      }
+      realms = [folder.slice('realms/'.length)];
+    }
 
     const run = new OperationRun({ unit: words.unit, allowFailures });
     // only an OAuth2 client can be owned by an application; a marker that cannot be read stops the command before anything is pushed
@@ -875,7 +917,8 @@ export async function configManagerImportAgents(
               // the folder of a realm that is a link that cannot be followed is one failed realm, and the others are pushed
               namingLinkedFolders(reader, 'realms'),
               getWorkingDirectory()
-            )
+            ),
+            onlyRealm
           ),
         'agents',
         run
@@ -894,7 +937,8 @@ export async function configManagerImportAgents(
               // the folder of a realm that is a link that cannot be followed is one failed realm, and the others are pushed
               namingLinkedFolders(reader, 'realms'),
               left
-            )
+            ),
+            onlyRealm
           ),
         'OAuth2 clients',
         run

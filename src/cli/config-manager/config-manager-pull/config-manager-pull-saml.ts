@@ -31,7 +31,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'A JSON file that lists the SAML providers and circles of trust to pull, with replacements. Without it, every provider and every circle of trust of every realm is pulled. The realm argument narrows a pull without a file; with a file the realms of the file are pulled and the realm argument is not used. Cannot be used with -i or --cot-id.'
+        'A JSON file that lists the SAML providers and circles of trust to pull, with replacements. Without it, every provider and every circle of trust of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used. Cannot be used with -i or --cot-id.'
       )
         .argParser(refuseEmptySelector)
         .conflicts(['entityId', 'cotId'])
@@ -86,8 +86,7 @@ export default function setup() {
               ? `Exporting circle of trust "${options.cotId}".`
               : 'Exporting config entity saml'
         );
-        // With a file the realms of the file are pulled and the realm is not used;
-        // without one, the realm narrows the pull (see configManagerExportSaml).
+        // the realm narrows the pull, also with a config file (see the operation).
         const outcome = await configManagerExportSaml(
           options.configFile ?? null,
           options.allowFailures,

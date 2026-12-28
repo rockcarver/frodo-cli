@@ -13,6 +13,15 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: a realm that `config push` or `config pull` is given limits what it writes** (`config-manager push` and `config-manager pull` are the same commands). The commands below took a realm argument, or `FRODO_REALM`, ignored it and covered every realm of the tree or of the config file.
+
+- **What changed**: without a realm every realm is covered, as before. With one:
+  - `config push agents`, `oauth-clients`, `oauth2-agents` and `authz-policies` push the files of that realm only, and fail when the tree has no folder for it.
+  - `config push org-privileges` and the `org-privileges` step of `config push all-static` push the configuration of that realm and the global privilege assignments, and fail for a realm that the tenant does not have. An `-i` that names the configuration of another realm is refused.
+  - `config push raw` and `config pull raw` leave the files and paths of other realms out (`/am/json/realms/root/realms/<realm>/...`); paths of no realm, such as `/openidm/...`, are kept. A `--path` of another realm is refused.
+  - A config file lists what to pull for each realm, and only the entries of the given realm are used: `config pull agents`, `oauth-clients`, `oauth2-agents`, `authz-policies` and `saml` with `--config-file`, and the steps of `config pull all` that read a file of the config folder.
+- **What to change**: a command line that names a realm only to reach the user name and the password that follow it (`config push agents <host> alpha user password`, or `/` on ForgeOps and classic, which is the root realm) now covers that realm only. Leave the realm out and give the credential with `FRODO_USERNAME` and `FRODO_PASSWORD` or a connection profile. Unset `FRODO_REALM` where a run has to cover every realm.
+
 **Breaking change: a command that would ask is refused where nobody can be asked**. Nobody can be asked when standard input or standard output is not a terminal, or with `--no-prompt` or `FRODO_NO_PROMPT`.
 
 - **What changed**: `frodo esv apply` without `-y, --yes` asked its question in these cases too: with a pipe for input that stayed open it waited until it was killed, and a piped `y` applied. It is now refused with exit code 1 when its check finds updates to apply, and with `--force` before the login. `frodo login setup` without `-y, --yes` is refused before the login (it asked and waited). `frodo feature install` and the schema changes of `frodo idm schema` asked on a terminal although prompting was turned off; they are now refused. With a terminal for input and standard output piped or redirected, they used to ask and apply on `y`; they are now refused there too and need `-y, --yes`. `frodo settings theme` without a sub-command opened its picker and waited; it now names the sub-commands to use and exits with code 1. A login with a user name and password that needs a one-time code waited for the code with `FRODO_NO_PROMPT` or `--no-prompt`; it now fails with exit code 1, and no code is read, from a pipe either.

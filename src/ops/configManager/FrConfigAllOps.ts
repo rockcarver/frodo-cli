@@ -3,6 +3,7 @@ import { frodo, state, type ConfigTypeInfo } from '@rockcarver/frodo-lib';
 import { configManagerImportMetadata } from '../../configManagerOps/FrConfigMetadataOps';
 import { configManagerExportOAuth2Agents } from '../../configManagerOps/FrConfigOauth2AgentOps';
 import { configManagerExportRaw } from '../../configManagerOps/FrConfigRawOps';
+import { limitedRealm } from '../../utils/configtree/RealmLimit';
 import {
   folderNamesOf,
   isThere,
@@ -264,6 +265,41 @@ const everythingFileStep = (
     { configFile: { fileName, optional: false, absentMeansAll: true } }
   );
 
+/**
+ * The step of the raw configurations: like a {@link configFileStep} of `raw.json`, which may be absent, with the realm of the
+ * run, which limits the paths of the file that are pulled.
+ */
+const rawFileStep = (): StepRun =>
+  Object.assign(
+    (options: ConfigManagerAllOptions) =>
+      configFileStep(
+        'raw config',
+        'raw.json',
+        (file) => {
+          const realm = limitedRealm(options.realm);
+          return realm === undefined
+            ? configManagerExportRaw(file)
+            : configManagerExportRaw(
+                file,
+                false,
+                undefined,
+                false,
+                undefined,
+                realm
+              );
+        },
+        { optional: true }
+      )(options),
+    // what a step made by configFileStep says about itself, see withConfigFolderCheck
+    {
+      configFile: {
+        fileName: 'raw.json',
+        optional: true,
+        absentMeansAll: false,
+      },
+    }
+  );
+
 /** A deployment type, as the library names it. */
 type Deployment = ConfigTypeInfo['deployments'][number];
 
@@ -449,7 +485,8 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
   'org-privileges': staticSteps('org-privileges', {
     export: (options) =>
       configManagerExportOrgPrivileges(undefined, false, options.realm),
-    import: () => configManagerImportOrgPrivileges(),
+    import: (options) =>
+      configManagerImportOrgPrivileges(undefined, false, options.realm),
     reads: readsPaths('org-privileges'),
   }),
   'password-policy': staticSteps('password-policy', {
@@ -696,12 +733,7 @@ export const OWN_STEPS: (TypeSteps & {
   {
     after: 'password-policy',
     deployments: ['cloud', 'forgeops', 'classic'],
-    all: step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
+    all: step('raw', rawFileStep()),
   },
 ];
 

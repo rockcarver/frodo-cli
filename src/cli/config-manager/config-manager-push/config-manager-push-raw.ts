@@ -1,6 +1,7 @@
 import { Option } from 'commander';
 import { configManagerImportRaw } from '../../../configManagerOps/FrConfigRawOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -8,7 +9,10 @@ export default function setup() {
   const program = new FrodoCommand('frodo config push raw');
 
   program
-    .description('Import raw configurations.')
+    .summary('Import raw configurations.')
+    .description(
+      'Import raw configurations. A realm argument (or FRODO_REALM) limits the push to the files whose path is of that realm (/am/json/realms/root/realms/<realm>/...) and of no realm; without one every file of the raw folder is pushed.'
+    )
     .addOption(
       new Option(
         '--path <path>',
@@ -22,6 +26,7 @@ export default function setup() {
       )
     )
     .multiOp()
+    .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
@@ -51,7 +56,8 @@ export default function setup() {
       const outcome = await configManagerImportRaw(
         options.path,
         options.stdin,
-        options.allowFailures
+        options.allowFailures,
+        realmOfRun(command, realm)
       );
       if (!outcome) process.exitCode = 1;
     });

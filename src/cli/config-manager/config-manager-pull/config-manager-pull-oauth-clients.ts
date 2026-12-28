@@ -30,7 +30,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        `A JSON file that lists the OAuth2 clients to pull for each realm, with overrides. ex: "${s.oauth2AgentsConfigFile}". Without it, every OAuth2 client of every realm is pulled. The realm argument narrows a pull without a file; with a file the realms of the file are pulled and the realm argument is not used. Cannot be used with -i.`
+        `A JSON file that lists the OAuth2 clients to pull for each realm, with overrides. ex: "${s.oauth2AgentsConfigFile}". Without it, every OAuth2 client of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used. Cannot be used with -i.`
       )
         .argParser(refuseEmptySelector)
         .conflicts(['clientId'])
@@ -110,8 +110,7 @@ export default function setup() {
           ? `Exporting OAuth2 client "${options.clientId}".`
           : 'Exporting OAuth2 clients.'
       );
-      // With a file the realms of the file are pulled and the realm is not used;
-      // without one, the realm narrows the pull (see configManagerExportOAuth2Agents).
+      // the realm narrows the pull, also with a config file (see the operation).
       const outcome = await configManagerExportOAuth2Agents(
         options.configFile ?? null,
         options.allowFailures,

@@ -3,6 +3,7 @@ import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportOrgPrivileges } from '../../../ops/configManager/FrConfigOrgPrivilegesOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -24,7 +25,10 @@ export default function setup() {
   );
 
   program
-    .description('Import organization privileges config.')
+    .summary('Import organization privileges config.')
+    .description(
+      `Import organization privileges config. A realm argument (or FRODO_REALM) limits the push to the configuration of that realm and the global privilege assignments; without one every configuration of the folder is pushed.`
+    )
     .addOption(
       selectorOption(
         '-i, --org-privileges-id <id>',
@@ -33,6 +37,7 @@ export default function setup() {
       )
     )
     .multiOp()
+    .usesRealm()
     .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
@@ -40,6 +45,10 @@ export default function setup() {
         `  Push the organization privileges of the folder ./config using a connection profile:\n` +
         c.command(
           `  $ frodo config push org-privileges -D ./config ${s.connId}\n`
+        ) +
+        `  Push the organization privileges of one realm and the global privilege assignments:\n` +
+        c.command(
+          `  $ frodo config push org-privileges -D ./config ${s.connId} ${s.realm}\n`
         ) +
         `  ${ESV_OVERRIDE_EXAMPLE}\n` +
         c.command(
@@ -70,7 +79,8 @@ export default function setup() {
       );
       const outcome = await configManagerImportOrgPrivileges(
         options.orgPrivilegesId,
-        options.allowFailures
+        options.allowFailures,
+        realmOfRun(command, realm)
       );
       if (!outcome) process.exitCode = 1;
     });
