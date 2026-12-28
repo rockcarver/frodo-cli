@@ -232,7 +232,7 @@ $ frodo security mitigate -a -y matrix /alpha
 
 ### The journal
 
-Each change is recorded in a journal file before it is made and again after it, `.frodo/security-scan/<connection alias or host>.journal.json` unless `-f, --file` names another one. The file holds the host and the deployment type that it was made for, and is refused for another one. It holds the values that were changed, as they are: keep it as you keep the configuration. It is not signed: who can write the file can change what `revert` offers to put back, and in which realm. `revert` shows each entry with its realm and asks before it writes, unless you give `-y`.
+Each change is recorded in a journal file before it is made and again after it, `.frodo/security-scan/<connection alias or host>.journal.json` unless `-f, --file` names another one. The file holds the host and the deployment type that it was made for, and is refused for another one. It holds the values that were changed, as they are: keep it as you keep the configuration. `revert` puts back only an entry that a mitigation could have written: the settings and values that `mitigate` writes, one level of one finding, with the finding id of what the entry names in its realm. Any other entry is refused, and nothing is requested for it. The file is not signed, so these tests do not say who wrote an entry: keep it where only those who may change the tenant can write it. `revert` shows each entry with its realm and asks before it writes, unless you give `-y`.
 
 ### Revert
 

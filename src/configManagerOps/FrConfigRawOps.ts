@@ -115,12 +115,20 @@ export async function configManagerExportRaw(
         pulledPaths.owner = String(config?.path);
         const response: IdObjectSkeletonInterface =
           await exportRawConfig(config);
+        // no pull writes a secret: each has a variable in its place, in a file and on standard output alike
+        const { data, notices } = frodo.rawConfig.replaceRawConfigSecrets(
+          String(config.path),
+          response
+        );
+        for (const notice of notices) {
+          printMessage(`raw config '${name}': ${notice}`, 'warn');
+        }
         if (stdout) {
-          printed.push(response);
+          printed.push(data);
         } else {
-          verboseMessage(`Saving ${response._id} at ${config.path}.json.`);
+          verboseMessage(`Saving ${data._id} at ${config.path}.json.`);
           saveJsonToFile(
-            response,
+            data,
             // the path is a path by design (`/openidm/config/cluster`), and it stays inside the config folder
             getFilePath(
               pulledFilePath(`raw/${config.path}.json`, pulledPaths),
