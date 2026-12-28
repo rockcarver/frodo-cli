@@ -208,12 +208,12 @@ describe('pipeline.yml splits the test job into shards', () => {
     const upload = step('Upload the Jest result of this shard');
     expect(upload).toContain('if: always()');
     expect(upload).toContain('continue-on-error: true');
-    expect(upload).toMatch(/uses: actions\/upload-artifact@v\d+/);
+    expect(upload).toMatch(/uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+$/m);
     expect(upload).toMatch(/^ {10}name: jest-results-.*shard-\$\{\{ matrix\.shard \}\}\s*$/m);
     expect(upload).toContain('jest-shard-${{ matrix.shard }}.json');
     expect(upload).toContain('retention-days: 14');
     // the same version of the action as every other upload in the file
-    const versions = new Set([...WORKFLOW.matchAll(/uses: actions\/upload-artifact@(v\d+)/g)].map((m) => m[1]));
+    const versions = new Set([...WORKFLOW.matchAll(/uses: actions\/upload-artifact@(\S+)/g)].map((m) => m[1]));
     expect(versions.size).toBe(1);
   });
 
