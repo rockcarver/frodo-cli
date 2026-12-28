@@ -234,7 +234,7 @@ With DCC you change the static configuration of an environment that otherwise ta
 3. **Push** with `FRODO_CONFIGURATION_HEADER_OVERRIDES` set to `{"X-Configuration-Type":"mutable"}`. frodo does not add this header by itself; fr-config-manager sends it with `--direct-control`. A push without it is also accepted in a session, but do not rely on that. Set it for static configuration only. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs.
 4. **Verify.** A push exits with `1` when an item fails, and a pull in a session returns what you pushed, before it is applied. So remove the pushed folder from the checkout, pull it again with the same header and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
 5. **Apply** with `frodo dcc session apply --wait`, or **abort** with `frodo dcc session abort --wait`.
-6. **Never leave a session open.** When a step fails or the job is cancelled, abort. That does not undo your change by itself, so then [check what the environment holds and restore it](#after-an-abort). If a runner is lost before it can abort, look with `state` and abort by hand.
+6. **Never leave a session open.** When a step fails or the job is cancelled, abort, and then [check what the environment holds](#after-an-abort). If a runner is lost before it can, look with `state` and abort by hand.
 
 ### Waiting and exit codes
 
@@ -256,9 +256,9 @@ With DCC you change the static configuration of an environment that otherwise ta
 
 ### After an abort
 
-**An abort does not undo your change by itself.** `NO_SESSION` says that the session has ended, not that the configuration is back. In a check, an environment still returned the aborted value of an email template (IDM configuration) 16 minutes after `abort` had ended, until a new session was started. AM configuration was not tried.
+`NO_SESSION` after an abort does not mean that the configuration is back at once. After the abort of a change to an email template, which is IDM configuration, the environment still returned the aborted value shortly after the session had ended. AM configuration was not tried.
 
-So verify: pull what you had pushed and compare it with the files as they were before the change. Here the change is the last commit:
+So verify: after a while, pull what you had pushed and compare it with the files as they were before the change. Here the change is the last commit:
 
 ```console
 $ git checkout HEAD~1 -- config/email-templates
@@ -266,17 +266,11 @@ $ frodo config pull email-templates -D after-abort
 $ diff -r config/email-templates after-abort/email-templates
 ```
 
-If they differ, restore in a new session: push the previous files and apply.
-
-```console
-$ frodo dcc session init --wait
-$ FRODO_CONFIGURATION_HEADER_OVERRIDES='{"X-Configuration-Type":"mutable"}' frodo config push email-templates -D config
-$ frodo dcc session apply --wait
-```
+If they still differ, start a new session, push the previous files, and apply.
 
 ### A GitHub Actions example for DCC
 
-It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone. A job that aborts only ends its session: it warns, and you [check and restore](#after-an-abort).
+It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone.
 
 ```yaml
 name: Change configuration with DCC
@@ -332,8 +326,5 @@ jobs:
             grep -qE '^Status: |Stopped waiting for' init.txt || exit 0
           fi
           frodo dcc session state 2>&1 | tee state.txt
-          if ! grep -qE 'Status: (NO_SESSION|SESSION_APPL|MUTABLE_|USERSTORE_|SESSION_ABORT)' state.txt; then
-            echo '::warning::Aborting the session. This does not undo what was pushed: the environment can go on returning it. Compare, and restore in a new session.'
-            frodo dcc session abort --wait
-          fi
+          grep -qE 'Status: (NO_SESSION|SESSION_APPL|MUTABLE_|USERSTORE_|SESSION_ABORT)' state.txt || frodo dcc session abort --wait
 ```
