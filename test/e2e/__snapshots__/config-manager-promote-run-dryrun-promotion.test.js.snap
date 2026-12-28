@@ -36,7 +36,7 @@ exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager
 exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager promote run-dryrun-promotion --wait": Should wait for dry-run promotion to complete 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-dryrun-promotion' is now called 'dry-run'. The old name still works and will be removed in a future major release.
-✔ Dry-run promotion completed in 50s with final message: Promotion completed
+✔ Dry-run promotion completed in 30s with final message: Promotion completed
 "
 `;
 

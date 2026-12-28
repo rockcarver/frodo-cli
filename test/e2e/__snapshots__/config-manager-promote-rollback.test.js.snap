@@ -20,7 +20,7 @@ Lock: done. Rollback: done. Unlock: done.
 
 exports[`frodo config-manager promote rollback "frodo config-manager promote rollback --wait --timeout 6": Should time out waiting for rollback 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-⚠ Rollback timed out after 6s with final message: Clone repos
+⚠ Rollback timed out after 6s with final message: Checking promotion can proceed
 Error rolling back promotion
 "
 `;

@@ -243,7 +243,7 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
 
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -r": Will check the provisional rollback report" 1`] = `
 "{
-  createdDate: '2026-10-26T16:32:29Z',
+  createdDate: '2026-12-28T22:58:29Z',
   promoter: 'provisional-rollback-report',
   promotionDescription: 'Provisional rollback report',
   promotionId: 'provisional-rollback-report',
@@ -251,20 +251,92 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
     AMConfig: [
       {
         configChange: {
-          deleted: [ { name: '0c04af69-f1e7-4288-a0e6-cefbbc1dbdd3' } ]
+          modified: [ { name: 'Authentication Service', realm: '/alpha' } ]
         },
-        configItem: 'Scripts'
+        configItem: 'AM Authentication > Settings'
+      },
+      {
+        configChange: {
+          modified: [
+            { name: 'OAuth2 Provider', realm: '/alpha' },
+            { name: 'OAuth2 Provider', realm: '/bravo' }
+          ]
+        },
+        configItem: 'AM Services > OAuth2 Provider Service'
       }
     ],
     IDMConfig: [
       {
-        configChange: { deleted: [ { name: 'endpoint-PromotionTest' } ] },
-        configItem: 'IDM Custom Endpoints'
+        configChange: {
+          deleted: [
+            { name: 'emailTemplate-forgottenUsername' },
+            { name: 'emailTemplate-registration' },
+            { name: 'emailTemplate-resetPassword' },
+            { name: 'emailTemplate-updatePassword' },
+            { name: 'emailTemplate-welcome' }
+          ]
+        },
+        configItem: 'Email Templates'
+      },
+      {
+        configChange: {
+          deleted: [
+            { name: 'fieldPolicy-alpha_user' },
+            { name: 'fieldPolicy-bravo_user' }
+          ]
+        },
+        configItem: 'Policy > Field Policies'
+      },
+      {
+        configChange: { deleted: [ { name: 'access' } ] },
+        configItem: 'IDM Access'
+      },
+      {
+        configChange: { deleted: [ { name: 'audit' } ] },
+        configItem: 'IDM Audit'
+      },
+      {
+        configChange: { deleted: [ { name: 'authentication' } ] },
+        configItem: 'IDM Authentication'
+      },
+      {
+        configChange: { deleted: [ { name: 'router' } ] },
+        configItem: 'IDM Router'
+      },
+      {
+        configChange: { deleted: [ { name: "We've updated our terms" } ] },
+        configItem: 'IDM Terms And Conditions'
+      },
+      {
+        configChange: { deleted: [ { name: 'alphaOrgPrivileges' } ] },
+        configItem: 'Alpha Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'ui-configuration' } ] },
+        configItem: 'Alpha Realm Group UI Settings'
+      },
+      {
+        configChange: { deleted: [ { name: 'bravoOrgPrivileges' } ] },
+        configItem: 'Bravo Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'Security Questions' } ] },
+        configItem: 'Security'
+      },
+      {
+        configChange: {
+          deleted: [
+            {
+              name: '&{aic.smtp.relay.host|smtp-relay.fr-platform.svc.cluster.local}'
+            }
+          ]
+        },
+        configItem: 'IDM Custom Email Provider'
       }
     ]
   },
-  reportId: '91173390-7c4e-427e-b1dc-e5a9ff0babed',
-  reportName: 'Report_2026-10-26T16-32+00Z_dryrun=false_provisional-rollback-report',
+  reportId: '64198152-4311-4229-8df7-ca1802cf7b18',
+  reportName: 'Report_2026-12-28T22-58+00Z_dryrun=false_provisional-rollback-report',
   type: 'provisional-rollback'
 }
 "
