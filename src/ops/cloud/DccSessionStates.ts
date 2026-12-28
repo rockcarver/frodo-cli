@@ -113,7 +113,7 @@ export function sessionSentence(
 export function adviceFor(phase: SessionPhase): string | undefined {
   switch (phase) {
     case 'missing-esv':
-      return `Create the missing ESVs ('frodo esv variable create', 'frodo esv secret create'), then run 'frodo dcc session apply' again, or drop the changes with 'frodo dcc session abort'.`;
+      return `Create the missing ESVs ('frodo esv variable create', 'frodo esv secret create'), then run 'frodo dcc session apply' again, or give up with 'frodo dcc session abort'.`;
     case 'failed':
       return `Find the cause in the audit and debug logs ('frodo log fetch -c am-mutable,idm-mutable -l ERROR ${state.getHost()}') and fix it. Then run 'frodo dcc session abort' and start again with 'frodo dcc session init'.`;
     case 'applying':

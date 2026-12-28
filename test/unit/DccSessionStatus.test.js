@@ -367,7 +367,7 @@ describe('apply --wait', () => {
     expect(errors()).toEqual([]);
   });
 
-  test('a session that is gone without being applied lost its changes', async () => {
+  test('a session that is gone without being applied was aborted', async () => {
     answers.push(APPLYING, APPLYING, NO_SESSION);
 
     expect(await ops.applyDirectConfigurationSession(false, true)).toBe(false);
@@ -375,7 +375,7 @@ describe('apply --wait', () => {
     expect(calls).toEqual(['apply', 'state', 'state']);
     expect(said()).toEqual(['Status: SESSION_APPLYING', 'Status: NO_SESSION']);
     expect(errors()).toEqual([
-      `The configuration was not applied: the direct configuration session has ended and its changes were discarded (Status: NO_SESSION). ${NEW_SESSION}`,
+      `The configuration was not applied: the direct configuration session was aborted (Status: NO_SESSION). ${NEW_SESSION}`,
     ]);
   });
 

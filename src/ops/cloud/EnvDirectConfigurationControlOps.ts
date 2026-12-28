@@ -177,7 +177,7 @@ function applyFailure(
     case 'missing-esv':
       return `The configuration was not applied: ESVs that it names are missing${statusOf(response)}.`;
     case 'none':
-      return `The configuration was not applied: the direct configuration session has ended and its changes were discarded${statusOf(response)}. Use 'frodo dcc session init' to start a new session.`;
+      return `The configuration was not applied: the direct configuration session was aborted${statusOf(response)}. Use 'frodo dcc session init' to start a new session.`;
     default:
       return `The configuration was not applied${statusOf(response)}.`;
   }
@@ -429,7 +429,7 @@ export async function applyDirectConfigurationSession(
 }
 
 /**
- * Abort the direct configuration session and discard its changes.
+ * Abort the direct configuration session.
  * @param {boolean} json print the state as one document on stdout instead of a sentence
  * @param {boolean} wait poll the state until the session has ended
  * @param {number} timeoutSeconds how long `wait` waits

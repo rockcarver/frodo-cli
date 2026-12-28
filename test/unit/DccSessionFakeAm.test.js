@@ -848,7 +848,7 @@ suite('dcc session apply through the CLI', () => {
       ),
       SOMETHING_NEW: [1, 'Timed out after 1 second waiting'],
       SESSION_APPLIED: [0, 'Configuration applied and direct'],
-      NO_SESSION: [1, 'its changes were discarded'],
+      NO_SESSION: [1, 'was aborted'],
       SESSION_INITIALISE_REQUESTED: [1, 'was not applied'],
       SESSION_INITIALISING: [1, 'was not applied'],
       SESSION_INITIALISED: [1, 'was not applied'],

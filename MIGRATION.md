@@ -56,7 +56,7 @@ listed here, is decided by
 - **What changed, statuses**: besides the statuses above, the commands read `SESSION_INITIALISE_REQUESTED`, the steps of an apply (`MUTABLE_COMMIT_*`, `MUTABLE_RESTART_*`, `USERSTORE_COMMIT_*`, `SESSION_APPLY_REQUESTED`), `SESSION_ABORT_REQUESTED`, `SESSION_ABORT_PROGRESSING` and `MISSING_ESV`. `init`, `apply` and `abort` said that the tenant had not taken the call, and exited with 1, when it had only registered the request or was at a step of the apply.
 - **What changed, waiting**: `init` and `abort` take `-w, --wait`, as `apply` does: `init` waits until the session takes changes, `abort` until it has ended. All three take `-T, --timeout <seconds>`, which needs `--wait`, as `config promote` does.
 - **Breaking: a wait ends after 2700 seconds (45 minutes)**, with exit code 1, unless `--timeout` says otherwise. `apply --wait` had no time limit. The tenant is not told to stop: it goes on.
-- **Breaking: `apply --wait` exits with 1 when the session is gone without being applied** (`NO_SESSION`): it was aborted and its changes were discarded. It said that the session had ended and exited with 0.
+- **Breaking: `apply --wait` exits with 1 when the session is gone without being applied** (`NO_SESSION`): it was aborted. It said that the session had ended and exited with 0.
 - **`apply --wait` ends at `MISSING_ESV`**, with exit code 1. It read the state for ever.
 - **A failure says what to do next** and prints what the tenant sends besides the status, for example the names of the missing ESVs.
 - **With `--json`** the four commands print JSON; they printed a JavaScript object, which a JSON parser refuses. With `--wait`, stdout holds one document, the last state that was read.

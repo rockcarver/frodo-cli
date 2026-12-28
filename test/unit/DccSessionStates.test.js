@@ -323,7 +323,7 @@ describe('--wait fails where the session does not get there', () => {
     ['apply', 'SESSION_INITIALISED', 'was not applied'],
     ['apply', 'SESSION_INITIALISING', 'was not applied'],
     ['apply', 'SESSION_ABORTING', 'was not applied'],
-    ['apply', 'NO_SESSION', 'its changes were discarded'],
+    ['apply', 'NO_SESSION', 'was aborted'],
     ['apply', 'MISSING_ESV', 'ESVs that it names are missing'],
     ['apply', 'ERROR', 'encountered an error'],
     ['abort', 'SESSION_INITIALISED', 'was not aborted'],
