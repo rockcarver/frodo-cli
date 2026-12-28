@@ -209,8 +209,11 @@ describe('the metadata of an external identity provider (mcp server start)', () 
   });
 
   test('does not send for a key set whose address is plain HTTP on another computer', async () => {
-    const server = await serve((_request, response) =>
-      json(response, { jwks_uri: 'http://keys.frodo.invalid/jwks' })
+    const server = await serve((request, response) =>
+      json(response, {
+        issuer: `http://${request.headers.host}`,
+        jwks_uri: 'http://keys.frodo.invalid/jwks',
+      })
     );
     state.setRequirePqc(true);
     await expect(fetchExternalIdpMetadata(server.url)).rejects.toThrow(
@@ -224,7 +227,10 @@ describe('the metadata of an external identity provider (mcp server start)', () 
         response,
         request.url === '/keys'
           ? { keys: [] }
-          : { jwks_uri: `http://${request.headers.host}/keys` }
+          : {
+              issuer: `http://${request.headers.host}`,
+              jwks_uri: `http://${request.headers.host}/keys`,
+            }
       )
     );
     state.setRequirePqc(true);
