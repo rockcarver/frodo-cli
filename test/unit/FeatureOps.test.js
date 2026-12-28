@@ -888,7 +888,7 @@ describe('validateFeature', () => {
       expect(printed()).toEqual([
         [
           'error',
-          'Feature "nosuch" does not exist on this tenant. Features of this tenant: groups, aiagent. Run "frodo feature list" to see which are installed.',
+          'Feature "nosuch" does not exist on this tenant. Features of this tenant: groups, aiagent. Run "frodo feature list --long" to see which are installed.',
         ],
       ]);
       expect(printError).not.toHaveBeenCalled();
@@ -906,7 +906,7 @@ describe('validateFeature', () => {
       expect(printed()).toEqual([
         [
           'error',
-          'Feature "nosuch" does not exist on this tenant. Run "frodo feature list" to see which are installed.',
+          'Feature "nosuch" does not exist on this tenant. Run "frodo feature list --long" to see which are installed.',
         ],
       ]);
       expect(printError).not.toHaveBeenCalled();

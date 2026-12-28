@@ -180,17 +180,13 @@ suite('feature through the CLI, IDM and cloud features', () => {
   }
 
   test(
-    'list: the rows of both sources, IDM first, each marked, and nothing is changed',
+    'list: the ids of both sources alone, sorted, and nothing is changed',
     async () => {
       const server = await fake([LIST()]);
 
       const { code, stdout } = await run(server, ['list']);
 
-      expect(stdout.trim().split('\n')).toEqual([
-        'groups (idm)',
-        'am/2fa/profiles (idm, not installed)',
-        'remote-mcp (cloud, not installed)',
-      ]);
+      expect(stdout).toBe('am/2fa/profiles\ngroups\nremote-mcp\n');
       expect(code).toBe(0);
       expect(actionsOf(readRequests(recordPath))).toEqual([]);
     },
@@ -198,18 +194,51 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'list --long: the source and the status of each, a dash for IDM',
+    'list --long: two-line version headings, a status for IDM and cloud features alike, and a dash for no installed version',
     async () => {
       const server = await fake([LIST()]);
 
       const { code, stdout } = await run(server, ['list', '--long']);
 
-      expect(stdout).toMatch(/Id\s*│Source\s*│Status\s*│Installed/);
-      expect(stdout).toMatch(/groups\s*│idm\s*│-\s*│1\s/);
       expect(stdout).toMatch(
-        /remote-mcp\s*│cloud\s*│uninstalled\s*│not installed/
+        /Id\s*│Source\s*│Status\s*│Installed\s*│Available/
       );
+      expect(stdout).toMatch(/│\s*│\s*│Version\s*│Version/);
+      expect(stdout).toMatch(/am\/2fa\/profiles\s*│idm\s*│uninstalled\s*│-\s*│1/);
+      expect(stdout).toMatch(/groups\s*│idm\s*│installed\s*│1\s*│1/);
+      expect(stdout).toMatch(/remote-mcp\s*│cloud\s*│uninstalled\s*│-\s*│1\.0/);
+      expect(stdout).not.toContain('not installed');
       expect(code).toBe(0);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'an id that both sources hold: printed once by list, a row for each source with --long',
+    async () => {
+      const server = await fake([
+        {
+          ...LIST(),
+          body: {
+            result: [
+              {
+                _id: 'groups',
+                availableVersions: ['2.0'],
+                status: 'installing',
+              },
+            ],
+            resultCount: 1,
+          },
+        },
+      ]);
+
+      const plain = await run(server, ['list']);
+      const long = await run(server, ['list', '--long']);
+
+      expect(plain.stdout).toBe('am/2fa/profiles\ngroups\n');
+      expect(long.stdout).toMatch(
+        /groups\s*│idm\s*│installed\s*│1[\s\S]*groups\s*│cloud\s*│installing\s*│-/
+      );
     },
     TIMEOUT
   );
@@ -226,6 +255,11 @@ suite('feature through the CLI, IDM and cloud features', () => {
         { source: 'idm', outcome: 'ok' },
         { source: 'cloud', outcome: 'ok' },
       ]);
+      // the word that --long prints for an IDM feature is not in the data
+      expect(listed.rows.slice(0, 2).map((row) => 'status' in row)).toEqual([
+        false,
+        false,
+      ]);
       expect(listed.rows[2]).toEqual({
         id: 'remote-mcp',
         source: 'cloud',
@@ -239,15 +273,15 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'list with an account without the feature scope: the IDM rows, one note, exit 0, and the environment is not asked',
+    'list with an account without the feature scope: the IDM ids, one note, exit 0, and the environment is not asked',
     async () => {
       const server = await fake([LIST()], ACCOUNT('fr:am:*', 'fr:idm:*'));
 
       const { code, stdout, stderr } = await run(server, ['list']);
 
       expect(stdout.trim().split('\n')).toEqual([
-        'groups (idm)',
-        'am/2fa/profiles (idm, not installed)',
+        'am/2fa/profiles',
+        'groups',
       ]);
       expect(stderr).toContain(
         'Cloud features are not listed: this login does not carry the scope fr:idc:feature:read.'
@@ -281,7 +315,7 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'list with an account that holds the read scope alone: the cloud rows too, read with a token of that scope',
+    'list with an account that holds the read scope alone: the cloud ids too, read with a token of that scope',
     async () => {
       const server = await fake(
         [LIST('installed')],
@@ -291,9 +325,9 @@ suite('feature through the CLI, IDM and cloud features', () => {
       const { code, stdout } = await run(server, ['list']);
 
       expect(stdout.trim().split('\n')).toEqual([
-        'groups (idm)',
-        'am/2fa/profiles (idm, not installed)',
-        'remote-mcp (cloud)',
+        'am/2fa/profiles',
+        'groups',
+        'remote-mcp',
       ]);
       expect(code).toBe(0);
       expect(askedScopes(readRequests(recordPath)).at(-1)).toBe(
@@ -334,7 +368,7 @@ suite('feature through the CLI, IDM and cloud features', () => {
             // a code prompt would hold the command here, before the list
             {
               type: 'wait_plain',
-              regex: 'am/2fa/profiles \\(idm, not installed\\)',
+              regex: 'am/2fa/profiles[\\s\\S]*groups',
               timeoutMs: 30000,
             },
             { type: 'sleep', ms: 800 },
@@ -356,15 +390,15 @@ suite('feature through the CLI, IDM and cloud features', () => {
   );
 
   test(
-    'list --source idm asks the environment for nothing and prints the ids without a source',
+    'list --source idm asks the environment for nothing and prints the IDM ids',
     async () => {
       const server = await fake([LIST()]);
 
       const { code, stdout } = await run(server, ['list', '--source', 'idm']);
 
       expect(stdout.trim().split('\n')).toEqual([
+        'am/2fa/profiles',
         'groups',
-        'am/2fa/profiles (not installed)',
       ]);
       expect(code).toBe(0);
       expect(
@@ -391,6 +425,30 @@ suite('feature through the CLI, IDM and cloud features', () => {
       expect(stdout).toMatch(/Source\s*│\s*cloud/);
       expect(stdout).toMatch(/Status\s*│\s*uninstalled/);
       expect(code).toBe(0);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'describe: an IDM feature is installed or uninstalled by its installed version, and --json holds no status',
+    async () => {
+      const server = await fake([LIST()]);
+
+      const installed = await run(server, ['describe', '-i', 'groups']);
+      const shown = await run(server, ['describe', '-i', 'am/2fa/profiles']);
+      const json = await run(server, [
+        'describe',
+        '-i',
+        'am/2fa/profiles',
+        '--json',
+      ]);
+
+      expect(installed.stdout).toMatch(/Status\s*│\s*installed/);
+      expect(installed.stdout).toMatch(/Installed version\s*│\s*1/);
+      expect(shown.stdout).toMatch(/Status\s*│\s*uninstalled/);
+      expect(shown.stdout).toMatch(/Installed version\s*│\s*-/);
+      expect(JSON.parse(json.stdout)).not.toHaveProperty('status');
+      expect(json.code).toBe(0);
     },
     TIMEOUT
   );

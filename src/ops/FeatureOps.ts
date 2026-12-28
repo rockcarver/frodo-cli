@@ -3,8 +3,9 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { isNotFoundError } from '../utils/advice/ErrorCause';
 import { confirmProceed } from '../utils/BulkDeleteGuard';
 import {
+  byFeatureId,
   INSTALLED,
-  stateWordOf,
+  shownStatusOf,
   UNINSTALLED,
   type FeatureRow,
   type FeatureSource,
@@ -102,8 +103,11 @@ const DEFAULT_WAIT_SECONDS = 1200;
  * List the features of IDM and of the environment, or of one of the two. A
  * source that the login cannot read is said in one line and does not fail the
  * command, unless it is the only source that was asked for; a source that
- * failed does. The plain form is one id per line, marked with its source (not
- * when one source was asked for) and, when it is not installed, with that.
+ * failed does. The plain form is the ids and nothing else, one per line, sorted
+ * over both sources; an id that both sources hold is printed once. The table of
+ * `long` has a row for each, in the same order. The status of an IDM feature in
+ * the table is read from its installed version ({@link shownStatusOf}); `json`
+ * prints the rows as the library gave them.
  * @param {object} [options] options
  * @param {boolean} [options.long=false] a table with source, status and versions
  * @param {boolean} [options.json=false] print the rows and the outcome of each source as JSON
@@ -143,29 +147,24 @@ export async function listFeatures({
         'Id',
         'Source',
         'Status',
-        'Installed',
-        'Available',
+        'Installed\nVersion',
+        'Available\nVersion',
       ]);
-      for (const row of rows) {
+      for (const row of [...rows].sort(byFeatureId)) {
         table.push([
           row.id,
           row.source,
-          // the list of IDM has no status
-          row.status ?? '-',
+          shownStatusOf(row),
           row.installedVersion
             ? c.positive(row.installedVersion)
-            : c.muted('not installed'),
+            : c.muted('-'),
           row.availableVersions.join(', '),
         ]);
       }
       printMessage(table.toString(), 'data');
     } else {
-      for (const row of rows) {
-        const marks = [source ? undefined : row.source, stateWordOf(row)]
-          .filter(Boolean)
-          .join(', ');
-        printMessage(`${row.id}${marks ? ` (${marks})` : ''}`, 'data');
-      }
+      const ids = new Set([...rows].sort(byFeatureId).map((row) => row.id));
+      for (const id of ids) printMessage(id, 'data');
     }
     let successful = true;
     for (const outcome of outcomes) {
@@ -216,9 +215,8 @@ export async function describeFeature(
         {
           block: [
             ['Source', row.source],
-            // the list of IDM has no status
-            ['Status', row.status ?? '-'],
-            ['Installed version', row.installedVersion ?? 'not installed'],
+            ['Status', shownStatusOf(row)],
+            ['Installed version', row.installedVersion ?? '-'],
             ['Available versions', row.availableVersions.join(', ') || '-'],
           ],
         },
@@ -258,7 +256,7 @@ async function unknownFeatureMessage(
     cloud === 'unreadable'
       ? 'This login cannot read the cloud features, so the id of one is not recognised here.'
       : '',
-    `Run "${c.command('frodo feature list')}" to see which are installed.`,
+    `Run "${c.command('frodo feature list --long')}" to see which are installed.`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -374,7 +372,7 @@ export async function validateFeature(
  * tenant reports as failed prints its reasons, one per line, and fails.
  * For a feature the library can diagnose (`canDiagnoseIdmFeature`) the
  * diagnosis comes first: when definitions of the feature are in the tenant but
- * differ from the original, the registry reads "not installed" and an install
+ * differ from the original, the registry reads "uninstalled" and an install
  * would add them a second time, so it refuses (with `-y` too), says what is
  * different and names the commands that look at it and repair it, and sends
  * nothing to the install endpoint. A diagnosis that cannot be made fails the
@@ -411,7 +409,7 @@ export async function installFeatureCli(
       printMessage(`Feature "${featureId}" is already installed.`, 'info');
       return true;
     }
-    // The registry reads "not installed" also when the definitions of the
+    // The registry reads "uninstalled" also when the definitions of the
     // feature are in the tenant but differ from the original, and installing
     // then would add them a second time: for a feature the library can
     // diagnose, ask it before anything is asked of the user or the tenant.
@@ -512,12 +510,12 @@ function reportCloudAction(
     return true;
   }
   if (outcome === 'already-uninstalled') {
-    printMessage(`Feature "${featureId}" is not installed.`, 'info');
+    printMessage(`Feature "${featureId}" is already uninstalled.`, 'info');
     return true;
   }
   if (wait && result.timedOut) {
     printMessage(
-      `Feature "${featureId}" is not ${install ? INSTALLED : UNINSTALLED} after ${timeoutSeconds} seconds (status: ${result.status ?? 'not listed'}). The ${action} may still be running: check with ${check}.`,
+      `Feature "${featureId}" did not reach the status ${install ? INSTALLED : UNINSTALLED} within ${timeoutSeconds} seconds (status: ${result.status ?? 'not listed'}). The ${action} may still be running: check with ${check}.`,
       'error'
     );
     return false;
@@ -603,7 +601,7 @@ export async function uninstallFeatureCli(
       return false;
     }
     if (row.status === UNINSTALLED) {
-      printMessage(`Feature "${featureId}" is not installed.`, 'info');
+      printMessage(`Feature "${featureId}" is already uninstalled.`, 'info');
       return true;
     }
     if (
