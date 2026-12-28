@@ -13,6 +13,11 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: the MCP server requires https of an external identity provider, and the issuer that the provider names**: `frodo mcp server start --external-idp-issuer`.
+
+- **What changed**: the issuer URL, and the `jwks_uri`, `authorization_endpoint` and `token_endpoint` of its discovery document, must use https. Plain http is accepted only for this computer (`localhost`, `127.0.0.1`, `[::1]`), for a provider that runs there to try things out. The `issuer` of the discovery document must be the one of `--external-idp-issuer` (a slash at the end does not count), and a redirect of the document or of the key set is not followed. The server does not start otherwise, and says which address or issuer it refused. A `--dry-run` refuses a plain http issuer URL too; it does not read the discovery document.
+- **What to change**: give the issuer with https, exactly as the discovery document of the provider (`<issuer>/.well-known/openid-configuration`) writes it. Microsoft Entra ID writes the tenant id there, also when the address was asked with a domain name of the tenant: give `https://login.microsoftonline.com/<tenant-id>/v2.0`.
+
 **Breaking change: a secret of a SAML provider is a variable, not a reference to an ESV (frodo-lib 5.0.0-102)** ([variables for the secrets of a SAML provider](https://github.com/rockcarver/frodo-lib/pull/1522)). AM substitutes no reference to an ESV in a SAML provider, which is dynamic configuration. This entry replaces what the entries below say about references to ESVs in SAML providers.
 
 - **What changed**: `config pull saml`, `config pull apps`, `config migrate apps` and the `saml` and `apps` steps of `config pull all` write every secret of a provider as `${SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>_<CHECKSUM>}`, also where the tenant holds a reference to an ESV there, and the warning says so. `config push saml` and `config push apps` refuse a provider with a reference to an ESV at a secret, as the file holds it or as a placeholder filled it, also with `--allow-unresolved-esv`: the error names the place and the variable to write, nothing is sent for the provider, and an application is refused as a whole.

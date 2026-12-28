@@ -87,7 +87,7 @@ import {
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
 } from './McpServerMetadata.js';
 import type { McpSessionEnder } from './McpSessionKeeper.js';
-import { fetchWithPqcRequirement } from './PqcOps.js';
+import { fetchWithPqcRequirement, isLoopback } from './PqcOps.js';
 
 // ---------------------------------------------------------------------------
 // Internal constants
@@ -1118,37 +1118,105 @@ export function buildAmTokenInfoVerifier(
 }
 
 /**
+ * Refuse an address of an external identity provider, the configured issuer or
+ * one that its discovery document names, unless it is https, or plain http to
+ * this computer (a provider that runs there, to try things out), so that a code
+ * and the keys that tokens are checked with travel encrypted.
+ * @param {unknown} address the address
+ * @param {string} name what it is, for the refusal
+ * @throws {Error} for any other address
+ */
+export function assertExternalIdpUrl(address: unknown, name: string): void {
+  let url: URL | undefined;
+  try {
+    if (typeof address === 'string') url = new URL(address);
+  } catch {
+    // refused below, as what is not a string
+  }
+  if (!url) {
+    throw new Error(
+      `The ${name} of the external identity provider is not an absolute URL: ${JSON.stringify(address)}`
+    );
+  }
+  if (url.protocol === 'https:') return;
+  if (url.protocol === 'http:' && isLoopback(url.hostname)) return;
+  throw new Error(
+    `${url.protocol}//${url.host} is not encrypted. The ${name} of the external identity provider must use https; plain http is accepted only for this computer (localhost, 127.0.0.1, [::1]). Nothing was sent to it.`
+  );
+}
+
+/**
+ * A document of the external identity provider, read from the address itself: a
+ * redirect is not followed, so the address that was checked is the one that
+ * answers (OpenID Connect Discovery 1.0, section 4.2, asks for 200).
+ */
+async function fetchExternalIdpDocument(
+  url: string,
+  what: string
+): Promise<unknown> {
+  const response = await fetchWithPqcRequirement(url, { redirect: 'manual' });
+  if (response.ok) return response.json();
+  const redirect =
+    response.status >= 300 && response.status < 400
+      ? ', a redirect, which is not followed'
+      : '';
+  throw new Error(
+    `Failed to fetch ${what} from ${url}: HTTP ${response.status}${redirect}`
+  );
+}
+
+/**
  * Fetches an OIDC provider's discovery document and JWKS once, at startup
  * — not per-request. A real production concern this deliberately doesn't
  * handle yet: key rotation mid-session (a JWKS fetched at startup can go
  * stale if the external IDP rotates its signing keys before the server is
  * restarted) — flagged here rather than silently assumed away.
+ *
+ * @throws for an address that {@link assertExternalIdpUrl} refuses (the
+ * configured issuer before anything is sent, then the addresses of the document
+ * that this server reads from, or sends a browser or a code to), and for a
+ * document that does not name the configured issuer. A slash at the end of
+ * either issuer does not count: both lead to the same discovery document.
  */
 export async function fetchExternalIdpMetadata(
   issuerUrl: string
 ): Promise<{ oauthMetadata: OAuthMetadata; jwks: JwksInterface }> {
-  const discoveryUrl = `${issuerUrl.replace(/\/$/, '')}/.well-known/openid-configuration`;
-  const discoveryResponse = await fetchWithPqcRequirement(discoveryUrl);
-  if (!discoveryResponse.ok) {
+  assertExternalIdpUrl(issuerUrl, 'issuer (--external-idp-issuer)');
+  const withoutSlash = (url: string) => url.replace(/\/$/, '');
+  const discoveryUrl = `${withoutSlash(issuerUrl)}/.well-known/openid-configuration`;
+  const oauthMetadata = (await fetchExternalIdpDocument(
+    discoveryUrl,
+    'OIDC discovery document'
+  )) as OAuthMetadata & { jwks_uri?: string };
+  // OpenID Connect Discovery 1.0, section 4.3: the document is the provider's
+  // only if the issuer that it names is the configured one
+  const issuer: unknown = oauthMetadata?.issuer;
+  if (typeof issuer !== 'string') {
     throw new Error(
-      `Failed to fetch OIDC discovery document from ${discoveryUrl}: HTTP ${discoveryResponse.status}`
+      `OIDC discovery document at ${discoveryUrl} names no issuer.`
     );
   }
-  const oauthMetadata = (await discoveryResponse.json()) as OAuthMetadata & {
-    jwks_uri?: string;
-  };
+  if (withoutSlash(issuer) !== withoutSlash(issuerUrl)) {
+    throw new Error(
+      `OIDC discovery document at ${discoveryUrl} names the issuer ${issuer}, not the configured one, ${issuerUrl}. If that is the provider you mean, give --external-idp-issuer exactly as the document writes it.`
+    );
+  }
   if (!oauthMetadata.jwks_uri) {
     throw new Error(
       `OIDC discovery document at ${discoveryUrl} has no jwks_uri.`
     );
   }
-  const jwksResponse = await fetchWithPqcRequirement(oauthMetadata.jwks_uri);
-  if (!jwksResponse.ok) {
-    throw new Error(
-      `Failed to fetch JWKS from ${oauthMetadata.jwks_uri}: HTTP ${jwksResponse.status}`
-    );
+  assertExternalIdpUrl(oauthMetadata.jwks_uri, 'jwks_uri');
+  // where --registered-client-id sends a browser, and relays a code to
+  for (const member of ['authorization_endpoint', 'token_endpoint'] as const) {
+    if (oauthMetadata[member]) {
+      assertExternalIdpUrl(oauthMetadata[member], member);
+    }
   }
-  const jwks = (await jwksResponse.json()) as JwksInterface;
+  const jwks = (await fetchExternalIdpDocument(
+    oauthMetadata.jwks_uri,
+    'JWKS'
+  )) as JwksInterface;
   return { oauthMetadata, jwks };
 }
 

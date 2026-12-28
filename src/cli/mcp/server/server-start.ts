@@ -21,6 +21,7 @@ import {
   type McpLogLevel,
 } from '../../../ops/McpLogger.js';
 import {
+  assertExternalIdpUrl,
   buildAmOAuthMetadata,
   buildAmTokenInfoVerifier,
   buildClaimMappedCredentialResolver,
@@ -295,7 +296,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--external-idp-issuer <url>',
-        'External-IDP "shared mode": validate bearer tokens against this third-party OIDC provider (its issuer URL, e.g. https://login.microsoftonline.com/<tenant>/v2.0) instead of the target AM/AIC tenant. Requires --oauth-resource-server, --external-idp-audience, and --claims-config together. The external identity only gates access to this server and selects (via --claims-config) which pre-provisioned service account a session uses — it is never itself usable as an AM credential, and can never resolve to an admin account or the profile\'s own primary account.'
+        'External-IDP "shared mode": validate bearer tokens against this third-party OIDC provider (its issuer URL, e.g. https://login.microsoftonline.com/<tenant-id>/v2.0) instead of the target AM/AIC tenant. The URL must use https (plain http is accepted only for this computer: localhost, 127.0.0.1, [::1]) and must be the issuer that the provider\'s discovery document names (for Entra ID: with the tenant id, not a domain name). The jwks_uri, authorization_endpoint and token_endpoint of that document must use https too, and a redirect is not followed. Requires --oauth-resource-server, --external-idp-audience, and --claims-config together. The external identity only gates access to this server and selects (via --claims-config) which pre-provisioned service account a session uses — it is never itself usable as an AM credential, and can never resolve to an admin account or the profile\'s own primary account.'
       )
     )
     .addOption(
@@ -392,7 +393,7 @@ export default function setup() {
         ) +
         `  Start as an OAuth 2.1 resource server against an authorization server with no usable Dynamic Client Registration (e.g. Entra ID has none at all; AM's own real endpoint needs an initial access token) -- hands a pre-provisioned public client_id to any client that attempts DCR. --oauth-scope is required here for Entra specifically: without it, a client's authorize request omits the scope parameter entirely, which Entra rejects (AADSTS900144):\n` +
         c.command(
-          `  $ frodo mcp server start --transport http --oauth-resource-server --external-idp-issuer https://login.microsoftonline.com/<tenant>/v2.0 --external-idp-audience <client-id> --claims-config claims.json --registered-client-id <your-app-registration-client-id> --oauth-scope openid api://<client-id>/.default\n`
+          `  $ frodo mcp server start --transport http --oauth-resource-server --external-idp-issuer https://login.microsoftonline.com/<tenant-id>/v2.0 --external-idp-audience <client-id> --claims-config claims.json --registered-client-id <your-app-registration-client-id> --oauth-scope openid api://<client-id>/.default\n`
         ) +
         `  Accept additional client hostnames (extends the localhost default):\n` +
         c.command(
@@ -470,6 +471,11 @@ export default function setup() {
             '--external-idp-issuer, --external-idp-audience, and --claims-config must be given together.'
           );
         }
+        // here too, so that a --dry-run refuses what a start refuses
+        assertExternalIdpUrl(
+          opts.externalIdpIssuer,
+          'issuer (--external-idp-issuer)'
+        );
       }
       // Loaded here (rather than only later, inline where it's consumed)
       // for two reasons: a --dry-run never reaches that later code at all,
