@@ -1,11 +1,11 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`frodo config-manager promote unlock-tenants "frodo config-manager promote unlock-tenants -i d1d00cc5-127a-485f-b541-68542e0d2a7c": unlock tenants if tenants are locked" 1`] = `
+exports[`frodo config-manager promote unlock-tenants "frodo config-manager promote unlock-tenants -i 2d175be2-6199-4ead-ac65-49d5a2a1ac2e": unlock tenants if tenants are locked" 1`] = `
 "{ status: 'unlocked' }
 "
 `;
 
-exports[`frodo config-manager promote unlock-tenants "frodo config-manager promote unlock-tenants -i d1d00cc5-127a-485f-b541-68542e0d2a7c": unlock tenants if tenants are locked" 2`] = `
+exports[`frodo config-manager promote unlock-tenants "frodo config-manager promote unlock-tenants -i 2d175be2-6199-4ead-ac65-49d5a2a1ac2e": unlock tenants if tenants are locked" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'unlock-tenants' is now called 'unlock'. The old name still works and will be removed in a future major release.
 ✔ Environment unlocked after 10s

@@ -1,5 +1,23 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`frodo config-manager promote rollback "frodo config promote rollback --full": Should lock both environments, roll back and unlock them 1`] = `
+"{ result: 'Rollback process initiated successfully' }
+"
+`;
+
+exports[`frodo config-manager promote rollback "frodo config promote rollback --full": Should lock both environments, roll back and unlock them 2`] = `
+"Locking both environments. If this command is stopped now, they may end up locked; this shows it:
+  frodo config promote lock-status https://openam-frodo-dev.forgeblocks.com/am
+✔ Environment lock initiated.
+The lock request was accepted (lock id faba1dcb-fffe-4776-a2f4-7b1e7115692a). It can take minutes. If this command is stopped before it has unlocked the environments again, they stay locked: release them with:
+  frodo config promote unlock --id faba1dcb-fffe-4776-a2f4-7b1e7115692a https://openam-frodo-dev.forgeblocks.com/am
+✔ Environment locked after 0s
+✔ Rollback completed in 30s with final message: Rollback completed
+✔ Environment unlocked after 0s
+Lock: done. Rollback: done. Unlock: done.
+"
+`;
+
 exports[`frodo config-manager promote rollback "frodo config-manager promote rollback --wait --timeout 6": Should time out waiting for rollback 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 ⚠ Rollback timed out after 6s with final message: Clone repos

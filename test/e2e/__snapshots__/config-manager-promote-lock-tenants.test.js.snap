@@ -3,7 +3,7 @@
 exports[`frodo config-manager promote lock-tenants "frodo config-manager promote lock-tenants": lock tenants if tenants are unlocked" 1`] = `
 "{
   status: 'locked',
-  promotionId: 'd1d00cc5-127a-485f-b541-68542e0d2a7c'
+  promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a'
 }
 "
 `;
@@ -11,6 +11,6 @@ exports[`frodo config-manager promote lock-tenants "frodo config-manager promote
 exports[`frodo config-manager promote lock-tenants "frodo config-manager promote lock-tenants": lock tenants if tenants are unlocked" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'lock-tenants' is now called 'lock'. The old name still works and will be removed in a future major release.
-✔ Environment locked after 10s
+✔ Environment locked after 20s
 "
 `;

@@ -1,5 +1,23 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`frodo config-manager promote run-dryrun-promotion "frodo config promote dry-run --full": Should lock both environments, run the dry-run promotion and unlock them 1`] = `
+"{ result: 'Promotion process initiated successfully' }
+"
+`;
+
+exports[`frodo config-manager promote run-dryrun-promotion "frodo config promote dry-run --full": Should lock both environments, run the dry-run promotion and unlock them 2`] = `
+"Locking both environments. If this command is stopped now, they may end up locked; this shows it:
+  frodo config promote lock-status https://openam-frodo-dev.forgeblocks.com/am
+✔ Environment lock initiated.
+The lock request was accepted (lock id f000b573-adf3-46ad-b881-c1c76ac568bd). It can take minutes. If this command is stopped before it has unlocked the environments again, they stay locked: release them with:
+  frodo config promote unlock --id f000b573-adf3-46ad-b881-c1c76ac568bd https://openam-frodo-dev.forgeblocks.com/am
+✔ Environment locked after 0s
+✔ Dry-run promotion completed in 30s with final message: Promotion completed
+✔ Environment unlocked after 0s
+Lock: done. Dry-run promotion: done. Unlock: done.
+"
+`;
+
 exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager promote run-dryrun-promotion --wait --timeout 6": Should time out waiting for dry-run promotion 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-dryrun-promotion' is now called 'dry-run'. The old name still works and will be removed in a future major release.

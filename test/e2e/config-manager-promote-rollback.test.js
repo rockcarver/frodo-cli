@@ -13,11 +13,17 @@
  */
 
 /*
+ * The "--full" recording was recorded with the CLI on a promotion pair (the host of the command is the upper
+ * environment), both environments unlocked at its start. Only repeated identical status polls were trimmed, as above.
+ */
+
+/*
 // Cloud
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-matrix.example.com/am FRODO_TEST_NAME=0 frodo config-manager promote rollback -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-matrix.example.com/am FRODO_TEST_NAME=0_p_ud_t frodo config-manager promote rollback -P provisional-report -u --description 'provisional report' -t ticket -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-matrix.example.com/am FRODO_TEST_NAME=0_wait frodo config-manager promote rollback --wait -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-matrix.example.com/am FRODO_TEST_NAME=0_wait_timeout frodo config-manager promote rollback --wait --timeout 6 -y
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-matrix.example.com/am FRODO_TEST_NAME=0_full_y frodo config promote rollback --full -y
 */
 
 import { getEnv, testSuccess, testFail } from './utils/TestUtils';
@@ -44,4 +50,8 @@ describe('frodo config-manager promote rollback', () => {
         const CMD = `frodo config-manager promote rollback --wait --timeout 6 -y`;
         await testFail(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_wait_timeout' } });
     });
+    test(`"frodo config promote rollback --full": Should lock both environments, roll back and unlock them`, async () => {
+        const CMD = `frodo config promote rollback --full -y`;
+        await testSuccess(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_full_y' } });
+    }, 240000);
 });
