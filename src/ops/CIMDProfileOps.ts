@@ -10,6 +10,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -737,6 +738,7 @@ export async function importCIMDProfilesFromFiles(
     for (const file of files) {
       let importData: CIMDProfileExportInterface;
       try {
+        refuseImportLinkOut(path.join(directory, file));
         importData = readImportFile(path.join(directory, file));
       } catch (error) {
         printError(error);

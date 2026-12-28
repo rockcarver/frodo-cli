@@ -12,6 +12,10 @@ import { printable } from '../PlainName';
  * To the questions here, a link that resolves is one that is followed, wherever it leads. A push reads nothing through a
  * link that leads out of the folder of its file set: the file-set reader refuses such a link, and what reads a tree
  * without that reader asks {@link refuseLinkOut} or {@link refuseLinksOutBelow}, or reads what {@link filesBelow} gives.
+ * An import of a folder (`import -A`) asks {@link refuseImportLinkOut} or {@link refuseLinksOutBelow} in the same way.
+ *
+ * The real paths are those of `realpathSync.native`: on a disk that ignores case they are spelled as the disk spells them,
+ * so that an absolute link into the tree that spells a folder otherwise is not taken for one that leaves it.
  */
 
 /**
@@ -80,17 +84,29 @@ export function refuseBrokenLinksBelow(folder: string): void {
  */
 export function refuseLinkOut(tree: string, name: string): void {
   const root = path.resolve(tree);
-  const real = fs.realpathSync(root);
+  const real = fs.realpathSync.native(root);
   let current = root;
   for (const part of path.relative(root, path.resolve(name)).split(path.sep)) {
     current = path.join(current, part);
     if (
       fs.lstatSync(current).isSymbolicLink() &&
-      !isAtOrBelow(real, fs.realpathSync(current))
+      !isAtOrBelow(real, fs.realpathSync.native(current))
     ) {
       throw new Error(leadsOut(current));
     }
   }
+}
+
+/**
+ * Fails when a file that an import of a folder (`import -A`) is about to read is a link out of that folder, the working
+ * directory, or lies behind one. A link that stays in the folder is followed.
+ * @param {string} file the path of the file, below the working directory
+ * @throws {Error} naming the link, one that cannot be followed included
+ */
+export function refuseImportLinkOut(file: string): void {
+  // a link that cannot be followed is named as that
+  isThere(file);
+  refuseLinkOut(frodo.utils.getWorkingDirectory(), file);
 }
 
 /**
@@ -134,7 +150,9 @@ export function filesBelow(
   folder: string,
   wanted: (name: string) => boolean
 ): FileBelow[] {
-  const tree = fs.realpathSync(path.resolve(frodo.utils.getWorkingDirectory()));
+  const tree = fs.realpathSync.native(
+    path.resolve(frodo.utils.getWorkingDirectory())
+  );
   refuseLinkOut(frodo.utils.getWorkingDirectory(), folder);
   const found: FileBelow[] = [];
   // `walked` holds the real path of each folder on the way to the listed one, which is the last
@@ -148,7 +166,7 @@ export function filesBelow(
       }
       const link = entry.isSymbolicLink() ? followed(next) : 'file';
       if (link === 'folder') {
-        const target = fs.realpathSync(next);
+        const target = fs.realpathSync.native(next);
         const why =
           isAtOrBelow(target, here) || walked.includes(target)
             ? `The link '${shownLink(path.resolve(next))}' leads round in a loop.`
@@ -162,7 +180,7 @@ export function filesBelow(
         }
       } else if (link === 'broken' || wanted(entry.name)) {
         const out =
-          link === 'file' && !isAtOrBelow(tree, fs.realpathSync(next));
+          link === 'file' && !isAtOrBelow(tree, fs.realpathSync.native(next));
         found.push({
           path: next,
           ...(out && { refusal: leadsOut(path.resolve(next)) }),
@@ -170,7 +188,7 @@ export function filesBelow(
       }
     }
   };
-  walk(folder, [fs.realpathSync(folder)]);
+  walk(folder, [fs.realpathSync.native(folder)]);
   return found;
 }
 

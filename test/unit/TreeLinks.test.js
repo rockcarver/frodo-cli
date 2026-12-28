@@ -219,6 +219,36 @@ suite('the questions that a push asks of its tree', () => {
     }
   });
 
+  // on a disk that ignores case, a link may spell the folders of the tree otherwise than the disk does
+  const ignoresCase = (() => {
+    const probe = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-links-Case-'));
+    const answer = fs.existsSync(probe.toLowerCase());
+    fs.rmdirSync(probe);
+    return answer;
+  })();
+
+  (ignoresCase ? test.each : test.skip.each)([
+    ['the link spells a folder of the tree otherwise', false],
+    ['the tree is named otherwise than the disk spells it', true],
+  ])('an absolute link into the tree stays in it when %s', (_name, named) => {
+    const otherwise = path.join(base, 'TREE');
+    const target = named ? tree : otherwise;
+    fs.symlinkSync(path.join(target, 'folder/a.json'), at('folder/abs.json'));
+    const root = named ? otherwise : tree;
+    try {
+      expect(() =>
+        refuseLinkOut(root, path.join(root, 'folder/abs.json'))
+      ).not.toThrow();
+      expect(
+        filesBelow(at('folder'), (file) => file === 'abs.json').map(
+          (found) => found.refusal
+        )
+      ).toEqual([undefined]);
+    } finally {
+      fs.rmSync(at('folder/abs.json'));
+    }
+  });
+
   test('two folders that link to each other end', () => {
     fs.mkdirSync(at('pair/a'), { recursive: true });
     fs.mkdirSync(at('pair/b'));

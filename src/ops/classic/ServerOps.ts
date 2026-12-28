@@ -8,6 +8,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedJsonData } from '../../utils/Config';
 import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseLinksOutBelow } from '../../utils/configtree/TreeLinks';
 import { nameInStem } from '../../utils/ConfigTreePath';
 import {
   countItems,
@@ -293,6 +294,8 @@ export async function importServersFromFiles(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'server', allowFailures });
   try {
+    // every file below the directory is read: none through a link that leads out of it
+    refuseLinksOutBelow(getWorkingDirectory(), getWorkingDirectory());
     const files = (await readFiles(getWorkingDirectory())).filter(
       (f) =>
         f.path.endsWith('.server.json') &&
