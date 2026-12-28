@@ -81,6 +81,7 @@ const ROWS = [
     command: 'frodo oauth publisher delete',
     option: 'softwarePublisherId',
     kind: 'software publisher',
+    alsoOn: ['frodo oauth publisher export'],
     siblings: ['frodo oauth issuer delete', 'frodo oauth cimd delete'],
   },
 ];
@@ -90,7 +91,7 @@ describe.each(ROWS)('the picker of $command', (row) => {
     const withPick = leaves
       .filter((leaf) => picksNamed(leaf, row.option).length > 0)
       .map(fullName);
-    expect(withPick).toEqual([row.command]);
+    expect(withPick).toEqual([row.command, ...(row.alsoOn ?? [])]);
     expect(
       getEntityPicks(leafNamed(row.command)).map((pick) => pick.name)
     ).toEqual([row.option]);

@@ -7,9 +7,6 @@
  * publishers and CIMD profiles (core record 0022). Each of them has its own command
  * family, so a person who looks for one under `agent` is told where it is. The wording
  * lives here so that the four commands and the test that pins it say the same thing.
- *
- * `frodo oauth publisher` has `delete` only: there is no `oauth publisher export`, so
- * the text of the export option names the commands that do hold the publishers.
  */
 
 /** The commands that hold what the generic agent commands leave out, one per kind. */
@@ -43,13 +40,6 @@ export function notAgentsOfBulkOption(
   flag: '-a' | '-A'
 ): string {
   const left = verb === 'delete' ? 'deleted' : 'included';
-  const commands = OWN_COMMANDS.filter(
-    // there is no `oauth publisher export`
-    (command) => verb === 'delete' || command !== 'frodo oauth publisher'
-  ).map((command) => `${command} ${verb} ${flag}`);
-  const publishers =
-    verb === 'export'
-      ? ' Software publishers are held by frodo config export and frodo config pull oauth-software-publishers.'
-      : '';
-  return `${KINDS} are not ${left}: use ${listed(commands)}.${publishers}`;
+  const commands = OWN_COMMANDS.map((command) => `${command} ${verb} ${flag}`);
+  return `${KINDS} are not ${left}: use ${listed(commands)}.`;
 }
