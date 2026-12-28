@@ -123,7 +123,6 @@ describe('the address of an external identity provider', () => {
     'http://0.0.0.0/idp',
     'http://localhost.frodo.invalid/idp',
     'http://127.0.0.1.frodo.invalid/idp',
-    'http://127.0.0.1@idp.frodo.invalid/idp',
     'ftp://idp.frodo.invalid/idp',
     'file:///etc/idp',
   ])('%s is refused', (address) => {
@@ -141,11 +140,40 @@ describe('the address of an external identity provider', () => {
     }
   );
 
-  test('a user name and a password in it are not repeated', () => {
-    expect(() =>
-      assertExternalIdpUrl('http://me:hunter2@idp.frodo.invalid', 'issuer')
-    ).toThrow(/^http:\/\/idp\.frodo\.invalid is not encrypted(?!.*hunter2)/);
+  /** The message of the refusal of an address. */
+  function refusalOf(address) {
+    try {
+      assertExternalIdpUrl(address, 'issuer');
+    } catch (error) {
+      return error.message;
+    }
+    return undefined;
+  }
+
+  test.each([
+    'https://me:hunter2@idp.frodo.invalid/idp',
+    'https://hunter2@idp.frodo.invalid/idp',
+    'https://:hunter2@idp.frodo.invalid/idp',
+    'http://me:hunter2@127.0.0.1/idp',
+    'http://me:hunter2@idp.frodo.invalid/idp',
+    // what stands before the @ is not the host
+    'http://127.0.0.1@idp.frodo.invalid/idp',
+  ])('%s is refused without repeating what it holds', (address) => {
+    expect(refusalOf(address)).toBe(
+      'The issuer of the external identity provider must not hold a user name or a password. Nothing was sent to it.'
+    );
   });
+
+  test.each([
+    'https://me:hunter2@[not-a-host/idp',
+    'me:hunter2@idp.frodo.invalid',
+  ])(
+    'the password of %s, which is no web address, is not repeated',
+    (address) => {
+      expect(refusalOf(address)).toEqual(expect.any(String));
+      expect(refusalOf(address)).not.toContain('hunter2');
+    }
+  );
 });
 
 describe('the metadata of an external identity provider', () => {
@@ -206,6 +234,20 @@ describe('the metadata of an external identity provider', () => {
       expect(asked).toEqual([`/idp${DISCOVERY}`]);
     }
   );
+
+  // what common and organizations of Entra ID publish
+  test('is refused when the document names a template as its issuer, without offering it', async () => {
+    const { issuer, asked } = await provider((own) => ({
+      issuer: own.replace('/idp', '/{tenantid}/v2.0'),
+    }));
+    const refusal = await fetchExternalIdpMetadata(issuer).catch(
+      (error) => error.message
+    );
+    expect(refusal).toContain('names no single issuer');
+    expect(refusal).toContain('<tenant-id>');
+    expect(refusal).not.toContain('{tenantid}');
+    expect(asked).toEqual([`/idp${DISCOVERY}`]);
+  });
 
   test.each(['jwks_uri', 'authorization_endpoint', 'token_endpoint'])(
     'is refused when its %s is plain http to another computer, and no keys are asked for',
@@ -390,6 +432,20 @@ run('mcp server start with an external identity provider over TLS', () => {
     );
     expect(server.output()).not.toContain('listening on');
     expect(idp.asked).toEqual([`/idp${DISCOVERY}`]);
+  }, 120_000);
+
+  test('does not repeat a password of the issuer URL, a dry run neither', async () => {
+    start(
+      'https://me:hunter2@idp.frodo.invalid/idp',
+      await freePort(),
+      '--dry-run'
+    );
+    await until(() => server.exited);
+    expect(server.child.exitCode).toBe(1);
+    expect(server.output()).toContain(
+      'must not hold a user name or a password'
+    );
+    expect(server.output()).not.toContain('hunter2');
   }, 120_000);
 
   test('refuses a plain http issuer of another computer, a dry run too', async () => {

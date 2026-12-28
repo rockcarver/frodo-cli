@@ -1133,9 +1133,15 @@ export function assertExternalIdpUrl(address: unknown, name: string): void {
   } catch {
     // refused below, as what is not a string
   }
+  // what was given is not repeated in either refusal: it may hold a password
   if (!url) {
     throw new Error(
-      `The ${name} of the external identity provider is not an absolute URL: ${JSON.stringify(address)}`
+      `The ${name} of the external identity provider is not an absolute URL.`
+    );
+  }
+  if (url.username || url.password) {
+    throw new Error(
+      `The ${name} of the external identity provider must not hold a user name or a password. Nothing was sent to it.`
     );
   }
   if (url.protocol === 'https:') return;
@@ -1194,6 +1200,13 @@ export async function fetchExternalIdpMetadata(
   if (typeof issuer !== 'string') {
     throw new Error(
       `OIDC discovery document at ${discoveryUrl} names no issuer.`
+    );
+  }
+  // a template such as .../{tenantid}/v2.0, which no token names as its issuer:
+  // it is not something to give as the issuer either
+  if (/\{[^}]*\}/.test(issuer)) {
+    throw new Error(
+      `OIDC discovery document at ${discoveryUrl} names no single issuer, but a template for the issuers of many tenants (as common and organizations of Entra ID do). Give --external-idp-issuer the address of one tenant, for Entra ID https://login.microsoftonline.com/<tenant-id>/v2.0.`
     );
   }
   if (withoutSlash(issuer) !== withoutSlash(issuerUrl)) {
