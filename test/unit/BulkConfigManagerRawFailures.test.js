@@ -167,6 +167,9 @@ beforeEach(() => {
       }
       return { _id: config.path };
     });
+  frodo.rawConfig.replaceRawConfigSecrets
+    .mockReset()
+    .mockImplementation((apiPath, data) => ({ data, notices: [] }));
   frodo.rawConfig.importRawConfig
     .mockReset()
     .mockImplementation(async ({ path: rawPath }) => {

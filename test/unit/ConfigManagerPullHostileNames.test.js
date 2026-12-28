@@ -462,6 +462,9 @@ const FAMILIES = [
       facade.rawConfig.exportRawConfig.mockImplementation(async (config) => ({
         _id: config.path,
       }));
+      facade.rawConfig.replaceRawConfigSecrets.mockImplementation(
+        (apiPath, data) => ({ data, notices: [] })
+      );
       ctx.raw = json(
         'raw.json',
         values.map((name) => ({ path: name }))

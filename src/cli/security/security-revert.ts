@@ -14,6 +14,9 @@ import { securityDescription } from './SecurityWorkflowHelp.js';
 const DESCRIPTION =
   'Put back what security mitigate changed, from its journal. The findings come back with it. Each change is shown and asked about, and is put back only while the tenant still holds what the mitigation gave it. A journey that a hard stop disabled is turned on again, like any other change.';
 
+const WHICH_ENTRIES =
+  'An entry is put back only when a mitigation could have written it: the settings and values that a mitigation writes, and the finding id of what the entry names, in its realm. Another entry is refused. A journal is a file that anyone who can write it can change, so read each change before you approve it, and with -y use only a journal that you trust.';
+
 const WHICH_REALM =
   'Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. Without --run-id, the last entry of each finding that -i names is the one that is put back.';
 
@@ -30,7 +33,7 @@ export default function setup() {
     .summary('Put back what security mitigate changed, from its journal.')
     .description(
       securityDescription(
-        `${DESCRIPTION}\n\n${WHICH_REALM}\n\n${ALL_OR_NOTHING}\n\n${EXIT_CODES}`,
+        `${DESCRIPTION}\n\n${WHICH_ENTRIES}\n\n${WHICH_REALM}\n\n${ALL_OR_NOTHING}\n\n${EXIT_CODES}`,
         'revert'
       )
     )
