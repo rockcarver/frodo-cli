@@ -182,7 +182,8 @@ suite('the folder of an export and of an import (fake tenant)', () => {
     args,
     fakeOptions = {},
     cwd = work,
-    connection = ['--type', 'cloud']
+    connection = ['--type', 'cloud'],
+    stdout = 'pipe'
   ) {
     fakeAm?.stop();
     fs.rmSync(record, { force: true });
@@ -211,11 +212,11 @@ suite('the folder of an export and of an import (fake tenant)', () => {
             NODE_OPTIONS: '',
             NO_COLOR: '1',
           },
-          stdio: ['ignore', 'pipe', 'pipe'],
+          stdio: ['ignore', stdout, 'pipe'],
         }
       );
       let output = '';
-      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stdout?.on('data', (chunk) => (output += chunk));
       child.stderr.on('data', (chunk) => (output += chunk));
       child.once('error', reject);
       child.once('close', (code) => resolve({ code, output }));
@@ -627,13 +628,35 @@ suite('the folder of an export and of an import (fake tenant)', () => {
     test(
       'idm export -i -f /dev/stdout: a link that the system makes is written to',
       async () => {
-        const { code, output } = await frodo(
-          ['idm', 'export', '-i', 'endpoint/plain', '-x', '-f', '/dev/stdout'],
-          { idmEntities: { ...ENTITIES } }
-        );
+        // standard output is a file here: on Linux a pipe of a child process is a socket, which has no path to open
+        const captured = path.join(outer, 'stdout.txt');
+        const descriptor = fs.openSync(captured, 'w');
+        let result;
+        try {
+          result = await frodo(
+            [
+              'idm',
+              'export',
+              '-i',
+              'endpoint/plain',
+              '-x',
+              '-f',
+              '/dev/stdout',
+            ],
+            { idmEntities: { ...ENTITIES } },
+            work,
+            ['--type', 'cloud'],
+            descriptor
+          );
+        } finally {
+          fs.closeSync(descriptor);
+        }
 
-        expect(output).toContain('// plain endpoint');
-        expect(code).toBe(0);
+        expect(result.output).not.toContain('is a link');
+        expect(fs.readFileSync(captured, 'utf8')).toContain(
+          '// plain endpoint'
+        );
+        expect(result.code).toBe(0);
       },
       TIMEOUT
     );
