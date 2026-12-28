@@ -14,7 +14,7 @@ export default function setup() {
   program
     .summary('Import saml configuration.')
     .description(
-      'Import saml configuration. A secret of a provider is filled from the variable that its file holds (a pull writes ${SAML_PROVIDERS_...}). A reference to an ESV (&{esv.<name>}) at a secret is refused, as written or as a placeholder filled it, and nothing is sent for that provider, also with --allow-unresolved-esv: AM substitutes no reference to an ESV in a SAML provider.'
+      'Import saml configuration.\n\nA secret of a provider is filled from the variable that its file holds (a pull writes ${SAML_PROVIDERS_...}). A reference to an ESV at a secret is refused, as written or as a placeholder filled it, and nothing is sent for that provider, also with --allow-unresolved-esv: AM substitutes no reference to an ESV in a SAML provider.'
     )
     .addOption(
       selectorOption(
