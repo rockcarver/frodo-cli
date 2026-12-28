@@ -105,6 +105,11 @@ jest.unstable_mockModule('../../src/ops/JourneyValidationOps', () => ({
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text, positive: (text) => text },
 }));
+// the place of the output file of `journey describe` is looked at by the command; ExportWriteLinks.test.js tests it
+jest.unstable_mockModule('../../src/utils/configtree/ExportFiles', () => ({
+  assertNoLinkAtOutput: jest.fn(),
+  saveTextToFile: jest.fn(),
+}));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError: jest.fn(),
