@@ -38,7 +38,7 @@ const verboseMessage = jest.fn();
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { cloud: { env } },
-  state: { getHost: () => 'https://openam-frodo-dev.forgeblocks.com/am' },
+  state: { getHost: () => 'https://openam-matrix.id.forgerock.io/am' },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,

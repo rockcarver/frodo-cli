@@ -8,7 +8,7 @@ import { jest } from '@jest/globals';
  * clock and the console are mocked.
  */
 
-const HOST = 'https://openam-frodo-dev.forgeblocks.com/am';
+const HOST = 'https://openam-matrix.id.forgerock.io/am';
 
 const calls = [];
 let answers;
