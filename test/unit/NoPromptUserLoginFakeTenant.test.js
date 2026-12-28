@@ -296,14 +296,18 @@ suite('a saved connection whose service account lacks a scope', () => {
   ])(
     'with %s an engine of the web console sends a user login: %s, and goes on answering',
     async (_name, sent, args, env) => {
+      // the console gets the environment of the other runs: none of the
+      // variables of this process, which may hold a key that did not encrypt
+      // the profile (an undefined value takes a variable out)
+      const none = Object.fromEntries(
+        Object.keys(process.env)
+          .filter((name) => name.startsWith('FRODO_'))
+          .map((name) => [name, undefined])
+      );
       const server = startFrodo({
         args: ['shell', '--web', '--no-open', ...args],
         homeDir: home,
-        env: {
-          ...env,
-          FRODO_CONNECTION_PROFILES_PATH: profiles,
-          FRODO_TEST: '',
-        },
+        env: { ...none, ...environment({ FRODO_TEST: '', ...env }) },
       });
       try {
         const call = await signInOverHttp(await server.link());
