@@ -6,6 +6,7 @@ import {
   addExistingServiceAccount,
   findAliasConflict,
   findSavedProvisioning,
+  headerOverridesToRemove,
   parseHeaderOverrides,
 } from '../../ops/ConnectionProfileOps.js';
 import { provisionCreds } from '../../ops/LogOps';
@@ -66,7 +67,7 @@ export default function setup() {
       markSecret(
         new Option(
           '--authentication-header-overrides <headers>',
-          `Map of headers: '{"host":"am.example.com:8081"}'. These headers are sent with all requests and can be used to override default behavior, for example to set a custom host header for Proxy Connect-protected PingOne Advanced Identity Cloud environments. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown.`
+          `Map of headers: '{"host":"am.example.com:8081"}'. These headers are sent with all requests and can be used to override default behavior, for example to set a custom host header for Proxy Connect-protected PingOne Advanced Identity Cloud environments. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown. '{}' removes the saved ones.`
         )
       )
     )
@@ -74,7 +75,7 @@ export default function setup() {
       markSecret(
         new Option(
           '--configuration-header-overrides <headers>',
-          `Map of headers: '{"X-Configuration-Type":"mutable"}'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown.`
+          `Map of headers: '{"X-Configuration-Type":"mutable"}'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown. '{}' removes the saved ones.`
         )
       )
     )
@@ -333,7 +334,9 @@ export default function setup() {
           // add existing log api key and secret without validation
           // storing log API key and secret in the connection profile is happening default, therefore no code required here
           try {
-            await saveConnectionProfile(host);
+            await saveConnectionProfile(host, {
+              removeHeaderOverrides: headerOverridesToRemove(options),
+            });
             printMessage(`Saved connection profile ${state.getHost()}`);
           } catch (error) {
             printError(error);
