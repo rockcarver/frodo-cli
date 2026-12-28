@@ -36,7 +36,7 @@ export default function setup() {
         CLIENT_WITHOUT_SECRET_PUSH_SENTENCE +
         ' ' +
         APPLICATION_KEY_SET_PUSH_SENTENCE +
-        ' The ESVs that the files refer to have to exist in the target. Members, owners and roles of an application, and the glossary values and request forms of Identity Governance tenants, are never changed.'
+        ' A secret of a SAML provider is filled from the variable that its file holds; a reference to an ESV at one refuses the application. The ESVs that the files refer to have to exist in the target. Members, owners and roles of an application, and the glossary values and request forms of Identity Governance tenants, are never changed.'
     )
     .addOption(
       selectorOption(

@@ -61,6 +61,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo config pull raw');
 
   program
+    .summary('Export raw configurations from the tenant.')
     .description(
       'Export raw configurations from the tenant. A secret is not written: it has a variable ${...} in its place, which the command names and push raw fills, also with --stdout. A secret that no variable can stand for, such as a private key inside a script, fails its item.'
     )

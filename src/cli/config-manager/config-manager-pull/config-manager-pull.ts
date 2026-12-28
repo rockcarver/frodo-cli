@@ -55,7 +55,7 @@ export default function setup() {
       'Export configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).'
     )
     .description(
-      'Export configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).\n\nWhere an object holds a secret that the tenant answers in the clear, its file holds a variable, ${TYPE_REALM_OBJECT_MEMBER}, in its place and a warning names it; a push fills it from the variable of that name. The variable of the client secret of an OAuth2 client is ${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}, that of its key set ${APP_<REALM>_<CLIENT ID>_JWKSET}. `raw` writes what the tenant answers.'
+      'Export configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).\n\nWhere an object holds a secret that the tenant answers in the clear, its file holds a variable, ${TYPE_REALM_OBJECT_MEMBER}, in its place and a warning names it; a push fills it from the variable of that name. The variable of the client secret of an OAuth2 client is ${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}, that of its key set ${APP_<REALM>_<CLIENT ID>_JWKSET}. `pull raw` does the same, with variables ${RAW_...}.'
     );
 
   program.addCommand(All().name('all'));
