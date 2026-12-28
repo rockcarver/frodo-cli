@@ -87,6 +87,7 @@ const COMMANDS = [
   ['oauth cimd import', 'cloud', 'x.oauth2.cimd.json'],
   ['oauth client import', 'cloud', 'x.oauth2.app.json'],
   ['oauth issuer import', 'cloud', 'x.oauth2.issuer.json'],
+  ['oauth publisher import', 'cloud', 'x.oauth2.publisher.json'],
   ['realm import', 'classic', 'x.realm.json'],
   ['role import', 'cloud', 'x.internalrole.json'],
   ['saml cot import', 'cloud', 'x.cot.saml.json'],
