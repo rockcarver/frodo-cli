@@ -242,6 +242,7 @@ const NOT_AN_OBJECT = {
   '-D, --directory <directory>': 'a folder',
   '-E, --env <key=value>': 'an environment value, not an object',
   '-O, --output-file <file>': 'a file',
+  '-T, --timeout <seconds>': 'a number of seconds',
   '-b, --baseline <file>': 'a local security baseline file',
   '-b, --begin-timestamp <beginTs>': 'a time',
   '-c, --sources <sources>':
