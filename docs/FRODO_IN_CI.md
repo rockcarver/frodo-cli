@@ -218,7 +218,7 @@ With DCC you change the static configuration of an environment that otherwise ta
 
 - **Static configuration.** Dynamic configuration and ESVs you change in every environment without a session.
 - **An environment that takes no direct changes to static configuration** ([UAT, staging and production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics)) and has DCC, which is the environment feature `customer-controlled-config`. `frodo feature list --source cloud -l` shows it.
-- Outside a session such an environment refuses a push, with exit code `1`: it says `this environment is immutable`, or, with the header of step 3, `a mutable session has not been initialised`.
+- Outside a session such an environment refuses a push, with exit code `1`: it says `this environment is immutable`, or, with `--dcc`, `a mutable session has not been initialised`.
 - Elsewhere frodo sends nothing to the session: `init`, `apply` and `abort` say why and exit with `1`, and `state` says why and exits with `0`. In a development or sandbox environment, push without a session.
 
 ### Scopes for DCC
@@ -231,8 +231,8 @@ With DCC you change the static configuration of an environment that otherwise ta
 
 1. **Check that no session is open.** `frodo dcc session state` then shows `Status: NO_SESSION` or `Status: SESSION_APPLIED`. Stop otherwise: one session is open at a time and the session commands take no session id, so `apply` and `abort` would act on somebody else's session.
 2. **Start a session** with `frodo dcc session init`. While one is open it fails with `a configuration session is already in progress` and exit code `1`. It returns while the tenant may still be initializing and has no `--wait`: read `state` until it says `SESSION_INITIALISED`.
-3. **Push** with `FRODO_CONFIGURATION_HEADER_OVERRIDES` set to `{"X-Configuration-Type":"mutable"}`. frodo does not add this header by itself; fr-config-manager sends it with `--direct-control`. A push without it is also accepted in a session, but do not rely on that. Set it for static configuration only. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs.
-4. **Verify.** A push exits with `1` when an item fails, and a pull in a session returns what you pushed, before it is applied. So remove the pushed folder from the checkout, pull it again with the same header and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
+3. **Push** with `--dcc`, which sends the header `X-Configuration-Type: mutable` with every request to static configuration and with no other request. frodo does not add this header by itself: it sends it only when you pass `--dcc`, and it does not look for a session; fr-config-manager sends the header with `--direct-control`. A push without it is also accepted in a session, but do not rely on that. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs. For a single fix, `--dcc` works the same with `journey import`, `script import` and the other commands.
+4. **Verify.** A push exits with `1` when an item fails, and a pull in a session returns what you pushed, before it is applied. So remove the pushed folder from the checkout, pull it again with `--dcc` and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
 5. **Apply** with `frodo dcc session apply --wait`, or **abort** with `frodo dcc session abort`.
 6. **Never leave a session open.** When a step fails or the job is cancelled, abort, and then [check what the environment holds](#after-an-abort). If a runner is lost before it can, look with `state` and abort by hand.
 
@@ -313,12 +313,10 @@ jobs:
           done
           exit 1
       - name: Push and verify
-        env:
-          FRODO_CONFIGURATION_HEADER_OVERRIDES: '{"X-Configuration-Type":"mutable"}'
         run: |
-          frodo config push email-templates -D config
+          frodo config push email-templates --dcc -D config
           rm -r config/email-templates
-          frodo config pull email-templates -D config
+          frodo config pull email-templates --dcc -D config
           git diff --exit-code -- config/email-templates
       - name: Apply
         timeout-minutes: 60
