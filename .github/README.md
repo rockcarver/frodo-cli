@@ -111,13 +111,16 @@ frodo dcc session apply <host>
 ```
 
 With `--dcc`, frodo sends the header `X-Configuration-Type: mutable` with every
-request to static configuration, reads and writes, and with no other request:
-AM global configuration, realm scripts and realm configuration (not agents,
-OAuth2 clients, SAML providers or circles of trust), custom node types, and IDM
-configuration and schema. It works with every command of an Identity Cloud
-tenant, so a fix can be made with `journey import` or `script import` as well as
-with a pipeline. Frodo never adds it by itself: it does not look for an open
-session, and the option is not saved as a default.
+request to static configuration, reads and writes, and with no other request. A
+read with `--dcc` shows the session's copy of the configuration; a read without
+it shows what the environment serves, which changes when the session is applied.
+The header goes to AM global configuration, realm scripts and realm
+configuration (not agents, OAuth2 clients, SAML providers or circles of trust),
+custom node types, and IDM configuration and schema. The option works with every
+command of an Identity Cloud tenant, so a fix can be made with `journey import`
+or `script import` as well as with a pipeline. Frodo never adds the header by
+itself: it does not look for an open session, and the option is not saved as a
+default.
 
 ### Based on Frodo Library 5.x
 
