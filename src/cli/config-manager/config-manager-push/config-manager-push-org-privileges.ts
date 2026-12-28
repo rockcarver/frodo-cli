@@ -1,10 +1,12 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportOrgPrivileges } from '../../../ops/configManager/FrConfigOrgPrivilegesOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { DRY_RUN_CHANGE_HELP } from '../../../utils/operation/PlanHeading';
 import c from '../../../utils/terminal/ColorTheme';
-import { verboseMessage } from '../../../utils/terminal/Console';
+import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -24,7 +26,10 @@ export default function setup() {
   );
 
   program
-    .description('Import organization privileges config.')
+    .summary('Import organization privileges config.')
+    .description(
+      'Import organization privileges config.\n\nEach file replaces its configuration, so the privilege assignments or privileges that it lacks are deleted: when the tenant holds such an assignment or privilege, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+    )
     .addOption(
       selectorOption(
         '-i, --org-privileges-id <id>',
@@ -32,18 +37,31 @@ export default function setup() {
         ['-n', '--name']
       )
     )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before the organization privileges of the tenant are replaced. The command asks only when the tenant holds assignments or privileges that a file lacks (they are deleted); without a terminal it refuses in that case unless -y or -d is given.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Send nothing: show which privilege assignments and privileges the push would replace, add and delete. It does not check what else the push checks, such as ESV placeholders.'
+      )
+    )
+    .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
     .multiOp()
     .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Push the organization privileges of the folder ./config using a connection profile:\n` +
+        `  Push the organization privileges of the folder ./config using a connection profile (-y: without being asked before assignments or privileges that the files lack are deleted):\n` +
         c.command(
-          `  $ frodo config push org-privileges -D ./config ${s.connId}\n`
+          `  $ frodo config push org-privileges -D ./config -y ${s.connId}\n`
         ) +
         `  ${ESV_OVERRIDE_EXAMPLE}\n` +
         c.command(
-          `  $ frodo config push org-privileges -D ./config --allow-unresolved-esv ${s.connId}\n`
+          `  $ frodo config push org-privileges -D ./config -y --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .action(async (host, realm, user, password, options, command) => {
@@ -70,8 +88,12 @@ export default function setup() {
       );
       const outcome = await configManagerImportOrgPrivileges(
         options.orgPrivilegesId,
-        options.allowFailures
+        options.allowFailures,
+        { yes: options.yes, dryRun: options.dryRun }
       );
+      if (options.dryRun) {
+        printMessage('Dry run: nothing was sent.', 'info');
+      }
       if (!outcome) process.exitCode = 1;
     });
 
