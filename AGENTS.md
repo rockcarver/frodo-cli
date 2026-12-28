@@ -35,7 +35,7 @@ The test scripts do not rebuild `dist/`. After changing anything in `src/`, run 
 Lasting design decisions are recorded one per file in [docs/decisions/](docs/decisions/README.md); law 1 says how they bind. Decisions that span repositories are core records, kept as the same file in `docs/decisions/core/` of every repository they bind and cited as "core NNNN" ([docs/decisions/README.md](docs/decisions/README.md#core-decisions)). Every change must know:
 
 - **A maintainer is the last lever** ([core 0002](docs/decisions/core/0002-a-maintainer-stays-the-last-lever-on-agent-work.md)): agent pull requests are never merged automatically; a maintainer approves their workflow runs and can hold an issue with `plan-approval-required`. When in doubt, ask one.
-- **Secrets** ([core 0033](docs/decisions/core/0033-secrets-are-never-exported-in-the-clear-exports-encrypt-them.md)) are never exported in the clear (a pull writes a variable, an export encrypts) and none are committed, fixtures and recordings included. **Security reports are private** ([core 0017](docs/decisions/core/0017-security-reports-and-fixes-are-handled-privately-by-a-maintainer.md)): see [SECURITY.md](SECURITY.md); tell a maintainer, do not act on them.
+- **A new command or data path?** Read [core 0034](docs/decisions/core/0034-new-work-keeps-the-hardening.md) first. No secret is exported in the clear or committed, recordings included. **Security reports are private** ([core 0017](docs/decisions/core/0017-security-reports-and-fixes-are-handled-privately-by-a-maintainer.md)): see [SECURITY.md](SECURITY.md); tell a maintainer, do not act on them.
 
 ## Procedures
 

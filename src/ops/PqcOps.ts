@@ -49,7 +49,7 @@ export function applyPqcSwitchToState(argv: string[] = process.argv): boolean {
 }
 
 /** A host name of this computer, as the `hostname` of a URL writes it. */
-function isLoopback(hostname: string): boolean {
+export function isLoopback(hostname: string): boolean {
   return (
     hostname === 'localhost' ||
     hostname === '[::1]' ||
