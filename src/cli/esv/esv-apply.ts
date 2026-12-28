@@ -1,7 +1,7 @@
-import confirm from '@inquirer/confirm';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { createTable, printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -11,35 +11,6 @@ const { resolveUserName } = frodo.idm.managed;
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
 const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
-
-/**
- * Ask yes or no, and take the end of the input for no. A question that nobody can answer (`< /dev/null`, or a pipe
- * that ran out) would otherwise be rejected only while the process is already ending, with a message of the prompt
- * library that says nothing of what to do, and the exit code would hang on that. A piped answer is taken as before.
- * @param {string} message the question
- * @returns {Promise<boolean>} true for a yes
- */
-async function confirmBeforeInputEnds(message: string): Promise<boolean> {
-  const inputEnd = new AbortController();
-  const end = () => inputEnd.abort();
-  process.stdin.once('end', end);
-  if (process.stdin.readableEnded) end();
-  try {
-    return await confirm(
-      { message, default: false },
-      { signal: inputEnd.signal }
-    );
-  } catch (error) {
-    if (error.name !== 'AbortPromptError') throw error;
-    printMessage(
-      '\nThe input ended before the question was answered. -y, --yes applies without the question.',
-      'error'
-    );
-    return false;
-  } finally {
-    process.stdin.removeListener('end', end);
-  }
-}
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -84,6 +55,18 @@ export default function setup() {
           options,
           command
         );
+        const guard = {
+          what: 'apply updates',
+          yes: options.yes,
+          dryRunAvailable: false,
+        };
+        // --force restarts also with nothing pending, so a run that nobody can
+        // be asked about is refused before the login; without it the question
+        // comes only if the check finds updates
+        if (options.force && !options.checkOnly && !checkProceed(guard)) {
+          process.exitCode = 1;
+          return;
+        }
         if (await getTokens(false, true, deploymentTypes)) {
           const updates = await checkForUpdates();
           const updatesTable = createTable([
@@ -123,20 +106,17 @@ export default function setup() {
               updates.variables?.length ||
               options.force
             ) {
-              const ok =
-                options.yes ||
-                (await confirmBeforeInputEnds(
-                  '\nChanges may take up to 10 minutes to propagate, during which time you will not be able to make further updates.\n\nApply updates?'
-                ));
-              if (ok) {
-                if (
-                  !(await applyUpdates(options.wait, options.timeout * 1000))
-                ) {
-                  process.exitCode = 1;
-                }
-              } else {
-                // a no is not done (record 0074)
-                printMessage('Nothing was applied.', 'warn');
+              const ok = await confirmProceed({
+                ...guard,
+                warning:
+                  '\nChanges may take up to 10 minutes to propagate, during which time you will not be able to make further updates.',
+                declined: 'Nothing was applied.',
+              });
+              // a no and a refusal are not done (record 0074)
+              if (
+                !ok ||
+                !(await applyUpdates(options.wait, options.timeout * 1000))
+              ) {
                 process.exitCode = 1;
               }
             }

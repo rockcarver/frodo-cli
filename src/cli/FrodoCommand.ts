@@ -44,8 +44,11 @@ import {
   positionalValue,
   replacePositionalValue,
 } from '../utils/interactive/PositionalArgs.js';
-import { canPrompt, setNeverPrompt } from '../utils/interactive/PromptGate.js';
-import { promptingOptedOut } from '../utils/interactive/PromptOptOut';
+import { canPrompt } from '../utils/interactive/PromptGate.js';
+import {
+  promptingOptedOut,
+  setNoPromptOption,
+} from '../utils/interactive/PromptOptOut';
 import {
   declareRealmPickerOnlyWith,
   declareRealmUse,
@@ -3015,7 +3018,7 @@ export class FrodoStubCommand extends Command {
       if (
         actionCommand.getOptionValue(promptOption.attributeName()) === false
       ) {
-        setNeverPrompt();
+        setNoPromptOption();
       }
     });
 

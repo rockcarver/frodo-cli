@@ -5,8 +5,10 @@ import { jest } from '@jest/globals';
  * on from a service account or a browser session to the user name and password
  * of the connection, and asks for no code:
  *
- * - the login itself is untouched, and so is a login with a user name and
- *   password from the start (it asks for its code as before);
+ * - the login itself is untouched; a login with a user name and password from
+ *   the start is made as before, and fails if it needs a code;
+ * - a server that turns prompting off for itself still asks for the code of the
+ *   sign-in that the person who started it chose, until it serves;
  * - a library with the switch `setAllowUserLoginEscalation` decides this
  *   itself: the switch is turned off after the sign-in (also for a command that
  *   turned prompting off after it set up its state, as a server does), and the
@@ -84,7 +86,7 @@ const {
   resetSignInGuardsForTests,
   stopAskingForCodes,
 } = await import('../../src/ops/AuthenticateOps.ts');
-const { resetNeverPromptForTests, setNeverPrompt } =
+const { resetNeverPromptForTests, setNeverPrompt, setNoPromptOption } =
   await import('../../src/utils/interactive/PromptOptOut.ts');
 
 const before = process.env.FRODO_NO_PROMPT;
@@ -120,7 +122,7 @@ const codeCallback = () => ({
 
 const optOuts = [
   ['FRODO_NO_PROMPT', () => (process.env.FRODO_NO_PROMPT = '1')],
-  ['--no-prompt', () => setNeverPrompt()],
+  ['--no-prompt', () => setNoPromptOption()],
 ];
 
 describe.each(optOuts)('with %s', (_name, optOut) => {
@@ -191,14 +193,37 @@ describe.each(optOuts)('with %s', (_name, optOut) => {
     }
   );
 
-  it('asks for the code of a login with a user name and password from the start', async () => {
+  it('asks for no code on a login with a user name and password from the start either', async () => {
     // the callback runs during the login, when no sign-in is made yet
+    let refusal;
+    frodoGetTokens.mockImplementation(async (...args) => {
+      try {
+        args[3](codeCallback());
+      } catch (error) {
+        refusal = error;
+        throw error;
+      }
+      return { subject: 'someone' };
+    });
+    source = undefined;
+
+    expect(await getTokens()).toBe(false);
+
+    expect(refusal.message).toContain('This login needs a one-time code');
+    expect(question).not.toHaveBeenCalled();
+    expect(printMessage).toHaveBeenCalledWith(refusal.message, 'warn');
+  });
+});
+
+describe('a server that turned prompting off for itself', () => {
+  it('still asks for the code of the sign-in that the person chose', async () => {
     frodoGetTokens.mockImplementation(async (...args) => {
       args[3](codeCallback());
       source = 'user';
       return { subject: 'someone' };
     });
     source = undefined;
+    setNeverPrompt();
 
     await getTokens();
 
