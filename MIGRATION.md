@@ -13,6 +13,15 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: the agent commands no longer see software publishers** ([a configuration type has one owner in every layer](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0022-a-configuration-type-has-one-owner-in-every-layer.md)). They are handled by `frodo oauth publisher`, `config pull|push oauth-software-publishers` and `config export|import`.
+
+- **`frodo agent list`, `describe`, `export` and `delete`** leave the software publishers out: they are not in the list, the table, the JSON or the file of an export, and `frodo agent delete -a` does not delete them (`frodo oauth publisher delete -a` does). `agent delete -a` no longer names the publishers that it leaves, and its question reads `all agents`.
+- **The id of a publisher given with `-i`** is not found: `frodo agent describe -i <id>`, `frodo agent export -i <id>` and `frodo agent delete -i <id>` end with exit code 1 and a message that says that the agent is not found, where they described, exported and deleted it. Use `frodo oauth publisher delete -i <id>` to delete one.
+- **Listing and exporting a publisher**: `frodo oauth publisher` has `delete` only, so no command lists the publishers or writes one to an export file of its own. `frodo oauth publisher delete -a --dry-run` shows which publishers a realm has, `frodo config pull oauth-software-publishers` writes their files, and `frodo config export` holds them.
+- **A full export holds them under their own key**: `frodo config export` writes them under `softwarePublisher` of the realm (before: under `agent`), and `--all-separate` writes `realm/<realm folder>/softwarePublisher/<id>.softwarePublisher.json` (before: `realm/<realm folder>/agent/<id>.agent.json`). The objects are the same, and the summary of the export counts one more item for each realm that has publishers.
+- **Files of earlier versions still import**: `frodo config import` of a full export with publishers under `agent` imports each of them once, and `frodo agent import` of an agent export with publishers in it imports them as before. A full export of this version imported by an earlier version loses its publishers without a message, because that version does not know the key.
+- **What to change**: a script that lists, describes, exports or deletes publishers with `frodo agent` uses the commands above; a script that reads the publishers from the `agent` section or the `agent` folder of a full export reads `softwarePublisher`.
+
 **Breaking change: a command that would ask is refused where nobody can be asked**. Nobody can be asked when standard input or standard output is not a terminal, or with `--no-prompt` or `FRODO_NO_PROMPT`.
 
 - **What changed**: `frodo esv apply` without `-y, --yes` asked its question in these cases too: with a pipe for input that stayed open it waited until it was killed, and a piped `y` applied. It is now refused with exit code 1 when its check finds updates to apply, and with `--force` before the login. `frodo login setup` without `-y, --yes` is refused before the login (it asked and waited). `frodo feature install` and the schema changes of `frodo idm schema` asked on a terminal although prompting was turned off; they are now refused. With a terminal for input and standard output piped or redirected, they used to ask and apply on `y`; they are now refused there too and need `-y, --yes`. `frodo settings theme` without a sub-command opened its picker and waited; it now names the sub-commands to use and exits with code 1. A login with a user name and password that needs a one-time code waited for the code with `FRODO_NO_PROMPT` or `--no-prompt`; it now fails with exit code 1, and no code is read, from a pipe either.
@@ -1703,24 +1712,9 @@ deployment type, and `-i` gets a picker on a terminal. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
-**`frodo agent delete -a` no longer deletes software publishers**: it deletes
-every agent of the realm except the ones of the type software publisher, which
-have their own command, `frodo oauth publisher delete`. A software publisher is
-a trust anchor, and a delete of all agents removed it among the web, Java and
-gateway agents without a word, which
-[a configuration type has one owner in every layer](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0022-a-configuration-type-has-one-owner-in-every-layer.md)
-says a generic command must not do to a type that has a command of its own. The
-command says which publishers it left and names the command that deletes them;
-the question on a terminal does the same before it asks, and its text now reads
-`all agents except the software publishers`. Use `frodo oauth publisher delete
--a` to delete them. **`frodo agent delete -i <publisher id>` is unchanged**: a
-publisher that is named here is deleted, as before, until the library gives
-software publishers a module of its own and the generic agent commands stop
-seeing them. The command reads the agents once and deletes them one by one, each
-with the delete of one agent, so a realm with many agents sends more requests
-than before; one agent that cannot be deleted is named in the summary and does
-not stop the others, as before, and the library still names the agent in the
-error.
+**`frodo agent delete` no longer deletes software publishers**, neither with
+`-a` nor with `-i`: see "the agent commands no longer see software publishers"
+at the top of this section.
 
 **New command: `frodo log exporter delete`** deletes one telemetry exporter
 (OTLP or Splunk) of a Cloud tenant, or all of them. `-i,

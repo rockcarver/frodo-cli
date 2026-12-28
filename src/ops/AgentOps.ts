@@ -71,6 +71,7 @@ const agentTypeToFileIdMap = {
   RemoteConsentAgent: 'remote.agent',
   SharedAgent: 'shared.agent',
   SoapSTSAgent: 'soap.agent',
+  // only the global configuration of the type: a publisher of a realm is not an agent of these commands
   SoftwarePublisher: 'publisher.agent',
   WebAgent: 'web.agent',
 };
@@ -1514,34 +1515,10 @@ async function deleteAllAgentsWith(
   return false;
 }
 
-/** The agent type of an OAuth2 software publisher. */
-const SOFTWARE_PUBLISHER_AGENT_TYPE = 'SoftwarePublisher';
-/** What a delete of all agents says about the software publishers that it leaves alone. */
-const SOFTWARE_PUBLISHERS_ARE_NOT_DELETED =
-  'delete them with frodo oauth publisher delete.';
-
-/**
- * The agents that a delete of all agents deletes: every agent of the realm
- * except the software publishers, which it names and leaves alone.
- * @returns {Promise<AgentSkeleton[]>} the agents to delete
- */
-async function readAgentsToDelete(): Promise<AgentSkeleton[]> {
-  const agents = await readAgents(false);
-  const isPublisher = (agent: { _type?: { _id?: string } }) =>
-    agent._type?._id === SOFTWARE_PUBLISHER_AGENT_TYPE;
-  const publishers = agents.filter(isPublisher);
-  if (publishers.length > 0) {
-    printMessage(
-      `Not deleting ${publishers.length === 1 ? 'the software publisher' : `the ${publishers.length} software publishers`} ${publishers.map((agent) => agent._id).join(', ')}: ${SOFTWARE_PUBLISHERS_ARE_NOT_DELETED}`
-    );
-  }
-  return agents.filter((agent) => !isPublisher(agent));
-}
-
 /** What the delete of one kind of agent reads: all of them, and one of them. */
 const AGENTS_TO_DELETE = {
   agent: {
-    readAll: () => readAgentsToDelete(),
+    readAll: () => readAgents(false),
     readOne: (agentId: string) => frodo.agent.readAgent(agentId),
   },
   'identity gateway agent': {
@@ -1599,31 +1576,16 @@ export async function previewDeleteAgent(
 }
 
 /**
- * Delete all agents of the realm except the software publishers. The library
- * still lists a publisher with the other agents, but a software publisher is a
- * trust anchor that has a command of its own, so a delete of all agents leaves it
- * alone and says so. The agents are read once and deleted one by one, each with
- * the delete of one agent, so that an agent that cannot be deleted is named and
- * does not stop the others; the library reports a failed delete as an error that
- * names the agent. A realm whose agents cannot be read fails the command whatever
- * `allowFailures` says.
+ * Delete all agents of the realm. The library deletes no agent of a type that has
+ * a command of its own (OAuth2 clients, trusted JWT issuers, software publishers,
+ * CIMD profiles, AI agents).
  * @param {boolean} allowFailures true to report agents that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteAgents(allowFailures = false): Promise<boolean> {
   return deleteAllAgentsWith(
     'agents',
-    async (resultCallback) => {
-      for (const agent of await readAgentsToDelete()) {
-        try {
-          await frodo.agent.deleteAgent(agent._id as string);
-        } catch (error) {
-          resultCallback(error as FrodoError);
-          continue;
-        }
-        resultCallback(undefined, agent);
-      }
-    },
+    (resultCallback) => frodo.agent.deleteAgents(resultCallback),
     allowFailures
   );
 }

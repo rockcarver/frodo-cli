@@ -145,7 +145,7 @@ function partsOfPolicy(
 }
 
 /** The agent types of the plain agents that have a type of their own in a preset. */
-const OWN_AGENT_TYPES = new Set(['AIAgent', 'SoftwarePublisher']);
+const OWN_AGENT_TYPES = new Set(['AIAgent']);
 
 /** What a pattern of each type is matched against, as the help, the lists and the schema say it. */
 export const PRESET_MATCHED_BY: Readonly<Record<string, string>> =
@@ -267,9 +267,9 @@ export const PRESET_OBJECT_LISTERS: PresetListers = Object.freeze({
     one: 'software publisher',
     many: 'software publishers',
     list: async () =>
-      (await lib().agent.readAgents(false))
-        .filter((agent) => agent._type?._id === 'SoftwarePublisher')
-        .map((agent) => byText(agent._id, agent)),
+      (await lib().oauth2oidc.publisher.readSoftwarePublishers()).map(
+        (publisher) => byText(publisher._id, publisher)
+      ),
   },
   themes: {
     one: 'theme',
