@@ -40,11 +40,12 @@ listed here, is decided by
 
 **Changed: `frodo feature` lists and manages the features of IDM and of the environment (cloud)** (frodo-lib 5.0.0-79, [one list and install for the features of both frameworks](https://github.com/rockcarver/frodo-lib/pull/1349)). The features of the environment are the platform side of an Advanced Identity Cloud tenant, for example `remote-mcp`; reading them needs a service account with the scope `fr:idc:feature:read`, and installing or uninstalling one needs `fr:idc:feature:*`.
 
-- **`feature list`** lists both sources, IDM first. Each line of the plain form names the source, as in `groups (idm)` and `remote-mcp (cloud, not installed)`; `--long` has the new columns `Source` and `Status` (`-` for IDM, which has none). A login that cannot read the cloud features lists the IDM features and says so in one line on stderr, with exit code 0. `--source idm` and `--source cloud` list one source and read no other; with `--source idm` the lines are the ones `feature list` printed before. `--json` is new.
-- **`feature describe`** prints a heading and label rows where it printed the object of IDM as JSON. `--json` prints JSON again, and its shape is new: `id` (was `_id`), `source`, `status` (cloud only), `installedVersion` (absent when not installed) and `availableVersions`.
+- **`feature list`** lists both sources. Without `-l, --long` it prints the ids and nothing else, one per line, sorted by id; an id that both sources hold is printed once. The ` (not installed)` that followed an id is gone. `-l, --long` prints one row for each feature of each source, in the same order, with the columns `Id`, `Source`, `Status`, `Installed Version` and `Available Version`, and `-` where no version is installed. A login that cannot read the cloud features lists the IDM features and says so in one line on stderr, with exit code 0. `--source idm` and `--source cloud` list one source and read no other. `--json` is new.
+- **`uninstalled`** is the word where `feature` commands said `not installed`: in `describe`, in the picker and in the messages of `install`, `uninstall` and `validate`. The platform gives an IDM feature no status, so the status that `list --long` and `describe` print for one (`installed` or `uninstalled`) is read from its installed version; `--json` holds no status for it.
+- **`feature describe`** prints a heading and label rows where it printed the object of IDM as JSON. `--json` prints JSON again, and its shape is new: `id` (was `_id`), `source`, `status` (cloud only), `installedVersion` (absent when uninstalled) and `availableVersions`.
 - **`feature install`** and the new **`feature uninstall`** work for cloud features; `--wait` and `--timeout <seconds>` wait for the new status. `uninstall` refuses an IDM feature, whose install cannot be undone.
 - **`feature validate`** checks IDM features only; for the id of a cloud feature it says so and exits with code 0.
-- **What to change**: a script that reads the lines of `feature list` adds `--source idm`; a script that parses `feature describe` adds `--json` and reads `id` instead of `_id`.
+- **What to change**: a script that reads the lines of `feature list` gets ids only, sorted: it adds `--source idm` to keep to the IDM features, and reads `--json` (a row without `installedVersion` is uninstalled) where it looked for ` (not installed)`. A script that parses `feature describe` adds `--json` and reads `id` instead of `_id`.
 
 **Added: `frodo security mitigate` and `frodo security revert`** change the tenant: `mitigate` makes findings go away, after you approve each change, and records it in a journal file; `revert` puts back what that journal records. `frodo security` is an experimental feature. On a Cloud tenant, frodo makes the sign-in cookie of a realm HttpOnly, and makes a journey of a journey finding inner tree only (level 1) or disables it (the hard stop); `revert` puts each back. `mitigate -a` changes a journey only when `--level` is given, and otherwise lists the journey findings and leaves them. Every other change is shown and refused. The guide is [the security workflow](docs/SECURITY_WORKFLOW.md#fix-a-finding-with-mitigate-and-revert-it).
 
@@ -2747,8 +2748,8 @@ relied on exit code 0 has to fix the key file, or save the profile without
 
 **`feature install -i aiagent` refuses when the definitions of the feature are
 in the tenant but differ from the original**: `frodo feature install` asked only
-the registry whether the feature was installed. The registry reads "not
-installed" also when the definitions of the feature are in the tenant but are
+the registry whether the feature was installed. The registry reads
+"uninstalled" also when the definitions of the feature are in the tenant but are
 not the original (a trailing newline, a changed title), and installing then adds
 them a second time
 ([frodo-cli#1332](https://github.com/rockcarver/frodo-cli/issues/1332)). For

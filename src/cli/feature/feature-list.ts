@@ -47,8 +47,9 @@ export default function setup() {
     .addHelpText(
       'after',
       `Reading the cloud features needs the scope fr:idc:feature:read, which only a service account can carry. A login without it lists the IDM features and says so.\n\n` +
+        `Without -l, --long the output is the ids alone, sorted; an id that both sources hold is printed once. The platform gives an IDM feature no status: the status that -l, --long and "frodo feature describe" print for one is read from its installed version, and --json holds none.\n\n` +
         `Usage Examples:\n` +
-        `  List the features of both sources and whether they are installed:\n` +
+        `  List the ids of the features of both sources:\n` +
         c.command(`  $ frodo feature list ${s.amBaseUrl}\n`) +
         `  List them with their source, status and versions:\n` +
         c.command(`  $ frodo feature list --long ${s.connId}\n`) +

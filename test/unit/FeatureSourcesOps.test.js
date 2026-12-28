@@ -147,22 +147,43 @@ beforeEach(() => {
 });
 
 describe('listFeatures', () => {
-  test('the plain form: one id per line with its source, and its state when it is not installed', async () => {
+  test('the plain form: the ids alone, one per line, sorted over both sources', async () => {
     await expect(listFeatures()).resolves.toBe(true);
 
     expect(dataLines()).toEqual([
-      'groups (idm)',
-      'am/2fa/profiles (idm, not installed)',
-      'remote-mcp (cloud, not installed)',
-      'service-accounts (cloud)',
-      'zion (cloud, installing)',
+      'am/2fa/profiles',
+      'groups',
+      'remote-mcp',
+      'service-accounts',
+      'zion',
     ]);
     expect(feature.readFeatures).toHaveBeenCalledTimes(1);
     expect(idmFeature.readIdmFeatures).not.toHaveBeenCalled();
     expect(env.readEnvFeatures).not.toHaveBeenCalled();
   });
 
-  test('--source idm reads the IDM list only and prints the lines without a source', async () => {
+  test('an id that both sources hold is printed once, and has a row for each source with -l, IDM first', async () => {
+    feature.readFeatures.mockResolvedValue({
+      rows: [
+        idmRow('zion', '1'),
+        cloudRow('zion', 'uninstalled'),
+        cloudRow('matrix', 'installed', '2.0'),
+      ],
+      outcomes: [ok('idm'), ok('cloud')],
+    });
+
+    await listFeatures();
+    expect(dataLines()).toEqual(['matrix', 'zion']);
+
+    await listFeatures({ long: true });
+    expect(rows.map(([id, source, status]) => [id, source, status])).toEqual([
+      ['matrix', 'cloud', 'installed'],
+      ['zion', 'idm', 'installed'],
+      ['zion', 'cloud', 'uninstalled'],
+    ]);
+  });
+
+  test('--source idm reads the IDM list only and prints its ids, sorted', async () => {
     idmFeature.readIdmFeatures.mockResolvedValue([
       { _id: 'groups', installedVersion: '1', availableVersions: ['1'] },
       {
@@ -174,12 +195,29 @@ describe('listFeatures', () => {
 
     await expect(listFeatures({ source: 'idm' })).resolves.toBe(true);
 
-    expect(dataLines()).toEqual([
-      'groups',
-      'am/2fa/profiles (not installed)',
-    ]);
+    expect(dataLines()).toEqual(['am/2fa/profiles', 'groups']);
     expect(feature.readFeatures).not.toHaveBeenCalled();
     expect(env.readEnvFeatures).not.toHaveBeenCalled();
+  });
+
+  test('--source idm -l derives the status of each feature from its installed version', async () => {
+    idmFeature.readIdmFeatures.mockResolvedValue([
+      { _id: 'groups', installedVersion: '1', availableVersions: ['1'] },
+      {
+        _id: 'am/2fa/profiles',
+        installedVersion: null,
+        availableVersions: ['1'],
+      },
+    ]);
+
+    await expect(listFeatures({ source: 'idm', long: true })).resolves.toBe(
+      true
+    );
+
+    expect(rows).toEqual([
+      ['am/2fa/profiles', 'idm', 'uninstalled', '~-~', '1'],
+      ['groups', 'idm', 'installed', '+1+', '1'],
+    ]);
   });
 
   test('--source cloud reads the environment list only', async () => {
@@ -189,27 +227,27 @@ describe('listFeatures', () => {
 
     await expect(listFeatures({ source: 'cloud' })).resolves.toBe(true);
 
-    expect(dataLines()).toEqual(['remote-mcp (not installed)']);
+    expect(dataLines()).toEqual(['remote-mcp']);
     expect(feature.readFeatures).not.toHaveBeenCalled();
     expect(idmFeature.readIdmFeatures).not.toHaveBeenCalled();
   });
 
-  test('-l: a table with the source and the status, a dash where IDM has none', async () => {
+  test('-l: a table sorted by id with two-line version headings, a status for every feature and a dash where no version is installed', async () => {
     await expect(listFeatures({ long: true })).resolves.toBe(true);
 
     expect(createTable).toHaveBeenCalledWith([
       'Id',
       'Source',
       'Status',
-      'Installed',
-      'Available',
+      'Installed\nVersion',
+      'Available\nVersion',
     ]);
     expect(rows).toEqual([
-      ['groups', 'idm', '-', '+1+', '1'],
-      ['am/2fa/profiles', 'idm', '-', '~not installed~', '1'],
-      ['remote-mcp', 'cloud', 'uninstalled', '~not installed~', '1.0, 2.0'],
+      ['am/2fa/profiles', 'idm', 'uninstalled', '~-~', '1'],
+      ['groups', 'idm', 'installed', '+1+', '1'],
+      ['remote-mcp', 'cloud', 'uninstalled', '~-~', '1.0, 2.0'],
       ['service-accounts', 'cloud', 'installed', '+2.0+', '1.0, 2.0'],
-      ['zion', 'cloud', 'installing', '~not installed~', '1.0, 2.0'],
+      ['zion', 'cloud', 'installing', '~-~', '1.0, 2.0'],
     ]);
     expect(dataLines()).toEqual(['TABLE']);
   });
@@ -226,7 +264,7 @@ describe('listFeatures', () => {
     await expect(listFeatures()).resolves.toBe(true);
 
     expect(printed()).toEqual([
-      ['data', 'groups (idm)'],
+      ['data', 'groups'],
       ['warn', CLOUD_NOTE],
     ]);
     expect(printError).not.toHaveBeenCalled();
@@ -244,7 +282,7 @@ describe('listFeatures', () => {
     await expect(listFeatures()).resolves.toBe(true);
 
     expect(printed()).toEqual([
-      ['data', 'remote-mcp (cloud, not installed)'],
+      ['data', 'remote-mcp'],
       [
         'warn',
         'IDM features are not listed: this login does not carry the scope fr:idm:*.',
@@ -261,7 +299,7 @@ describe('listFeatures', () => {
 
     await expect(listFeatures()).resolves.toBe(false);
 
-    expect(dataLines()).toEqual(['groups (idm)']);
+    expect(dataLines()).toEqual(['groups']);
     expect(printError).toHaveBeenCalledWith(
       error,
       'Error listing cloud features'
@@ -284,6 +322,20 @@ describe('listFeatures', () => {
     await expect(listFeatures({ source: 'cloud' })).resolves.toBe(false);
 
     expect(printError).toHaveBeenCalledWith(error, 'Error listing features');
+  });
+
+  test('--json keeps the order and the words of the library: an IDM row has no status', async () => {
+    await expect(listFeatures({ json: true })).resolves.toBe(true);
+
+    const listed = JSON.parse(dataLines()[0]);
+    expect(listed.rows.map(({ id, status }) => [id, status])).toEqual([
+      ['groups', undefined],
+      ['am/2fa/profiles', undefined],
+      ['remote-mcp', 'uninstalled'],
+      ['service-accounts', 'installed'],
+      ['zion', 'installing'],
+    ]);
+    expect(listed.rows.filter((row) => 'status' in row)).toHaveLength(3);
   });
 
   test('--json: the rows and the outcome of each source, without the error object, and no note', async () => {
@@ -333,7 +385,7 @@ describe('listFeatures', () => {
 });
 
 describe('describeFeature', () => {
-  test('prints the feature as a heading and label rows, a dash for a missing status', async () => {
+  test('prints the feature as a heading and label rows, an IDM feature with the status of its installed version', async () => {
     feature.readFeature.mockResolvedValue(idmRow('groups', '1'));
 
     await expect(describeFeature('groups')).resolves.toBe(true);
@@ -344,12 +396,44 @@ describe('describeFeature', () => {
       {
         block: [
           ['Source', 'idm'],
-          ['Status', '-'],
+          ['Status', 'installed'],
           ['Installed version', '1'],
           ['Available versions', '1'],
         ],
       },
     ]);
+  });
+
+  test('an IDM feature without an installed version is uninstalled, in the status and in the installed version', async () => {
+    feature.readFeature.mockResolvedValue(idmRow('am/2fa/profiles'));
+
+    await describeFeature('am/2fa/profiles');
+
+    expect(printDocument.mock.calls[0][0][1].block).toEqual([
+      ['Source', 'idm'],
+      ['Status', 'uninstalled'],
+      ['Installed version', 'uninstalled'],
+      ['Available versions', '1'],
+    ]);
+  });
+
+  test('a cloud feature has the status that the platform gave', async () => {
+    feature.readFeature.mockResolvedValue(cloudRow('zion', 'failed'));
+
+    await describeFeature('zion');
+
+    expect(printDocument.mock.calls[0][0][1].block[1]).toEqual([
+      'Status',
+      'failed',
+    ]);
+  });
+
+  test('--json of an IDM feature holds no status', async () => {
+    feature.readFeature.mockResolvedValue(idmRow('groups', '1'));
+
+    await describeFeature('groups', { json: true });
+
+    expect(JSON.parse(dataLines()[0])).not.toHaveProperty('status');
   });
 
   test('--source goes to the library, --json prints its row', async () => {
@@ -525,7 +609,7 @@ describe('installFeatureCli, a cloud feature', () => {
 
     expect(printed()[1]).toEqual([
       'error',
-      'Feature "remote-mcp" is not installed after 1 seconds (status: installing). The install may still be running: check with "frodo feature describe -i remote-mcp".',
+      'Feature "remote-mcp" did not reach the status installed within 1 seconds (status: installing). The install may still be running: check with "frodo feature describe -i remote-mcp".',
     ]);
   });
 
@@ -617,7 +701,7 @@ describe('uninstallFeatureCli', () => {
     expect(feature.uninstallFeature).not.toHaveBeenCalled();
   });
 
-  test('a feature that is not installed is not sent: success', async () => {
+  test('a feature that is uninstalled already is not sent: success', async () => {
     feature.readFeature.mockResolvedValue(
       cloudRow('remote-mcp', 'uninstalled')
     );
@@ -625,7 +709,7 @@ describe('uninstallFeatureCli', () => {
     await expect(uninstallFeatureCli('remote-mcp', true)).resolves.toBe(true);
 
     expect(printed()).toEqual([
-      ['info', 'Feature "remote-mcp" is not installed.'],
+      ['info', 'Feature "remote-mcp" is already uninstalled.'],
     ]);
     expect(feature.uninstallFeature).not.toHaveBeenCalled();
   });
@@ -638,7 +722,7 @@ describe('uninstallFeatureCli', () => {
     await expect(uninstallFeatureCli('remote-mcp', true)).resolves.toBe(true);
 
     expect(printed()).toEqual([
-      ['info', 'Feature "remote-mcp" is not installed.'],
+      ['info', 'Feature "remote-mcp" is already uninstalled.'],
     ]);
   });
 
@@ -729,7 +813,7 @@ describe('validateFeature, a feature of the environment', () => {
     expect(printed()).toEqual([
       [
         'error',
-        'Feature "remote-mcp" does not exist on this tenant. Features of this tenant: groups. This login cannot read the cloud features, so the id of one is not recognised here. Run "frodo feature list" to see which are installed.',
+        'Feature "remote-mcp" does not exist on this tenant. Features of this tenant: groups. This login cannot read the cloud features, so the id of one is not recognised here. Run "frodo feature list --long" to see which are installed.',
       ],
     ]);
   });

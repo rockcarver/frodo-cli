@@ -57,7 +57,7 @@ describe('countFindings', () => {
     });
   });
 
-  test('a warning that the library marks repairable counts as repairable: white space that only makes the registry read "not installed" is repaired', () => {
+  test('a warning that the library marks repairable counts as repairable: white space that only makes the registry read "uninstalled" is repaired', () => {
     expect(
       countFindings({
         ...healthyDiagnosis,
@@ -165,7 +165,7 @@ describe('diagnosisText', () => {
     expect(text).not.toContain('--repair');
   });
 
-  test('a repairable warning (white space that makes the registry read "not installed") gets the repair hint, and a warning that is not repairable does not', () => {
+  test('a repairable warning (white space that makes the registry read "uninstalled") gets the repair hint, and a warning that is not repairable does not', () => {
     const drift = lines({
       ...healthyDiagnosis,
       findings: [

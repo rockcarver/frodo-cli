@@ -226,7 +226,7 @@ function planDefinitionLines(plan: FeatureRepairPlan): string[] {
         `${plural(replaced.length, 'customization')} that this repair replaces with the original, so that the registry reads the feature installed:`
       ),
       ...customizationLines(replaced),
-      `  Pass ${c.command('--restore-customizations')} to put ${replaced.length === 1 ? 'it' : 'them'} back after the repair; the registry then reads "not installed" while ${replaced.length === 1 ? 'it is' : 'they are'} in place. What the tenant has now is written to the backup.`
+      `  Pass ${c.command('--restore-customizations')} to put ${replaced.length === 1 ? 'it' : 'them'} back after the repair; the registry then reads "uninstalled" while ${replaced.length === 1 ? 'it is' : 'they are'} in place. What the tenant has now is written to the backup.`
     );
   }
   if (putBack.length > 0) {
@@ -236,7 +236,7 @@ function planDefinitionLines(plan: FeatureRepairPlan): string[] {
         `${plural(putBack.length, 'customization')} that this repair puts back at the end (--restore-customizations):`
       ),
       ...customizationLines(putBack),
-      `  The registry reads "not installed" while ${putBack.length === 1 ? 'it is' : 'they are'} in place.`
+      `  The registry reads "uninstalled" while ${putBack.length === 1 ? 'it is' : 'they are'} in place.`
     );
   }
   const normalised = plan.normalised ?? [];
@@ -388,7 +388,7 @@ export function definitionSummary(
         `Put back ${plural(putBack.length, 'customization')}, as asked:`
       ),
       ...customizationLines(putBack, ['in the tenant:', 'original:     ']),
-      `  The registry reads "not installed" while ${putBack.length === 1 ? 'it is' : 'they are'} in place.`
+      `  The registry reads "uninstalled" while ${putBack.length === 1 ? 'it is' : 'they are'} in place.`
     );
   }
   if (normalised.length > 0) {
