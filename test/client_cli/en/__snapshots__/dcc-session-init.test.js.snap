@@ -6,28 +6,35 @@ exports[`CLI help interface for 'frodo dcc session init' should be expected engl
 [Cloud-only] Initialize a direct configuration session.
 
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                     AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                           use a connection profile, just specify a unique
+                           substring or alias.
+  realm                    Realm. Specify realm as '/' for the root realm or
+                           'realm' or '/parent/child' otherwise. (default:
+                           "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                 Username to login with. Must be an admin user with
+                           appropriate rights to manage authentication
+                           journeys/trees. If given without a password, and it
+                           matches the username already stored in the connection
+                           profile for the target host, frodo uses that
+                           profile's stored password instead of requiring it on
+                           the command line.
+  password                 Password.
 
 Deployment: Cloud-only
 
 Options:
-  --json            Output in JSON format.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  --json                   Output in JSON format.
+  -T, --timeout <seconds>  Specify a timeout in seconds how long the tool should
+                           wait. Requires --wait.
+  -w, --wait               Wait until the direct configuration session is
+                           initialized and takes changes. Reads the state every
+                           10 seconds. Times out after 2700 seconds (45 minutes)
+                           by default, but can be overridden using --timeout.
+  -h, --help               Help
+  -hh, --help-more         Help with all options.
+  -hhh, --help-all         Help with all options, environment variables, and
+                           usage examples.
 
 Not available with --browser or --device: needs a service account (Direct configuration session). See https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md#what-a-browser-or-device-login-can-do
 
@@ -36,6 +43,10 @@ it enabled. On a tenant that takes direct changes, or without DCC, this command
 sends nothing to the session and exits 1. Frodo reads the environment features
 to tell, which needs the scope fr:idc:feature:read; without it the command is
 tried anyway.
+
+The command exits 1 when the tenant does not take it. With --wait it also exits
+1 when the session does not get there, or when the wait times out. A wait that
+times out only stops reading: the tenant goes on.
 
 "
 `;

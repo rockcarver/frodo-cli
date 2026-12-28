@@ -30,6 +30,7 @@ const sleep = jest.fn(async () => {});
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { cloud: { env } },
+  state: { getHost: () => 'https://openam-matrix.id.forgerock.io/am' },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
@@ -366,24 +367,22 @@ describe('apply --wait', () => {
     expect(errors()).toEqual([]);
   });
 
-  test('a session that is gone is said to have ended, not to be applied', async () => {
+  test('a session that is gone without being applied was aborted', async () => {
     answers.push(APPLYING, APPLYING, NO_SESSION);
 
-    expect(await ops.applyDirectConfigurationSession(false, true)).toBe(true);
+    expect(await ops.applyDirectConfigurationSession(false, true)).toBe(false);
 
     expect(calls).toEqual(['apply', 'state', 'state']);
-    expect(said()).toEqual([
-      'Status: SESSION_APPLYING',
-      'Status: NO_SESSION',
-      `The direct configuration session has ended (Status: NO_SESSION). ${NEW_SESSION}`,
+    expect(said()).toEqual(['Status: SESSION_APPLYING', 'Status: NO_SESSION']);
+    expect(errors()).toEqual([
+      `The configuration was not applied: the direct configuration session was aborted (Status: NO_SESSION). ${NEW_SESSION}`,
     ]);
-    expect(errors()).toEqual([]);
   });
 
-  test('--json of a session that is gone prints that answer and succeeds', async () => {
+  test('--json of a session that is gone prints that answer and fails', async () => {
     answers.push(APPLYING, NO_SESSION);
 
-    expect(await ops.applyDirectConfigurationSession(true, true)).toBe(true);
+    expect(await ops.applyDirectConfigurationSession(true, true)).toBe(false);
 
     expect(documents()).toEqual([NO_SESSION]);
     expect(said()).toEqual(['Status: NO_SESSION']);
@@ -399,8 +398,11 @@ describe('apply --wait', () => {
       INITIALISING,
       'The configuration was not applied (Status: SESSION_INITIALISING).',
     ],
-    [ERROR, 'Direct Configuration session encountered an error.'],
-    [APPLY_FAILED, 'Direct Configuration session encountered an error.'],
+    [ERROR, 'Direct configuration session encountered an error (Status: ERROR).'],
+    [
+      APPLY_FAILED,
+      'Direct configuration session encountered an error (Status: SESSION_APPLY_FAILED).',
+    ],
   ])('ends with a failure at the first read of %j', async (read, sentence) => {
     // the answer after it would be a success: it is not read
     answers.push(APPLYING, read, APPLIED);

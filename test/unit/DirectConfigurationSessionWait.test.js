@@ -2,10 +2,10 @@ import { jest } from '@jest/globals';
 
 /**
  * `frodo dcc session apply --wait`: what the operation does after it has asked
- * the tenant to apply the staged configuration. The loop is the one of the
- * removed `config-manager push direct-control-apply -w`, moved unchanged: sleep
- * 10 seconds, read the state, print `Status: <status>`, stop at SESSION_APPLIED
- * (success) or ERROR (failure), no timeout, and a read that fails ends it.
+ * the tenant to apply the staged configuration: sleep 10 seconds, read the
+ * state, print `Status: <status>`, stop at SESSION_APPLIED (success) or ERROR
+ * (failure), and a read that fails ends it. The time limit of the wait is
+ * DccSessionStates.test.js.
  *
  * - without `wait` the state is never read and nothing sleeps;
  * - with `wait` the sleep comes BEFORE each read (the answer of the apply call
@@ -61,6 +61,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
     },
   },
+  state: { getHost: () => 'https://openam-matrix.id.forgerock.io/am' },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
@@ -245,7 +246,7 @@ describe('apply with wait', () => {
     ]);
     expect(statusLines()).toEqual(['Status: PENDING', 'Status: ERROR']);
     expect(printMessage).toHaveBeenCalledWith(
-      'Direct Configuration session encountered an error.',
+      'Direct configuration session encountered an error (Status: ERROR).',
       'error'
     );
     expect(successSentences()).toBe(0);

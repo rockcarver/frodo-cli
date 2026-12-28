@@ -343,7 +343,7 @@ suite('dcc session apply through the CLI', () => {
         ]);
         expect(stderr).toContain('Status: ERROR');
         expect(stderr).toContain(
-          'Direct Configuration session encountered an error.'
+          'Direct configuration session encountered an error (Status: ERROR).'
         );
         expect(stderr).not.toContain('Configuration applied');
         expect(stdout).toBe('');
@@ -741,6 +741,295 @@ suite('dcc session apply through the CLI', () => {
         expect(stderr).toContain('Error initiating direct configuration');
         if (args.includes('--json')) expect(stderr).toContain('{"error":');
         expect(stdout).toBe('');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+  });
+
+  /**
+   * Every status of a session, as a tenant may answer it. A wait is given
+   * `--timeout 1`: it sleeps one second, reads the state once and judges it, so
+   * that every status goes through the wait of the built command without the
+   * 10 seconds between two reads.
+   */
+  describe('every status of a session', () => {
+    const at = (status, more = {}) => ({
+      percentComplete: 33,
+      status,
+      ...more,
+    });
+    const NONE = 'No active direct configuration session is present';
+    const INITIALIZING = 'is being initialized';
+    const APPLYING_WORDS = 'is being applied';
+    const ABORTING_WORDS = 'is being aborted';
+    const STATE_WORDS = {
+      NO_SESSION: NONE,
+      SESSION_INITIALISE_REQUESTED: INITIALIZING,
+      SESSION_INITIALISING: INITIALIZING,
+      SESSION_INITIALISED: 'is active and editable',
+      MUTABLE_COMMIT_REQUESTED: APPLYING_WORDS,
+      MUTABLE_COMMIT_FINISHED: APPLYING_WORDS,
+      MUTABLE_RESTART_REQUESTED: APPLYING_WORDS,
+      MUTABLE_RESTART_PROGRESSING: APPLYING_WORDS,
+      MUTABLE_RESTART_FINISHED: APPLYING_WORDS,
+      USERSTORE_COMMIT_REQUESTED: APPLYING_WORDS,
+      USERSTORE_COMMIT_FINISHED: APPLYING_WORDS,
+      SESSION_APPLY_REQUESTED: APPLYING_WORDS,
+      SESSION_APPLYING: APPLYING_WORDS,
+      SESSION_APPLIED: NONE,
+      SESSION_ABORT_REQUESTED: ABORTING_WORDS,
+      SESSION_ABORT_PROGRESSING: ABORTING_WORDS,
+      SESSION_ABORTING: ABORTING_WORDS,
+      MISSING_ESV: 'ESVs that the configuration names are missing',
+      ERROR: 'reports an error',
+      SOMETHING_NEW: 'is in a state that Frodo does not know',
+    };
+    const STATUSES = Object.keys(STATE_WORDS);
+    const APPLY_STEPS = STATUSES.filter(
+      (status) => STATE_WORDS[status] === APPLYING_WORDS
+    );
+    const LOGS = 'frodo log fetch -c am-mutable,idm-mutable -l ERROR';
+
+    it.each(STATUSES)(
+      'state says what %s means and exits 0',
+      async (status) => {
+        const server = await fake({ states: [at(status)] });
+
+        const { code, stderr } = await session(server, ['state']);
+
+        expect(stderr).toContain(STATE_WORDS[status]);
+        expect(stderr).toContain(`(Status: ${status})`);
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    it.each([
+      ['init', 'SESSION_INITIALISE_REQUESTED', INITIALIZING],
+      ...APPLY_STEPS.map((status) => ['apply', status, APPLYING_WORDS]),
+      ['abort', 'SESSION_ABORT_REQUESTED', ABORTING_WORDS],
+      ['abort', 'SESSION_ABORT_PROGRESSING', ABORTING_WORDS],
+    ])(
+      '%s that the tenant answers with %s is taken: exit 0',
+      async (verb, status, words) => {
+        const server = await fake({ [verb]: at(status) });
+
+        const { code, stderr } = await session(server, [verb]);
+
+        expect(sessionCalls()).toEqual([`PUT ${SESSION}${verb}`]);
+        expect(stderr).toContain(words);
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    it.each(['init', 'apply', 'abort'])(
+      '%s that the tenant answers with ERROR exits 1 and says where the logs are',
+      async (verb) => {
+        const server = await fake({
+          [verb]: at('ERROR', { message: 'the restart failed' }),
+        });
+
+        const { code, stderr } = await session(server, [verb]);
+
+        expect(stderr).toContain('(Status: ERROR)');
+        expect(stderr).toContain(LOGS);
+        expect(stderr).toContain('message: the restart failed');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    /** What `apply --wait` reads once, and how the command ends. */
+    const AFTER_APPLY = {
+      ...Object.fromEntries(
+        APPLY_STEPS.map((status) => [status, [1, 'Timed out after 1 second waiting']])
+      ),
+      SOMETHING_NEW: [1, 'Timed out after 1 second waiting'],
+      SESSION_APPLIED: [0, 'Configuration applied and direct'],
+      NO_SESSION: [1, 'was aborted'],
+      SESSION_INITIALISE_REQUESTED: [1, 'was not applied'],
+      SESSION_INITIALISING: [1, 'was not applied'],
+      SESSION_INITIALISED: [1, 'was not applied'],
+      SESSION_ABORT_REQUESTED: [1, 'was not applied'],
+      SESSION_ABORT_PROGRESSING: [1, 'was not applied'],
+      SESSION_ABORTING: [1, 'was not applied'],
+      MISSING_ESV: [1, 'ESVs that it names are missing'],
+      ERROR: [1, 'encountered an error'],
+    };
+
+    it.each(STATUSES)(
+      'apply --wait that reads %s ends as it should, also when the time is up',
+      async (status) => {
+        const server = await fake({ states: [at(status)] });
+        const [exit, words] = AFTER_APPLY[status];
+
+        const { code, stderr } = await session(server, [
+          'apply',
+          '--wait',
+          '--timeout',
+          '1',
+        ]);
+
+        expect(sessionCalls()).toEqual([
+          `PUT ${SESSION}apply`,
+          `GET ${SESSION}state`,
+        ]);
+        expect(stderr).toContain(`Status: ${status}`);
+        expect(stderr).toContain(words);
+        expect(code).toBe(exit);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'apply --wait names the missing ESVs that the tenant names, and --json prints the state',
+      async () => {
+        const missing = at('MISSING_ESV', {
+          missingESVs: ['esv-one', 'esv-two'],
+        });
+        const server = await fake({ states: [missing] });
+
+        const { code, stdout, stderr } = await session(server, [
+          'apply',
+          '--wait',
+          '--json',
+          '-T',
+          '1',
+        ]);
+
+        expect(JSON.parse(stdout)).toEqual(missing);
+        expect(stderr).toContain('frodo esv variable create');
+        expect(stderr).toContain('missingESVs:');
+        expect(stderr).toContain('esv-two');
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a refused apply call prints what its body holds besides the message',
+      async () => {
+        const server = await fake(
+          {},
+          {
+            answerRequests: [
+              {
+                method: 'PUT',
+                path: `${SESSION}apply`,
+                status: 400,
+                body: {
+                  code: 400,
+                  reason: 'Bad Request',
+                  message: 'ESVs are missing',
+                  missingESVs: ['esv-one', 'esv-two'],
+                },
+              },
+            ],
+          }
+        );
+
+        const { code, stderr } = await session(server, ['apply', '--wait']);
+
+        expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
+        expect(stderr).toContain('ESVs are missing');
+        expect(stderr).toContain(
+          'Details from the tenant:\n  missingESVs:\n    esv-one\n    esv-two'
+        );
+        expect(code).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it.each([
+      [
+        'init',
+        'SESSION_INITIALISE_REQUESTED',
+        1,
+        'waiting for the direct configuration session to be initialized',
+      ],
+      ['init', 'SOMETHING_NEW', 1, 'Timed out after 1 second waiting'],
+      ['init', 'SESSION_INITIALISED', 0, 'session initialized'],
+      ['init', 'ERROR', 1, 'was not initialized'],
+      [
+        'abort',
+        'SESSION_ABORT_PROGRESSING',
+        1,
+        'waiting for the direct configuration session to end',
+      ],
+      ['abort', 'SOMETHING_NEW', 1, 'Timed out after 1 second waiting'],
+      ['abort', 'NO_SESSION', 0, 'Configuration aborted and direct'],
+      ['abort', 'SESSION_INITIALISED', 1, 'was not aborted'],
+      ['abort', 'ERROR', 1, 'was not aborted'],
+    ])(
+      '%s --wait that reads %s exits %i',
+      async (verb, status, exit, words) => {
+        const server = await fake({ states: [at(status)] });
+
+        const { code, stderr } = await session(server, [
+          verb,
+          '--wait',
+          '--timeout',
+          '1',
+        ]);
+
+        expect(sessionCalls()).toEqual([
+          `PUT ${SESSION}${verb}`,
+          `GET ${SESSION}state`,
+        ]);
+        expect(stderr).toContain(words);
+        expect(code).toBe(exit);
+      },
+      TIMEOUT
+    );
+
+    it.each([
+      [
+        'init',
+        [at('SESSION_INITIALISE_REQUESTED'), at('SESSION_INITIALISED')],
+        'session initialized',
+      ],
+      [
+        'abort',
+        [at('SESSION_ABORT_REQUESTED'), at('NO_SESSION')],
+        'Configuration aborted and direct',
+      ],
+    ])(
+      '%s -w reads until the session is there, then says so and exits 0',
+      async (verb, states, words) => {
+        const server = await fake({ states });
+
+        const { code, stderr } = await session(server, [verb, '-w']);
+
+        if (verb === 'init') {
+          expect(stderr).toMatch(/^Status: SESSION_INITIALISING$/m);
+        }
+
+        expect(sessionCalls()).toEqual([
+          `PUT ${SESSION}${verb}`,
+          `GET ${SESSION}state`,
+          `GET ${SESSION}state`,
+        ]);
+        expect(stderr).toContain(words);
+        expect(code).toBe(0);
+      },
+      TIMEOUT
+    );
+
+    it.each(['init', 'apply', 'abort'])(
+      '%s --timeout without --wait is refused and sends nothing',
+      async (verb) => {
+        const server = await fake({});
+
+        const { code, stderr } = await session(server, [
+          verb,
+          '--timeout',
+          '60',
+        ]);
+
+        expect(sessionCalls()).toEqual([]);
+        expect(stderr).toContain('--timeout requires --wait.');
         expect(code).toBe(1);
       },
       TIMEOUT

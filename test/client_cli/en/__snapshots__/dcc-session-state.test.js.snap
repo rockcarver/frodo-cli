@@ -38,5 +38,20 @@ reason (direct-changes or not-enabled) and message. Frodo reads the environment
 features to tell, which needs the scope fr:idc:feature:read; without it the
 command is tried anyway.
 
+The statuses of a session, and what they mean:
+  NO_SESSION          none is open; the last one was aborted
+  SESSION_APPLIED     none is open; the last one was applied
+  SESSION_INITIALISE_REQUESTED, SESSION_INITIALISING
+                      one is being initialized
+  SESSION_INITIALISED one is open and takes changes
+  MUTABLE_COMMIT_*, MUTABLE_RESTART_*, USERSTORE_COMMIT_*,
+  SESSION_APPLY_REQUESTED, SESSION_APPLYING
+                      it is being applied
+  SESSION_ABORT_REQUESTED, SESSION_ABORT_PROGRESSING, SESSION_ABORTING
+                      it is being aborted
+  MISSING_ESV         the apply failed for ESVs that the tenant lacks
+  ERROR               the session failed; abort it and start a new one
+The command exits 0 whatever the status is.
+
 "
 `;

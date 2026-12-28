@@ -60,8 +60,19 @@ listed here, is decided by
 
 **Changed: `frodo dcc session` judges the session by its status**:
 
-- **What changed**: a tenant answers these calls with `percentComplete` and `status` and no `editable`, so `init` exited with 1 while the session was starting, `state` said that there was no session when one was initialized, and `apply` said that the configuration was applied when the apply had only started. The commands now read the `status`: `state` says that the session is active and editable (`SESSION_INITIALISED`), that it is being initialized, applied or aborted, or that there is none (`NO_SESSION`, `SESSION_APPLIED`); `init` exits with 0 when the tenant is initializing or has initialized the session, `abort` when it is aborting or none is left, `apply` when it is applying or has applied, and each says to run `frodo dcc session state` where there is more to wait for. `apply --wait` ends when the session is applied, and with 1 when the apply did not start or did not go through; if the session is gone before it is reported as applied, it says only that it has ended. With `--json` the answer is printed and the exit code is the same as without it: `init`, `apply` and `abort` exited with 0 whatever the answer said, and now exit with 1 when the tenant did not take the call.
+- **What changed**: a tenant answers these calls with `percentComplete` and `status` and no `editable`, so `init` exited with 1 while the session was starting, `state` said that there was no session when one was initialized, and `apply` said that the configuration was applied when the apply had only started. The commands now read the `status`: `state` says that the session is active and editable (`SESSION_INITIALISED`), that it is being initialized, applied or aborted, or that there is none (`NO_SESSION`, `SESSION_APPLIED`); `init` exits with 0 when the tenant is initializing or has initialized the session, `abort` when it is aborting or none is left, `apply` when it is applying or has applied, and each says to run `frodo dcc session state` where there is more to wait for. `apply --wait` ends when the session is applied, and with 1 when the apply did not start or did not go through; if the session is gone before it is reported as applied, it ends with 1 (see the next entry). With `--json` the answer is printed and the exit code is the same as without it: `init`, `apply` and `abort` exited with 0 whatever the answer said, and now exit with 1 when the tenant did not take the call.
 - **What to change**: a script that runs `init`, `apply` or `abort` with `--json` gets exit code 1 where the tenant did not do what was asked; one that reads the sentences of these commands finds the new ones.
+
+**Changed, with breaking changes: `frodo dcc session` knows every status of a Direct Configuration Control session, and `init`, `apply` and `abort` wait with a time limit**:
+
+- **What changed, statuses**: besides the statuses above, the commands read `SESSION_INITIALISE_REQUESTED`, the steps of an apply (`MUTABLE_COMMIT_*`, `MUTABLE_RESTART_*`, `USERSTORE_COMMIT_*`, `SESSION_APPLY_REQUESTED`), `SESSION_ABORT_REQUESTED`, `SESSION_ABORT_PROGRESSING` and `MISSING_ESV`. `init`, `apply` and `abort` said that the tenant had not taken the call, and exited with 1, when it had only registered the request or was at a step of the apply.
+- **What changed, waiting**: `init` and `abort` take `-w, --wait`, as `apply` does: `init` waits until the session takes changes, `abort` until it has ended. All three take `-T, --timeout <seconds>`, which needs `--wait`, as `config promote` does.
+- **Breaking: a wait ends after 2700 seconds (45 minutes)**, with exit code 1, unless `--timeout` says otherwise. `apply --wait` had no time limit. The tenant is not told to stop: it goes on.
+- **Breaking: `apply --wait` exits with 1 when the session is gone without being applied** (`NO_SESSION`): it was aborted. It said that the session had ended and exited with 0.
+- **`apply --wait` ends at `MISSING_ESV`**, with exit code 1. It read the state for ever.
+- **A failure says what to do next** and prints what the tenant sends besides the status, for example the names of the missing ESVs.
+- **With `--json`** the four commands print JSON; they printed a JavaScript object, which a JSON parser refuses. With `--wait`, stdout holds one document, the last state that was read.
+- **What to change**: give `--timeout` to a pipeline that may wait longer than 45 minutes. A script that matched the output of `--json` reads the JSON instead.
 
 **Changed, with breaking changes: the OAuth2 client files are pulled and pushed by the library, and their secrets are variables named after the client (frodo-lib 5.0.0-100)** ([OAuth2 clients as a file set](https://github.com/rockcarver/frodo-lib/pull/1506)): `config pull oauth-clients`, `config push oauth-clients`, the OAuth2 clients of `config pull oauth2-agents` and `config push oauth2-agents`, and so the `oauth2-agents` step of `config pull all`. The commands, their arguments, the config file and the layout are the same. This entry replaces what the entries below say about the names of these variables, and about these files holding no secret variable and being written without the ESV check.
 
@@ -3700,7 +3711,8 @@ the command in the script:
 `frodo config-manager push direct-control-apply -w` becomes `frodo dcc session
 apply --wait` (or `-w`): it asks the tenant to apply, then reads the state every
 10 seconds until the session is applied, prints `Status: <status>` to stderr for
-each read, and still has no timeout. What differs from the old commands:
+each read, and stops after 2700 seconds unless `--timeout` says otherwise. What
+differs from the old commands:
 
 - **The result is a sentence on stderr, not the state on stdout.** The old
   commands printed the state object on stdout. Use `--json` for the same object
