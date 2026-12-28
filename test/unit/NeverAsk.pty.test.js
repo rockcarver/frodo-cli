@@ -268,6 +268,21 @@ suite('a terminal where nobody is to be asked', () => {
   );
 
   test.each(WAYS)(
+    'a login that needs a one-time code with %s',
+    async (_name, env, flags) => {
+      // the fake tenant's own journey asks for a code
+      await startTenant({ journey: undefined });
+      const result = run(
+        ['info', host(), 'zion', 'zion-pass', '--type', 'classic', ...flags],
+        { FRODO_SA_ID: '', FRODO_SA_JWK: '', ...env }
+      );
+      expectRefused(result, 'This login needs a one-time code');
+      expect(result.plainOutput).not.toContain('Enter verification code');
+    },
+    TIMEOUT
+  );
+
+  test.each(WAYS)(
     'login setup with %s',
     async (_name, env, flags) => {
       // a classic tenant takes a login with a user name and password

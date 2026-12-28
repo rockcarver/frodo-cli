@@ -210,6 +210,63 @@ suite('nothing waits for an answer, with an open pipe for input', () => {
     );
   });
 
+  describe('a login with a user name and password that needs a one-time code', () => {
+    const REFUSAL =
+      'This login needs a one-time code, and prompting is off (FRODO_NO_PROMPT or --no-prompt), so no code is asked for or read from standard input.';
+    // the fake tenant's own journey asks for a code
+    const login = () => [
+      'info',
+      host(),
+      'zion',
+      'zion-pass',
+      '--type',
+      'classic',
+    ];
+    const noServiceAccount = { FRODO_SA_ID: '', FRODO_SA_JWK: '' };
+
+    test.each(WAYS.slice(1))(
+      '%s is refused',
+      async (_name, env, flags) => {
+        await startTenant({ journey: undefined });
+        const result = await run([...login(), ...flags], {
+          env: { ...noServiceAccount, ...env },
+        });
+        expectRefused(result, REFUSAL);
+        expect(result.output).not.toContain('Enter verification code');
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with FRODO_NO_PROMPT=1 a code that is piped in is not read either',
+      async () => {
+        await startTenant({ journey: undefined });
+        const result = await run(login(), {
+          env: { ...noServiceAccount, FRODO_NO_PROMPT: '1' },
+          input: '123456\n',
+        });
+        expectRefused(result, REFUSAL);
+        expect(result.output).not.toContain('Enter verification code');
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with prompting not turned off a code that is piped in is read, as before',
+      async () => {
+        await startTenant({ journey: undefined });
+        const result = await run(login(), {
+          env: noServiceAccount,
+          input: '123456\n',
+        });
+        expect(result.waited).toBe(false);
+        expect(result.output).toContain('Enter verification code');
+        expect(result.output).not.toContain(REFUSAL);
+      },
+      TIMEOUT
+    );
+  });
+
   describe('login setup', () => {
     // a classic tenant takes a login with a user name and password
     const user = { FRODO_USERNAME: 'zion', FRODO_PASSWORD: 'zion-pass' };
