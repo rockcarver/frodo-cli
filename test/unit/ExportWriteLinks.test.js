@@ -1,13 +1,24 @@
 /**
  * An export writes no file through a link. Every file that the command line writes with a writer of
  * the library goes through `src/utils/configtree/ExportFiles.ts`, which looks at the place first. The
- * real CLI against a fake tenant is in LegacyExportImportFolderFakeTenant.test.js.
+ * real CLI against a fake tenant is in LegacyExportImportFolderFakeTenant.test.js. The file of
+ * `journey describe --output-file` is appended to, so the command looks at it before it writes: it is
+ * run here with a journey file, which needs no tenant.
  */
+import cp from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from '@jest/globals';
 import { state } from '@rockcarver/frodo-lib';
 import {
   assertNoLinkAtOutput,
@@ -15,6 +26,17 @@ import {
   saveTextToFile,
   saveToFile,
 } from '../../src/utils/configtree/ExportFiles.ts';
+
+const require = createRequire(import.meta.url);
+const {
+  binaryPath,
+  ensureFrodoArtifact,
+} = require('../e2e/utils/FrodoBinary.cjs');
+
+const JOURNEY_FILE = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../e2e/exports/all-separate/classic/realm/root-first-second/journey/Agent.journey.json'
+);
 
 const SRC = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -150,4 +172,90 @@ suite('the place of a file that is written', () => {
   it('takes the links that the system makes', () => {
     expect(() => assertNoLinkAtOutput('/dev/stdout')).not.toThrow();
   });
+});
+
+suite('journey describe --output-file (the real CLI, a journey file)', () => {
+  let work;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+  });
+
+  beforeEach(() => {
+    work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-describe-'));
+    fs.copyFileSync(JOURNEY_FILE, path.join(work, 'journey.json'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  const describeInto = (file, markdown) =>
+    cp.spawnSync(
+      binaryPath,
+      [
+        'journey',
+        'describe',
+        '-f',
+        'journey.json',
+        '-o',
+        '7.0.0',
+        '--output-file',
+        file,
+        ...(markdown ? ['--markdown'] : []),
+      ],
+      {
+        cwd: work,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          HOME: work,
+          USERPROFILE: work,
+          FRODO_HOST: '',
+          FRODO_NO_PROMPT: '1',
+          NODE_OPTIONS: '',
+          NO_COLOR: '1',
+        },
+      }
+    );
+
+  it.each([
+    ['as text', false],
+    ['as markdown', true],
+  ])(
+    'writes the description %s to a plain file',
+    (_how, markdown) => {
+      const result = describeInto('out.txt', markdown);
+
+      expect(result.status).toBe(0);
+      expect(fs.readFileSync(path.join(work, 'out.txt'), 'utf8')).toContain(
+        'Agent'
+      );
+    },
+    60000
+  );
+
+  it.each([
+    ['as text', false],
+    ['as markdown', true],
+  ])(
+    'writes nothing %s through a link, also not one that leads to nothing',
+    (_how, markdown) => {
+      fs.writeFileSync(path.join(work, 'theirs.txt'), 'theirs');
+      fs.symlinkSync('theirs.txt', path.join(work, 'link.txt'));
+      fs.symlinkSync('not-there.txt', path.join(work, 'dangling.txt'));
+
+      for (const file of ['link.txt', 'dangling.txt']) {
+        const result = describeInto(file, markdown);
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('is a link');
+      }
+      expect(fs.readFileSync(path.join(work, 'theirs.txt'), 'utf8')).toBe(
+        'theirs'
+      );
+      expect(fs.existsSync(path.join(work, 'not-there.txt'))).toBe(false);
+    },
+    60000
+  );
 });
