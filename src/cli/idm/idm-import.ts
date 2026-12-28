@@ -9,6 +9,8 @@ import {
   importFirstConfigEntityFromFile,
   importRawConfigEntityFromFile,
 } from '../../ops/IdmOps';
+import { deletionGate } from '../../ops/IdmReplacementGuard';
+import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -39,10 +41,15 @@ export default function setup() {
     directory?: string;
     allowFailures?: boolean;
     raw?: boolean;
+    yes?: boolean;
+    dryRun?: boolean;
   }
 
   program
-    .description('Import IDM configuration objects.')
+    .summary('Import IDM configuration objects.')
+    .description(
+      'Import IDM configuration objects.\n\nEach object is written as a whole. Writing "managed" deletes the managed object types that the import lacks, and writing "sync" the connector mappings: when the tenant holds such a type or mapping, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+    )
     .addOption(
       new Option(
         '-i, --entity-id <id>',
@@ -79,20 +86,37 @@ export default function setup() {
         'Import a file that holds the configuration object as IDM serves it, without the "idm" wrapper (what "idm export --raw" writes). The object is named by -i, or by its _id when only -f is given; with -i and no -f the file is <id>.json. Cannot be used with -a, -A or -e.'
       ).conflicts(['all', 'allSeparate', 'entitiesFile'])
     )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before the managed or the sync configuration of the tenant is replaced. The command asks only when the import writes one of them and the tenant holds managed object types or connector mappings that the import lacks (they are deleted); without a terminal it refuses in that case unless -y or -d is given.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Send nothing: say which config entities the import would write, and for the managed and the sync configuration show which managed object types or connector mappings it would replace, add and delete.'
+      )
+    )
+    .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Import the sync mappings from sync.idm.json, exported earlier with -i:\n` +
+        `  Import the sync mappings from sync.idm.json, exported earlier with -i (-y: without being asked before the mappings that the file lacks are deleted):\n` +
         c.command(
-          `  $ frodo idm import -i sync -f sync.idm.json ${s.connId}\n`
+          `  $ frodo idm import -i sync -f sync.idm.json -y ${s.connId}\n`
         ) +
-        `  Import every IDM configuration object from a single file, exported earlier with -a:\n` +
-        c.command(`  $ frodo idm import -a -f idm-config.json ${s.connId}\n`) +
+        `  Show what an import of the separate files of a directory would write and delete, without sending anything:\n` +
+        c.command(`  $ frodo idm import -A -D ./idm --dry-run ${s.connId}\n`) +
+        `  Import every IDM configuration object from a single file, exported earlier with -a (without -y a terminal is asked first when managed object types or connector mappings would be deleted):\n` +
+        c.command(
+          `  $ frodo idm import -a -f idm-config.json -y ${s.connId}\n`
+        ) +
         `  Import every IDM configuration object from the separate files of a directory, exported earlier with -A:\n` +
-        c.command(`  $ frodo idm import -A -D ./idm ${s.connId}\n`) +
+        c.command(`  $ frodo idm import -A -D ./idm -y ${s.connId}\n`) +
         `  Import a file that holds the configuration object as IDM serves it, without the "idm" wrapper (exported with "idm export --raw", or copied from the conf directory of IDM):\n` +
         c.command(
-          `  $ frodo idm import -i sync --raw -f sync.json ${s.connId}\n`
+          `  $ frodo idm import -i sync --raw -f sync.json -y ${s.connId}\n`
         )
     )
     .requireOneOf({
@@ -128,6 +152,11 @@ export default function setup() {
         const directoryMessage = state.getDirectory()
           ? ` from separate files in ${state.getDirectory()}`
           : '';
+        // asked before anything is sent: see the gate
+        const gate = deletionGate({
+          yes: options.yes,
+          dryRun: options.dryRun,
+        });
         // require --directory -D for all-separate functions
         if (options.allSeparate && !state.getDirectory()) {
           printMessage(
@@ -157,7 +186,9 @@ export default function setup() {
           );
           const outcome = await importRawConfigEntityFromFile(
             options.entityId,
-            typeof options.file === 'string' ? options.file : undefined
+            typeof options.file === 'string' ? options.file : undefined,
+            false,
+            gate
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -168,7 +199,9 @@ export default function setup() {
           );
           const outcome = await importConfigEntityByIdFromFile(
             options.entityId,
-            options.file
+            options.file,
+            false,
+            gate
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -181,7 +214,8 @@ export default function setup() {
             options.file,
             options.entitiesFile,
             false,
-            options.allowFailures
+            options.allowFailures,
+            gate
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -190,7 +224,11 @@ export default function setup() {
           verboseMessage(
             `Importing first object${envMessage}${fileMessage}...`
           );
-          const outcome = await importFirstConfigEntityFromFile(options.file);
+          const outcome = await importFirstConfigEntityFromFile(
+            options.file,
+            false,
+            gate
+          );
           if (!outcome) process.exitCode = 1;
         }
         // --all-separate -A
@@ -201,7 +239,8 @@ export default function setup() {
           const outcome = await importAllConfigEntitiesFromFiles(
             options.entitiesFile,
             false,
-            options.allowFailures
+            options.allowFailures,
+            gate
           );
           if (!outcome) process.exitCode = 1;
         }

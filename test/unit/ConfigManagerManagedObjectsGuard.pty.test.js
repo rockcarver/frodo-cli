@@ -20,7 +20,8 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  *   would be deleted;
  * - a "no" sends nothing and exits 1, a "yes" sends the replacement;
  * - with FRODO_NO_PROMPT a terminal is not asked: the push is refused;
- * - `push all-static` asks once for each of its two steps before it writes anything, so a "no" to the second sends nothing.
+ * - `push all-static` asks once for each of its two steps before it writes anything, so a "no" to the second sends nothing;
+ * - an import asks the same question, and `idm schema object import` asks it before its question about the schema.
  * The cases without a terminal are ConfigManagerManagedObjectsGuardFakeTenant.test.js. The request log of the fake tenant is
  * the proof of what was sent. The commands run `dist/`: build with `npx tsdown` first.
  */
@@ -104,8 +105,8 @@ suite(
       fs.writeFileSync(target, JSON.stringify(content));
     };
 
-    /** Starts the tenant, and runs `frodo config push ...` with these actions. */
-    const run = async (args, actions, env = {}) => {
+    /** Starts the tenant, and runs `frodo <command> ...` (default `config push`) with these actions. */
+    const run = async (args, actions, env = {}, command = ['config', 'push']) => {
       fakeAm = await startFakeAm({
         recordPath,
         journey: 'service-account',
@@ -131,8 +132,7 @@ suite(
           ...env,
         },
         args: [
-          'config',
-          'push',
+          ...command,
           ...args,
           '-D',
           work,
@@ -231,6 +231,60 @@ suite(
         );
 
         expect(result.exitCode).toBe(1);
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    const exported = (schema) => ({
+      idm: {
+        managed: {
+          _id: 'managed',
+          objects: [{ name: 'alpha_user', ...(schema ? { schema } : {}) }],
+        },
+      },
+    });
+
+    test(
+      'config import asks before it writes anything, and n sends nothing',
+      async () => {
+        put('everything.json', {
+          meta: {},
+          global: { idm: exported().idm },
+          realm: {},
+        });
+
+        const result = await run(
+          ['-a', '-f', 'everything.json'],
+          [...answerTo(WHAT, 'n'), ...finish],
+          {},
+          ['config', 'import']
+        );
+
+        expect(result.exitCode).toBe(1);
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'idm schema object import asks about the deletions and then about the schema, and a no to the second sends nothing',
+      async () => {
+        put('managed.idm.json', exported({ properties: {} }));
+
+        const result = await run(
+          ['-f', 'managed.idm.json'],
+          [
+            ...answerTo(WHAT, 'y'),
+            ...answerTo('Schema changes affect', 'n'),
+            ...finish,
+          ],
+          {},
+          ['idm', 'schema', 'object', 'import']
+        );
+
+        expect(result.exitCode).toBe(1);
+        expect(result.plainOutput).toContain('Import aborted.');
         expect(writes()).toEqual([]);
       },
       TIMEOUT

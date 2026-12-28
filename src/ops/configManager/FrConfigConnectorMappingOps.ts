@@ -25,6 +25,7 @@ import {
 } from '../ApplicationOwnedObjects';
 import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
 import { withoutEmptyFolders } from '../FlatFileNarrowing';
+import { guardOfConfigReplacement } from '../IdmReplacementGuard';
 import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
 import {
   leftAloneWords,
@@ -33,16 +34,13 @@ import {
   whyReferenceLeavesFolder,
   type JsonObject,
 } from '../ObjectFolderNarrowing';
-import { nothingSeenOfSelection } from '../SelectedObjects';
 import {
-  guardOfReplacement,
   namesInFolder,
   replacementThatSendsNothing,
   type FileNames,
-  type Replacement,
   type ReplacementGuard,
-  type TenantNames,
-} from './ReplacementGuard';
+} from '../ReplacementGuard';
+import { nothingSeenOfSelection } from '../SelectedObjects';
 
 export type { ReplacementGuard };
 
@@ -229,71 +227,28 @@ export async function configManagerExportMappings(
   return succeeded;
 }
 
-/**
- * Whether a failure of the library comes from an answer that holds no list of mappings (it could not take the list apart): the
- * library says so with an error of the language underneath, where a failed request has an HTTP error.
- * @param {unknown} error the error that the library threw
- * @returns {boolean} true if a `TypeError` is in the causes
- */
-function holdsTypeError(error: unknown): boolean {
-  const queue: unknown[] = [error];
-  const visited = new Set<unknown>();
-  while (queue.length > 0) {
-    const current = queue.shift() as
-      { name?: unknown; originalErrors?: unknown } | undefined;
-    if (!current || typeof current !== 'object' || visited.has(current)) {
-      continue;
-    }
-    visited.add(current);
-    if (current.name === 'TypeError') return true;
-    if (Array.isArray(current.originalErrors)) {
-      queue.push(...current.originalErrors);
-    }
-  }
-  return false;
-}
-
-/**
- * The mappings that the `sync` configuration of the tenant holds, by name. A configuration that holds no list of mappings (no
- * `mappings` member, or one that is no list) holds none that a replacement could delete: the push is then the first set of
- * mappings that it holds. A configuration that the tenant does not have is the library's to answer (it holds none).
- * @returns {Promise<{ names: string[]; unnamed: number }>} the names, and how many mappings have no name that is a text (the replacement deletes those too)
- * @throws {Error} if the configuration cannot be read
- */
-async function tenantMappings(): Promise<TenantNames> {
-  let mappings: MappingSkeleton[];
-  try {
-    mappings = await frodo.idm.mapping.readSyncMappings();
-  } catch (error) {
-    // an answer that holds no list of mappings: the library cannot take it apart, and the configuration says so itself
-    if (
-      !holdsTypeError(error) ||
-      Array.isArray((await frodo.idm.config.readConfigEntity('sync')).mappings)
-    ) {
-      throw error;
-    }
-    mappings = [];
-  }
-  const names = mappings
-    .map((mapping) => mapping.name)
-    .filter((name): name is string => typeof name === 'string' && name !== '');
-  return { names, unnamed: mappings.length - names.length };
-}
-
-/** The mappings that the folder `sync/mappings` holds, as the library will read them (see {@link namesInFolder}). */
+/** The mappings that the folder `sync/mappings` holds, as the library will read them (see `namesInFolder`). */
 const mappingsInFolder = (): Promise<FileNames> =>
-  namesInFolder(fsFileSetReader(getWorkingDirectory()), MAPPINGS_FOLDER);
+  namesInFolder(
+    fsFileSetReader(getWorkingDirectory()),
+    MAPPINGS_FOLDER,
+    pushSurroundings().fill
+  );
 
-/** What a push of all the mappings replaces, and the words for it. */
-const REPLACEMENT: Replacement = {
-  noun: 'connector mapping',
-  unnamedNoun: 'mapping',
-  source: `folder ${MAPPINGS_FOLDER}`,
-  inSource: 'in the folder',
-  heading: `The sync configuration of the tenant would be replaced with the mappings of the folder ${MAPPINGS_FOLDER}:`,
-  readTenant: tenantMappings,
-  readFailed: 'Error reading the mappings of the tenant',
-};
+/**
+ * The guard of a replacement of the `sync` configuration by the mappings of the folder (see `guardOfConfigReplacement`).
+ * @param {ReplacementGuard} guard what the command line said
+ * @param {() => Promise<FileNames>} held the mappings that the folder holds; called only when they are needed
+ * @returns {Promise<'go' | 'preview' | 'refused'>} see `guardOfReplacement`
+ */
+const guardOfMappings = (
+  guard: ReplacementGuard,
+  held: () => Promise<FileNames>
+): Promise<'go' | 'preview' | 'refused'> =>
+  guardOfConfigReplacement('sync', guard, held, {
+    source: `folder ${MAPPINGS_FOLDER}`,
+    inSource: 'in the folder',
+  });
 
 /**
  * The mappings that applications own in the working tree, when the tree uses the application layout.
@@ -342,10 +297,7 @@ export async function guardPushOfAllMappings(
   }
   // a folder with no mapping folder in it: the step refuses the empty list and sends nothing
   if (held.names.length === 0) return true;
-  return (
-    (await guardOfReplacement(REPLACEMENT, guard, async () => held)) !==
-    'refused'
-  );
+  return (await guardOfMappings(guard, async () => held)) !== 'refused';
 }
 
 /**
@@ -382,7 +334,7 @@ export async function previewPushOfAllMappings(): Promise<boolean | string> {
  * refers to, through the library's file-set push (`pushConnectorMappingsConfig`, run through `pushIntoFolder`).
  * Pushing all the mappings of a tree that does not use the application layout replaces the `sync` configuration of the tenant
  * (`replaceAll`) and so deletes the mappings that the folder lacks: with `guard` it first says what it would replace, add and
- * delete, and asks on a terminal when it would delete (see {@link guardOfReplacement}); without `guard` (the step of `push
+ * delete, and asks on a terminal when it would delete (see `guardOfConfigReplacement`); without `guard` (the step of `push
  * all-static`, whose run asks before its first step writes: see {@link guardPushOfAllMappings}) it is the push that it always was. A push that names a mapping, or of a tree that uses the
  * application layout, writes the mappings one at a time and deletes none.
  * In a tree that uses the application layout (decision record 0042) a mapping that an application
@@ -448,8 +400,7 @@ export async function configManagerImportMappings(
         return false;
       }
     }
-    const gate = await guardOfReplacement(
-      REPLACEMENT,
+    const gate = await guardOfMappings(
       guard,
       async () => folderHeld ?? mappingsInFolder()
     );

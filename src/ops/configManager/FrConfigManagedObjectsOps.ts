@@ -3,7 +3,7 @@ import {
   type FileSetEntry,
   type FileSetReader,
 } from '@rockcarver/frodo-lib';
-import { causeOf, isNotFoundError } from '../../utils/advice/ErrorCause';
+import { causeOf } from '../../utils/advice/ErrorCause';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import { objectFilePath, objectFolderPath } from '../../utils/ConfigTreePath';
 import { OperationRun, type RunSettings } from '../../utils/OperationRun';
@@ -14,6 +14,10 @@ import {
   printMessage,
 } from '../../utils/terminal/Console';
 import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
+import {
+  guardOfConfigReplacement,
+  type ReplacementSource,
+} from '../IdmReplacementGuard';
 import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
 import {
   leftAloneWords,
@@ -23,15 +27,13 @@ import {
   type JsonObject,
   type ObjectFolderSeen,
 } from '../ObjectFolderNarrowing';
-import { nothingSeenOfSelection } from '../SelectedObjects';
 import {
-  guardOfReplacement,
   namesInFolder,
   replacementThatSendsNothing,
   type FileNames,
   type ReplacementGuard,
-  type TenantNames,
-} from './ReplacementGuard';
+} from '../ReplacementGuard';
+import { nothingSeenOfSelection } from '../SelectedObjects';
 
 const { getFilePath, getWorkingDirectory } = frodo.utils;
 
@@ -49,7 +51,7 @@ const { getFilePath, getWorkingDirectory } = frodo.utils;
  * folder that it cannot read. The name of a type is the `name` that its JSON holds, never the name of its folder.
  *
  * A push of the whole folder replaces the configuration `managed`, and so deletes the types that the folder lacks: it asks
- * first (`src/ops/configManager/ReplacementGuard.ts`).
+ * first (`src/ops/IdmReplacementGuard.ts`).
  */
 
 /** The folder of the managed objects in the file set of the library. */
@@ -171,68 +173,15 @@ export async function configManagerExportManagedObjects(
   return succeeded;
 }
 
-/**
- * The managed object types that the configuration `managed` of the tenant holds, by name. A configuration that holds no list
- * of objects holds none that a replacement could delete, and so does a configuration that the tenant does not have.
- * @returns {Promise<TenantNames>} the names, and how many entries have no name that is a text (the replacement deletes those too)
- * @throws {Error} if the configuration cannot be read
- */
-async function tenantTypes(): Promise<TenantNames> {
-  let managed: JsonObject;
-  try {
-    managed = await frodo.idm.config.readConfigEntity('managed');
-  } catch (error) {
-    if (!isNotFoundError(error)) throw error;
-    return { names: [], unnamed: 0 };
-  }
-  const types = Array.isArray(managed.objects) ? managed.objects : [];
-  const names = types
-    .map((type) => (type as JsonObject | null)?.name)
-    .filter((name): name is string => typeof name === 'string' && name !== '');
-  return { names, unnamed: types.length - names.length };
-}
-
-/** Where the types that replace the configuration `managed` come from, in the words of the question and of the plan. */
-export type ManagedSource = {
-  /** As the question names it: `folder managed-objects`. */
-  source: string;
-  /** Where an added type is, in the plan: `in the folder`. */
-  inSource: string;
-};
-
-/** The source of the push of the folder of the types. */
-const THE_FOLDER: ManagedSource = {
+/** The source of the push of the folder of the types, in the words of the question and of the plan. */
+const THE_FOLDER: ReplacementSource = {
   source: `folder ${MANAGED_FOLDER}`,
   inSource: 'in the folder',
 };
 
-/**
- * The guard of a replacement of the configuration `managed`, which deletes the managed object types of the tenant that the
- * replacement lacks (see `guardOfReplacement`).
- * @param {ReplacementGuard} guard what the command line said
- * @param {() => Promise<FileNames>} held the names of the types that the replacement holds; called only when they are needed
- * @param {ManagedSource} from where they come from. Default: the folder `managed-objects`
- * @returns {Promise<'go' | 'preview' | 'refused'>} see `guardOfReplacement`
- */
-export function guardOfManagedReplacement(
-  guard: ReplacementGuard,
-  held: () => Promise<FileNames>,
-  from: ManagedSource = THE_FOLDER
-): Promise<'go' | 'preview' | 'refused'> {
-  return guardOfReplacement(
-    {
-      noun: 'managed object type',
-      unnamedNoun: 'type',
-      source: from.source,
-      inSource: from.inSource,
-      heading: `The managed configuration of the tenant would be replaced with the managed object types of the ${from.source}:`,
-      readTenant: tenantTypes,
-      readFailed: 'Error reading the managed objects of the tenant',
-    },
-    guard,
-    held
-  );
-}
+/** The names of the types that the folder `managed-objects` holds, as the library reads them (see `namesInFolder`). */
+const typesInFolder = (reader: FileSetReader): Promise<FileNames> =>
+  namesInFolder(reader, MANAGED_FOLDER, pushSurroundings().fill);
 
 /**
  * The guard of a command that pushes the managed objects as one step of a larger run (the `managed-objects` step of
@@ -249,17 +198,19 @@ export async function guardPushOfAllManagedObjects(
   if (guard.yes) return true;
   let held: FileNames;
   try {
-    held = await namesInFolder(
-      fsFileSetReader(getWorkingDirectory()),
-      MANAGED_FOLDER
-    );
+    held = await typesInFolder(fsFileSetReader(getWorkingDirectory()));
   } catch {
     // the step lists the same folder and fails with its own words, and the other steps run (fail late)
     return true;
   }
   if (held.names.length === 0) return true;
   return (
-    (await guardOfManagedReplacement(guard, async () => held)) !== 'refused'
+    (await guardOfConfigReplacement(
+      'managed',
+      guard,
+      async () => held,
+      THE_FOLDER
+    )) !== 'refused'
   );
 }
 
@@ -360,7 +311,7 @@ function readerOfPush(
  * them (the files that a pull with custom relationships writes).
  * Without a name the folder REPLACES the configuration of the tenant: a type that the folder lacks is deleted, and the library
  * refuses the whole replacement, with nothing sent, when one folder cannot be used. With `guard` the command says first what it
- * would replace, add and delete, and asks on a terminal when it would delete (see `guardOfReplacement`); without `guard` (the
+ * would replace, add and delete, and asks on a terminal when it would delete (see `guardOfConfigReplacement`); without `guard` (the
  * step of `push all-static`, whose run asks before its first step writes: see {@link guardPushOfAllManagedObjects}) nothing is
  * asked. With `guard.dryRun` it shows the plan, checks the folder as the push does and sends nothing. With a name only
  * that type is written, merged into the configuration, and the other types are left alone. Every type and every schema file is one
@@ -420,12 +371,16 @@ export async function configManagerImportManagedObjects(
       if (folderIs) return [];
       // a push of all the types replaces the configuration: ask before it deletes a type
       if (guard && replaceAll && (!guard.yes || guard.dryRun)) {
-        const held = await namesInFolder(reader, MANAGED_FOLDER);
+        const held = await typesInFolder(reader);
         // no folder of a type: the library refuses the empty list by itself and sends nothing, so there is nothing to ask about
         if (
           held.names.length + held.unusable.length > 0 &&
-          (await guardOfManagedReplacement(guard, async () => held)) ===
-            'refused'
+          (await guardOfConfigReplacement(
+            'managed',
+            guard,
+            async () => held,
+            THE_FOLDER
+          )) === 'refused'
         ) {
           refused = true;
           return [];

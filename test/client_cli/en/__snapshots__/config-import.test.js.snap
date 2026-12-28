@@ -5,6 +5,13 @@ exports[`CLI help interface for 'config import' should be expected english 1`] =
 
 Import the full configuration from JSON.
 
+The configuration objects of Identity Management are written as they are. The
+one named "managed" deletes the managed object types that the import lacks, and
+one named "sync" the connector mappings: when the tenant holds such a type or
+mapping, a terminal is asked first, before anything is sent, and the answer no
+sends nothing; without a terminal the command refuses, sends nothing and exits
+with code 1 (-y goes ahead without asking).
+
 Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
 does not exist, comments included: it can stop AM from starting. The command
 refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See
@@ -53,6 +60,11 @@ Options:
                            deployments only).
   --clean                  Delete the existing service(s) before importing them
                            again. A terminal is asked first (see -y).
+  -d, --dry-run            Send nothing and ask nothing: show which managed
+                           object types and connector mappings the import would
+                           replace, add and delete. It does not look at anything
+                           else that the import holds. --clean deletes nothing
+                           with it.
   --default                Import all scripts including the default scripts.
   --dynamic                Import only dynamic configuration: everything that is
                            not static, which is what an environment promotion
@@ -89,8 +101,12 @@ Options:
                            like). With --dynamic it imports both, which is also
                            what happens without either.
   -y, --yes                Do not ask for confirmation before --clean deletes
-                           services. Required with --clean when there is no
-                           terminal.
+                           services, or before the import replaces the managed
+                           or the sync configuration of the tenant, which is
+                           asked only when the tenant holds managed object types
+                           or connector mappings that the import lacks (they are
+                           deleted). Without a terminal a command that would ask
+                           is refused unless -y or -d is given.
   -h, --help               Help
   -hh, --help-more         Help with all options.
   -hhh, --help-all         Help with all options, environment variables, and

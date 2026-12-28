@@ -25,6 +25,7 @@ import {
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   cleanupProgressIndicators,
   printError,
@@ -37,6 +38,7 @@ import {
   writeIdmObjectToDirectory,
   writeManagedJsonToDirectory,
 } from './IdmOps';
+import type { ImportGate, ReplacementSource } from './IdmReplacementGuard';
 import {
   writeMappingJsonToDirectory,
   writeSyncJsonToDirectory,
@@ -430,6 +432,43 @@ export function exportItem(
 }
 
 /**
+ * What `config import` asks before it sends anything: the configuration objects of IDM that the import holds are written as
+ * they are, and the ones named `managed` and `sync` replace what the tenant holds (see `IdmReplacementGuard.ts`). They are
+ * written on a Cloud or ForgeOps deployment, with the static configuration only.
+ * @param {FullExportInterface} data what the import writes
+ * @param {FullImportOptions} options the options of the import
+ * @param {ReplacementSource} from where the data comes from
+ * @param {ImportGate} gate optional: what is asked. Default: nothing
+ * @returns {Promise<'go' | 'preview' | 'refused'>} `go` when the import may be made, `preview` for a dry run (which has said so), `refused` when nothing is to be sent
+ */
+async function gateOfFullImport(
+  data: FullExportInterface,
+  options: FullImportOptions,
+  from: ReplacementSource,
+  gate?: ImportGate
+): Promise<'go' | 'preview' | 'refused'> {
+  if (!gate) return 'go';
+  const deploymentType = state.getDeploymentType();
+  const writesIdm =
+    options.includeStatic !== false &&
+    (deploymentType === frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY ||
+      deploymentType === frodo.utils.constants.FORGEOPS_DEPLOYMENT_TYPE_KEY);
+  const outcome = await gate(
+    writesIdm
+      ? ((data.global?.idm ?? {}) as unknown as Record<string, unknown>)
+      : {},
+    from
+  );
+  if (outcome === 'preview') {
+    printMessage(
+      `Dry run: nothing was sent. Only the managed configuration and the sync configuration are looked at: what else the import holds was not checked.${options.cleanServices ? ' --clean would delete each service that the import holds and write it again.' : ''}`,
+      'info'
+    );
+  }
+  return outcome;
+}
+
+/**
  * Import everything from a single file
  * The library reports every part of the configuration it could or could not import to the result
  * callback of an {@link OperationRun}: what can be imported is imported, and one summary names
@@ -439,6 +478,7 @@ export function exportItem(
  * @param {string} file The file path
  * @param {FullImportOptions} options import options
  * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent. Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importEverythingFromFile(
@@ -455,11 +495,19 @@ export async function importEverythingFromFile(
     includeDynamic: true,
     source: '',
   },
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'item', allowFailures });
   try {
     const data = await getFullExportConfig(file);
+    const outcome = await gateOfFullImport(
+      data,
+      options,
+      { source: `export file ${printable(file)}`, inSource: 'in the file' },
+      gate
+    );
+    if (outcome !== 'go') return outcome === 'preview';
     const importedEntities = await importFullConfiguration(
       data,
       options,
@@ -489,6 +537,7 @@ export async function importEverythingFromFile(
  * command whatever `--allow-failures` says.
  * @param {FullImportOptions} options import options
  * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent. Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importEverythingFromFiles(
@@ -504,11 +553,22 @@ export async function importEverythingFromFiles(
     includeDynamic: true,
     source: '',
   },
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'item', allowFailures });
   try {
     const data = await getFullExportConfigFromDirectory(getWorkingDirectory());
+    const outcome = await gateOfFullImport(
+      data,
+      options,
+      {
+        source: `directory ${printable(getWorkingDirectory())}`,
+        inSource: 'in the directory',
+      },
+      gate
+    );
+    if (outcome !== 'go') return outcome === 'preview';
     const importedEntities = await importFullConfiguration(
       data,
       options,
@@ -535,6 +595,7 @@ export async function importEverythingFromFiles(
  * @param {string} file The file path
  * @param {boolean} global true to import into the global config, false into the current realm. Default: false
  * @param {FullImportOptions} options import options
+ * @param {ImportGate} gate optional: what is asked before anything is sent. Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importEntityfromFile(
@@ -551,7 +612,8 @@ export async function importEntityfromFile(
     includeStatic: true,
     onlyCustom: false,
     source: '',
-  }
+  },
+  gate?: ImportGate
 ): Promise<boolean> {
   try {
     const data = {
@@ -578,6 +640,13 @@ export async function importEntityfromFile(
       data.realm[realm] = {} as FullRealmExportInterface;
       await getConfig(data.realm[realm], file, undefined);
     }
+    const outcome = await gateOfFullImport(
+      data,
+      options,
+      { source: `file ${printable(file)}`, inSource: 'in the file' },
+      gate
+    );
+    if (outcome !== 'go') return outcome === 'preview';
     let failed = false;
     const imports = await importFullConfiguration(data, options, (error) => {
       if (!error) return;

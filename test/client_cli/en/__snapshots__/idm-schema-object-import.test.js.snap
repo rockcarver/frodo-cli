@@ -5,6 +5,13 @@ exports[`CLI help interface for 'idm schema object import' should be expected en
 
 Import IDM managed object schema definition.
 
+With -f and -D the managed configuration is written as a whole, so the managed
+object types that the import lacks are deleted (with -D the sync configuration
+too, which holds the connector mappings): when the tenant holds such a type or
+mapping, a terminal is asked first, before anything is sent; without a terminal
+the command refuses, sends nothing and exits with code 1 (-y goes ahead without
+asking).
+
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To
                         use a connection profile, just specify a unique
@@ -25,10 +32,16 @@ Options:
   --allow-failures      Report operations that fail, but still exit with code 0.
                         Without this option the command runs every operation,
                         prints a summary of what failed and exits with code 1.
+  -d, --dry-run         Send nothing and ask nothing: show which managed object
+                        types (and, with -D, connector mappings) the import
+                        would replace, add and delete, and which types it
+                        defines the schema of.
   -f, --file [file]     Import file.
   -o, --managed-object  Import a single managed object type. Requires -f to
                         specify the file.
-  -y, --yes             Answer y/yes to all prompts.
+  -y, --yes             Answer y/yes to all prompts: the one about schema
+                        changes, and the one before the import deletes managed
+                        object types (or, with -D, connector mappings).
   -h, --help            Help
   -hh, --help-more      Help with all options.
   -hhh, --help-all      Help with all options, environment variables, and usage

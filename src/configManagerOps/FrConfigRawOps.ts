@@ -7,7 +7,7 @@ import {
   FrodoError,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
-import type { ReplacementGuard } from '../ops/configManager/ReplacementGuard';
+import type { ReplacementGuard } from '../ops/ReplacementGuard';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { clearOperationalAttributes } from '../utils/configtree/FrConfig';
@@ -17,6 +17,10 @@ import {
 } from '../utils/configtree/PushApiVersion';
 import { filesBelow, isThere } from '../utils/configtree/TreeLinks';
 import { pulledFilePath, PulledPaths } from '../utils/ConfigTreePath';
+import {
+  replacedConfigOfPath,
+  type ReplacedConfig,
+} from '../utils/operation/ReplacedConfig';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import { readStdinToEndSync } from '../utils/StdinSync';
@@ -201,72 +205,45 @@ function clearForPush(data: IdObjectSkeletonInterface): void {
   if (isPushApiVersion(pushApiVersion)) data._pushApiVersion = pushApiVersion;
 }
 
-/**
- * Whether the raw path of a push names the configuration `managed` of IDM. A push writes it as a whole, so that every managed
- * object type of the tenant that the data lacks is deleted. The path is read as a server reads it: without a query, with its
- * escapes decoded, its `.` and `..` segments resolved and its path parameters left out.
- * @param {string | undefined} rawPath the path of the configuration in the tenant
- * @returns {boolean} true for `openidm/config/managed`
- */
-function replacesManagedConfig(rawPath: string | undefined): boolean {
-  let name = String(rawPath ?? '').split(/[?#]/)[0];
-  try {
-    name = decodeURIComponent(name);
-  } catch {
-    // a `%` that escapes nothing stays as it is
-  }
-  return (
-    path.posix
-      .normalize(`/${name}`)
-      .split('/')
-      .map((segment) => segment.split(';')[0])
-      .filter(Boolean)
-      .join('/') === 'openidm/config/managed'
-  );
-}
+/** A configuration of a raw push that is written as a whole and holds a list of named objects. */
+type RawReplacement = {
+  config: ReplacedConfig;
+  data: IdObjectSkeletonInterface;
+  /** Where the data comes from, as the question names it. */
+  source: string;
+  /** Where an added entry is, in the plan. */
+  inSource: string;
+};
 
 /**
- * Asks before a raw push replaces the configuration `managed` with `data`, which deletes the managed object types of the
- * tenant that it lacks
+ * Asks before a raw push replaces the configuration `managed` or `sync`, which deletes the managed object types or the
+ * connector mappings of the tenant that the data lacks
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
  * a command that can delete more than the one object it names asks first): with `-y` nothing is asked or read, a dry run
  * shows the plan, a terminal is asked, and without one the push is refused.
- * @param {IdObjectSkeletonInterface} data what the push sends
- * @param {string} source where it comes from, as the question names it
- * @param {string} inSource where an added type is, in the plan
+ * @param {RawReplacement[]} replacements the configurations that the push writes as a whole
  * @param {ReplacementGuard} guard what the command line said
  * @returns {Promise<boolean>} true if the push may go on, false when nothing is to be sent (the reason is printed)
  */
-async function mayReplaceManagedConfig(
-  data: IdObjectSkeletonInterface,
-  source: string,
-  inSource: string,
+async function mayReplace(
+  replacements: RawReplacement[],
   guard: ReplacementGuard
 ): Promise<boolean> {
-  if (guard.yes && !guard.dryRun) return true;
-  // loaded when it is needed: only a push of this one configuration asks
-  const { guardOfManagedReplacement } =
-    await import('../ops/configManager/FrConfigManagedObjectsOps');
-  const types: unknown[] = Array.isArray(data?.objects) ? data.objects : [];
-  const names = types
-    .map((type) => (type as { name?: unknown } | null)?.name)
-    .filter((name): name is string => typeof name === 'string' && name !== '');
-  const gate = await guardOfManagedReplacement(
-    guard,
-    async () => ({ names, unusable: [] }),
-    { source, inSource }
-  );
-  return gate !== 'refused';
+  if (replacements.length === 0 || (guard.yes && !guard.dryRun)) return true;
+  // loaded when it is needed: only a push of these two configurations asks
+  const { guardOfConfigWrites } = await import('../ops/IdmReplacementGuard');
+  return (await guardOfConfigWrites(replacements, guard)) !== 'refused';
 }
 
 /**
  * Import all raw configuration exported in fr-config-manager format
- * A push of the configuration `openidm/config/managed` replaces every managed object type: the command asks before it deletes a
- * type, before anything of the run is written (see {@link mayReplaceManagedConfig}).
+ * A push of the configuration `openidm/config/managed` replaces every managed object type, and one of `openidm/config/sync`
+ * every connector mapping: the command asks before it deletes one, before anything of the run is written (see
+ * {@link mayReplace}).
  * @param {string} path optional flag to import only the specific configuration
  * @param {boolean} stdin True to read config from stdin
  * @param {boolean} allowFailures True to succeed although some files could not be imported (the failures are still summarised)
- * @param {ReplacementGuard} guard `yes` to replace the managed configuration without asking; `dryRun` to send nothing and say what would be pushed
+ * @param {ReplacementGuard} guard `yes` to replace those configurations without asking; `dryRun` to send nothing and say what would be pushed
  * @returns {Promise<boolean>} true if each file was successfully imported. A file that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A path that matches no file, and a config folder without a raw folder, fail the command whatever the option says. Standard input is one configuration: if it fails, the result is false whatever the option.
  */
 export async function configManagerImportRaw(
@@ -302,17 +279,18 @@ export async function configManagerImportRaw(
     if (stdin) {
       const data = readRawConfigFromStdin();
       clearForPush(data);
-      if (
-        replacesManagedConfig(path) &&
-        !(await mayReplaceManagedConfig(
-          data,
-          'configuration on standard input',
-          'on standard input',
-          guard
-        ))
-      ) {
-        return false;
-      }
+      const config = replacedConfigOfPath(path);
+      const replacements = config
+        ? [
+            {
+              config,
+              data,
+              source: 'configuration on standard input',
+              inSource: 'on standard input',
+            },
+          ]
+        : [];
+      if (!(await mayReplace(replacements, guard))) return false;
       if (dryRun) {
         printMessage(
           `Would push the configuration on standard input to '${printable(path)}'.`,
@@ -361,37 +339,32 @@ export async function configManagerImportRaw(
       return data;
     };
 
-    // before the first write, so that a refusal leaves the tenant as it was: the files that replace the managed
-    // configuration are read once, and what was asked about is what is sent
+    // before the first write, so that a refusal leaves the tenant as it was: the files that replace one of the two
+    // configurations are read once, and what was asked about is what is sent
     const readBefore = new Map<
       string,
       { data?: IdObjectSkeletonInterface; error?: unknown }
     >();
+    const replacements: RawReplacement[] = [];
     for (const { path: filePath, refusal } of files) {
       const rawPath = rawPathOf(filePath);
-      if (refusal || !isSelected(filePath) || !replacesManagedConfig(rawPath)) {
-        continue;
-      }
-      let data: IdObjectSkeletonInterface;
+      const config = replacedConfigOfPath(rawPath);
+      if (refusal || !config || !isSelected(filePath)) continue;
       try {
-        data = readForPush(filePath);
+        const data = readForPush(filePath);
+        readBefore.set(filePath, { data });
+        replacements.push({
+          config,
+          data,
+          source: `file ${printable(`raw${rawPath}.json`)}`,
+          inSource: 'in the file',
+        });
       } catch (error) {
         // it is one failed file of the run, told below, and nothing is sent for it
         readBefore.set(filePath, { error });
-        continue;
-      }
-      readBefore.set(filePath, { data });
-      if (
-        !(await mayReplaceManagedConfig(
-          data,
-          `file ${printable(`raw${rawPath}.json`)}`,
-          'in the file',
-          guard
-        ))
-      ) {
-        return false;
       }
     }
+    if (!(await mayReplace(replacements, guard))) return false;
 
     startIndicator();
     let matched = false;

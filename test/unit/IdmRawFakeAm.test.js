@@ -493,12 +493,14 @@ suite('idm export and import of raw configuration objects', () => {
         const object = { _id: 'sync', ...extra };
         write('odd.json', object);
 
+        // -y: the object holds no mapping, so writing it deletes the mappings of the tenant, which is asked about first
         const { code } = await idm('import', server, [
           '-i',
           'sync',
           '-f',
           'odd.json',
           '--raw',
+          '-y',
         ]);
 
         expect(code).toBe(0);

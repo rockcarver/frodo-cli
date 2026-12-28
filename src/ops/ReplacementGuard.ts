@@ -1,14 +1,13 @@
 import { type FileSetReader, type PushOutcome } from '@rockcarver/frodo-lib';
-import { confirmBulkDelete } from '../../utils/BulkDeleteGuard';
-import { printable } from '../../utils/PlainName';
-import { printError, printMessage } from '../../utils/terminal/Console';
-import { pushSurroundings } from '../FileSetRuns';
-import { scannedEntry } from '../ObjectFolderNarrowing';
+import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
+import { printable } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
+import { scannedEntry, type FillAsPushed } from './ObjectFolderNarrowing';
 
 /**
- * A push that replaces one configuration of the tenant as a whole (the `sync` configuration by the folder of the connector
- * mappings, the `managed` configuration by the folder of the managed objects) deletes every entry that the files lack, so it
- * is a command that can delete more than the one object it names
+ * A push or an import that replaces one configuration of the tenant as a whole (the `sync` configuration, which holds the
+ * connector mappings, or the `managed` configuration, which holds the managed object types) deletes every entry that the data
+ * lacks, so it is a command that can delete more than the one object it names
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
  * a command that can delete more than the one object it names asks first). This is the one question of all of them, with its
  * plan, and the one way their dry run checks a folder without sending anything.
@@ -52,12 +51,14 @@ export type Replacement = {
  * read, that are not a JSON object, or hold no `name` that is a text), which make the library refuse the replacement as a whole.
  * @param {FileSetReader} reader the reader of the file set
  * @param {string} folder the folder, as a path of the file set
+ * @param {FillAsPushed} fill fills the placeholders of a text as the push does
  * @returns {Promise<FileNames>} the names, in the order of the folders, and the paths of the files that give none
  * @throws {Error} if the folder cannot be listed
  */
 export async function namesInFolder(
   reader: FileSetReader,
-  folder: string
+  folder: string,
+  fill: FillAsPushed
 ): Promise<FileNames> {
   const names: string[] = [];
   const unusable: string[] = [];
@@ -67,7 +68,7 @@ export async function namesInFolder(
       reader,
       entry,
       `${folder}/${entry.name}/${entry.name}.json`,
-      pushSurroundings().fill
+      fill
     );
     const name = scanned.object?.name;
     if (typeof name === 'string' && name !== '') names.push(name);

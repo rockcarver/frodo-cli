@@ -5,14 +5,16 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
+  confirmSchemaChange,
   getIdmImportDataFromIdmDirectory,
-  getManagedObjectsFromFiles,
   getSchemaBearingObjectNames,
   importAllConfigEntitiesFromFiles,
   importConfigEntityByIdFromFile,
   importManagedObjectFromFile,
+  schemaImportGate,
+  warnSchemaChanges,
 } from '../../ops/IdmOps';
-import { confirmChange } from '../../utils/BulkDeleteGuard';
+import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -25,35 +27,6 @@ const deploymentTypes = [
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
 
-/**
- * Warns about any schema-bearing entries among the incoming managed-object
- * type objects and asks for confirmation before proceeding, unless the user
- * already passed -y/--yes. Returns false if the user declined, or if
- * confirmation would be required but nobody can be asked.
- */
-async function confirmSchemaChanges(
-  objects: { name: string; schema?: unknown }[],
-  skipConfirmation: boolean
-): Promise<boolean> {
-  const names = getSchemaBearingObjectNames(objects);
-  if (names.length === 0) {
-    return true;
-  }
-  printMessage(
-    '\nThis import defines the schema of the following managed object type(s), not just their configuration:',
-    'warn'
-  );
-  for (const name of names) {
-    printMessage(`  - ${name}`, 'warn');
-  }
-  return confirmChange({
-    question:
-      '\nSchema changes affect every existing and future record of that managed object type. Continue?',
-    yes: skipConfirmation,
-    hint: 'Pass -y/--yes to proceed with this schema change non-interactively.',
-  });
-}
-
 export default function setup() {
   const program = new FrodoCommand(
     'frodo idm schema object import',
@@ -62,7 +35,10 @@ export default function setup() {
   );
 
   program
-    .description('Import IDM managed object schema definition.')
+    .summary('Import IDM managed object schema definition.')
+    .description(
+      'Import IDM managed object schema definition.\n\nWith -f and -D the managed configuration is written as a whole, so the managed object types that the import lacks are deleted (with -D the sync configuration too, which holds the connector mappings): when the tenant holds such a type or mapping, a terminal is asked first, before anything is sent; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+    )
     .addOption(new Option('-f, --file [file]', 'Import file.'))
     .addOption(
       new Option(
@@ -70,7 +46,19 @@ export default function setup() {
         'Import a single managed object type. Requires -f to specify the file.'
       )
     )
-    .addOption(new Option('-y, --yes', 'Answer y/yes to all prompts.'))
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Answer y/yes to all prompts: the one about schema changes, and the one before the import deletes managed object types (or, with -D, connector mappings).'
+      )
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Send nothing and ask nothing: show which managed object types (and, with -D, connector mappings) the import would replace, add and delete, and which types it defines the schema of.'
+      )
+    )
+    .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -110,6 +98,10 @@ export default function setup() {
         const directoryMessage = state.getDirectory()
           ? ` from separate files in ${state.getDirectory()}`
           : '';
+        const gate = schemaImportGate({
+          yes: options.yes,
+          dryRun: options.dryRun,
+        });
 
         // require -D --directory or -f --file to import managed objects
         if (!state.getDirectory() && !options.file) {
@@ -134,7 +126,14 @@ export default function setup() {
             'utf8'
           );
           const object = JSON.parse(fileData);
-          if (!(await confirmSchemaChanges([object], options.yes))) {
+          // one type is merged into the configuration, so nothing is deleted
+          const names = getSchemaBearingObjectNames([object]);
+          warnSchemaChanges(names);
+          if (
+            !options.dryRun &&
+            names.length > 0 &&
+            !(await confirmSchemaChange(options.yes === true))
+          ) {
             printMessage('Import aborted.', 'warn');
             process.exitCode = 1;
             return;
@@ -144,54 +143,33 @@ export default function setup() {
           );
           const outcome = await importManagedObjectFromFile(
             options.file,
-            undefined
+            undefined,
+            options.dryRun
           );
           if (!outcome) process.exitCode = 1;
         } else if (options.file) {
-          const fileData = fs.readFileSync(
-            path.resolve(process.cwd(), options.file),
-            'utf8'
-          );
-          const managedData = getManagedObjectsFromFiles([
-            {
-              content: fileData,
-              path: `${path.dirname(options.file)}/managed.idm.json`,
-            },
-          ]);
-          if (!(await confirmSchemaChanges(managedData.objects, options.yes))) {
-            printMessage('Import aborted.', 'warn');
-            process.exitCode = 1;
-            return;
-          }
           verboseMessage(
             `Importing IDM configuration objects ${envMessage}${fileMessage}`
           );
           const outcome = await importConfigEntityByIdFromFile(
             'managed',
-            options.file
+            options.file,
+            false,
+            gate
           );
           if (!outcome) process.exitCode = 1;
         } else {
-          // the directory with the separate files of every config entity
-          const importData = await getIdmImportDataFromIdmDirectory(
-            state.getDirectory()
-          );
-          const managed = importData.idm?.managed as
-            { objects?: { name: string; schema?: unknown }[] } | undefined;
-          if (
-            !(await confirmSchemaChanges(managed?.objects || [], options.yes))
-          ) {
-            printMessage('Import aborted.', 'warn');
-            process.exitCode = 1;
-            return;
-          }
+          // the directory with the separate files of every config entity: a file of it that cannot be read ends the command
+          // here, before anything is sent
+          await getIdmImportDataFromIdmDirectory(state.getDirectory());
           verboseMessage(
             `Importing IDM configuration objects ${envMessage}${directoryMessage}`
           );
           const outcome = await importAllConfigEntitiesFromFiles(
             undefined,
             false,
-            options.allowFailures
+            options.allowFailures,
+            gate
           );
           if (!outcome) process.exitCode = 1;
         }
