@@ -89,7 +89,7 @@ const STILL_EDITABLE = { percentComplete: 100, status: 'SESSION_INITIALISED' };
 const dataOut = () =>
   printMessage.mock.calls
     .filter(([, type]) => type === 'data')
-    .map(([message]) => message);
+    .map(([message]) => JSON.parse(message));
 /** How many times the sentence of success went out (it is a sentence, so never with --json). */
 const successSentences = () =>
   printMessage.mock.calls.filter(
