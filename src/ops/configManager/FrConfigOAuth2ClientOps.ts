@@ -532,6 +532,25 @@ function withoutPaths(reader: FileSetReader, left: Set<string>): FileSetReader {
 }
 
 /**
+ * The id that the reader of the file set reads in a client file: a file that it refuses (a link out of the folder of the
+ * file set, one that leads nowhere) has none, and nothing outside the folder is read.
+ * @param {FileSetReader} reader the reader of the file set
+ * @param {string} setPath the file in the file set
+ * @returns {Promise<string>} the id, or an empty text when the file holds none or cannot be read
+ */
+async function idReadFrom(
+  reader: FileSetReader,
+  setPath: string
+): Promise<string> {
+  try {
+    const id = JSON.parse((await reader.readFile(setPath)) ?? '')?._id;
+    return typeof id === 'string' ? id : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * The reader of a push of one client: in the folders of the clients, only the file that holds its id is listed, or, when
  * a file cannot be read or holds no id, the file that a pull names after the id, so that the push reports what is wrong
  * with it.
@@ -552,13 +571,17 @@ function onlyClient(
       if (entries === undefined || !CLIENTS_FOLDER.test(setPath)) {
         return entries;
       }
-      return entries.filter(({ name, isDirectory }) => {
-        if (isDirectory || path.extname(name) !== '.json') return false;
-        const id = idInFile(setPath, name);
-        const keep = id === clientId || (id === '' && name === named);
-        if (keep) met.found = true;
-        return keep;
-      });
+      const listed: typeof entries = [];
+      for (const entry of entries) {
+        if (entry.isDirectory || path.extname(entry.name) !== '.json') {
+          continue;
+        }
+        const id = await idReadFrom(reader, `${setPath}/${entry.name}`);
+        if (id !== clientId && !(id === '' && entry.name === named)) continue;
+        met.found = true;
+        listed.push(entry);
+      }
+      return listed;
     },
     readFile: (setPath) => reader.readFile(setPath),
   };

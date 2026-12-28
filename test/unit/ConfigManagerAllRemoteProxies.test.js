@@ -66,6 +66,7 @@ spies.configFileStep.mockImplementation(() => async () => true);
 // no config folder is given here, so none is unusable, and no step reads a file
 spies.configFolderProblem.mockImplementation(() => undefined);
 spies.configFileOf.mockImplementation(() => undefined);
+spies.existingConfigFile.mockImplementation(() => null);
 
 const { configManagerExportAllStatic, configManagerExportAllWithConfigFolder } =
   await import('../../src/ops/configManager/FrConfigAllOps.ts');

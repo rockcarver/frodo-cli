@@ -57,7 +57,7 @@ export default function setup() {
       'after',
       '\nWithout a config file, every agent of every realm is pulled, or of the realm that is given. To pull one of them (-i), name the realm too. To pull only some of them, or to apply overrides, create a config file such as ' +
         `${s.agentsConfigFile} and pass it with --config-file.\n` +
-        `"pull all" reads it from its config folder as agents.json. One file can list the objects of several commands: each pulls the entries of its own types and skips the others with a warning that names the command that pulls them. The config file is never changed.\n` +
+        `The config file is in the format of "pull oauth-clients", so that one file can serve them all: each command pulls the entries of its own types and skips the others with a warning that names the command that pulls them. "pull all" reads it from its config folder as agents.json. The config file is never changed.\n` +
         `Config file example:\n` +
         `------------  Example agents export config for ${s.agentsConfigFile} file -----------\n` +
         '{\n' +

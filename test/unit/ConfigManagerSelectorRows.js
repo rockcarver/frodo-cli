@@ -293,6 +293,12 @@ export const EXPECTED_SELECTORS = [
     aliases: ['-n', '--name'],
   },
   {
+    command: 'frodo config push oauth-clients',
+    id: '--client-id',
+    name: null,
+    aliases: [],
+  },
+  {
     command: 'frodo config push oauth-issuers',
     id: '--issuer-id',
     name: null,

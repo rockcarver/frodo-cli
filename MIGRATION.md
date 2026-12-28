@@ -2437,6 +2437,7 @@ and no other spelling.
 | `push locales`                   | `-i, --locale-id`                          | `-n`, `--name` |
 | `push managed-objects`           | `-i, --managed-object-id`                  | `-n`, `--name` |
 | `push oauth-cimd-profiles`       | `-i, --profile-id`                         | `-n`, `--name` |
+| `push oauth-clients`             | `-i, --client-id`                          | new            |
 | `push oauth-issuers`             | `-i, --issuer-id`                          | `-n`, `--name` |
 | `push oauth-software-publishers` | `-i, --software-publisher-id`              | `-n`, `--name` |
 | `push aiagents`                  | `-i, --ai-agent-id`                        | `-n`, `--name` |

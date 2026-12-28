@@ -28,7 +28,7 @@ Options:
                         Without this option the command runs every operation,
                         prints a summary of what failed and exits with code 1.
   --config-file <file>  A JSON file that lists the OAuth2 clients to pull for
-                        each realm, with overrides. ex: "oauth2-agents.json".
+                        each realm, with overrides. ex: "oauth-clients.json".
                         Without it, every OAuth2 client of every realm is
                         pulled. The realm argument (or FRODO_REALM) narrows the
                         pull, also with a file: the entries of the file for
