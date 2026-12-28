@@ -31,6 +31,15 @@ What they do now:
 - **`idm schema object import` without `-y` and without a terminal** now also lists what it would delete when it refuses a file that defines a schema, and reads the configuration for that.
 - **What to change**: a pipeline whose data lacks something that the tenant holds adds `-y` once; look at the plan with `-d` first. `push raw --stdin` of one of these configurations needs `-y` then, because no question can be asked when the data comes from standard input.
 
+**Breaking change: the agent commands no longer see software publishers** ([a configuration type has one owner in every layer](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0022-a-configuration-type-has-one-owner-in-every-layer.md)). They are handled by `frodo oauth publisher`, `config pull|push oauth-software-publishers` and `config export|import`.
+
+- **`frodo agent list`, `describe`, `export` and `delete`** leave the software publishers out: they are not in the list, the table, the JSON or the file of an export, and `frodo agent delete -a` does not delete them (`frodo oauth publisher delete -a` does). `agent delete -a` no longer names the publishers that it leaves, and its question reads `all agents`.
+- **The id of a publisher given with `-i`** is not found: `frodo agent describe -i <id>`, `frodo agent export -i <id>` and `frodo agent delete -i <id>` end with exit code 1 and a message that says that the agent is not found, where they described, exported and deleted it. Use `frodo oauth publisher export -i <id>` or `delete -i <id>`; `frodo oauth publisher list --long` shows the issuer, the signing algorithm and the JWKS URI of each.
+- **New commands: `frodo oauth publisher list`, `export` and `import`** work like those of `frodo oauth issuer`. `list` prints the ids, with `-l, --long` a table with the issuer, the signing algorithm and the JWKS URI. `export` takes `-i, --software-publisher-id`, `-a` or `-A`, with `-f` and `-N`, and writes `<id>.oauth2.publisher.json` or `all<Realm>Publishers.oauth2.publisher.json`, with the publishers under `softwarePublisher`; a secret that a publisher holds, such as private key material in its key set, is encrypted. `import` takes `-f` with `-i`, with `-a` or alone (the first publisher of the file), or `-A`, which reads `*.oauth2.publisher.json`, the `*.softwarePublisher.json` files of a full export and the `*.publisher.agent.json` files of `agent export` of earlier versions. A publisher that does not exist is created and one that does is replaced.
+- **A full export holds them under their own key**: `frodo config export` writes them under `softwarePublisher` of the realm (before: under `agent`), and `--all-separate` writes `realm/<realm folder>/softwarePublisher/<id>.softwarePublisher.json` (before: `realm/<realm folder>/agent/<id>.agent.json`). The objects are the same, and the summary of the export counts one more item for each realm that has publishers.
+- **Files of earlier versions still import**: `frodo config import` of a full export with publishers under `agent` imports each of them once, and `frodo agent import` of an agent export with publishers in it imports them as before. A full export of this version imported by an earlier version loses its publishers without a message, because that version does not know the key.
+- **What to change**: a script that lists, describes, exports or deletes publishers with `frodo agent` uses the commands above; a script that reads the publishers from the `agent` section or the `agent` folder of a full export reads `softwarePublisher`.
+
 **Breaking change: the MCP server requires https of an external identity provider, and the issuer that the provider names**: `frodo mcp server start --external-idp-issuer`.
 
 - **What changed**: the issuer URL, and the `jwks_uri`, `authorization_endpoint` and `token_endpoint` of its discovery document, must use https. Plain http is accepted only for this computer (`localhost`, `127.0.0.1`, `[::1]`), for a provider that runs there to try things out. The `issuer` of the discovery document must be the one of `--external-idp-issuer` (a slash at the end does not count), and a redirect of the document or of the key set is not followed. The server does not start otherwise, and says which address or issuer it refused. A `--dry-run` refuses a plain http issuer URL too; it does not read the discovery document. An empty `--external-idp-issuer` is refused too; it started the server without the external provider. So are an issuer URL with a user name or a password, and the `common` and `organizations` addresses of Microsoft Entra ID, which name no single issuer.
@@ -1737,24 +1746,9 @@ deployment type, and `-i` gets a picker on a terminal. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
-**`frodo agent delete -a` no longer deletes software publishers**: it deletes
-every agent of the realm except the ones of the type software publisher, which
-have their own command, `frodo oauth publisher delete`. A software publisher is
-a trust anchor, and a delete of all agents removed it among the web, Java and
-gateway agents without a word, which
-[a configuration type has one owner in every layer](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0022-a-configuration-type-has-one-owner-in-every-layer.md)
-says a generic command must not do to a type that has a command of its own. The
-command says which publishers it left and names the command that deletes them;
-the question on a terminal does the same before it asks, and its text now reads
-`all agents except the software publishers`. Use `frodo oauth publisher delete
--a` to delete them. **`frodo agent delete -i <publisher id>` is unchanged**: a
-publisher that is named here is deleted, as before, until the library gives
-software publishers a module of its own and the generic agent commands stop
-seeing them. The command reads the agents once and deletes them one by one, each
-with the delete of one agent, so a realm with many agents sends more requests
-than before; one agent that cannot be deleted is named in the summary and does
-not stop the others, as before, and the library still names the agent in the
-error.
+**`frodo agent delete` no longer deletes software publishers**, neither with
+`-a` nor with `-i`: see "the agent commands no longer see software publishers"
+at the top of this section.
 
 **New command: `frodo log exporter delete`** deletes one telemetry exporter
 (OTLP or Splunk) of a Cloud tenant, or all of them. `-i,

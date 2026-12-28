@@ -37,7 +37,3 @@ Some configuration types are handled by a dedicated module while the generic cod
 - A pull request that gives a type its own module also adds the type to the constant, gives it its own key in a full export and its row in the guard test, and changes the generic code of every layer that handles the family.
 - Users of the generic commands lose the type there and must use the owner; the release notes say so.
 - Mixed versions: an export of the new layout is not read for that type by an older release, which skips the key.
-
-## Known deviations
-
-When this record was written, on 2026-11-11, the library followed it: the pull request that adds this record (frodo-lib#1032, with #1017 and #1029) moves trusted JWT issuers and CIMD profiles to their modules, on top of frodo-lib commit a09ac120f. The command line and config-manager did not yet: the generic `agent` commands and the generic `oauth2-agents` kind still handled both types. They are tracked in rockcarver/frodo-cli#1234 and rockcarver/frodo-cli#1249. The pull request that closes both removes this section from both repositories.
