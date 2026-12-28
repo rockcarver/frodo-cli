@@ -13,7 +13,7 @@ listed here, is decided by
 
 ### From 4.x
 
-**Changed: `frodo config pull`, `push`, `migrate` and `promote`, and `frodo dcc`, are not experimental or preview commands from 5.0.0** ([the CI/CD commands and `dcc` lose their stability label](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0085-the-ci-cd-commands-and-dcc-lose-their-stability-label-in-5-0-0.md), a proposed decision).
+**Changed: `frodo config pull`, `push`, `migrate` and `promote`, and `frodo dcc`, are not experimental or preview commands from 5.0.0** ([the CI/CD commands and `dcc` lose their stability label](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0086-the-ci-cd-commands-and-dcc-lose-their-stability-label-in-5-0-0.md), a proposed decision).
 
 - **What changed**: no command under these four verbs says `[Experimental]` in the help, and none under `frodo dcc` says `[Preview]`; a run prints no `Experimental feature in use: ...` or `Preview feature in use: ...` line on stderr, under the old group word `config-manager` neither. The deprecated `oauth2-agents` pair stays deprecated, and the options `--browser` and `--device` stay experimental.
 - **What it means**: from the release 5.0.0 these commands are bound like any other: a minor or patch release does not break them except to fix a defect ([a major release may change commands](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md)). A 5.0.0 prerelease may still change them, and such a change is listed in this guide.
