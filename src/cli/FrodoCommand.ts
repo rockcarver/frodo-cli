@@ -1146,7 +1146,7 @@ export const requirePqcOption = withHelpGroup(
 const dccOption = withHelpGroup(
   new Option(
     '--dcc',
-    "Work in an open Direct Configuration Control session: send the header 'X-Configuration-Type: mutable' with every request to static configuration, reads and writes. PingOne Advanced Identity Cloud only. Open the session first with 'frodo dcc session init'. Never saved as a default."
+    "Work in an open Direct Configuration Control session: send the header 'X-Configuration-Type: mutable' with every request to static configuration, reads and writes: a read then shows the configuration of the session, and without it what the environment serves. PingOne Advanced Identity Cloud only. Open the session first with 'frodo dcc session init'. Never saved as a default."
   ),
   CONNECTION_OPTIONS_HEADING,
   OptionCategory.Connection
@@ -1682,7 +1682,7 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
   {
     name: 'FRODO_CONFIGURATION_HEADER_OVERRIDES',
     description:
-      'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. For Direct Configuration Control use --dcc, which sends its header with requests to static configuration only. The values are secrets: a connection profile stores them encrypted.',
+      'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. The values are secrets: a connection profile stores them encrypted.',
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
