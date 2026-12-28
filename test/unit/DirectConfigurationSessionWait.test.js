@@ -2,10 +2,10 @@ import { jest } from '@jest/globals';
 
 /**
  * `frodo dcc session apply --wait`: what the operation does after it has asked
- * the tenant to apply the staged configuration. The loop is the one of the
- * removed `config-manager push direct-control-apply -w`, moved unchanged: sleep
- * 10 seconds, read the state, print `Status: <status>`, stop at SESSION_APPLIED
- * (success) or ERROR (failure), no timeout, and a read that fails ends it.
+ * the tenant to apply the staged configuration: sleep 10 seconds, read the
+ * state, print `Status: <status>`, stop at SESSION_APPLIED (success) or ERROR
+ * (failure), and a read that fails ends it. The time limit of the wait is
+ * DccSessionStates.test.js.
  *
  * - without `wait` the state is never read and nothing sleeps;
  * - with `wait` the sleep comes BEFORE each read (the answer of the apply call
@@ -61,6 +61,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
     },
   },
+  state: { getHost: () => 'https://openam-matrix.id.forgerock.io/am' },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
@@ -89,7 +90,7 @@ const STILL_EDITABLE = { percentComplete: 100, status: 'SESSION_INITIALISED' };
 const dataOut = () =>
   printMessage.mock.calls
     .filter(([, type]) => type === 'data')
-    .map(([message]) => message);
+    .map(([message]) => JSON.parse(message));
 /** How many times the sentence of success went out (it is a sentence, so never with --json). */
 const successSentences = () =>
   printMessage.mock.calls.filter(
