@@ -13,6 +13,11 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: a command that would ask is refused where nobody can be asked**. Nobody can be asked when standard input or standard output is not a terminal, or with `--no-prompt` or `FRODO_NO_PROMPT`.
+
+- **What changed**: `frodo esv apply` without `-y, --yes` asked its question in these cases too: with a pipe for input that stayed open it waited until it was killed, and a piped `y` applied. It is now refused with exit code 1 when its check finds updates to apply, and with `--force` before the login. `frodo login setup` without `-y, --yes` is refused before the login (it asked and waited). `frodo feature install` and the schema changes of `frodo idm schema` asked on a terminal although prompting was turned off; they are now refused. `frodo settings theme` without a sub-command opened its picker and waited; it now names the sub-commands to use and exits with code 1.
+- **What to change**: add `-y, --yes` to an unattended `esv apply` (also in place of `echo y |`) and `login setup`, also where their output is piped on a terminal (`| tee`).
+
 **Breaking change: a secret of a SAML provider is a variable, not a reference to an ESV (frodo-lib 5.0.0-102)** ([variables for the secrets of a SAML provider](https://github.com/rockcarver/frodo-lib/pull/1522)). AM substitutes no reference to an ESV in a SAML provider, which is dynamic configuration. This entry replaces what the entries below say about references to ESVs in SAML providers.
 
 - **What changed**: `config pull saml`, `config pull apps`, `config migrate apps` and the `saml` and `apps` steps of `config pull all` write every secret of a provider as `${SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>_<CHECKSUM>}`, also where the tenant holds a reference to an ESV there, and the warning says so. `config push saml` and `config push apps` refuse a provider with a reference to an ESV at a secret, as the file holds it or as a placeholder filled it, also with `--allow-unresolved-esv`: the error names the place and the variable to write, nothing is sent for the provider, and an application is refused as a whole.

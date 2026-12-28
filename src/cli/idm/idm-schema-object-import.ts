@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import confirm from '@inquirer/confirm';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
@@ -13,6 +12,7 @@ import {
   importConfigEntityByIdFromFile,
   importManagedObjectFromFile,
 } from '../../ops/IdmOps';
+import { confirmChange } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -29,7 +29,7 @@ const deploymentTypes = [
  * Warns about any schema-bearing entries among the incoming managed-object
  * type objects and asks for confirmation before proceeding, unless the user
  * already passed -y/--yes. Returns false if the user declined, or if
- * confirmation would be required but stdin isn't an interactive terminal.
+ * confirmation would be required but nobody can be asked.
  */
 async function confirmSchemaChanges(
   objects: { name: string; schema?: unknown }[],
@@ -46,20 +46,11 @@ async function confirmSchemaChanges(
   for (const name of names) {
     printMessage(`  - ${name}`, 'warn');
   }
-  if (skipConfirmation) {
-    return true;
-  }
-  if (!process.stdin.isTTY) {
-    printMessage(
-      '\nRefusing to prompt for confirmation without an interactive terminal. Pass -y/--yes to proceed with this schema change non-interactively.',
-      'error'
-    );
-    return false;
-  }
-  return confirm({
-    message:
+  return confirmChange({
+    question:
       '\nSchema changes affect every existing and future record of that managed object type. Continue?',
-    default: false,
+    yes: skipConfirmation,
+    hint: 'Pass -y/--yes to proceed with this schema change non-interactively.',
   });
 }
 
