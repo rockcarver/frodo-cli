@@ -287,8 +287,10 @@ suite('the export files that the command line writes from a read', () => {
         '-y',
       ]);
       expect(imported.status).toBe(0);
-      // what the question proposes is the file as it is, never its secret in the clear
-      expect(imported.stderr.split('Proposed:')[1]).not.toContain(SCHEMA_SECRET);
+      // the question shows both definitions, and no secret of either
+      expect(imported.stderr).toContain('"type": "string"');
+      expect(imported.stderr).toContain('"default": "<redacted>"');
+      expect(imported.stderr).not.toContain(SCHEMA_SECRET);
       const put = readRequests(record).find(
         (request) =>
           request.method === 'PUT' && request.url.includes('config/managed')
@@ -296,6 +298,41 @@ suite('the export files that the command line writes from a read', () => {
       expect(
         JSON.parse(put.body).objects[0].schema.properties.apiKey.default
       ).toBe(SCHEMA_SECRET);
+    },
+    TIMEOUT
+  );
+
+  test.each([
+    [
+      'import of a file that holds its secret in the clear',
+      (file) => ['idm schema property import', ['-f', file, '-y']],
+    ],
+    [
+      'update',
+      () => ['idm schema property update', ['--description', 'zion', '-y']],
+    ],
+  ])(
+    'the question of idm schema property %s prints no secret',
+    async (_, command) => {
+      const file = path.join(work, 'apiKey.json');
+      fs.writeFileSync(
+        file,
+        JSON.stringify({ type: 'string', default: 'MARKER-FILE-SECRET-0001' })
+      );
+      const [words, options] = command(file);
+
+      const run = await frodo(words, [
+        '-o',
+        'alpha_matrix',
+        '-p',
+        'apiKey',
+        ...options,
+      ]);
+
+      expect(run.stderr).toContain('Proposed:');
+      expect(run.stderr).toContain('"default": "<redacted>"');
+      expect(run.stderr).not.toContain(SCHEMA_SECRET);
+      expect(run.stderr).not.toContain('MARKER-FILE-SECRET');
     },
     TIMEOUT
   );

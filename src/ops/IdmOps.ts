@@ -987,6 +987,35 @@ export async function importManagedObjectFromFile(
   return false;
 }
 
+/** The members of the definition of a property that give it a value. */
+const DEFINITION_VALUE_MEMBERS = new Set(['default', 'defaultValue']);
+
+/**
+ * The definition of a property as a question shows it: no secret of it is printed. The mask of the library hides what a
+ * member holds by its name and what is a secret by its shape. A property that is called like a secret may also give it
+ * a value in its definition, which the names inside do not tell, so there the values of the definition are hidden too.
+ * @param {string} propertyName the name of the property
+ * @param {unknown} definition the definition; it is not changed
+ * @returns {unknown} what may be printed
+ */
+function shownDefinition(propertyName: string, definition: unknown): unknown {
+  const { maskSecrets } = frodo.utils.secrets;
+  // the mask hides a member of such a name whole, which would leave nothing to compare
+  const namedLikeSecret =
+    typeof (
+      maskSecrets({ [propertyName]: definition }) as Record<string, unknown>
+    )?.[propertyName] === 'string';
+  return maskSecrets(
+    namedLikeSecret
+      ? JSON.parse(
+          JSON.stringify(definition, (member, value) =>
+            DEFINITION_VALUE_MEMBERS.has(member) ? '<redacted>' : value
+          )
+        )
+      : definition
+  );
+}
+
 /**
  * Prints a warning and asks for confirmation before a schema-affecting
  * change, unless skipConfirmation is set. Refuses (rather than hanging on a
@@ -1526,7 +1555,7 @@ export async function updateManagedObjectSchemaPropertyCli(
       ...overrides,
     };
     const propertyData = buildSchemaPropertyPayload(leafName, mergedFields);
-    const warning = `Current:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(propertyData, null, 2)}`;
+    const warning = `Current:\n${JSON.stringify(shownDefinition(leafName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(leafName, propertyData), null, 2)}`;
     if (
       !(await confirmChange(
         warning,
@@ -1670,7 +1699,7 @@ export async function importManagedObjectSchemaPropertyFromFile(
     }
     const current = typeConfig.schema.properties?.[propertyName];
     if (current) {
-      const warning = `Current:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(propertyData, null, 2)}`;
+      const warning = `Current:\n${JSON.stringify(shownDefinition(propertyName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(propertyName, propertyData), null, 2)}`;
       if (
         !(await confirmChange(
           warning,
@@ -1684,7 +1713,7 @@ export async function importManagedObjectSchemaPropertyFromFile(
     }
     // the definition is merged into the type and written with it, so its encrypted secrets are opened here, where the file
     // is: the library opens one only where an export wrote it, and an export wrote it under `properties`. After the
-    // question, which shows the file as it is and never a secret in the clear
+    // question, so that nothing is opened for what is only shown
     setSchemaProperty(
       typeConfig.schema as unknown as PropertyContainer,
       propertyName,
@@ -2179,7 +2208,7 @@ export async function importManagedObjectSchemaRelationshipPropertyFromFile(
     const propertyData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     const current = await tryReadRelationshipProperty(type, propertyName);
     if (current) {
-      const warning = `Current:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(propertyData, null, 2)}`;
+      const warning = `Current:\n${JSON.stringify(shownDefinition(propertyName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(propertyName, propertyData), null, 2)}`;
       if (
         !(await confirmChange(
           warning,
