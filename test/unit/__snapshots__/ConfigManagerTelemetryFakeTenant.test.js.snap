@@ -1999,7 +1999,8 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a placeholder anywhere in the file is filled, and the values come from -E, --env-file and the process in that order (a name that only the process holds is filled from it): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+✔ Successfully imported 1 telemetry exporter(s).
+Values were taken from these environment variables: ZION_HOST",
   "stdout": "",
 }
 `;

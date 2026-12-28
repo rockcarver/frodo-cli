@@ -77,7 +77,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 {
   "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
 Moving this tree from the kind-path layout to one folder per application.
-application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.matrix.idp.identityprovider.advanced.saeconfiguration.applicati.d81cea5a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_MATRIX_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATIO_9E70B608} in its place, and a push fills it from the variable of that name.
 application 'alpha/Zion HR': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
@@ -984,7 +984,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: every application of a realm with what it owns, the shared script and circle once: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.matrix.idp.identityprovider.advanced.saeconfiguration.applicati.d81cea5a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_MATRIX_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATIO_9E70B608} in its place, and a push fills it from the variable of that name.
 application 'alpha/Zion HR': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
@@ -1083,7 +1083,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
         "saeConfiguration": {
           "applicationSecurityConfiguration": [
             {
-              "secret": "&{esv.saml.provider.alpha.urn.matrix.idp.identityprovider.advanced.saeconfiguration.applicati.d81cea5a}",
+              "secret": "\${SAML_PROVIDERS_ALPHA_HOSTED_URN_MATRIX_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATIO_9E70B608}",
               "url": "https://sae.example.com"
             }
           ]
@@ -2209,7 +2209,8 @@ Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   The file realms/alpha/applications/Zion Portal/oauth2-client.json is not the object that ssoEntities.oidcId of the record names.
 1 of 1 application failed:
-  - alpha/Zion Portal: The file realms/alpha/applications/Zion Portal/oauth2-client.json is not the object that ssoEntities.oidcId of the record names.",
+  - alpha/Zion Portal: The file realms/alpha/applications/Zion Portal/oauth2-client.json is not the object that ssoEntities.oidcId of the record names.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -2492,7 +2493,8 @@ Error processing alpha/Zion Portal
   Error listing the folder realms/alpha/scripts/scripts-config
     The folder 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what is read: rename it.
 1 of 1 application failed:
-  - alpha/Zion Portal: The folder 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what is read: rename it.",
+  - alpha/Zion Portal: The folder 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what is read: rename it.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -2627,7 +2629,8 @@ Error processing alpha/Matrix Partner
   - realms/alpha/applications/A/application.json: The folder realms/alpha/applications/A has no application.json.
   - realms/alpha/applications/B/application.json: The file realms/alpha/applications/B/application.json cannot be used: the application has no name that is a text.
   - alpha/Zion Portal: The file realms/alpha/applications/C/oauth2-client.json holds no _id.
-  - alpha/Matrix Partner: The file realms/alpha/applications/D/saml/idp.json holds no config.entityId that is a text.",
+  - alpha/Matrix Partner: The file realms/alpha/applications/D/saml/idp.json holds no config.entityId that is a text.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -2652,7 +2655,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a key set is filled from its variable as JSON text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET, APP_ZION_PORTAL_JWKSET",
   "stdout": "",
 }
 `;
@@ -2863,7 +2867,8 @@ Error processing alpha/Zion HR
   Error reading file realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json
     The file reference '../../../decoy.js' must stay inside the config folder.
 1 of 1 application failed:
-  - alpha/Zion HR: The file reference '../../../decoy.js' must stay inside the config folder.",
+  - alpha/Zion HR: The file reference '../../../decoy.js' must stay inside the config folder.
+Values were taken from these environment variables: ZION_REF",
   "stdout": "",
 }
 `;
@@ -3014,7 +3019,8 @@ Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   the script refers to a file that is not inside the folder of the scripts.
 1 of 1 application failed:
-  - alpha/Zion Portal: the script refers to a file that is not inside the folder of the scripts.",
+  - alpha/Zion Portal: the script refers to a file that is not inside the folder of the scripts.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -3051,7 +3057,8 @@ Error processing alpha/Zion Portal
         Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 1 of 1 application failed:
-  - alpha/Zion Portal: Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).",
+  - alpha/Zion Portal: Script text names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -3099,7 +3106,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value with a quote and a backslash for a variable arrives as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -3180,7 +3188,8 @@ Error processing alpha/Zion Payroll
   The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.
 2 of 3 applications failed:
   - alpha/Zion HR: The file realms/alpha/applications/Zion HR/connector.json holds a placeholder in the name of a member.
-  - alpha/Zion Payroll: The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.",
+  - alpha/Zion Payroll: The file realms/alpha/applications/Zion Payroll/connector.json holds a placeholder without quotes whose value is not one JSON value.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET, ZION_EXTRA, ZION_LIFETIME, ZION_MEMBER",
   "stdout": "",
 }
 `;
@@ -3471,7 +3480,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: into a tenant that holds none of it, every object is written, the record of each application last: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -3874,7 +3884,8 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: into the tenant it was pulled from, each application is updated under its id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -4172,7 +4183,8 @@ Error processing alpha/Zion Wiki
         Message: fake tenant operation failed
 2 of 2 applications failed:
   - alpha/Zion Portal: fake tenant operation failed
-  - alpha/Zion Wiki: fake tenant operation failed",
+  - alpha/Zion Wiki: fake tenant operation failed
+Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;

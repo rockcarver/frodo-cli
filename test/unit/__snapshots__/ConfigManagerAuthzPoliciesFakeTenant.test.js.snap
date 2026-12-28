@@ -3124,7 +3124,8 @@ exports[`config pull and push of authorization policies against a fake tenant au
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
 Importing authorization policies...
-✔ Imported 0 policy sets, 0 policies, and 1 resource types.",
+✔ Imported 0 policy sets, 0 policies, and 1 resource types.
+Values were taken from these environment variables: THREE",
   "stdout": "",
 }
 `;

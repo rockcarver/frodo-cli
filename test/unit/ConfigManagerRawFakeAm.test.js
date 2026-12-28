@@ -238,8 +238,10 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
       auth: { enable: true, password: SECRET },
       reference: { password: '&{esv.smtp.password}' },
     };
-    const PEM =
-      '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAAplaceholder\n-----END PRIVATE KEY-----';
+    // made when the test runs: no private key stands in a test source (core 0013)
+    const PEM = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .trim();
     const SCRIPT_PATH = '/openidm/config/endpoint/keyed';
     const secretRoutes = {
       ...ROUTES,
@@ -318,7 +320,7 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
           'raw/openidm/config/ok1.json',
         ]);
         expect(stdout + stderr).toContain('No file is written for it');
-        expect(stdout + stderr).not.toContain('MIIEvQ');
+        expect(stdout + stderr).not.toContain(PEM.split('\n')[1]);
       },
       TIMEOUT
     );

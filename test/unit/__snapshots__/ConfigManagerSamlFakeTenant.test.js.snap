@@ -1105,8 +1105,8 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml pull: a secret of a provider is written as a reference to an ESV, with a notice: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull saml'. This feature may change without notice.
-SAML provider 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.basicAuth.password is not written: the file has the reference &{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.basicauth.password.0ed486c9} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
-SAML provider 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has the reference &{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.saeconfiguration.application.90d1935c} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+SAML provider 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.basicAuth.password is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_ZION_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_BASICAUTH_PASSWOR_4BBD37BB} in its place, and a push fills it from the variable of that name.
+SAML provider 'alpha/urn:zion:idp': The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_ZION_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATION_324B46D8} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
@@ -1131,14 +1131,14 @@ exports[`config pull and push of the SAML providers and circles of trust against
     "identityProvider": {
       "advanced": {
         "basicAuth": {
-          "password": "&{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.basicauth.password.0ed486c9}",
+          "password": "\${SAML_PROVIDERS_ALPHA_HOSTED_URN_ZION_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_BASICAUTH_PASSWOR_4BBD37BB}",
           "username": "zion"
         },
         "saeConfiguration": {
           "applicationSecurityConfiguration": [
             {
               "key": "zion-app",
-              "secret": "&{esv.saml.provider.alpha.urn.zion.idp.identityprovider.advanced.saeconfiguration.application.90d1935c}"
+              "secret": "\${SAML_PROVIDERS_ALPHA_HOSTED_URN_ZION_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATION_324B46D8}"
             }
           ]
         }
@@ -3150,7 +3150,8 @@ exports[`config pull and push of the SAML providers and circles of trust against
 exports[`config pull and push of the SAML providers and circles of trust against a fake tenant saml push: placeholders are filled from -E, then --env-file, then the process, and an escaped one is sent as text: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push saml'. This feature may change without notice.
-✔ SAML import completed.",
+✔ SAML import completed.
+Values were taken from these environment variables: ZION_THREE",
   "stdout": "",
 }
 `;
