@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-47] - 2026-12-28
+
+### Added
+- Introduced `frodo config delete --preset <built-in|file>`, allowing users to specify a named set of configurations to retain or include during deletion. Built-in presets include `standard` and `sandbox`. (PR #1881)
+- Added `frodo config preset` commands to assist in creating presets for `frodo config delete`, along with a JSON Schema for preset files. (PR #1886)
+- Implemented `frodo config reset --all`, which resets settings types to their shipped defaults without deleting any data. This command also supports the `--preset <built-in|file>` option. (PR #1882, #1888)
+- Added `frodo feature` command enhancements to manage both IDM and environment features, displaying sources and statuses. (PR #1883)
+- Introduced `frodo dcc session` commands that check if Direct Configuration Changes (DCC) apply before executing session commands. (PR #1884)
+
+### Changed
+- Updated OAuth2 client handling to pull and push as file sets, aligning with changes in frodo-lib 5.0.0-100. (PR #1887)
+- Enhanced `frodo config delete --all` to retain environment variables (ESVs) that are still in use, preventing potential issues with AM startup. (PR #1880)
+
+### Fixed
+- Resolved an issue where a push operation would fail silently on symbolic links that lead nowhere or loop. The operation now fails with an appropriate error message. (PR #1879)
+- Improved error reporting for OAuth2 clients that lack a secret variable, providing clarity on push operations. (commit 5ec65629b)
+
+### Security
+- Introduced `frodo security mitigate` and `frodo security revert` commands to modify tenant security settings and revert changes, respectively. These commands are part of the experimental `frodo security` group. (PR #1878)
+- Updated to frodo-lib 5.0.0-101, which includes enhancements for handling service accounts and feature scopes. (PR #1889)
+
 ## [v5.0.0-46] - 2026-12-27
 
 ### Changed
@@ -3607,6 +3628,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-47]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-46...v5.0.0-47
 [v5.0.0-46]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-45...v5.0.0-46
 [v5.0.0-45]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-44...v5.0.0-45
 [v5.0.0-44]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-43...v5.0.0-44
