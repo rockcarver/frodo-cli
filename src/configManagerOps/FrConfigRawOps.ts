@@ -7,6 +7,7 @@ import {
   FrodoError,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
+import { realmsToTellApart } from '../ops/configManager/RealmRefusal';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { clearOperationalAttributes } from '../utils/configtree/FrConfig';
@@ -17,7 +18,6 @@ import {
 import {
   isPathOfOtherRealm,
   limitedRealm,
-  pushedRealm,
 } from '../utils/configtree/RealmLimit';
 import { filesBelow, isThere } from '../utils/configtree/TreeLinks';
 import { pulledFilePath, PulledPaths } from '../utils/ConfigTreePath';
@@ -87,7 +87,14 @@ export async function configManagerExportRaw(
 ): Promise<boolean> {
   try {
     const onlyRealm = limitedRealm(realm);
-    if (path !== undefined && isPathOfOtherRealm(path, onlyRealm)) {
+    if (
+      path !== undefined &&
+      isPathOfOtherRealm(
+        path,
+        onlyRealm,
+        await realmsToTellApart(onlyRealm, [path])
+      )
+    ) {
       printMessage(
         `The path '${path}' is not of realm '${onlyRealm}', which was given.`,
         'error'
@@ -119,8 +126,12 @@ export async function configManagerExportRaw(
 
     const items = itemsToPull(list, path, pushApiVersion);
     // an item of another realm than the one that was given is not pulled
+    const tenantRealms = await realmsToTellApart(
+      onlyRealm,
+      items.map((item) => item?.path ?? '')
+    );
     const ofTheRun = items.filter(
-      (item) => !isPathOfOtherRealm(item?.path ?? '', onlyRealm)
+      (item) => !isPathOfOtherRealm(item?.path ?? '', onlyRealm, tenantRealms)
     );
     if (ofTheRun.length < items.length) {
       printMessage(
@@ -240,7 +251,7 @@ export async function configManagerImportRaw(
   allowFailures: boolean = false,
   realm?: string
 ): Promise<boolean> {
-  const onlyRealm = pushedRealm(realm);
+  const onlyRealm = limitedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,
@@ -248,7 +259,8 @@ export async function configManagerImportRaw(
   );
   try {
     if (stdin) {
-      if (isPathOfOtherRealm(path ?? '', onlyRealm)) {
+      const tenantRealms = await realmsToTellApart(onlyRealm, [path ?? '']);
+      if (isPathOfOtherRealm(path ?? '', onlyRealm, tenantRealms)) {
         stopProgressIndicator(
           indicatorId,
           `The path '${path}' is not of realm '${onlyRealm}', which was given.`,
@@ -282,6 +294,10 @@ export async function configManagerImportRaw(
         .replace(/\.json$/, '')
         .replace(/\\/g, '/');
     const files = filesBelow(rawDir, (name) => name.endsWith('.json'));
+    const tenantRealms = await realmsToTellApart(
+      onlyRealm,
+      files.map((file) => rawPathOf(file.path))
+    );
     // a path that is the path of a file names that object, which is not forgiven; a part of a path selects files, as a filter does
     const named = files.some((file) => rawPathOf(file.path) === path);
     const run = new OperationRun({
@@ -301,7 +317,7 @@ export async function configManagerImportRaw(
       ) {
         continue;
       }
-      if (isPathOfOtherRealm(rawPath, onlyRealm)) {
+      if (isPathOfOtherRealm(rawPath, onlyRealm, tenantRealms)) {
         ofOtherRealms += 1;
         continue;
       }

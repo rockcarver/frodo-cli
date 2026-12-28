@@ -2,6 +2,7 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerExportAuthzPolicySets } from '../../../ops/configManager/FrConfigAuthzPoliciesOps';
+import { refusesFileWithoutRealm } from '../../../ops/configManager/RealmRefusal';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -27,7 +28,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'A JSON file that lists the policy sets to pull for each realm. ex: "/Documents/policy-sets.json". Without it, every policy set of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used. Cannot be used with -i or --set-id.'
+        'A JSON file that lists the policy sets to pull for each realm. ex: "/Documents/policy-sets.json". Without it, every policy set of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used, and a file that lists nothing for the realm is refused. Cannot be used with -i or --set-id.'
       )
         .argParser(refuseEmptySelector)
         .conflicts(['policyId', 'setId'])
@@ -72,6 +73,14 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
+      const pulledFrom = realmOfRun(command, realm);
+      if (
+        options.configFile !== undefined &&
+        refusesFileWithoutRealm(options.configFile, pulledFrom)
+      ) {
+        process.exitCode = 1;
+        return;
+      }
       verboseMessage(
         options.configFile
           ? 'Exporting all policy sets in the provided config file.'
@@ -85,7 +94,7 @@ export default function setup() {
       const outcome = await configManagerExportAuthzPolicySets(
         options.configFile ?? null,
         options.allowFailures,
-        realmOfRun(command, realm),
+        pulledFrom,
         options.policyId,
         options.setId
       );

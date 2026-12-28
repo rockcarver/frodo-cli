@@ -1,6 +1,7 @@
 import { Option } from 'commander';
 import { configManagerImportRaw } from '../../../configManagerOps/FrConfigRawOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesUnknownRealm } from '../../../ops/configManager/RealmRefusal';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -52,12 +53,19 @@ export default function setup() {
         return;
       }
 
+      const pushedTo = realmOfRun(command, realm);
+      // a typed mistake would leave every file of a realm alone and succeed
+      if (await refusesUnknownRealm(pushedTo)) {
+        process.exitCode = 1;
+        return;
+      }
+
       verboseMessage('Importing raw configurations.');
       const outcome = await configManagerImportRaw(
         options.path,
         options.stdin,
         options.allowFailures,
-        realmOfRun(command, realm)
+        pushedTo
       );
       if (!outcome) process.exitCode = 1;
     });

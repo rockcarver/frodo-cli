@@ -30,7 +30,8 @@ Options:
                         every policy set of every realm is pulled. The realm
                         argument (or FRODO_REALM) narrows the pull, also with a
                         file: the entries of the file for other realms are not
-                        used. Cannot be used with -i or --set-id.
+                        used, and a file that lists nothing for the realm is
+                        refused. Cannot be used with -i or --set-id.
   -i, --policy-id <id>  Policy id. If specified, pulls only that policy, the
                         resource type it uses and the definition of its policy
                         set. Needs a single realm (the realm argument). Cannot

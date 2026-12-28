@@ -37,7 +37,6 @@ import {
   entriesOfRealm,
   leftOutRealmsMessage,
   limitedRealm,
-  pushedRealm,
   realmTreeFolder,
 } from '../utils/configtree/RealmLimit';
 import {
@@ -833,7 +832,7 @@ export async function configManagerImportAgents(
   realm?: string
 ): Promise<boolean> {
   const words = FAMILY_WORDS[family];
-  const onlyRealm = pushedRealm(realm);
+  const onlyRealm = limitedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,

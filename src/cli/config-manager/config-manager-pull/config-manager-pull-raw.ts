@@ -2,6 +2,7 @@ import { InvalidArgumentError, Option } from 'commander';
 import { configManagerExportRaw } from '../../../configManagerOps/FrConfigRawOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesUnknownRealm } from '../../../ops/configManager/RealmRefusal';
 import { isVersionText } from '../../../utils/configtree/PushApiVersion';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
@@ -163,13 +164,19 @@ export default function setup() {
       }
 
       if (await getTokens()) {
+        const pulledFrom = realmOfRun(command, realm);
+        // a typed mistake would leave every path of a realm alone and succeed
+        if (await refusesUnknownRealm(pulledFrom)) {
+          process.exitCode = 1;
+          return;
+        }
         const outcome: boolean = await configManagerExportRaw(
           options.configFile,
           options.allowFailures,
           options.path,
           options.stdout,
           options.pushApiVersion,
-          realmOfRun(command, realm)
+          pulledFrom
         );
         if (!outcome) process.exitCode = 1;
       } else {
