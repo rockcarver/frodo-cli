@@ -36,7 +36,7 @@ Set these variables for the job. No connection profile and no password are neede
 
 Without `FRODO_NO_CACHE`, frodo keeps its tokens, encrypted, below `~/.frodo`, and the steps of a job share one login.
 
-The first argument of a command is the host. `FRODO_HOST` stands in for it, but a realm can only follow a host: `frodo config pull all -D config "$FRODO_HOST" alpha`. Without a realm, `pull` and `push` work on every realm.
+The first argument of a command is the host. `FRODO_HOST` stands in for it, but a realm can only follow a host: `frodo config pull all -D config "$FRODO_HOST" alpha`. Without a realm, `pull` and `push` work on every realm. With a realm, or `FRODO_REALM`, they read and write that realm only, also when a config file of a `pull` lists other realms; a command whose files belong to no realm, such as `push cors`, is not limited by it.
 
 ### Scopes
 
