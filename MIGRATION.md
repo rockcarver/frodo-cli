@@ -39,12 +39,12 @@ listed here, is decided by
 - **What changed**: `config import` did not report a secret mapping that the tenant refused, and ended with exit code 0. It reports each one now, by its secret label, goes on with the rest, and exits with 1 (`--allow-failures` keeps it at 0). It imports the secret stores and mappings after every other object, because a tenant refuses the mapping of the secret label of an OAuth2 client until a client names the label. `secretstore import` counts a secret store with refused mappings as one failed secret store and prints each of them; it counted each refused mapping.
 - **What to change**: a pipeline that runs `config import` gets exit code 1 for a mapping that the tenant refuses: fix the mapping, or accept the failure with `--allow-failures`.
 
-**Changed: `frodo dcc session` asks whether Direct Configuration Changes applies before it sends anything to the session**:
+**Changed: `frodo dcc session` asks whether Direct Configuration Control applies before it sends anything to the session**:
 
 - **What changed**: on a tenant that takes direct changes (`immutable` is `false` in `/environment/info`), and on an immutable environment that does not have the feature `customer-controlled-config` installed, `init`, `apply` and `abort` send nothing to the session, say why and exit with 1. `state` says the same and exits with 0; with `--json` it prints `{ "editable": false, "applicable": false, "reason": "direct-changes" }` (or `"not-enabled"`) with a `message`.
 - **The check** reads `/environment/info` and, on an immutable environment, the environment features, which needs the scope `fr:idc:feature:read`; a service account that holds that scope and not `fr:idc:feature:*` is asked for it with a token of its own. When it cannot be told (a user or browser login cannot read the features), the command is sent as before, and a failure, or `--verbose`, names the missing scope.
 - **A failure with `--json`** is now written to stderr as `{ "error": "..." }`; before, nothing was written.
-- **What to change**: a pipeline that runs `init`, `apply` or `abort` against a tenant where Direct Configuration Changes does not apply gets exit code 1 now; leave these steps out for such a tenant, or run `frodo dcc session state --json` first and skip them when the output holds `applicable`.
+- **What to change**: a pipeline that runs `init`, `apply` or `abort` against a tenant where Direct Configuration Control does not apply gets exit code 1 now; leave these steps out for such a tenant, or run `frodo dcc session state --json` first and skip them when the output holds `applicable`.
 
 **Changed: `frodo dcc session` judges the session by its status**:
 

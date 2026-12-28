@@ -77,7 +77,7 @@ const errors = () =>
 const documents = () =>
   printMessage.mock.calls
     .filter((args) => args[1] === 'data')
-    .map(([message]) => message);
+    .map(([message]) => JSON.parse(message));
 
 beforeEach(() => {
   jest.clearAllMocks();
