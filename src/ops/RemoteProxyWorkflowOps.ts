@@ -13,6 +13,7 @@ import {
 } from '../utils/BulkDeleteGuard';
 import { trimRealmSlashes } from '../utils/ConfigTreePath';
 import { findSavedProfileByHostName } from '../utils/connection/SavedProfiles';
+import { promptingOptedOut } from '../utils/interactive/PromptOptOut';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -141,6 +142,8 @@ async function openTenant(target: string): Promise<Tenant> {
   tenant.state.setCurlirizeSecrets(state.getCurlirizeSecrets());
   tenant.state.setAllowInsecureConnection(state.getAllowInsecureConnection());
   tenant.state.setUseTokenCache(false);
+  // the instance has its own switch: with prompting turned off no call of it goes on to a user login either
+  tenant.state.setAllowUserLoginEscalation(!promptingOptedOut());
   try {
     await tenant.login.getTokens(false, false, [CLOUD_DEPLOYMENT_TYPE_KEY]);
   } catch (error) {

@@ -9,6 +9,8 @@ import {
   isThere,
   isThereOrBrokenLink,
   refuseBrokenLinksBelow,
+  refuseLinkOut,
+  refuseLinksOutBelow,
 } from '../../src/utils/configtree/TreeLinks.ts';
 
 /**
@@ -131,6 +133,9 @@ suite('the questions that a push asks of its tree', () => {
     link('nowhere', 'walk/gone');
     link('..', 'walk/sub/up');
     link(path.join(base, 'outside'), 'walk/away');
+    // a file link that leads out is refused like a folder link; one that is not wanted is not read, so not named
+    link(path.join(base, 'outside/o.json'), 'walk/leaves.json');
+    link(path.join(base, 'outside/o.json'), 'walk/leaves.txt');
     try {
       const found = filesBelow(at('walk'), (name) => name.endsWith('.json'))
         .map(({ path: file, refusal }) =>
@@ -143,11 +148,74 @@ suite('the questions that a push asks of its tree', () => {
         "walk/away | The link 'walk/away' leads out of the folder of the file set.",
         'walk/file.json',
         'walk/gone',
+        "walk/leaves.json | The link 'walk/leaves.json' leads out of the folder of the file set.",
         'walk/sub/c.json',
         "walk/sub/up | The link 'walk/sub/up' leads round in a loop.",
       ]);
     } finally {
       fs.rmSync(at('walk'), { recursive: true, force: true });
+    }
+  });
+
+  test('the files below a folder that is itself a link out of the tree are not listed', () => {
+    expect(() => filesBelow(at('to-outside'), () => true)).toThrow(
+      "The link 'to-outside' leads out of the folder of the file set."
+    );
+  });
+
+  test.each([
+    'folder/a.json',
+    'to-folder/inner/b.json',
+    'to-file',
+    'folder/inner',
+    '',
+  ])("'%s' is read: no link on it leads out", (relative) => {
+    expect(() => refuseLinkOut(tree, at(relative))).not.toThrow();
+  });
+
+  test.each([
+    ['to-outside', 'to-outside'],
+    ['to-outside/o.json', 'to-outside'],
+    ['folder/inner/away.json', 'folder/inner/away.json'],
+  ])('%s is not read: the link %s leads out', (relative, named) => {
+    link(path.join(base, 'outside/o.json'), 'folder/inner/away.json');
+    try {
+      expect(() => refuseLinkOut(tree, at(relative))).toThrow(
+        `The link '${named}' leads out of the folder of the file set.`
+      );
+    } finally {
+      fs.rmSync(at('folder/inner/away.json'));
+    }
+  });
+
+  test('the folder of a tree may be a link: what it leads to is the tree', () => {
+    const named = path.join(base, 'named');
+    fs.symlinkSync(tree, named);
+    try {
+      expect(() =>
+        refuseLinkOut(named, path.join(named, 'folder/a.json'))
+      ).not.toThrow();
+      expect(() =>
+        refuseLinksOutBelow(named, path.join(named, 'folder'))
+      ).not.toThrow();
+    } finally {
+      fs.rmSync(named);
+    }
+  });
+
+  test('a link below a folder that leads out of the tree is refused, and so is the folder', () => {
+    expect(() => refuseLinksOutBelow(tree, at('folder'))).not.toThrow();
+    expect(() => refuseLinksOutBelow(tree, at('absent'))).not.toThrow();
+    expect(() => refuseLinksOutBelow(tree, at('to-outside'))).toThrow(
+      "The link 'to-outside' leads out of the folder of the file set."
+    );
+    link(path.join(base, 'outside/o.json'), 'folder/inner/away.json');
+    try {
+      expect(() => refuseLinksOutBelow(tree, at('folder'))).toThrow(
+        "The link 'folder/inner/away.json' leads out of the folder of the file set."
+      );
+    } finally {
+      fs.rmSync(at('folder/inner/away.json'));
     }
   });
 
