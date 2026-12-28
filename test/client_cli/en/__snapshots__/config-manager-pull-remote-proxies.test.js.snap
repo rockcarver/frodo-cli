@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config pull remote-proxies' should be expected english 1`] = `
 "Usage: frodo config pull remote-proxies [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Export IDM remote proxies: one file
-remote-proxies/<name>.json for each.
+[Cloud-only] Export IDM remote proxies: one file remote-proxies/<name>.json for
+each.
 
 Arguments:
   host                 AM base URL, e.g.: https://cdk.iam.example.com/am. To use

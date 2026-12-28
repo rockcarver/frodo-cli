@@ -17,6 +17,7 @@ export default function setup() {
     .description(
       'Reset the authentication settings of a realm to their default.'
     )
+    .withStability('experimental')
     .addOption(
       new Option(
         '-d, --dry-run',

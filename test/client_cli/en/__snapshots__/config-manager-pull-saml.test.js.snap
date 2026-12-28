@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull saml' should be expected english 1`] = `
 "Usage: frodo config pull saml [options] [host] [realm] [username] [password]
 
-[Experimental] Export saml.
+Export saml.
 
 A secret of a provider is not written: the file has a variable
 \${SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>_<CHECKSUM>} in

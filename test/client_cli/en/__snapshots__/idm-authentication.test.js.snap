@@ -18,8 +18,8 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  reset             [Cloud-only] Reset the IDM authentication configuration to
-                    its default.
+  reset             [Experimental] [Cloud-only] Reset the IDM authentication
+                    configuration to its default.
 
 Utilities:
   help              display help for command

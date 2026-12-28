@@ -18,8 +18,8 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  reset             [Cloud-only] Reset the content security policies to their
-                    default.
+  reset             [Experimental] [Cloud-only] Reset the content security
+                    policies to their default.
 
 Utilities:
   help              display help for command

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull service-objects' should be expected english 1`] = `
 "Usage: frodo config pull service-objects [options] [host] [realm] [username] [password]
 
-[Experimental] Export service objects.
+Export service objects.
 
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To

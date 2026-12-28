@@ -1,12 +1,12 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 
 /**
- * Whether Direct Configuration Changes (DCC) applies to the tenant of the
+ * Whether Direct Configuration Control (DCC) applies to the tenant of the
  * session, which the `frodo dcc session` commands ask before they send
  * anything to the session.
  */
 
-/** The environment feature that Direct Configuration Changes is installed as. */
+/** The environment feature that Direct Configuration Control is installed as. */
 export const DCC_FEATURE_ID = 'customer-controlled-config';
 /** The scope that reading the environment features needs (`fr:idc:feature:*` holds it too). */
 export const FEATURE_READ_SCOPE = 'fr:idc:feature:read';

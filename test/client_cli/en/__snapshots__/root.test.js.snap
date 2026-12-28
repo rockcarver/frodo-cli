@@ -69,8 +69,7 @@ Continuous integration:
                     CI/CD pipelines (format compatible with fr-config-manager),
                     or reset the settings to their default. (formerly:
                     config-manager)
-  dcc               [Preview] [Cloud-only] Direct Configuration Control (DCC)
-                    commands.
+  dcc               [Cloud-only] Direct Configuration Control (DCC) commands.
 
 
 Run without a sub-command to enter interactive mode."

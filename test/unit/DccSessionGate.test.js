@@ -64,9 +64,9 @@ const commands = {
 };
 
 const NOT_NEEDED =
-  'This tenant takes direct changes: Direct Configuration Changes (DCC) is not needed here.';
+  'This tenant takes direct changes: Direct Configuration Control (DCC) is not needed here.';
 const NOT_ENABLED =
-  'Direct Configuration Changes (DCC) is not enabled for this environment.';
+  'Direct Configuration Control (DCC) is not enabled for this environment.';
 
 /** The messages of one type, or the plain ones. */
 const printed = (type) =>
@@ -175,7 +175,7 @@ describe('a login that cannot read the environment features', () => {
 
       expect(sent).toEqual(['verbose', name]);
       expect(verboseMessage).toHaveBeenCalledWith(
-        'Could not read the environment features: the login lacks the scope fr:idc:feature:read (or fr:idc:feature:*). Sending the command without knowing whether Direct Configuration Changes is enabled.'
+        'Could not read the environment features: the login lacks the scope fr:idc:feature:read (or fr:idc:feature:*). Sending the command without knowing whether Direct Configuration Control is enabled.'
       );
       expect(printed('info')).toEqual([]);
       expect(printed('error')).toEqual([]);
@@ -227,7 +227,7 @@ describe('a call that fails', () => {
       expect(await commands[name](false, false)).toBe(false);
 
       expect(printed('info')).toEqual([
-        'Could not check whether Direct Configuration Changes is enabled for this environment: the login lacks the scope fr:idc:feature:read (or fr:idc:feature:*), which only a service account can have.',
+        'Could not check whether Direct Configuration Control is enabled for this environment: the login lacks the scope fr:idc:feature:read (or fr:idc:feature:*), which only a service account can have.',
       ]);
     }
   );

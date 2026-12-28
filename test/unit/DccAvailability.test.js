@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 
 /**
- * Whether Direct Configuration Changes (DCC) applies to the tenant of the
+ * Whether Direct Configuration Control (DCC) applies to the tenant of the
  * session: what `readDccAvailability` answers for every shape of the two reads,
  * and what it leaves as it was. The library is mocked, so the test sees every call.
  *

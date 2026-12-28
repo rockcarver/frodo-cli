@@ -3,7 +3,6 @@
 exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager promote run-dryrun-promotion --wait --timeout 6": Should time out waiting for dry-run promotion 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-dryrun-promotion' is now called 'dry-run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote dry-run'. This feature may change without notice.
 ⚠ Dry-run promotion timed out after 6s with final message: Clone repos
 Error promoting configuration
 "
@@ -19,7 +18,6 @@ exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager
 exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager promote run-dryrun-promotion --wait": Should wait for dry-run promotion to complete 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-dryrun-promotion' is now called 'dry-run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote dry-run'. This feature may change without notice.
 ✔ Dry-run promotion completed in 50s with final message: Promotion completed
 "
 `;
@@ -32,7 +30,6 @@ exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager
 exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager promote run-dryrun-promotion -p provisional-report -uid 'provisional report' -t ticket": Will run dry-run promotion with promoter, description, ignoring encrpted secrets, unlocking after, and Zendesk ticket" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-dryrun-promotion' is now called 'dry-run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote dry-run'. This feature may change without notice.
 ✔ Dry-run promotion in progress.
 "
 `;
@@ -45,7 +42,6 @@ exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager
 exports[`frodo config-manager promote run-dryrun-promotion "frodo config-manager promote run-dryrun-promotion": Will run promotion" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-dryrun-promotion' is now called 'dry-run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote dry-run'. This feature may change without notice.
 ✔ Dry-run promotion in progress.
 "
 `;

@@ -830,12 +830,12 @@ describe('the paragraph about ESV placeholders in the help of a command that wri
       });
       // what the list of its group prints, as commander renders it
       const group = leaf.parent ?? { createHelp: () => leaf.createHelp() };
-      // the experimental commands of `config push` carry a label (a Cloud-only one a second, a deprecated one its own) in front of the text, and a renamed one a note
+      // a Cloud-only command of `config push` carries a label and a deprecated one its own in front of the text, and a renamed one a note
       // of its old name behind it
       const listing = group
         .createHelp()
         .subcommandDescription(leaf)
-        .replace(/^\[(Experimental|Deprecated)\] (\[Cloud-only\] )?/, '');
+        .replace(/^(\[(Experimental|Deprecated)\] )?(\[Cloud-only\] )?/, '');
       expect({ name, listing: listing.slice(0, listed.length) }).toEqual({
         name,
         listing: listed,

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push saml' should be expected english 1`] = `
 "Usage: frodo config push saml [options] [host] [realm] [username] [password]
 
-[Experimental] Import saml configuration.
+Import saml configuration.
 
 A secret of a provider is filled from the variable that its file holds (a pull
 writes \${SAML_PROVIDERS_...}). A reference to an ESV at a secret is refused, as

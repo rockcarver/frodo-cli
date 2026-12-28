@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push themes' should be expected english 1`] = `
 "Usage: frodo config push themes [options] [host] [realm] [username] [password]
 
-[Experimental] Import themes.
+Import themes.
 
 The check described below does not read the two script tags of a theme
 (journeyFooterScriptTag and accountFooterScriptTag): they are sent as base64,

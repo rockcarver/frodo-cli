@@ -50,7 +50,6 @@ import Variables from './config-manager-push-variables';
 
 export default function setup() {
   const program = new FrodoStubCommand('push')
-    .withStability('experimental')
     .summary(
       'Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager).'
     )

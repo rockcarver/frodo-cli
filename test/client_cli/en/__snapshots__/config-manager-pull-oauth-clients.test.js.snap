@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull oauth-clients' should be expected english 1`] = `
 "Usage: frodo config pull oauth-clients [options] [host] [realm] [username] [password]
 
-[Experimental] Export the OAuth2 clients of all realms or of one realm to
+Export the OAuth2 clients of all realms or of one realm to
 realms/<realm>/realm-config/agents/OAuth2Client/<id>.json, one file for each.
 The agents that "pull agents" handles are not pulled here.
 

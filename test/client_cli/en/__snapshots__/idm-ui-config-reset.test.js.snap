@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'idm ui-config reset' should be expected english 1`] = `
 "Usage: frodo idm ui-config reset [options] [host] [username] [password]
 
-[Cloud-only] Reset the configuration of the hosted UI to its default.
+[Experimental] [Cloud-only] Reset the configuration of the hosted UI to its
+default.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

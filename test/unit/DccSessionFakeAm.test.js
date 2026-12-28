@@ -28,7 +28,7 @@ const {
  * and that a refused apply call, a tenant without the API and a state of ERROR
  * end with exit code 1.
  *
- * The check of whether Direct Configuration Changes (DCC) applies, which runs
+ * The check of whether Direct Configuration Control (DCC) applies, which runs
  * before each of these calls, is proved here with the real library: the reads
  * of `/environment/info` and `/environment/feature`, a service account that
  * holds `fr:idc:feature:read` only and is asked for it, and the scopes that a
@@ -273,9 +273,7 @@ suite('dcc session apply through the CLI', () => {
         ]);
 
         expect(sessionCalls()).toEqual([`PUT ${SESSION}apply`]);
-        expect(stdout).toBe(
-          "{ percentComplete: 100, status: 'SESSION_APPLIED' }\n"
-        );
+        expect(stdout).toBe(`${JSON.stringify(APPLIED, null, 2)}\n`);
         expect(stderr).not.toContain('Configuration applied');
         expect(code).toBe(0);
       },
@@ -430,7 +428,7 @@ suite('dcc session apply through the CLI', () => {
         expect(text.code).toBe(1);
         expect(json.code).toBe(1);
         // the answer is the one document on stdout
-        expect(json.stdout).toContain('status:');
+        expect(JSON.parse(json.stdout)).toHaveProperty('status');
       },
       TIMEOUT
     );

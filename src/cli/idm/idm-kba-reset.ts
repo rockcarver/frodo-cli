@@ -21,6 +21,7 @@ export default function setup() {
     .description(
       'Reset the knowledge-based authentication settings to their default.'
     )
+    .withStability('experimental')
     .addOption(
       new Option(
         '-d, --dry-run',

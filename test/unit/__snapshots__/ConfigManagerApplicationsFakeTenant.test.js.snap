@@ -2,8 +2,7 @@
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: -d says what would be done and changes nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
-Dry run: this tree would be moved from the kind-path layout to one folder per application.
+  "stderr": "Dry run: this tree would be moved from the kind-path layout to one folder per application.
 Dry run: the scripts and circles of trust that an application uses would be written where "pull scripts" and "pull saml" write them.
 Dry run: would write realms/alpha/applications/Zion HR (application "Zion HR")
 Dry run: would write realms/alpha/applications/Zion Wiki (application "Zion Wiki")
@@ -29,8 +28,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a shared script that cannot be written fails the run, and no marker is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
-This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
+  "stderr": "This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
 application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 Error writing realms/alpha/scripts/scripts-config/claims-script.json
   The path 'realms/alpha/scripts/scripts-config/claims-script.json' is a folder, not a file.
@@ -75,8 +73,7 @@ lib.claims("\${scope}");
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: a tree of the paths of the types becomes one folder per application: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
-Moving this tree from the kind-path layout to one folder per application.
+  "stderr": "Moving this tree from the kind-path layout to one folder per application.
 application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_MATRIX_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATIO_9E70B608} in its place, and a push fills it from the variable of that name.
 application 'alpha/Zion HR': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
@@ -195,8 +192,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application that cannot be pulled completely keeps its files, the others are moved: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
-Moving this tree from the kind-path layout to one folder per application.
+  "stderr": "Moving this tree from the kind-path layout to one folder per application.
 application 'alpha/Zion Payroll': the connector 'ZionHR' could not be read from the tenant (HTTP 500)
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
@@ -228,8 +224,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps migrate: an application whose name leaves no name for a folder cannot be moved: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config migrate apps'. This feature may change without notice.
-This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
+  "stderr": "This tree has no objects at the paths of the kind-path layout yet, so there is nothing to move: the application folders and the layout marker are written as a first "pull apps" would write them.
 Application '..' of realm 'alpha' cannot be moved: The application name ".." leaves no usable folder name.
 Wrote realms/alpha/applications/Zion Wiki (application "Zion Wiki")
 The layout marker frodo-config-manager.json was not written because something failed: the tree still keeps the kind-path layout. Fix what failed and run the command again; what is done is done.
@@ -266,8 +261,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -i of an id that the realm does not hold fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Application with id 'nobody-id' not found in realm 'alpha'.",
+  "stderr": "Application with id 'nobody-id' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -287,7 +281,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -i pulls the application of that id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -327,8 +321,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n of an application that the realm does not hold fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Application 'Zion Nobody' not found in realm 'alpha'.",
+  "stderr": "Application 'Zion Nobody' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -348,7 +341,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n pulls one application: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -451,8 +444,7 @@ lib.claims("\${scope}");
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Applications of realm 'alpha': the realm could not be read (HTTP 500)",
+  "stderr": "Applications of realm 'alpha': the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -472,8 +464,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: -n without a realm fails before any application request when the tenant has two realms: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error: for a named application, specify a single realm",
+  "stderr": "Error: for a named application, specify a single realm",
   "stdout": "",
 }
 `;
@@ -493,8 +484,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a confidential client with a private key set: placeholders, and a warning for the key set: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
+  "stderr": "application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 application 'alpha/Zion Portal': OAuth2 client: signEncOAuth2ClientConfig.jwkSet holds private or secret key material, so it is not written: the file has \${APP_ALPHA_ZION_PORTAL_JWKSET} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
@@ -550,8 +540,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a connector that cannot be read fails its application, --allow-failures keeps the exit code: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Zion Payroll': the connector 'ZionHR' could not be read from the tenant (HTTP 500)
+  "stderr": "application 'alpha/Zion Payroll': the connector 'ZionHR' could not be read from the tenant (HTTP 500)
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 applications failed:
@@ -629,7 +618,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a file that is a link to a file inside the tree is replaced, not written through: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -667,8 +656,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a folder that the tree spells otherwise than the pull writes it fails its application: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error writing realms/alpha/applications/Zion Wiki/application.json
+  "stderr": "Error writing realms/alpha/applications/Zion Wiki/application.json
   The folder 'realms/alpha/applications' is there under another spelling, 'Applications'.
 1 of 1 application failed:
   - alpha/Zion Wiki: The folder 'realms/alpha/applications' is there under another spelling, 'Applications'.",
@@ -695,8 +683,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a link of an application folder that leads out of the tree fails its application, nothing is written outside: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Error writing realms/alpha/applications/Zion Wiki/application.json
+  "stderr": "Error writing realms/alpha/applications/Zion Wiki/application.json
   The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.
 1 of 1 application failed:
   - alpha/Zion Wiki: The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.",
@@ -726,8 +713,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a name of dots, a name with a slash and a long name get the names that a file can have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/..': its name is not a name that a folder can have
+  "stderr": "application 'alpha/..': its name is not a name that a folder can have
 1 of 3 applications failed:
   - alpha/..: its name is not a name that a folder can have",
   "stdout": "",
@@ -783,7 +769,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a pull into a marked tree keeps its marker and leaves the files that it does not write: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -821,8 +807,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a realm whose applications cannot be listed is one failure, the others are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Applications of realm 'bravo': the realm could not be read (HTTP 500)
+  "stderr": "Applications of realm 'bravo': the realm could not be read (HTTP 500)
 1 of 2 applications failed:
   - realm bravo: the realm could not be read (HTTP 500)",
   "stdout": "",
@@ -866,8 +851,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a realm without applications says so: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-No applications found.",
+  "stderr": "No applications found.",
   "stdout": "",
 }
 `;
@@ -887,8 +871,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a reference to a script that does not exist is named, the rest of the application is written, exit 1: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Zion Portal': the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist
+  "stderr": "application 'alpha/Zion Portal': the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist
 application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 1 of 1 application failed:
   - alpha/Zion Portal: the script 'claims-script' that overrideOAuth2ClientConfig.accessTokenModificationScript names does not exist",
@@ -962,8 +945,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: a tree that keeps the objects at the paths of their own types is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-Applications cannot be pulled. This tree keeps the objects of an application at the paths of their own kinds. Move it to one folder per application with "frodo config migrate apps".",
+  "stderr": "Applications cannot be pulled. This tree keeps the objects of an application at the paths of their own kinds. Move it to one folder per application with "frodo config migrate apps".",
   "stdout": "",
 }
 `;
@@ -983,8 +965,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: every application of a realm with what it owns, the shared script and circle once: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_MATRIX_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATIO_9E70B608} in its place, and a push fills it from the variable of that name.
+  "stderr": "application 'alpha/Matrix Federation': SAML identity provider: The value of config.identityProvider.advanced.saeConfiguration.applicationSecurityConfiguration[0].secret is not written: the file has \${SAML_PROVIDERS_ALPHA_HOSTED_URN_MATRIX_IDP_CONFIG_IDENTITYPROVIDER_ADVANCED_SAECONFIGURATIO_9E70B608} in its place, and a push fills it from the variable of that name.
 application 'alpha/Zion HR': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion HR': connector: The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zionhr.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 application 'alpha/Zion Payroll': connector: The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zionhr.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
@@ -1414,7 +1395,7 @@ lib.claims("\${scope}");
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: every realm, the root realm of a Cloud tenant is left out: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1470,8 +1451,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: of two names that differ only in case the first is pulled, the second is a collision: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/zion wiki': another application has the same folder name (the name is kept by 'alpha/Zion Wiki')
+  "stderr": "application 'alpha/zion wiki': another application has the same folder name (the name is kept by 'alpha/Zion Wiki')
 1 of 3 applications failed:
   - alpha/zion wiki: another application has the same folder name",
   "stdout": "",
@@ -1528,8 +1508,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps pull: two names that had one variable have two: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull apps'. This feature may change without notice.
-application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ONE_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
+  "stderr": "application 'alpha/Zion Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_ONE_CLIENT_SECRET} in its place, and a push fills it from the variable of that name
 application 'alpha/Zion-Portal': OAuth2 client: The secret is not written: the file has \${APP_ALPHA_TWO_CLIENT_SECRET} in its place, and a push fills it from the variable of that name",
   "stdout": "",
 }
@@ -1611,8 +1590,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: --allow-failures keeps the exit code at 0: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 1 of 1 application failed:
@@ -1644,8 +1622,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i of an application whose name another one of the realm has is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Wiki'
+  "stderr": "Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
   More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
   "stdout": "",
@@ -1669,8 +1646,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i of an id that the tenant does not have fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Application with id 'nobody-id' not found in realm 'alpha'.",
+  "stderr": "Application with id 'nobody-id' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -1692,7 +1668,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i pushes the application that has that id on the tenant, without who has access that its file holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1749,8 +1725,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -i when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications'
+  "stderr": "Error pushing application 'realms/alpha/applications'
 The applications of the realm alpha could not be pushed
   Error reading alpha realm applications
     Error reading managed alpha_application objects
@@ -1779,8 +1754,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n in the root realm of a Cloud tenant fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Application 'Zion Wiki' was not pushed: the root realm of a Cloud tenant has no applications.",
+  "stderr": "Application 'Zion Wiki' was not pushed: the root realm of a Cloud tenant has no applications.",
   "stdout": "",
 }
 `;
@@ -1800,7 +1774,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n matches the name of the record, not the name of the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1838,8 +1812,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of a name that two applications of the realm have fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Wiki'
+  "stderr": "Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
   More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.",
   "stdout": "",
@@ -1861,8 +1834,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Application 'Zion Nobody' has no folder in realm alpha.",
+  "stderr": "Application 'Zion Nobody' has no folder in realm alpha.",
   "stdout": "",
 }
 `;
@@ -1882,8 +1854,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails when another folder cannot be used: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications/A/application.json'
+  "stderr": "Error pushing application 'realms/alpha/applications/A/application.json'
 Error processing realms/alpha/applications/A/application.json
   Error parsing JSON from realms/alpha/applications/A/application.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1909,8 +1880,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n of an application that no folder holds fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Application 'Zion Nobody' has no folder in realm alpha.",
+  "stderr": "Application 'Zion Nobody' has no folder in realm alpha.",
   "stdout": "",
 }
 `;
@@ -1930,7 +1900,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n pushes that application and the scripts and circles that it uses: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2059,8 +2029,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n when the applications of the realm cannot be listed fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Wiki'
+  "stderr": "Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
   Error reading alpha realm applications
     Error reading managed alpha_application objects
@@ -2089,8 +2058,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n without a realm fails when two realm folders hold applications: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error: for a named application, specify a single realm",
+  "stderr": "Error: for a named application, specify a single realm",
   "stdout": "",
 }
 `;
@@ -2111,7 +2079,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: -n without a realm takes the only realm folder that holds applications: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2150,8 +2118,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a circle of trust with an unescaped \${ in a text, as an earlier pull wrote it, fails the applications with a provider: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Matrix Federation'
+  "stderr": "Error pushing application 'alpha/Matrix Federation'
 Error processing alpha/Matrix Federation
   A circle of trust of the realm cannot be used, so the circles of the providers cannot be told: realms/alpha/realm-config/saml/COT/matrix-cot.json
     No value found for placeholder "circle"
@@ -2204,8 +2171,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a client file that names another client than the record is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   The file realms/alpha/applications/Zion Portal/oauth2-client.json is not the object that ssoEntities.oidcId of the record names.
 1 of 1 application failed:
@@ -2237,8 +2203,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a confidential client file without a secret is refused, nothing of its application is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   The file realms/alpha/applications/Zion Portal/oauth2-client.json is of a confidential client and holds no userpassword, and how it authenticates cannot be told: neither the file, an agent group that it names nor the client of the tenant gives a method, so the default of the platform, which uses the secret, applies, so the client would be written without its secret: a pull writes "userpassword": "\${APP_ALPHA_ZION_PORTAL_CLIENT_SECRET}" there. Nothing was written for the application.
 1 of 1 application failed:
@@ -2269,8 +2234,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector file and a provider file that name other objects than the record are refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Matrix Partner'
+  "stderr": "Error pushing application 'alpha/Matrix Partner'
 Error processing alpha/Matrix Partner
   The file realms/alpha/applications/Matrix Partner/saml/idp.json is not the object that ssoEntities of the record names.
 Error pushing application 'alpha/Zion Payroll'
@@ -2301,8 +2265,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a connector that cannot be written leaves its record unwritten: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion HR'
+  "stderr": "Error pushing application 'alpha/Zion HR'
 Error processing alpha/Zion HR
   The connector could not be pushed, so the application record was not written
     Error processing provisioner.openicf/ZionHR
@@ -2355,8 +2318,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file Application.json is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications/Zion Wiki/application.json'
+  "stderr": "Error pushing application 'realms/alpha/applications/Zion Wiki/application.json'
 Error processing realms/alpha/applications/Zion Wiki/application.json
   Error reading file realms/alpha/applications/Zion Wiki/application.json
     The path 'realms/alpha/applications/Zion Wiki/Application.json' is spelled otherwise than 'realms/alpha/applications/Zion Wiki/application.json', which is what a push reads: rename it.
@@ -2381,8 +2343,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a file of an application that is a link out of the tree fails its application: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   Error reading file realms/alpha/applications/Zion Portal/oauth2-client.json
     The link 'realms/alpha/applications/Zion Portal/oauth2-client.json' leads out of the folder of the file set.
@@ -2440,8 +2401,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Applications is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications'
+  "stderr": "Error pushing application 'realms/alpha/applications'
 The applications of the realm alpha could not be pushed
   Error listing the folder realms/alpha/applications
     The folder 'realms/alpha/Applications' is spelled otherwise than 'realms/alpha/applications', which is what is read: rename it.
@@ -2466,8 +2426,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Realms is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-The path 'Realms' is spelled otherwise than 'realms', which is what a push reads: rename it.",
+  "stderr": "The path 'Realms' is spelled otherwise than 'realms', which is what a push reads: rename it.",
   "stdout": "",
 }
 `;
@@ -2487,8 +2446,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder Scripts-Config is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   Error listing the folder realms/alpha/scripts/scripts-config
     The folder 'realms/alpha/scripts/Scripts-Config' is spelled otherwise than 'realms/alpha/scripts/scripts-config', which is what is read: rename it.
@@ -2521,8 +2479,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder cot of the circles of trust is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Matrix Federation'
+  "stderr": "Error pushing application 'alpha/Matrix Federation'
 Error processing alpha/Matrix Federation
   Error listing the folder realms/alpha/realm-config/saml/COT
     The folder 'realms/alpha/realm-config/saml/cot' is spelled otherwise than 'realms/alpha/realm-config/saml/COT', which is what is read: rename it.
@@ -2556,8 +2513,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that lacks files that its record names is refused and names them: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Matrix Federation'
+  "stderr": "Error pushing application 'alpha/Matrix Federation'
 Error processing alpha/Matrix Federation
   The folder realms/alpha/applications/Matrix Federation is incomplete: the record names objects whose files are missing (saml/idp.json, saml/sp.json).
 Error pushing application 'alpha/Zion HR'
@@ -2586,8 +2542,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder that the folding of Unicode takes for applications is refused by its spelling: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications'
+  "stderr": "Error pushing application 'realms/alpha/applications'
 The applications of the realm alpha could not be pushed
   Error listing the folder realms/alpha/applications
     The folder 'realms/alpha/applicationſ' is spelled otherwise than 'realms/alpha/applications', which is what is read: rename it.
@@ -2612,8 +2567,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a folder without a record, a record without a name, a client without an id, a provider without an entity id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications/A/application.json'
+  "stderr": "Error pushing application 'realms/alpha/applications/A/application.json'
 Error processing realms/alpha/applications/A/application.json
   The folder realms/alpha/applications/A has no application.json.
 Error pushing application 'realms/alpha/applications/B/application.json'
@@ -2655,8 +2609,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a key set is filled from its variable as JSON text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET, APP_ZION_PORTAL_JWKSET",
+  "stderr": "Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET, APP_ZION_PORTAL_JWKSET",
   "stdout": "",
 }
 `;
@@ -2731,8 +2684,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of an application whose script reference goes up is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion HR'
+  "stderr": "Error pushing application 'alpha/Zion HR'
 Error processing alpha/Zion HR
   Error reading file realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json
     The file reference '../../../decoy.js' must stay inside the config folder.
@@ -2763,7 +2715,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping of sync goes into a tenant that holds others: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2861,8 +2813,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a mapping whose script reference goes up once its variable is filled is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion HR'
+  "stderr": "Error pushing application 'alpha/Zion HR'
 Error processing alpha/Zion HR
   Error reading file realms/alpha/applications/Zion HR/mappings/systemZionHR_user_managedAlpha_user/systemZionHR_user_managedAlpha_user.json
     The file reference '../../../decoy.js' must stay inside the config folder.
@@ -2894,8 +2845,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a name that two applications of the realm have is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Wiki'
+  "stderr": "Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
   More than one application of the realm has this name, so it is not known which of them the folder is: nothing was written for it.
 1 of 1 application failed:
@@ -2921,8 +2871,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a realm folder that is a link out of the tree fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications'
+  "stderr": "Error pushing application 'realms/alpha/applications'
 The applications of the realm alpha could not be pushed
   Error listing the folder realms/alpha/applications
     The link 'realms/alpha' leads out of the folder of the file set.
@@ -2963,8 +2912,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a realm without applications is no failure: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-No applications found to push.",
+  "stderr": "No applications found to push.",
   "stdout": "",
 }
 `;
@@ -2984,8 +2932,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a record that names a mapping by a path is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Wiki'
+  "stderr": "Error pushing application 'alpha/Zion Wiki'
 Error processing alpha/Zion Wiki
   The folder realms/alpha/applications/Zion Wiki is incomplete: the record names objects whose files are missing (the mapping ../decoy).
 Error pushing application 'realms/alpha/applications/decoy/application.json'
@@ -3014,8 +2961,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a script of an application whose file reference goes up is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   the script refers to a file that is not inside the folder of the scripts.
 1 of 1 application failed:
@@ -3048,8 +2994,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a script of the tree that names an ESV that the tenant lacks fails at its write, the record is not written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   A script that the application uses could not be pushed, so the application record was not written
     Error processing alpha/lib-script
@@ -3085,8 +3030,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a tree without a realms folder fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-There is no 'realms' folder in '.', so there are no applications to push.",
+  "stderr": "There is no 'realms' folder in '.', so there are no applications to push.",
   "stdout": "",
 }
 `;
@@ -3106,8 +3050,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value with a quote and a backslash for a variable arrives as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
+  "stderr": "Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -3179,8 +3122,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a value without quotes is one JSON value; one that adds a member and a placeholder as a member name fail their applications: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion HR'
+  "stderr": "Error pushing application 'alpha/Zion HR'
 Error processing alpha/Zion HR
   The file realms/alpha/applications/Zion HR/connector.json holds a placeholder in the name of a member.
 Error pushing application 'alpha/Zion Payroll'
@@ -3286,8 +3228,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: a variable without a value fails that application, nothing of it is written, the others are pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 1 of 2 applications failed:
@@ -3338,8 +3279,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: an ESV that the tenant lacks in the record and the connector refuses the application: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Payroll'
+  "stderr": "Error pushing application 'alpha/Zion Payroll'
 Error processing alpha/Zion Payroll
   Configuration names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -3365,7 +3305,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link inside the tree is pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3406,8 +3346,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application folder that is a link out of the tree fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications/Zion Wiki/application.json'
+  "stderr": "Error pushing application 'realms/alpha/applications/Zion Wiki/application.json'
 Error processing realms/alpha/applications/Zion Wiki/application.json
   Error reading file realms/alpha/applications/Zion Wiki/application.json
     The link 'realms/alpha/applications/Zion Wiki' leads out of the folder of the file set.
@@ -3448,8 +3387,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: an application named applications is one failure like any other, and it is not forgiven because it is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/applications'
+  "stderr": "Error pushing application 'alpha/applications'
 Error processing alpha/applications
   No value found for placeholder "APP_ZION_PORTAL_CLIENT_SECRET"
 1 of 1 application failed:
@@ -3480,8 +3418,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: into a tenant that holds none of it, every object is written, the record of each application last: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
+  "stderr": "Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -3884,8 +3821,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: into the tenant it was pulled from, each application is updated under its id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
+  "stderr": "Values were taken from these environment variables: APP_ZION_PORTAL_CLIENT_SECRET",
   "stdout": "",
 }
 `;
@@ -4061,7 +3997,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: on ForgeOps the root realm is pushed from realms/root: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4099,7 +4035,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: one provider for both SAML ids needs saml/idp.json only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4160,8 +4096,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: the applications of a realm that cannot be listed are not pushed and each is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'alpha/Zion Portal'
+  "stderr": "Error pushing application 'alpha/Zion Portal'
 Error processing alpha/Zion Portal
   Error reading alpha realm applications
     Error reading managed alpha_application objects
@@ -4212,8 +4147,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: the later of two folders that hold one name is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Error pushing application 'realms/alpha/applications/B/application.json'
+  "stderr": "Error pushing application 'realms/alpha/applications/B/application.json'
 Error processing realms/alpha/applications/B/application.json
   The file realms/alpha/applications/B/application.json holds the name of the application of realms/alpha/applications/A/application.json: one application is not pushed twice.
 1 of 2 applications failed:
@@ -4257,8 +4191,7 @@ exports[`config pull, push and migrate of the applications against a fake tenant
 
 exports[`config pull, push and migrate of the applications against a fake tenant apps push: the root realm of a Cloud tenant is skipped with a warning: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push apps'. This feature may change without notice.
-Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.",
+  "stderr": "Applications of the root realm are skipped: the root realm of a Cloud tenant has no applications.",
   "stdout": "",
 }
 `;

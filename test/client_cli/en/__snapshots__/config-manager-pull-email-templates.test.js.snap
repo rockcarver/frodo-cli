@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull email-templates' should be expected english 1`] = `
 "Usage: frodo config pull email-templates [options] [host] [realm] [username] [password]
 
-[Experimental] Export email-templates objects.
+Export email-templates objects.
 
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To

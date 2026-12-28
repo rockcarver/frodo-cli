@@ -3,13 +3,15 @@
 exports[`frodo admin csp reset "frodo admin csp reset -d": should say what a reset of the content security policies would change 1`] = `""`;
 
 exports[`frodo admin csp reset "frodo admin csp reset -d": should say what a reset of the content security policies would change 2`] = `
-"Settings csp: would reset: enforced.active, enforced.directives.connect-src, enforced.directives.form-action, enforced.directives.frame-ancestors, enforced.directives.script-src, enforced.directives.script-src-elem
+"Experimental feature in use: 'frodo admin csp reset'. This feature may change without notice.
+Settings csp: would reset: enforced.active, enforced.directives.connect-src, enforced.directives.form-action, enforced.directives.frame-ancestors, enforced.directives.script-src, enforced.directives.script-src-elem
 "
 `;
 
 exports[`frodo admin csp reset "frodo admin csp reset": should return the content security policies to the default 1`] = `""`;
 
 exports[`frodo admin csp reset "frodo admin csp reset": should return the content security policies to the default 2`] = `
-"Settings csp: reset: enforced.active, enforced.directives.connect-src, enforced.directives.form-action, enforced.directives.frame-ancestors, enforced.directives.script-src, enforced.directives.script-src-elem
+"Experimental feature in use: 'frodo admin csp reset'. This feature may change without notice.
+Settings csp: reset: enforced.active, enforced.directives.connect-src, enforced.directives.form-action, enforced.directives.frame-ancestors, enforced.directives.script-src, enforced.directives.script-src-elem
 "
 `;

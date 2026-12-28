@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config promote status' should be expected english 1`] = `
 "Usage: frodo config promote status [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Check the current promotion status. (formerly:
+[Cloud-only] Check the current promotion status. (formerly:
 check-promotion-status)
 
 Arguments:

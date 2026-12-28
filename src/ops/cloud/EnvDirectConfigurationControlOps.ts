@@ -25,9 +25,9 @@ const SESSION_READ_SCOPE = `fr:idc:direct-configuration:session:read (or ${SESSI
 /** Why a tenant on which DCC does not apply is such a tenant. */
 const NOT_APPLICABLE = {
   'direct-changes':
-    'This tenant takes direct changes: Direct Configuration Changes (DCC) is not needed here.',
+    'This tenant takes direct changes: Direct Configuration Control (DCC) is not needed here.',
   'not-enabled':
-    'Direct Configuration Changes (DCC) is not enabled for this environment.',
+    'Direct Configuration Control (DCC) is not enabled for this environment.',
 };
 
 /**
@@ -118,7 +118,7 @@ async function checkDcc(): Promise<DccAvailability> {
   const dcc = await readDccAvailability();
   if (dcc.featureScopeMissing) {
     verboseMessage(
-      `Could not read the environment features: the login lacks the scope ${FEATURE_READ_SCOPE} (or fr:idc:feature:*). Sending the command without knowing whether Direct Configuration Changes is enabled.`
+      `Could not read the environment features: the login lacks the scope ${FEATURE_READ_SCOPE} (or fr:idc:feature:*). Sending the command without knowing whether Direct Configuration Control is enabled.`
     );
   }
   return dcc;
@@ -137,6 +137,14 @@ function refused(dcc: DccAvailability, json: boolean): boolean {
   const message = `${NOT_APPLICABLE[dcc.verdict]} Nothing was sent.`;
   printMessage(json ? JSON.stringify({ error: message }) : message, 'error');
   return true;
+}
+
+/**
+ * Prints the state of a session as one JSON document on stdout, which is what `--json` asks for.
+ * @param {DirectConfigurationSessionState} response the state that the tenant answered
+ */
+function printState(response: DirectConfigurationSessionState): void {
+  printMessage(JSON.stringify(response, null, 2), 'data');
 }
 
 /**
@@ -165,7 +173,7 @@ function reportSessionError(
   }
   if (dcc.featureScopeMissing) {
     printMessage(
-      `Could not check whether Direct Configuration Changes is enabled for this environment: the login lacks the scope ${FEATURE_READ_SCOPE} (or fr:idc:feature:*), which only a service account can have.`,
+      `Could not check whether Direct Configuration Control is enabled for this environment: the login lacks the scope ${FEATURE_READ_SCOPE} (or fr:idc:feature:*), which only a service account can have.`,
       'info'
     );
   }
@@ -195,7 +203,7 @@ export async function readDirectConfigurationSessionState(
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.readDirectConfigurationSessionState();
     if (json) {
-      printMessage(response, 'data');
+      printState(response);
     } else {
       printMessage(sessionSentence(response));
     }
@@ -216,7 +224,7 @@ export async function initDirectConfigurationSession(
       await frodo.cloud.env.initDirectConfigurationSession();
     const phase = phaseOf(response);
     if (json) {
-      printMessage(response, 'data');
+      printState(response);
     } else if (phase === 'initialised') {
       printMessage(
         `Direct configuration session initialized. Changes can be applied or aborted${statusOf(response)}.`
@@ -258,7 +266,7 @@ export async function applyDirectConfigurationSession(
       (!response.status && !response.editable);
     if (!started) {
       if (json) {
-        printMessage(response, 'data');
+        printState(response);
       } else if (phase === 'initialised') {
         printMessage(
           `Direct configuration session is still active, configuration has likely not been applied.`
@@ -283,7 +291,7 @@ export async function applyDirectConfigurationSession(
       // the session is applied, or it is gone; any other state says that the
       // apply did not go through
       if (now !== 'applied' && now !== 'none') {
-        if (json) printMessage(response, 'data');
+        if (json) printState(response);
         printMessage(
           now === 'failed'
             ? 'Direct Configuration session encountered an error.'
@@ -306,7 +314,7 @@ export async function applyDirectConfigurationSession(
       return true;
     }
     if (json) {
-      printMessage(response, 'data');
+      printState(response);
     } else {
       printMessage(APPLIED_MESSAGE);
     }
@@ -327,7 +335,7 @@ export async function abortDirectConfigurationSession(
       await frodo.cloud.env.abortDirectConfigurationSession();
     const phase = phaseOf(response);
     if (json) {
-      printMessage(response, 'data');
+      printState(response);
     } else if (phase === 'aborting') {
       printMessage(
         `Direct configuration session is being aborted${statusOf(response)}. Use 'frodo dcc session state' to see when it has ended.`

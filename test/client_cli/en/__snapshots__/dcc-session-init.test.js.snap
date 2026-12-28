@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'frodo dcc session init' should be expected english 1`] = `
 "Usage: frodo dcc session init [options] [host] [realm] [username] [password]
 
-[Preview] [Cloud-only] Initialize a direct configuration session.
+[Cloud-only] Initialize a direct configuration session.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -31,7 +31,7 @@ Options:
 
 Not available with --browser or --device: needs a service account (Direct configuration session). See https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md#what-a-browser-or-device-login-can-do
 
-Direct Configuration Changes (DCC) applies to an immutable environment that has
+Direct Configuration Control (DCC) applies to an immutable environment that has
 it enabled. On a tenant that takes direct changes, or without DCC, this command
 sends nothing to the session and exits 1. Frodo reads the environment features
 to tell, which needs the scope fr:idc:feature:read; without it the command is

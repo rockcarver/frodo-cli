@@ -3,9 +3,9 @@
 exports[`CLI help interface for 'config pull oauth-software-publishers' should be expected english 1`] = `
 "Usage: frodo config pull oauth-software-publishers [options] [host] [realm] [username] [password]
 
-[Experimental] Export the OAuth2 software publishers (the publishers whose
-signed software statements an OAuth 2.0 provider accepts when a client registers
-itself dynamically) of all realms or of one realm to
+Export the OAuth2 software publishers (the publishers whose signed software
+statements an OAuth 2.0 provider accepts when a client registers itself
+dynamically) of all realms or of one realm to
 realms/<realm>/realm-config/agents/SoftwarePublisher/<name>.json, one file for
 each. The file is in the plain shape that "pull agents" writes for the other
 agent types. A key set that holds a private or secret key is not written: the

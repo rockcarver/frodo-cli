@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push managed-objects' should be expected english 1`] = `
 "Usage: frodo config push managed-objects [options] [host] [realm] [username] [password]
 
-[Experimental] Import managed objects and their custom relationship schemas.
+Import managed objects and their custom relationship schemas.
 
 Without -i the whole folder is sent in one request that replaces the managed
 configuration of the tenant: the types that the folder lacks are deleted, and
