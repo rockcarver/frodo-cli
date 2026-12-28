@@ -175,6 +175,9 @@ suite(
           expect(plain).toContain(line);
           expect(plain.indexOf(line)).toBeLessThan(plain.indexOf('(y/N)'));
         }
+        // the managed configuration belongs to no realm: the warning names the host alone, not the realm of the command line
+        expect(plain).toContain('This permanently deletes');
+        expect(plain).not.toContain('(realm');
         expect(plain).toContain('Delete aborted.');
         expect(plain).toContain('Nothing was sent.');
         expect(writes()).toEqual([]);

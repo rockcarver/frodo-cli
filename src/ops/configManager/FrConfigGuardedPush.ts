@@ -10,11 +10,16 @@ import { guardOfConfigFile } from '../IdmReplacementGuard';
 import type { ReplacementGuard } from '../ReplacementGuard';
 
 /**
- * The pushes of one file that replaces a configuration holding a list: the security questions and the terms and conditions.
+ * The pushes of one file that replaces a configuration holding a list: the security questions, the terms and conditions and
+ * the connector servers.
  */
 
 /** The file of the security questions in the file set of the library. */
 export const KBA_FILE = 'kba/selfservice.kba.json';
+
+/** The file of the connector servers in the file set of the library. */
+export const CONNECTOR_SERVERS_FILE =
+  'sync/rcs/provisioner.openicf.connectorinfoprovider.json';
 
 /**
  * A push of one file that replaces a configuration, run through `pushFromFolder`. With `guard` it asks before it deletes
@@ -72,6 +77,24 @@ export function configManagerImportKba(
     path: KBA_FILE,
     what: 'KBA',
     send: (reader) => frodo.idm.config.pushKbaConfig(reader),
+    guard,
+  });
+}
+
+/**
+ * Import the connector servers from fr-config-manager format: the file of `sync/rcs`, which replaces the configuration of the
+ * tenant, and so deletes the connector servers, clients and groups that the file lacks.
+ * @param {ReplacementGuard} guard optional: what the command line said (`-y`, `-d`). Default: nothing is asked
+ * @returns {Promise<boolean>} true if the push, or the dry run, succeeded
+ */
+export function configManagerImportConnectorServers(
+  guard?: ReplacementGuard
+): Promise<boolean> {
+  return pushFileThatReplaces({
+    config: 'connectorServers',
+    path: CONNECTOR_SERVERS_FILE,
+    what: 'connector servers',
+    send: (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
     guard,
   });
 }

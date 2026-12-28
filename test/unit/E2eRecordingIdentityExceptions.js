@@ -76,6 +76,12 @@ export const LABELS = [
     why: 'the same command line as the recording, with -y: the push reads the terms and conditions of the tenant first and asks when the file lacks a version that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
   },
   {
+    file: 'config-manager-push-org-privileges.e2e.test.js',
+    cmd: 'frodo config-manager push org-privileges -y -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: the push reads the privileges of the tenant first and asks when a file lacks one that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
     file: 'config-manager-push-managed-objects.e2e.test.js',
     cmd: 'frodo config-manager push managed-objects -y -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
     pin: '0_D_m',
@@ -792,10 +798,10 @@ export const RENAMED = [
   },
   {
     file: 'config-manager-push-org-privileges.e2e.test.js',
-    cmd: 'frodo config-manager push org-privileges -i alphaOrgPrivileges -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
+    cmd: 'frodo config-manager push org-privileges -y -i alphaOrgPrivileges -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
     was: 'frodo config-manager push org-privileges -n alphaOrgPrivileges -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
     pin: '0_n_D_m',
-    why: SELECTORS_RECORD_WHY,
+    why: `${SELECTORS_RECORD_WHY}; also, -y answers the question before the push deletes, and the recording holds no read for it`,
   },
   {
     file: 'config-manager-push-secret-mappings.e2e.test.js',

@@ -48,7 +48,7 @@ export default function setup() {
   program
     .summary('Import IDM configuration objects.')
     .description(
-      'Import IDM configuration objects.\n\nEach object is written as a whole, so what it holds a list of is deleted where the import lacks it: the managed object types of "managed", the connector mappings of "sync", the themes of "ui/themerealm", the versions of the terms and conditions of "selfservice.terms" and the security questions of "selfservice.kba". When the tenant holds one that the import lacks, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import IDM configuration objects.\n\nEach object is written as a whole, so what it holds a list of is deleted where the import lacks it: the managed object types of "managed", the connector mappings of "sync", the themes of "ui/themerealm", the versions of the terms and conditions of "selfservice.terms", the security questions of "selfservice.kba", the connector servers, clients and groups of "provisioner.openicf.connectorinfoprovider", and the organization privileges of "privilegeAssignments", "privileges" and "<realm>OrgPrivileges". When the tenant holds one that the import lacks, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
     )
     .addOption(
       new Option(

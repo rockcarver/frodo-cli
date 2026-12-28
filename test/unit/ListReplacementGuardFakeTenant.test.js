@@ -15,8 +15,10 @@ const {
 
 /**
  * The writes that replace a configuration of IDM which holds a list other than the managed object types and the connector
- * mappings: the security questions (`selfservice.kba`), the terms and conditions (`selfservice.terms`) and the themes
- * (`ui/themerealm`), through their pushes, `push all-static`, `push raw` and `idm import`. The REAL CLI of this checkout
+ * mappings: the security questions (`selfservice.kba`), the terms and conditions (`selfservice.terms`), the themes
+ * (`ui/themerealm`), the connector servers (`provisioner.openicf.connectorinfoprovider`) and the organization privileges
+ * (`privilegeAssignments`, `<realm>OrgPrivileges`), through their pushes, `push all-static`, `push raw`, `idm import` and
+ * `config import`. The REAL CLI of this checkout
  * against a fake tenant (test/utils/FakeAm.mjs, in a separate process), with no terminal. A command that can delete more
  * than the one object it names asks first
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
@@ -32,6 +34,10 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const KBA_FILE = 'kba/selfservice.kba.json';
 const TERMS_FILE = 'terms-conditions/terms-conditions.json';
+const SERVERS_ID = 'provisioner.openicf.connectorinfoprovider';
+const SERVERS_FILE = `sync/rcs/${SERVERS_ID}.json`;
+const ASSIGNMENTS_FILE = 'org-privileges/privilegeAssignments.json';
+const ALPHA_FILE = 'org-privileges/alphaOrgPrivileges.json';
 
 const kba = (...ids) => ({
   _id: 'selfservice.kba',
@@ -57,15 +63,32 @@ const themes = (realms) => ({
   ),
 });
 
+const servers = (...names) => ({
+  _id: SERVERS_ID,
+  remoteConnectorClients: names.map((name) => ({ name, enabled: true })),
+  remoteConnectorServers: [],
+});
+const assignments = (...names) => ({
+  _id: 'privilegeAssignments',
+  privilegeAssignments: names.map((name) => ({ name, privileges: [] })),
+});
+const privileges = (...names) => ({
+  _id: 'alphaOrgPrivileges',
+  privileges: names.map((name) => ({ name, actions: [] })),
+});
+
 /** What the tenant holds. */
 const tenantEntities = () => ({
   'selfservice.kba': kba('1', '2'),
   'selfservice.terms': terms('0.1', '0.2'),
   'ui/themerealm': themes({ alpha: ['Zion', 'Matrix'], bravo: ['Oracle'] }),
+  [SERVERS_ID]: servers('rcsA', 'rcsB'),
+  privilegeAssignments: assignments('ownerA', 'adminB'),
+  alphaOrgPrivileges: privileges('view', 'delete'),
 });
 
 suite(
-  'a write that replaces the security questions, the terms or the themes asks before it deletes (fake tenant, no terminal)',
+  'a write that replaces a configuration which holds a list asks before it deletes (fake tenant, no terminal)',
   () => {
     let home;
     let work;
@@ -157,7 +180,11 @@ suite(
       sent()
         .filter(({ method }) => method === 'GET')
         .map(({ url }) => idOf(url))
-        .filter((id) => /^config\/(selfservice\.|ui\/themerealm)/.test(id));
+        .filter((id) =>
+          /^config\/(selfservice\.|ui\/themerealm|provisioner\.openicf\.connectorinfo|privilege|\w+OrgPrivileges)/.test(
+            id
+          )
+        );
 
     const REFUSAL = {
       kba: (source) =>
@@ -166,6 +193,12 @@ suite(
         `Refusing to delete 1 terms and conditions version that the tenant holds and the ${source} lacks (0.2) without confirmation`,
       themes: (source) =>
         `Refusing to delete 2 themes that the tenant holds and the ${source} lacks (alpha/Matrix, bravo/Oracle) without confirmation`,
+      servers: (source) =>
+        `Refusing to delete 1 connector server definition that the tenant holds and the ${source} lacks (client rcsB) without confirmation`,
+      assignments: (source) =>
+        `Refusing to delete 1 privilege assignment that the tenant holds and the ${source} lacks (adminB) without confirmation`,
+      privileges: (source) =>
+        `Refusing to delete 1 organization privilege that the tenant holds and the ${source} lacks (delete) without confirmation`,
     };
 
     describe.each([
@@ -186,6 +219,15 @@ suite(
         terms('0.1', '0.2', '0.3'),
         'PUT config/selfservice.terms',
         'deleted (only on the tenant): 0.2',
+      ],
+      [
+        'connector-servers',
+        'servers',
+        SERVERS_FILE,
+        servers('rcsA'),
+        servers('rcsA', 'rcsB', 'rcsC'),
+        `PUT config/${SERVERS_ID}`,
+        'deleted (only on the tenant): client rcsB',
       ],
     ])(
       'config push %s',
@@ -266,6 +308,114 @@ suite(
       }
     );
 
+    describe('config push org-privileges', () => {
+      const tree = (folder = {}) => {
+        put(ASSIGNMENTS_FILE, folder.assignments ?? assignments('ownerA'));
+        put(ALPHA_FILE, folder.privileges ?? privileges('view'));
+      };
+      const push = (...args) =>
+        run(['config', 'push', 'org-privileges', '-D', '.', ...args]);
+      const BOTH = [
+        'PUT config/alphaOrgPrivileges',
+        'PUT config/privilegeAssignments',
+      ];
+
+      it(
+        'without -y refuses, names what each file lacks and writes nothing, also with --allow-failures',
+        async () => {
+          tree();
+
+          const { code, output } = await push('--allow-failures');
+
+          expect(code).toBe(1);
+          expect(output).toContain(
+            REFUSAL.assignments(`file ${ASSIGNMENTS_FILE}`)
+          );
+          expect(output).toContain(REFUSAL.privileges(`file ${ALPHA_FILE}`));
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        '-y writes both and reads nothing for the question',
+        async () => {
+          tree();
+
+          const { code } = await push('-y');
+
+          expect(code).toBe(0);
+          expect(writes().sort()).toEqual(BOTH);
+          expect(reads()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        '-d shows both plans and writes nothing',
+        async () => {
+          tree();
+
+          const { code, output } = await push('-d');
+
+          expect(code).toBe(0);
+          expect(output).toContain('deleted (only on the tenant): adminB');
+          expect(output).toContain('deleted (only on the tenant): delete');
+          expect(output).toContain('Dry run: nothing was sent.');
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        '-i asks about the named configuration only',
+        async () => {
+          tree();
+
+          const { code, output } = await push('-i', 'alphaOrgPrivileges');
+
+          expect(code).toBe(1);
+          expect(output).toContain(REFUSAL.privileges(`file ${ALPHA_FILE}`));
+          expect(output).not.toContain('adminB');
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'files that hold everything of the tenant ask nothing',
+        async () => {
+          tree({
+            assignments: assignments('ownerA', 'adminB'),
+            privileges: privileges('view', 'delete'),
+          });
+
+          const { code, output } = await push();
+
+          expect(output).not.toContain('Refusing');
+          expect(code).toBe(0);
+          expect(writes().sort()).toEqual(BOTH);
+        },
+        TIMEOUT
+      );
+
+      it.each([
+        ['that holds no id', 'not an object'],
+        ['of another type', { _id: 'audit' }],
+      ])(
+        '-d fails for a file %s, as the push would, and writes nothing',
+        async (_, content) => {
+          put(ASSIGNMENTS_FILE, content);
+
+          const { code } = await push('-d');
+
+          expect(code).toBe(1);
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+
     describe('config push all-static', () => {
       const tree = () => {
         put(KBA_FILE, kba('1'));
@@ -321,6 +471,91 @@ suite(
       );
     });
 
+    describe('config push all-static, connector servers and organization privileges', () => {
+      const tree = () => {
+        put(SERVERS_FILE, servers('rcsA'));
+        put(ASSIGNMENTS_FILE, assignments('ownerA'));
+      };
+      const push = (...args) =>
+        run(['config', 'push', 'all-static', '-D', '.', ...args]);
+
+      it(
+        'without -y refuses before any step writes and names both',
+        async () => {
+          tree();
+
+          const { code, output } = await push();
+
+          expect(code).toBe(1);
+          expect(output).toContain(REFUSAL.servers(`file ${SERVERS_FILE}`));
+          expect(output).toContain(
+            REFUSAL.assignments(`file ${ASSIGNMENTS_FILE}`)
+          );
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        '-d shows both plans and writes nothing',
+        async () => {
+          tree();
+
+          const { code, output } = await push('-d');
+
+          expect(code).toBe(0);
+          expect(output).toContain('deleted (only on the tenant): client rcsB');
+          expect(output).toContain('deleted (only on the tenant): adminB');
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        '-y writes both',
+        async () => {
+          tree();
+
+          const { code } = await push('-y');
+
+          expect(code).toBe(0);
+          expect(writes().sort()).toEqual([
+            'PUT config/privilegeAssignments',
+            `PUT config/${SERVERS_ID}`,
+          ]);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('config import', () => {
+      it(
+        'an export that lacks a connector server of the tenant is refused before anything is written',
+        async () => {
+          put('everything.json', {
+            meta: {},
+            global: { idm: { [SERVERS_ID]: servers('rcsA') } },
+            realm: {},
+          });
+
+          const { code, output } = await run([
+            'config',
+            'import',
+            '-a',
+            '-f',
+            'everything.json',
+          ]);
+
+          expect(code).toBe(1);
+          expect(output).toContain(
+            REFUSAL.servers('export file everything.json')
+          );
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+
     describe('idm import', () => {
       const all = () =>
         put('all.idm.json', {
@@ -328,6 +563,9 @@ suite(
             'selfservice.kba': kba('1'),
             'selfservice.terms': terms('0.1'),
             'ui/themerealm': themes({ alpha: ['Zion'] }),
+            [SERVERS_ID]: servers('rcsA'),
+            privilegeAssignments: assignments('ownerA'),
+            alphaOrgPrivileges: privileges('view'),
           },
         });
       const importAll = (...args) =>
@@ -368,7 +606,7 @@ suite(
       );
 
       it(
-        '-y writes the three and reads nothing for the question',
+        '-y writes all of them and reads nothing for the question',
         async () => {
           all();
 
@@ -376,6 +614,9 @@ suite(
 
           expect(code).toBe(0);
           expect(writes().sort()).toEqual([
+            'PUT config/alphaOrgPrivileges',
+            'PUT config/privilegeAssignments',
+            `PUT config/${SERVERS_ID}`,
             'PUT config/selfservice.kba',
             'PUT config/selfservice.terms',
             'PUT config/ui/themerealm',

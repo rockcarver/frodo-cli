@@ -9,8 +9,10 @@ import { isNotFoundError } from '../utils/advice/ErrorCause';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { canPrompt } from '../utils/interactive/PromptGateState';
 import {
-  REPLACED_CONFIG_IDS,
+  configIdOf,
+  isPrivilegesConfigId,
   replacedConfigOf,
+  type REPLACED_CONFIG_IDS,
   type ReplacedConfig,
 } from '../utils/operation/ReplacedConfig';
 import { printable } from '../utils/PlainName';
@@ -48,13 +50,29 @@ export type ConfigWrite = ReplacementSource & {
   data: unknown;
 };
 
-/** The words of each configuration. */
+/** The kinds of the configurations: the organization privileges of a realm are one kind. */
+type Kind =
+  keyof typeof REPLACED_CONFIG_IDS | 'privilegeAssignments' | 'orgPrivileges';
+
+/**
+ * The kind of a configuration.
+ * @param {ReplacedConfig} config the configuration
+ * @returns {Kind} the kind
+ */
+function kindOf(config: ReplacedConfig): Kind {
+  if (!isPrivilegesConfigId(config)) return config;
+  return config === 'privilegeAssignments'
+    ? 'privilegeAssignments'
+    : 'orgPrivileges';
+}
+
+/** The words of each kind of configuration. */
 const WORDS: Record<
-  ReplacedConfig,
+  Kind,
   {
     noun: string;
     unnamedNoun: string;
-    heading: (source: string) => string;
+    heading: (source: string, id: string) => string;
     readFailed: string;
   }
 > = {
@@ -93,7 +111,59 @@ const WORDS: Record<
       `The security questions of the tenant would be replaced with the questions of the ${source}:`,
     readFailed: 'Error reading the security questions of the tenant',
   },
+  connectorServers: {
+    noun: 'connector server definition',
+    unnamedNoun: 'definition',
+    heading: (source) =>
+      `The connector servers, clients and groups of the tenant would be replaced with those of the ${source}:`,
+    readFailed: 'Error reading the connector servers of the tenant',
+  },
+  privilegeAssignments: {
+    noun: 'privilege assignment',
+    unnamedNoun: 'assignment',
+    heading: (source) =>
+      `The privilege assignments of the tenant (privilegeAssignments) would be replaced with the assignments of the ${source}:`,
+    readFailed: 'Error reading the privilege assignments of the tenant',
+  },
+  orgPrivileges: {
+    noun: 'organization privilege',
+    unnamedNoun: 'privilege',
+    heading: (source, id) =>
+      `The organization privileges of the tenant (${printable(id)}) would be replaced with the privileges of the ${source}:`,
+    readFailed: 'Error reading the organization privileges of the tenant',
+  },
 };
+
+/** The lists of the connector info provider configuration, and what an entry of each is called. */
+const CONNECTOR_LISTS = {
+  remoteConnectorServers: 'server',
+  remoteConnectorClients: 'client',
+  remoteConnectorServersGroups: 'server group',
+  remoteConnectorClientsGroups: 'client group',
+};
+
+/**
+ * The connector servers, clients and groups of the configuration `provisioner.openicf.connectorinfoprovider`. An entry is
+ * known by its list and `name`.
+ * @param {unknown} data the configuration
+ * @returns {TenantNames} the entries, with the words for each
+ */
+function connectorEntriesOf(data: unknown): TenantNames {
+  const held = isObject(data) ? data : {};
+  const names: string[] = [];
+  const labels = new Map<string, string>();
+  let unnamed = 0;
+  for (const [list, word] of Object.entries(CONNECTOR_LISTS)) {
+    const entries = namesOfList(held[list]);
+    unnamed += entries.unnamed;
+    for (const name of entries.names) {
+      const key = `${list}/${name}`;
+      names.push(key);
+      labels.set(key, `${word} ${name}`);
+    }
+  }
+  return { names, unnamed, labels };
+}
 
 /**
  * Whether a value is an object that is no list.
@@ -156,7 +226,13 @@ function themesOf(data: unknown): TenantNames {
  */
 function entriesOf(config: ReplacedConfig, data: unknown): TenantNames {
   const held = isObject(data) ? data : {};
-  switch (config) {
+  switch (kindOf(config)) {
+    case 'connectorServers':
+      return connectorEntriesOf(data);
+    case 'privilegeAssignments':
+      return namesOfList(held.privilegeAssignments);
+    case 'orgPrivileges':
+      return namesOfList(held.privileges);
     case 'managed':
       return namesOfList(held.objects);
     case 'sync':
@@ -232,14 +308,24 @@ async function tenantEntries(config: ReplacedConfig): Promise<TenantNames> {
   if (config === 'sync') return tenantMappings();
   let entity: IdObjectSkeletonInterface;
   try {
-    entity = await frodo.idm.config.readConfigEntity(
-      REPLACED_CONFIG_IDS[config]
-    );
+    entity = await frodo.idm.config.readConfigEntity(configIdOf(config));
   } catch (error) {
     if (!isNotFoundError(error)) throw error;
     return { names: [], unnamed: 0 };
   }
   return entriesOf(config, entity);
+}
+
+/**
+ * Which realm a configuration belongs to, for the warning: most belong to none.
+ * @param {ReplacedConfig} config the configuration
+ * @returns {string} the words after the host, empty for a configuration of no realm
+ */
+function whereOf(config: ReplacedConfig): string {
+  if (config === 'themes') return ' (every realm)';
+  if (kindOf(config) !== 'orgPrivileges') return '';
+  if (config === 'privileges') return ' (realm /)';
+  return ` (realm ${printable(config.slice(0, -'OrgPrivileges'.length))})`;
 }
 
 /**
@@ -252,13 +338,14 @@ function replacementOf(
   config: ReplacedConfig,
   { source, inSource }: ReplacementSource
 ): Replacement {
-  const words = WORDS[config];
+  const words = WORDS[kindOf(config)];
   return {
     noun: words.noun,
     unnamedNoun: words.unnamedNoun,
     source,
     inSource,
-    heading: words.heading(source),
+    heading: words.heading(source, configIdOf(config)),
+    where: whereOf(config),
     readTenant: () => tenantEntries(config),
     readFailed: words.readFailed,
   };
@@ -374,7 +461,7 @@ export async function guardOfConfigFile(
   guard: ReplacementGuard
 ): Promise<'go' | 'preview' | 'refused'> {
   if (guard.yes && !guard.dryRun) return 'go';
-  const id = REPLACED_CONFIG_IDS[config];
+  const id = configIdOf(config);
   let data: unknown;
   let problem: string | undefined;
   try {
@@ -393,7 +480,10 @@ export async function guardOfConfigFile(
   if (problem) {
     // the push says why, and sends nothing
     if (!guard.dryRun) return 'go';
-    printError(new Error(problem), `Error importing ${WORDS[config].noun}s`);
+    printError(
+      new Error(problem),
+      `Error importing ${WORDS[kindOf(config)].noun}s`
+    );
     return 'refused';
   }
   return guardOfConfigWrites(

@@ -125,6 +125,8 @@ const REPLACING_STEPS = [
   'connector-mappings',
   'kba',
   'managed-objects',
+  'org-privileges',
+  'connector-servers',
   'terms-and-conditions',
 ];
 

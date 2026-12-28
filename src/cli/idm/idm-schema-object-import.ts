@@ -37,7 +37,7 @@ export default function setup() {
   program
     .summary('Import IDM managed object schema definition.')
     .description(
-      'Import IDM managed object schema definition.\n\nWith -f and -D the managed configuration is written as a whole, so the managed object types that the import lacks are deleted (with -D every other configuration of the directory is written too, so what it lacks of the lists in them is deleted: connector mappings, themes, terms and conditions versions and security questions). When the tenant holds something that the import would delete, a terminal is asked first, before anything is sent; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import IDM managed object schema definition.\n\nWith -f and -D the managed configuration is written as a whole, so the managed object types that the import lacks are deleted (with -D every other configuration of the directory is written too, so what it lacks of the lists in them is deleted: connector mappings, themes, terms and conditions versions, security questions, connector servers and organization privileges). When the tenant holds something that the import would delete, a terminal is asked first, before anything is sent; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
     )
     .addOption(new Option('-f, --file [file]', 'Import file.'))
     .addOption(

@@ -90,6 +90,8 @@ import {
 import {
   configManagerExportOrgPrivileges,
   configManagerImportOrgPrivileges,
+  guardPushOfAllOrgPrivileges,
+  previewPushOfAllOrgPrivileges,
 } from './FrConfigOrgPrivilegesOps';
 import {
   configManagerExportPasswordPolicy,
@@ -254,7 +256,8 @@ const managedReplacementGuard = (
 
 /**
  * The `preflight` and the `dryRun` of a step that pushes one file that replaces a configuration which holds a list (the
- * security questions, the terms and conditions): the run asks before the first step writes, as for the managed objects.
+ * security questions, the terms and conditions, the connector servers): the run asks before the first step writes, as for the
+ * managed objects.
  * @param {ReplacedConfig} config the configuration
  * @param {string} file the file that the step pushes
  * @returns {Pick<AllStep, 'preflight' | 'dryRun'>} the two functions of the step
@@ -488,6 +491,8 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
       configManagerExportOrgPrivileges(undefined, false, options.realm),
     import: () => configManagerImportOrgPrivileges(),
     reads: readsPaths('org-privileges'),
+    preflight: (options) => guardPushOfAllOrgPrivileges({ yes: options.yes }),
+    dryRun: () => previewPushOfAllOrgPrivileges(),
   }),
   'password-policy': staticSteps('password-policy', {
     export: (options) => configManagerExportPasswordPolicy(options.realm),
@@ -512,6 +517,10 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
         'connector servers'
       ),
     reads: readsPaths(
+      'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
+    ),
+    ...replacingFile(
+      'connectorServers',
       'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
     ),
   }),

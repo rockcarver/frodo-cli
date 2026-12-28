@@ -11,7 +11,7 @@ export default function setup() {
   program
     .summary('Import raw configurations.')
     .description(
-      'Import raw configurations.\n\nEach configuration is written as its file holds it, so what the file of openidm/config/managed, sync, ui/themerealm, selfservice.terms or selfservice.kba lacks of its list (managed object types, connector mappings, themes, terms and conditions versions, security questions) is deleted: when the tenant holds something that a file would delete, a terminal is asked first, before anything is written, and the answer no sends nothing at all; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import raw configurations.\n\nEach configuration is written as its file holds it, so what the file of openidm/config/managed, sync, ui/themerealm, selfservice.terms, selfservice.kba, provisioner.openicf.connectorinfoprovider, privilegeAssignments, privileges or <realm>OrgPrivileges lacks of its list (managed object types, connector mappings, themes, terms and conditions versions, security questions, connector servers, organization privileges) is deleted: when the tenant holds something that a file would delete, a terminal is asked first, before anything is written, and the answer no sends nothing at all; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
     )
     .addOption(
       new Option(

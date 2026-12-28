@@ -104,6 +104,8 @@ A push writes what the tree holds and does not delete an object because the tree
 - `push connector-mappings` without `-i`: connector mappings.
 - `push kba`: security questions.
 - `push terms-and-conditions`: versions of the terms and conditions.
+- `push connector-servers`: remote connector servers, clients and their groups.
+- `push org-privileges`: the privilege assignments and privileges that a file lacks.
 
 Each is also a step of `push all-static`. `push raw` does the same with a file of one of these configurations, or of `ui/themerealm` (themes), and `idm import`, `idm schema object import` and `config import` with what they import. All of them ask first when the tenant holds something that would be deleted, as [above](#exit-codes-and-confirmations).
 

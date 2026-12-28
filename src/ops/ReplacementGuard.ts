@@ -1,4 +1,8 @@
-import { type FileSetReader, type PushOutcome } from '@rockcarver/frodo-lib';
+import {
+  state,
+  type FileSetReader,
+  type PushOutcome,
+} from '@rockcarver/frodo-lib';
 import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
 import { printable } from '../utils/PlainName';
 import { printError, printMessage } from '../utils/terminal/Console';
@@ -46,6 +50,11 @@ export type Replacement = {
   inSource: string;
   /** The first line of the plan. */
   heading: string;
+  /**
+   * What the warning says after the host, when the configuration belongs to one realm or to every realm: ` (realm alpha)`.
+   * Most configurations of Identity Management belong to no realm, so the realm of the command line is never named.
+   */
+  where?: string;
   /** Reads the names of the entries of the tenant; throws if the configuration cannot be read. */
   readTenant: () => Promise<TenantNames>;
   /** The header of the error of a configuration that cannot be read. */
@@ -158,10 +167,12 @@ export async function guardOfReplacement(
   const count = deleted.length + unnamed;
   // a file that gives no name fails the replacement by itself, and nothing is sent: no question is worth asking
   if (count === 0 || unusable.length > 0) return 'go';
+  const what = `${count} ${replacement.noun}${count === 1 ? '' : 's'} that the tenant holds and the ${replacement.source} lacks (${inWords})`;
   if (
     !(await confirmBulkDelete({
-      what: `${count} ${replacement.noun}${count === 1 ? '' : 's'} that the tenant holds and the ${replacement.source} lacks (${inWords})`,
+      what,
       showPlan,
+      warning: `This permanently deletes ${what} from ${state.getHost()}${replacement.where ?? ''}.`,
     }))
   ) {
     printMessage('Nothing was sent.', 'info');

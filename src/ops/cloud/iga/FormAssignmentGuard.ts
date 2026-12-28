@@ -1,4 +1,8 @@
-import { frodo, type WorkflowExportInterface } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  state,
+  type WorkflowExportInterface,
+} from '@rockcarver/frodo-lib';
 import { confirmBulkDelete } from '../../../utils/BulkDeleteGuard';
 import { printable } from '../../../utils/PlainName';
 import { printError, printMessage } from '../../../utils/terminal/Console';
@@ -184,10 +188,13 @@ export async function guardOfFormAssignments(
     return 'preview';
   }
   if (gone.length === 0) return 'go';
+  const what = `${gone.length} request form assignment${gone.length === 1 ? '' : 's'} whose workflow or node is gone after the import of the ${source} (${list})`;
   if (
     !(await confirmBulkDelete({
-      what: `${gone.length} request form assignment${gone.length === 1 ? '' : 's'} whose workflow or node is gone after the import of the ${source} (${list})`,
+      what,
       showPlan,
+      // workflows and request forms belong to no realm
+      warning: `This permanently deletes ${what} from ${state.getHost()}.`,
     }))
   ) {
     printMessage('Nothing was sent.', 'info');
