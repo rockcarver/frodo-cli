@@ -67,6 +67,7 @@ import { applyEscapeSequenceTimeout } from './utils/interactive/EscapeSequenceTi
 // The double-ESC exit-all unwind signal (consumers throw it; the
 // top-level catch below ends the session on it).
 import { EXIT_ALL_SIGNAL } from './utils/interactive/ExitAll';
+import { reportNamesTakenFromEnvironment } from './utils/operation/EnvironmentNames';
 import {
   activatePersistedTheme,
   ensureThemeDetectedIfNeeded,
@@ -202,6 +203,8 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     // (commander skips it), so an indicator the action left open would stay on
     // the screen and keep the render loop, and with it the process, alive.
     cleanupProgressIndicators();
+    // nor the postAction hook's report of what was taken from the environment
+    reportNamesTakenFromEnvironment();
     // The double-ESC exit-all unwind (docs/INTERACTIVE-COMMANDS.md): the
     // gesture's consumers throw EXIT_ALL_SIGNAL from any nesting depth;
     // reaching this handler IS the unwind -- the session simply ends

@@ -1,0 +1,199 @@
+import { jest } from '@jest/globals';
+
+/**
+ * With prompting turned off (FRODO_NO_PROMPT or --no-prompt) frodo does not go
+ * on from a service account or a browser session to the user name and password
+ * of the connection, and asks for no code:
+ *
+ * - the login itself is untouched, and so is a login with a user name and
+ *   password from the start (it asks for its code as before);
+ * - a library with the switch `setAllowUserLoginEscalation` decides this
+ *   itself, so its ladder is left alone;
+ * - for a library without it, the step to the user login is taken off the
+ *   ladder after the sign-in;
+ * - the second factor callback asks for no code on a user login that follows
+ *   another sign-in, also when a refresh of the token put the ladder back.
+ *
+ * NoPromptUserLoginFakeTenant.test.js runs the real CLI against a fake tenant.
+ */
+
+const frodoGetTokens = jest.fn();
+const printMessage = jest.fn();
+const question = jest.fn(() => '123456');
+const ladder = jest.fn(async () => true);
+let handler;
+let source;
+let held;
+
+const state = {
+  getHost: () => 'https://openam-zion.example.com/am',
+  getRealm: () => 'alpha',
+  getDeploymentType: () => 'cloud',
+  getActiveCredentialSource: () => source,
+  getUsername: () => held,
+  getPassword: () => held,
+  getPrivilegeEscalationHandler: () => handler,
+  setPrivilegeEscalationHandler: (next) => {
+    handler = next;
+  },
+};
+
+jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class extends Error {},
+  frodo: {
+    login: { getTokens: frodoGetTokens, getTokensInteractive: jest.fn() },
+    utils: {
+      constants: { DEPLOYMENT_TYPES: ['classic', 'cloud', 'forgeops'] },
+    },
+  },
+  state,
+}));
+jest.unstable_mockModule('open', () => ({ default: jest.fn() }));
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
+  printMessage,
+  printError: jest.fn(),
+  verboseMessage: jest.fn(),
+}));
+jest.unstable_mockModule('../../src/utils/Prompt', () => ({ question }));
+jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({
+  canPrompt: () => false,
+}));
+jest.unstable_mockModule(
+  '../../src/utils/interactive/ActiveActionCommandState',
+  () => ({ getActiveActionCommand: () => undefined })
+);
+jest.unstable_mockModule(
+  '../../src/utils/interactive/AuthoringPrintState',
+  () => ({
+    noteAuthSucceeded: jest.fn(),
+    flushAuthoringPrint: jest.fn(),
+    revokeAuthoringPrint: jest.fn(),
+  })
+);
+jest.unstable_mockModule('../../src/utils/interactive/EntityPickers', () => ({
+  resolveFamilyEntityPicks: jest.fn(async () => true),
+  getEntityPicks: () => [],
+}));
+
+const { getTokens } = await import('../../src/ops/AuthenticateOps.ts');
+const { resetNeverPromptForTests, setNeverPrompt } =
+  await import('../../src/utils/interactive/PromptOptOut.ts');
+
+const before = process.env.FRODO_NO_PROMPT;
+let callback;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  delete process.env.FRODO_NO_PROMPT;
+  resetNeverPromptForTests();
+  handler = ladder;
+  source = 'svcacct';
+  held = 'someone';
+  state.setAllowUserLoginEscalation = undefined;
+  frodoGetTokens.mockImplementation(async (...args) => {
+    callback = args[3];
+    handler = ladder;
+    return { subject: 'someone' };
+  });
+});
+
+afterAll(() => {
+  resetNeverPromptForTests();
+  if (before === undefined) delete process.env.FRODO_NO_PROMPT;
+  else process.env.FRODO_NO_PROMPT = before;
+});
+
+const codeCallback = () => ({
+  type: 'NameCallback',
+  input: [{ name: 'IDToken1', value: '' }],
+  output: [{ name: 'prompt', value: 'Enter verification code' }],
+});
+
+const optOuts = [
+  ['FRODO_NO_PROMPT', () => (process.env.FRODO_NO_PROMPT = '1')],
+  ['--no-prompt', () => setNeverPrompt()],
+];
+
+describe.each(optOuts)('with %s', (_name, optOut) => {
+  beforeEach(() => optOut());
+
+  it('takes the user login off the ladder of a service account, and says why once', async () => {
+    await getTokens();
+
+    expect(await handler(new Error('refused'))).toBe(false);
+    expect(await handler(new Error('refused'))).toBe(false);
+    expect(ladder).not.toHaveBeenCalled();
+    expect(printMessage).toHaveBeenCalledTimes(1);
+    expect(printMessage.mock.calls[0][0]).toContain('FRODO_NO_PROMPT');
+    expect(printMessage.mock.calls[0][1]).toBe('warn');
+  });
+
+  it('says nothing when there is no user name and password to leave unused', async () => {
+    held = undefined;
+    await getTokens();
+
+    expect(await handler(new Error('refused'))).toBe(false);
+    expect(printMessage).not.toHaveBeenCalled();
+  });
+
+  it('lets a browser session still go on to a service account', async () => {
+    source = 'browser';
+    await getTokens();
+    const error = new Error('refused');
+
+    expect(await handler(error)).toBe(true);
+    expect(ladder).toHaveBeenCalledWith(error);
+  });
+
+  it.each(['user', 'amster', undefined])(
+    'leaves the ladder of a session of %s alone',
+    async (other) => {
+      source = other;
+      await getTokens();
+
+      expect(handler).toBe(ladder);
+    }
+  );
+
+  it('leaves the ladder to a library that has the switch', async () => {
+    state.setAllowUserLoginEscalation = jest.fn();
+    await getTokens();
+
+    expect(handler).toBe(ladder);
+  });
+
+  it.each(['svcacct', 'browser'])(
+    'asks for no code on a user login that follows a sign-in of %s',
+    async (first) => {
+      source = first;
+      await getTokens();
+
+      expect(() => callback(codeCallback())).toThrow('FRODO_NO_PROMPT');
+      expect(question).not.toHaveBeenCalled();
+    }
+  );
+
+  it('asks for the code of a login with a user name and password from the start', async () => {
+    // the callback runs during the login, when no sign-in is made yet
+    frodoGetTokens.mockImplementation(async (...args) => {
+      args[3](codeCallback());
+      source = 'user';
+      return { subject: 'someone' };
+    });
+    source = undefined;
+
+    await getTokens();
+
+    expect(question).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('with prompting not turned off', () => {
+  it('leaves the ladder alone and asks for the code', async () => {
+    await getTokens();
+
+    expect(handler).toBe(ladder);
+    callback(codeCallback());
+    expect(question).toHaveBeenCalledTimes(1);
+  });
+});

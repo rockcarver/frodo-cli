@@ -375,6 +375,11 @@ non-interactively instead of blocking on a prompt editor no pipeline can
 answer. (Piped/non-TTY runs are non-interactive regardless, but CI
 runners with pseudo-TTYs do present a terminal -- do not rely on it.)
 
+With either of the two, a command also does not go on from a service account
+to the user name and password of the connection when the service account lacks
+a permission, because that login may ask for a code: it fails and says which
+permission is missing. Give the service account what the job needs.
+
 ### Node.js Versions
 
 | Node.js |        0.x         |        1.x         |        2.x         |        3.x.        |    . _**4.x**_     |        5.x         |

@@ -32,6 +32,7 @@ import {
   unsupportedDeploymentTypeMessage,
 } from '../utils/interactive/PassLogin';
 import { canPrompt } from '../utils/interactive/PromptGateState';
+import { promptingOptedOut } from '../utils/interactive/PromptOptOut';
 import { question } from '../utils/Prompt';
 import { isTruthyOptInValue } from '../utils/settings/EnvFlags';
 import {
@@ -48,9 +49,31 @@ const { getTokens: _getTokens, getTokensInteractive: _getTokensInteractive } =
   frodo.login;
 const { DEPLOYMENT_TYPES } = frodo.utils.constants;
 
+/**
+ * The credential that the last sign-in of this command made use of, for the
+ * sign-ins that frodo goes on to by itself (see `keepToTheSignIn`).
+ */
+let signedInWith: string | undefined;
+
+/** Whether a user login now would be one that frodo went on to, from a service account or a browser session. */
+function isAfterAnotherSignIn(): boolean {
+  return signedInWith === 'svcacct' || signedInWith === 'browser';
+}
+
+/** The words for a user login that is not made, or not finished, because nobody is to be asked. */
+const NO_PROMPT_NO_USER_LOGIN =
+  'FRODO_NO_PROMPT (or --no-prompt) is set, so frodo does not go on to the user name and password of this connection, which may ask for a code.';
+
 const otpCallbackHandler: CallbackHandler = (callback: Callback) => {
   if (callback.type != 'NameCallback')
     throw new Error(`Unsupported callback: ${callback.type}`);
+  // Nobody is to be asked, and nobody chose this user login: no code is read.
+  // The library takes the error for a login that failed, so the call fails with
+  // its own error.
+  if (promptingOptedOut() && isAfterAnotherSignIn()) {
+    printMessage(NO_PROMPT_NO_USER_LOGIN, 'warn');
+    throw new Error(NO_PROMPT_NO_USER_LOGIN);
+  }
   printMessage(
     `Multi-factor authentication is enabled and required for this user.`
   );
@@ -251,6 +274,36 @@ export const cliBrowserLoginPromptHandler: BrowserLoginPromptHandler = async (
 };
 
 /**
+ * After a sign-in: with prompting turned off, a call that needs more rights
+ * than a service account or a browser session has does not go on to the user
+ * name and password, because that login may ask for a code. The library does
+ * this itself when it has the switch (`setAllowUserLoginEscalation`, set for
+ * every command); for a library without it the step is taken off its ladder
+ * here. A refresh of the token puts the ladder back, and `otpCallbackHandler`
+ * then still asks for no code.
+ */
+function keepToTheSignIn(): void {
+  signedInWith = state.getActiveCredentialSource?.();
+  if (!promptingOptedOut() || !isAfterAnotherSignIn()) return;
+  const { setAllowUserLoginEscalation } = state as {
+    setAllowUserLoginEscalation?: unknown;
+  };
+  if (setAllowUserLoginEscalation) return;
+  const ladder = state.getPrivilegeEscalationHandler?.();
+  if (!ladder) return;
+  let said = false;
+  state.setPrivilegeEscalationHandler(async (error) => {
+    // a browser session still goes on to a service account
+    if (state.getActiveCredentialSource() !== 'svcacct') return ladder(error);
+    if (!said && state.getUsername() && state.getPassword()) {
+      said = true;
+      printMessage(NO_PROMPT_NO_USER_LOGIN, 'warn');
+    }
+    return false;
+  });
+}
+
+/**
  * Logs in with the library, as every command does, and says who is logged in.
  * Throws what the library throws; the callers report it.
  * @param forceLoginAsUser the caller's own request to log in as a user (the global override is added here)
@@ -263,6 +316,7 @@ async function login(
   autoRefresh: boolean,
   types: string[]
 ): Promise<string> {
+  signedInWith = undefined;
   const tokens = await _getTokens(
     // The caller's own explicit request always wins; otherwise fall back
     // to the global --force-login-as-user/FRODO_FORCE_LOGIN_AS_USER
@@ -278,6 +332,7 @@ async function login(
     cliBrowserLoginPromptHandler,
     getCredentialOverride()
   );
+  keepToTheSignIn();
   verboseMessage(
     `Connected to ${removeUserInfo(state.getHost())} [${
       state.getRealm() ? state.getRealm() : 'root'
@@ -551,11 +606,13 @@ export async function getTokensInteractive(
   options: Omit<BrowserLoginOptions, 'promptHandler'>
 ): Promise<Tokens> {
   try {
+    signedInWith = undefined;
     const tokens = await _getTokensInteractive({
       ...options,
       useDeviceFlow: options.useDeviceFlow ?? getUseDeviceFlow(),
       promptHandler: cliBrowserLoginPromptHandler,
     });
+    keepToTheSignIn();
     verboseMessage(
       `Connected to ${removeUserInfo(state.getHost())} [${
         state.getRealm() ? state.getRealm() : 'root'
