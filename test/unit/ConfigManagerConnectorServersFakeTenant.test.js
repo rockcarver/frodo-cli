@@ -308,10 +308,16 @@ suite(
 
     const pull = (started, extra = [], options) =>
       cli(['config', 'pull', 'connector-servers', ...extra], started, options);
+    // -y for the pushes, which ask before they delete: the requests that these tests count are the ones of the push (the
+    // question and what it reads are ListReplacementGuardFakeTenant.test.js)
     const push = (started, extra = [], options) =>
-      cli(['config', 'push', 'connector-servers', ...extra], started, options);
+      cli(
+        ['config', 'push', 'connector-servers', '-y', ...extra],
+        started,
+        options
+      );
     const pushAllStatic = (started, extra = [], options) =>
-      cli(['config', 'push', 'all-static', ...extra], started, options);
+      cli(['config', 'push', 'all-static', '-y', ...extra], started, options);
 
     /** Every request of a run besides the login and the logout, as `METHOD path`. */
     const requestsOf = ({ record }) =>
@@ -560,7 +566,7 @@ suite(
           writeFile(ENTITY_TEXT);
 
           const { code, stdout, stderr } = await cli(
-            ['config-manager', 'push', 'remote-servers'],
+            ['config-manager', 'push', 'remote-servers', '-y'],
             started
           );
 

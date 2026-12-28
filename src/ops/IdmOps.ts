@@ -23,7 +23,9 @@ import {
 } from '../utils/Config';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
 import { idPath, nameInStem } from '../utils/ConfigTreePath';
+import { canPrompt } from '../utils/interactive/PromptGateState';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
 import {
   createObjectTable,
@@ -40,10 +42,18 @@ import {
   warnNotExtracted,
 } from './ExportSecretsOps';
 import {
+  configWritesOf,
+  guardOfConfigWrites,
+  sayWouldImport,
+  type ImportGate,
+  type ReplacementSource,
+} from './IdmReplacementGuard';
+import {
   getLegacyMappingsFromFiles,
   writeMappingJsonToDirectory,
   writeSyncJsonToDirectory,
 } from './MappingOps';
+import type { ReplacementGuard } from './ReplacementGuard';
 
 const {
   buildManagedObjectSchemaRelationshipPropertyPayload:
@@ -576,17 +586,101 @@ function singleImportCallback(): {
   };
 }
 
+/** Where the data of an import of one file comes from, in the words of a question. */
+function fileSource(filePath: string): ReplacementSource {
+  return { source: `file ${printable(filePath)}`, inSource: 'in the file' };
+}
+
+/**
+ * The configuration objects that an import of many writes: those that the entities file names, or all of them.
+ * @param {Record<string, unknown>} entities the objects, by id
+ * @param {string[]} wanted the ids of the entities file; empty for all
+ * @returns {Record<string, unknown>} the objects that are written
+ */
+function selectedEntities(
+  entities: Record<string, unknown>,
+  wanted: string[]
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(entities ?? {}).filter(
+      ([id]) => id !== 'meta' && (!wanted?.length || wanted.includes(id))
+    )
+  );
+}
+
+/**
+ * The gate of `idm schema object import`: it asks before the import deletes anything that the configuration that it writes
+ * holds (`guardOfConfigWrites`), and then, as it always did, before it changes the schema of a type. When nobody can be asked,
+ * both say what they found, so that nobody gives `-y` having seen one of them only. A dry run shows the plan and names the
+ * types whose schema the file defines, and asks nothing.
+ * @param {ReplacementGuard} guard what the command line said
+ * @returns {ImportGate} the gate
+ */
+export function schemaImportGate(guard: ReplacementGuard): ImportGate {
+  return async (entities, from) => {
+    const managed = entities.managed as
+      { objects?: { name: string; schema?: unknown }[] } | undefined;
+    const schemaTypes = getSchemaBearingObjectNames(managed?.objects || []);
+    warnSchemaChanges(schemaTypes);
+    const outcome = await guardOfConfigWrites(
+      configWritesOf(entities, from),
+      guard
+    );
+    // a person who said no is not asked a second question
+    if (guard.dryRun || (outcome === 'refused' && canPrompt())) return outcome;
+    if (
+      schemaTypes.length > 0 &&
+      !(await confirmSchemaChange(guard.yes === true))
+    ) {
+      printMessage('Import aborted.', 'warn');
+      return 'refused';
+    }
+    return outcome;
+  };
+}
+
+/**
+ * Says which managed object types an import defines the schema of.
+ * @param {string[]} names the types; nothing is said when there is none
+ */
+export function warnSchemaChanges(names: string[]): void {
+  if (names.length === 0) return;
+  printMessage(
+    '\nThis import defines the schema of the following managed object type(s), not just their configuration:',
+    'warn'
+  );
+  for (const name of names) {
+    printMessage(`  - ${name}`, 'warn');
+  }
+}
+
+/**
+ * The question about a change of the schema of a managed object type.
+ * @param {boolean} yes true if `-y` was given
+ * @returns {Promise<boolean>} true if the import may go on; a refusal has been printed otherwise
+ */
+export function confirmSchemaChange(yes: boolean): Promise<boolean> {
+  return confirmChange({
+    question:
+      '\nSchema changes affect every existing and future record of that managed object type. Continue?',
+    yes,
+    hint: 'Pass -y/--yes to proceed with this schema change non-interactively.',
+  });
+}
+
 /**
  * Import an IDM configuration object by id from file.
  * @param {string} entityId the configuration object to import
  * @param {string} file optional file to import
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importConfigEntityByIdFromFile(
   entityId: string,
   file?: string,
-  validate: boolean = false
+  validate: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   try {
     if (!file) {
@@ -629,6 +723,18 @@ export async function importConfigEntityByIdFromFile(
       }
     }
 
+    if (gate) {
+      const written = Object.fromEntries(
+        Object.entries(importData.idm ?? {}).filter(([id]) => id === entityId)
+      );
+      const outcome = await gate(written, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(written));
+        return true;
+      }
+    }
+
     const imported = singleImportCallback();
     await importConfigEntities(
       importData,
@@ -655,12 +761,14 @@ export async function importConfigEntityByIdFromFile(
  * which entity it is with its `_id`. When both are given, they must agree.
  * @param {string} file the file to import. Default: `<id>.json`, see {@link getRawConfigEntityFilename}
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importRawConfigEntityFromFile(
   entityId?: string,
   file?: string,
-  validate: boolean = false
+  validate: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   let filePath: string;
   let indicatorId: string;
@@ -704,6 +812,15 @@ export async function importRawConfigEntityFromFile(
       );
     }
     const entity = { ...parsed, _id: id } as IdObjectSkeletonInterface;
+
+    if (gate) {
+      const outcome = await gate({ [id]: entity }, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport([id]);
+        return true;
+      }
+    }
 
     indicatorId = createProgressIndicator(
       'indeterminate',
@@ -769,21 +886,25 @@ export async function deleteConfigEntityById(
  * Import first IDM configuration object from file.
  * @param {string} file optional file to import
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importFirstConfigEntityFromFile(
   file: string,
-  validate: boolean = false
+  validate: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const filePath = getFilePath(file);
   let indicatorId: string;
-  try {
-    indicatorId = createProgressIndicator(
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
       'indeterminate',
       0,
       `Importing ${filePath}...`
     );
-
+  };
+  try {
     const fileData = fs.readFileSync(
       path.resolve(process.cwd(), filePath),
       'utf8'
@@ -796,6 +917,7 @@ export async function importFirstConfigEntityFromFile(
       .map(([, val]) => val) as IdObjectSkeletonInterface[];
 
     if (allEntities.length === 0) {
+      startIndicator();
       stopProgressIndicator(indicatorId, `No items to import.`, 'success');
       return true;
     }
@@ -828,6 +950,16 @@ export async function importFirstConfigEntityFromFile(
       ]);
     }
 
+    if (gate) {
+      const outcome = await gate(importData.idm, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(importData.idm));
+        return true;
+      }
+    }
+
+    startIndicator();
     const imported = singleImportCallback();
     await importConfigEntities(
       importData,
@@ -847,6 +979,7 @@ export async function importFirstConfigEntityFromFile(
     );
     return !imported.failed();
   } catch (error) {
+    startIndicator();
     stopProgressIndicator(indicatorId, `Error importing ${filePath}.`, 'fail');
     printError(error);
   }
@@ -862,29 +995,47 @@ export async function importFirstConfigEntityFromFile(
  * @param {string} entitiesFile JSON file that specifies the config entities to export/import
  * @param {boolean} validate True to validate script hooks. Default: false
  * @param {boolean} allowFailures true to report entities that could not be imported but still succeed. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importAllConfigEntitiesFromFile(
   file: string,
   entitiesFile?: string,
   validate: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'config entity', allowFailures });
   let indicatorId: string;
   let filePath;
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
+      'indeterminate',
+      0,
+      `Importing config entities from ${filePath}...`
+    );
+  };
   try {
     filePath = getFilePath(file);
     const baseDir = path.dirname(filePath);
     const importData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     assertIdmExport(importData, filePath, undefined, 'all');
     resolveAllExtractedScriptsForImport(importData, baseDir);
-    indicatorId = createProgressIndicator(
-      'indeterminate',
-      0,
-      `Importing config entities from ${filePath}...`
-    );
     const options = getIdmImportExportOptions(entitiesFile);
+    if (gate) {
+      const written = selectedEntities(
+        importData.idm,
+        options.entitiesToExportOrImport
+      );
+      const outcome = await gate(written, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(written));
+        return run.finish();
+      }
+    }
+    startIndicator();
     await importConfigEntities(
       importData as ConfigEntityExportInterface,
       undefined,
@@ -904,6 +1055,7 @@ export async function importAllConfigEntitiesFromFile(
     return run.finish();
   } catch (error) {
     // not an item failure: the file could not be read or the import could not start
+    startIndicator();
     stopProgressIndicator(
       indicatorId,
       `Error importing config entities from ${filePath}.`,
@@ -944,11 +1096,13 @@ export function getSchemaBearingObjectNames(
  * Import an individual managed object from a file
  * @param {string} file the file containing the managed object
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {boolean} dryRun True to send nothing and say what would be imported. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importManagedObjectFromFile(
   file: string,
-  validate: boolean = false
+  validate: boolean = false,
+  dryRun: boolean = false
 ): Promise<boolean> {
   let indicatorId: string;
   let filePath: string;
@@ -958,6 +1112,13 @@ export async function importManagedObjectFromFile(
     const importData = JSON.parse(fileData);
     const baseDir = path.dirname(filePath);
     resolveAllExtractedScriptsForImport(importData, baseDir);
+    if (dryRun) {
+      printMessage(
+        `Dry run: nothing was sent. The import would merge the managed object type ${printable(importData.name)} into the managed configuration; no type is deleted.`,
+        'info'
+      );
+      return true;
+    }
     indicatorId = createProgressIndicator(
       'indeterminate',
       0,
@@ -2835,22 +2996,45 @@ export async function deleteManagedObjectTypeCli(
 export async function importAllConfigEntitiesFromFiles(
   entitiesFile?: string,
   validate: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'config entity', allowFailures });
   let indicatorId: string;
   const baseDirectory = getWorkingDirectory();
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
+      'indeterminate',
+      0,
+      `Importing config entities from ${baseDirectory}...`
+    );
+  };
   try {
     const importData = await getIdmImportDataFromIdmDirectory(
       baseDirectory,
       run
     );
-    indicatorId = createProgressIndicator(
-      'indeterminate',
-      0,
-      `Importing config entities from ${baseDirectory}...`
-    );
     const options = getIdmImportExportOptions(entitiesFile);
+    if (gate) {
+      const written = selectedEntities(
+        importData.idm,
+        options.entitiesToExportOrImport
+      );
+      const outcome = await gate(written, {
+        source: `directory ${printable(baseDirectory)}`,
+        inSource: 'in the directory',
+      });
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(written));
+        return run.finish();
+      }
+      if (outcome === 'refused') {
+        if (run.hasFailures) run.finish();
+        return false;
+      }
+    }
+    startIndicator();
     await importConfigEntities(
       importData as ConfigEntityExportInterface,
       undefined,
@@ -2870,6 +3054,7 @@ export async function importAllConfigEntitiesFromFiles(
     return run.finish();
   } catch (error) {
     // not an item failure: the directory could not be read or the import could not start
+    startIndicator();
     stopProgressIndicator(
       indicatorId,
       `Error importing config entities from ${baseDirectory}.`,

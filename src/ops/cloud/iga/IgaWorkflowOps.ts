@@ -18,6 +18,7 @@ import {
   printDryRunDelete,
 } from '../../../utils/operation/DeletePreview';
 import { OperationRun } from '../../../utils/OperationRun';
+import { printable } from '../../../utils/PlainName';
 import c from '../../../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
@@ -32,8 +33,13 @@ import {
 import { readWithoutEncryptionNotice } from '../../../utils/terminal/ExportNotice';
 import * as EmailTemplate from '../../EmailTemplateOps';
 import { isEncryptedSecret, warnNotExtracted } from '../../ExportSecretsOps';
+import type { ReplacementGuard } from '../../ReplacementGuard';
 import { isScriptExtracted } from '../../ScriptOps';
 import { errorHandler } from '../../utils/OpsUtils';
+import {
+  guardOfFormAssignments,
+  type WorkflowImport,
+} from './FormAssignmentGuard';
 import * as Event from './IgaEventOps';
 
 const { getTypedFilename, getFilePath, getWorkingDirectory } = frodo.utils;
@@ -371,6 +377,21 @@ export async function exportWorkflowsToFiles(
 }
 
 /**
+ * The end of an import that was not made: a dry run says which workflows it would write.
+ * @param {'preview' | 'refused'} outcome what the guard answered
+ * @param {string[]} ids the workflows of the import
+ * @returns {boolean} true for a dry run
+ */
+function saidDryRun(outcome: 'preview' | 'refused', ids: string[]): boolean {
+  if (outcome === 'refused') return false;
+  printMessage(
+    `Dry run: nothing was sent. The import would write these workflows: ${ids.map(printable).join(', ') || 'none'}. What else it imports (its dependencies) was not checked.`,
+    'info'
+  );
+  return true;
+}
+
+/**
  * Import a workflow from file
  * @param {string} workflowId workflow id
  * @param {string} file import file name
@@ -382,16 +403,29 @@ export async function importWorkflowFromFile(
   file: string,
   options: WorkflowImportOptions = {
     deps: true,
-  }
+  },
+  guard?: ReplacementGuard
 ): Promise<boolean> {
   let indicatorId: string;
-  try {
-    indicatorId = createProgressIndicator(
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
       'indeterminate',
       0,
       'Importing workflow...'
     );
+  };
+  try {
     const importData = getWorkflowExportFromFile(getFilePath(file));
+    if (guard) {
+      const outcome = await guardOfFormAssignments(
+        [{ data: importData, workflowId }],
+        guard,
+        `file ${printable(file)}`
+      );
+      if (outcome !== 'go') return saidDryRun(outcome, [workflowId]);
+    }
+    startIndicator();
     updateProgressIndicator(indicatorId, 'Importing workflow...');
     await importWorkflows(workflowId, importData, options);
     stopProgressIndicator(
@@ -401,6 +435,7 @@ export async function importWorkflowFromFile(
     );
     return true;
   } catch (error) {
+    startIndicator();
     stopProgressIndicator(
       indicatorId,
       `Error importing workflow ${workflowId}`,
@@ -420,6 +455,7 @@ export async function importWorkflowFromFile(
  * @param {String} file file name
  * @param {WorkflowImportOptions} options import options
  * @param {boolean} allowFailures true to report workflows that could not be imported but still succeed. Default: false
+ * @param {ReplacementGuard} guard optional: what the command line said (`-y`, `-d`). Default: nothing is asked
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function importWorkflowsFromFile(
@@ -427,17 +463,32 @@ export async function importWorkflowsFromFile(
   options: WorkflowImportOptions = {
     deps: true,
   },
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  guard?: ReplacementGuard
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'workflow', allowFailures });
   let indicatorId: string;
-  try {
-    indicatorId = createProgressIndicator(
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
       'indeterminate',
       0,
       'Importing workflows...'
     );
+  };
+  try {
     const importData = getWorkflowExportFromFile(getFilePath(file));
+    if (guard) {
+      const outcome = await guardOfFormAssignments(
+        [{ data: importData }],
+        guard,
+        `file ${printable(file)}`
+      );
+      if (outcome !== 'go') {
+        return saidDryRun(outcome, Object.keys(importData.workflow));
+      }
+    }
+    startIndicator();
     updateProgressIndicator(indicatorId, 'Importing workflows...');
     await importWorkflows(undefined, importData, options, run.resultCallback());
     stopProgressIndicator(
@@ -450,6 +501,7 @@ export async function importWorkflowsFromFile(
     return run.finish();
   } catch (error) {
     // not an item failure: the file could not be read or the workflows of the tenant not be listed
+    startIndicator();
     stopProgressIndicator(indicatorId, `Error importing workflow(s).`, 'fail');
     printError(error, `Error importing workflow(s) from file ${file}`);
     if (run.hasFailures) run.finish();
@@ -464,13 +516,15 @@ export async function importWorkflowsFromFile(
  * directory that cannot be read fails the command whatever `--allow-failures` says.
  * @param {WorkflowImportOptions} options import options
  * @param {boolean} allowFailures true to report workflows that could not be imported but still succeed. Default: false
+ * @param {ReplacementGuard} guard optional: what the command line said (`-y`, `-d`). Default: nothing is asked
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function importWorkflowsFromFiles(
   options: WorkflowImportOptions = {
     deps: true,
   },
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  guard?: ReplacementGuard
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'workflow', allowFailures });
   let indicatorId: string;
@@ -479,6 +533,32 @@ export async function importWorkflowsFromFiles(
     const workflowFiles = names.filter((name) =>
       name.toLowerCase().endsWith('.workflow.json')
     );
+    if (guard) {
+      // every file is read before anything is asked or sent; a file that cannot be read is told by the import of it
+      const imports: WorkflowImport[] = [];
+      for (const file of workflowFiles) {
+        try {
+          imports.push({ data: getWorkflowExportFromFile(getFilePath(file)) });
+        } catch (error) {
+          if (guard.dryRun) {
+            printError(error, `Error importing workflows from ${file}`);
+            run.recordFailure(file, error);
+          }
+        }
+      }
+      const outcome = await guardOfFormAssignments(
+        imports,
+        guard,
+        `directory ${printable(getWorkingDirectory())}`
+      );
+      if (outcome !== 'go') {
+        const said = saidDryRun(
+          outcome,
+          imports.flatMap(({ data }) => Object.keys(data.workflow))
+        );
+        return outcome === 'preview' ? run.finish() : said;
+      }
+    }
     indicatorId = createProgressIndicator(
       'determinate',
       workflowFiles.length,
@@ -529,19 +609,32 @@ export async function importFirstWorkflowFromFile(
   file: string,
   options: WorkflowImportOptions = {
     deps: true,
-  }
+  },
+  guard?: ReplacementGuard
 ): Promise<boolean> {
   let indicatorId: string;
-  try {
-    indicatorId = createProgressIndicator(
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
       'indeterminate',
       0,
       'Importing workflow...'
     );
+  };
+  try {
     const importData = getWorkflowExportFromFile(getFilePath(file));
     const ids = Object.keys(importData.workflow);
     if (ids.length === 0)
       throw new FrodoError(`No workflows found in import data`);
+    if (guard) {
+      const outcome = await guardOfFormAssignments(
+        [{ data: importData, workflowId: ids[0] }],
+        guard,
+        `file ${printable(file)}`
+      );
+      if (outcome !== 'go') return saidDryRun(outcome, [ids[0]]);
+    }
+    startIndicator();
     await importWorkflows(ids[0], importData, options);
     stopProgressIndicator(
       indicatorId,
@@ -550,6 +643,7 @@ export async function importFirstWorkflowFromFile(
     );
     return true;
   } catch (error) {
+    startIndicator();
     stopProgressIndicator(
       indicatorId,
       `Error importing workflow from ${file}`,

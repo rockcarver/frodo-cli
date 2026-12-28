@@ -18,11 +18,11 @@ import {
  * it, and this type is the one that still calls the function, so the rules are
  * tested here, in the last describe block; what is specific to this type is
  * what the type gives that function:
- * - the publishers of a realm are the agents of the realm whose `_type` is
- *   `SoftwarePublisher`, and an agent of another type is never listed, so never
- *   deleted;
- * - a publisher is deleted with the generic delete of the library by its id (the
- *   library has no module of its own for the type);
+ * - the publishers of a realm are what the software publisher module of the
+ *   library lists (`frodo.oauth2oidc.publisher`), and an agent of another type is
+ *   not one of them, so never deleted;
+ * - a publisher is deleted with that module by its id (the generic agent
+ *   functions do not handle the type);
  * - a realm that does not offer the type has nothing to delete, and with a name
  *   it is a failure;
  * - the plan says what the deletion does to the registrations.
@@ -55,9 +55,9 @@ class FrodoError extends Error {
   }
 }
 
-const readAgents = jest.fn();
-const readAgentTypes = jest.fn();
-const deleteAgent = jest.fn();
+const readSoftwarePublishers = jest.fn();
+const isSoftwarePublisherAvailable = jest.fn();
+const deleteSoftwarePublisher = jest.fn();
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError,
@@ -89,14 +89,18 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       readRealms: jest.fn(async () => world.realms.map((name) => ({ name }))),
     },
     agent: {
-      readAgents,
-      readAgentTypes,
-      deleteAgent,
       importAgent: jest.fn(),
       readAgentByTypeAndId: jest.fn(),
     },
     // the issuer module that the kind takes its key set check from reads this at import
-    oauth2oidc: { issuer: {} },
+    oauth2oidc: {
+      issuer: {},
+      publisher: {
+        readSoftwarePublishers,
+        isSoftwarePublisherAvailable,
+        deleteSoftwarePublisher,
+      },
+    },
   },
 }));
 
@@ -133,30 +137,28 @@ beforeEach(() => {
     listFails: new Set(),
     deleteFails: new Map(),
   };
-  readAgentTypes.mockReset().mockImplementation(async () => world.types);
-  readAgents.mockReset().mockImplementation(async (globalConfig) => {
-    expect(globalConfig).toBe(false);
+  isSoftwarePublisherAvailable
+    .mockReset()
+    .mockImplementation(async () => world.types.includes('SoftwarePublisher'));
+  readSoftwarePublishers.mockReset().mockImplementation(async () => {
     if (world.listFails.has(currentRealm)) {
       throw new FrodoError(
-        `Error reading ${currentRealm} realm agents`,
+        `Error reading ${currentRealm} realm software publishers`,
         new Error('the server answered 500')
       );
     }
-    return [
-      ...(world.others[currentRealm] ?? []),
-      ...(world.publishers[currentRealm] ?? []).map((id) => ({
-        _id: id,
-        _type: TYPE,
-      })),
-    ];
+    return (world.publishers[currentRealm] ?? []).map((id) => ({
+      _id: id,
+      _type: TYPE,
+    }));
   });
-  deleteAgent.mockReset().mockImplementation(async (id) => {
+  deleteSoftwarePublisher.mockReset().mockImplementation(async (id) => {
     const failure = world.deleteFails.get(`${currentRealm}/${id}`);
     // an error is thrown as it is (a raw HTTP error), a text is the cause of a FrodoError
     if (failure instanceof Error) throw failure;
     if (failure) {
       throw new FrodoError(
-        `Error deleting ${currentRealm} realm agent ${id}`,
+        `Error deleting ${currentRealm} realm software publisher ${id}`,
         new Error(failure)
       );
     }
@@ -187,8 +189,8 @@ describe('deleting all software publishers', () => {
     expect(output()).toContain(
       'Deleted software publisher: bravo/matrix-publisher'
     );
-    expect(deleteAgent).not.toHaveBeenCalledWith('zion-web-agent');
-    expect(deleteAgent).not.toHaveBeenCalledWith('zion-gateway');
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalledWith('zion-web-agent');
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalledWith('zion-gateway');
   });
 
   test('a publisher whose id has capitals and a space is deleted with exactly the id the list returned, once', async () => {
@@ -196,8 +198,8 @@ describe('deleting all software publishers', () => {
 
     expect(await configManagerDeleteSoftwarePublishers()).toBe(true);
 
-    expect(deleteAgent).toHaveBeenCalledTimes(1);
-    expect(deleteAgent).toHaveBeenCalledWith('My Publisher');
+    expect(deleteSoftwarePublisher).toHaveBeenCalledTimes(1);
+    expect(deleteSoftwarePublisher).toHaveBeenCalledWith('My Publisher');
     expect(deleted).toEqual(['alpha/My Publisher']);
   });
 
@@ -208,7 +210,7 @@ describe('deleting all software publishers', () => {
       await configManagerDeleteSoftwarePublishers(undefined, undefined, true)
     ).toBe(true);
 
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
     expect(output()).toContain(
       'Dry run: Deleting software publisher: alpha/zion-a'
     );
@@ -223,7 +225,7 @@ describe('deleting all software publishers', () => {
     expect(await configManagerDeleteSoftwarePublishers()).toBe(true);
 
     expect(output()).toContain('No software publishers found to delete.');
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
   });
 
   test('a publisher whose delete fails is named, the others are still deleted, and --allow-failures reports it and succeeds', async () => {
@@ -248,7 +250,7 @@ describe('deleting all software publishers', () => {
     expect(output()).toContain('alpha/zion-b');
   });
 
-  test('a realm whose agents cannot be listed is one failed operation named after the realm, and the other realm is deleted', async () => {
+  test('a realm whose publishers cannot be listed is one failed operation named after the realm, and the other realm is deleted', async () => {
     world.publishers.bravo = ['matrix-publisher'];
     world.listFails.add('alpha');
 
@@ -264,8 +266,8 @@ describe('deleting all software publishers', () => {
 
     expect(await configManagerDeleteSoftwarePublishers()).toBe(true);
 
-    expect(readAgents).not.toHaveBeenCalled();
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(readSoftwarePublishers).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
   });
 });
 
@@ -289,8 +291,8 @@ describe('deleting one named software publisher', () => {
         true
       );
 
-      expect(deleteAgent).toHaveBeenCalledTimes(1);
-      expect(deleteAgent).toHaveBeenCalledWith('My Publisher');
+      expect(deleteSoftwarePublisher).toHaveBeenCalledTimes(1);
+      expect(deleteSoftwarePublisher).toHaveBeenCalledWith('My Publisher');
       expect(deleted).toEqual(['alpha/My Publisher']);
     }
   );
@@ -312,7 +314,7 @@ describe('deleting one named software publisher', () => {
       ).toBe(false);
     }
 
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
   });
 
   test('in a realm that does not offer the type is a failure whatever --allow-failures says', async () => {
@@ -330,7 +332,7 @@ describe('deleting one named software publisher', () => {
     }
 
     expect(output()).toContain("so 'zion-a' cannot be deleted");
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
   });
 });
 
@@ -356,7 +358,7 @@ describe('the plan', () => {
       'TEXT Dry run: Deleting software publisher: bravo/matrix-publisher',
       `WARN 3 software publishers would be deleted. ${EFFECT}`,
     ]);
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
   });
 });
 
@@ -414,7 +416,7 @@ describe('the rules of the delete that every type of the family follows', () => 
     expect(output()).toContain(
       'The root realm of an Identity Cloud tenant has no software publishers.'
     );
-    expect(readAgents).not.toHaveBeenCalled();
+    expect(readSoftwarePublishers).not.toHaveBeenCalled();
   });
 
   test('an exact match wins over a match ignoring case, so two ids that differ only in case are never both deleted', async () => {
@@ -456,7 +458,7 @@ describe('the rules of the delete that every type of the family follows', () => 
       await configManagerDeleteSoftwarePublishers('zion-a', 'alpha', true)
     ).toBe(true);
 
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
     expect(output()).toContain(
       'Dry run: Deleting software publisher: alpha/zion-a'
     );
@@ -479,7 +481,7 @@ describe('the rules of the delete that every type of the family follows', () => 
       expect(output()).toContain(
         "Software publisher 'zion-missing' not found in realm 'alpha'."
       );
-      expect(deleteAgent).not.toHaveBeenCalled();
+      expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
     }
   );
 
@@ -495,9 +497,9 @@ describe('the rules of the delete that every type of the family follows', () => 
       expect(output()).toContain(
         'The software publisher id (-i) must not be empty. To delete all software publishers, use -a.'
       );
-      expect(readAgentTypes).not.toHaveBeenCalled();
-      expect(readAgents).not.toHaveBeenCalled();
-      expect(deleteAgent).not.toHaveBeenCalled();
+      expect(isSoftwarePublisherAvailable).not.toHaveBeenCalled();
+      expect(readSoftwarePublishers).not.toHaveBeenCalled();
+      expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
     }
   );
 
@@ -507,8 +509,8 @@ describe('the rules of the delete that every type of the family follows', () => 
     expect(output()).toContain(
       'Error: for a named software publisher, specify a single realm'
     );
-    expect(readAgentTypes).not.toHaveBeenCalled();
-    expect(deleteAgent).not.toHaveBeenCalled();
+    expect(isSoftwarePublisherAvailable).not.toHaveBeenCalled();
+    expect(deleteSoftwarePublisher).not.toHaveBeenCalled();
   });
 
   test('a failed deletion of the named publisher is a failure, and --allow-failures does not make it a success of the name', async () => {

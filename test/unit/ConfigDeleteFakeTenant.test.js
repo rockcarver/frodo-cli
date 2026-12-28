@@ -322,13 +322,11 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     expect(result.output).toContain(
       'Keeping internal system role: Administrator'
     );
-    // the software publisher is deleted by its own step, once, and the step of the agents says so
+    // the software publisher is deleted by its own step, once: the step of the agents does not see it
     expect(
       writes.filter((write) => write.includes('SoftwarePublisher/pub-a'))
     ).toHaveLength(1);
-    expect(result.output).toContain(
-      "Keeping agent 'pub-a' in realm 'alpha': the software publishers step deletes it."
-    );
+    expect(result.output).not.toContain("agent 'pub-a'");
   });
 
   test('what the command never deletes receives no request that changes it', () => {
