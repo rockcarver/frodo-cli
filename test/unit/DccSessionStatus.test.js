@@ -30,6 +30,7 @@ const sleep = jest.fn(async () => {});
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { cloud: { env } },
+  state: { getHost: () => 'https://openam-frodo-dev.forgeblocks.com/am' },
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
@@ -366,24 +367,22 @@ describe('apply --wait', () => {
     expect(errors()).toEqual([]);
   });
 
-  test('a session that is gone is said to have ended, not to be applied', async () => {
+  test('a session that is gone without being applied lost its changes', async () => {
     answers.push(APPLYING, APPLYING, NO_SESSION);
 
-    expect(await ops.applyDirectConfigurationSession(false, true)).toBe(true);
+    expect(await ops.applyDirectConfigurationSession(false, true)).toBe(false);
 
     expect(calls).toEqual(['apply', 'state', 'state']);
-    expect(said()).toEqual([
-      'Status: SESSION_APPLYING',
-      'Status: NO_SESSION',
-      `The direct configuration session has ended (Status: NO_SESSION). ${NEW_SESSION}`,
+    expect(said()).toEqual(['Status: SESSION_APPLYING', 'Status: NO_SESSION']);
+    expect(errors()).toEqual([
+      `The configuration was not applied: the direct configuration session has ended and its changes were discarded (Status: NO_SESSION). ${NEW_SESSION}`,
     ]);
-    expect(errors()).toEqual([]);
   });
 
-  test('--json of a session that is gone prints that answer and succeeds', async () => {
+  test('--json of a session that is gone prints that answer and fails', async () => {
     answers.push(APPLYING, NO_SESSION);
 
-    expect(await ops.applyDirectConfigurationSession(true, true)).toBe(true);
+    expect(await ops.applyDirectConfigurationSession(true, true)).toBe(false);
 
     expect(documents()).toEqual([NO_SESSION]);
     expect(said()).toEqual(['Status: NO_SESSION']);

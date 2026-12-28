@@ -3,6 +3,7 @@ import {
   type DirectConfigurationSessionState,
 } from '@rockcarver/frodo-lib';
 import { sleep } from '../../utils/configtree/FrConfig';
+import { secondsToMilliseconds } from '../../utils/operation/SecondsOption';
 import {
   printError,
   printMessage,
@@ -14,7 +15,30 @@ import {
   readDccAvailability,
   type DccAvailability,
 } from './DccAvailabilityOps';
+import {
+  adviceFor,
+  detailsOf,
+  phaseOf,
+  sessionSentence,
+  statusOf,
+  type SessionPhase,
+} from './DccSessionStates';
 
+/** How often `--wait` reads the state. */
+const POLL_INTERVAL_MS = 10000;
+/** How long `--wait` waits without `--timeout`: as long as `config promote`. */
+const DEFAULT_WAIT_SECONDS = 2700;
+/** Members of the body of an error that the message of the error holds already. */
+const IN_ERROR_MESSAGE = [
+  'code',
+  'error',
+  'reason',
+  'message',
+  'detail',
+  'error_description',
+];
+
+const ABORTED_MESSAGE = `Configuration aborted and direct configuration session ended. Use 'frodo dcc session init' to start a new session.`;
 const APPLIED_MESSAGE = `Configuration applied and direct configuration session ended. Use 'frodo dcc session init' to start a new session.`;
 
 /** The scope of init, apply and abort. */
@@ -30,82 +54,36 @@ const NOT_APPLICABLE = {
     'Direct Configuration Control (DCC) is not enabled for this environment.',
 };
 
-/**
- * What the direct configuration session is doing. `failed` is a status that
- * names an error or a failure, `unknown` any other status that is not listed.
- */
-type SessionPhase =
-  | 'none'
-  | 'initialising'
-  | 'initialised'
-  | 'applying'
-  | 'applied'
-  | 'aborting'
-  | 'failed'
-  | 'unknown';
-
-const PHASE_OF_STATUS: Record<string, SessionPhase> = {
-  NO_SESSION: 'none',
-  SESSION_INITIALISING: 'initialising',
-  SESSION_INITIALISED: 'initialised',
-  SESSION_APPLYING: 'applying',
-  SESSION_APPLIED: 'applied',
-  SESSION_ABORTING: 'aborting',
-};
-
-/**
- * Judge an answer of the session API by its `status`. The tenant answers
- * `{ percentComplete, status }`: the `editable` of the library's type is only
- * read from an answer that has no status.
- * @param {DirectConfigurationSessionState} response the answer of the tenant
- * @returns {SessionPhase} what the session is doing
- */
-function phaseOf({
-  status,
-  editable,
-}: DirectConfigurationSessionState): SessionPhase {
-  if (!status) return editable ? 'initialised' : 'none';
-  if (Object.prototype.hasOwnProperty.call(PHASE_OF_STATUS, status)) {
-    return PHASE_OF_STATUS[status];
-  }
-  return /ERROR|FAIL/.test(status) ? 'failed' : 'unknown';
-}
-
-/** The status of an answer, as the end of a sentence. */
-function statusOf({ status }: DirectConfigurationSessionState): string {
-  return status ? ` (Status: ${status})` : '';
-}
-
-/**
- * The sentence of `state` about the session.
- * @param {DirectConfigurationSessionState} response the answer of the tenant
- * @returns {string} the sentence
- */
-function sessionSentence(response: DirectConfigurationSessionState): string {
-  const status = statusOf(response);
-  switch (phaseOf(response)) {
-    case 'initialised':
-      return `Direct configuration session is active and editable${status}. Changes can be applied or aborted.`;
-    case 'initialising':
-      return `Direct configuration session is being initialized${status}.`;
-    case 'applying':
-      return `Direct configuration session is being applied${status}.`;
-    case 'aborting':
-      return `Direct configuration session is being aborted${status}.`;
-    case 'failed':
-      return `Direct configuration session reports an error${status}.`;
-    case 'unknown':
-      return `Direct configuration session is in a state that Frodo does not know${status}.`;
-    default:
-      return `No active direct configuration session is present${status}. Use 'frodo dcc session init' to start a new session.`;
-  }
-}
-
 /** A command says that the tenant did not do what it was asked, and how to look. */
 function notDone(what: string, response: DirectConfigurationSessionState) {
   printMessage(
     `${what}${statusOf(response)}. Use 'frodo dcc session state' to check.`
   );
+}
+
+/** Say on stderr what to do next, and what else the tenant said. */
+function explain(response: DirectConfigurationSessionState) {
+  const advice = adviceFor(phaseOf(response));
+  if (advice) printMessage(advice, 'info');
+  const details = detailsOf(response);
+  if (details) printMessage(details, 'info');
+}
+
+/** The body of the answer that an error, or an error that it wraps, holds. */
+function answerOf(error: unknown, depth = 0): unknown {
+  if (!error || typeof error !== 'object' || depth > 8) return undefined;
+  const { response, originalErrors } = error as {
+    response?: { data?: unknown };
+    originalErrors?: unknown;
+  };
+  if (response?.data) {
+    return frodo.utils.getPrintableResponseData(error as Error);
+  }
+  return Array.isArray(originalErrors)
+    ? originalErrors
+        .map((inner) => answerOf(inner, depth + 1))
+        .find((answer) => answer !== undefined)
+    : undefined;
 }
 
 /**
@@ -177,6 +155,138 @@ function reportSessionError(
       'info'
     );
   }
+  const details = detailsOf(answerOf(error), IN_ERROR_MESSAGE);
+  if (details) printMessage(details, 'info');
+}
+
+/** The sentence of a session that is ready for changes. */
+function initializedSentence(
+  response: DirectConfigurationSessionState
+): string {
+  return `Direct configuration session initialized. Changes can be applied or aborted${statusOf(response)}.`;
+}
+
+/** The sentence of an apply that was waited for and did not go through. */
+function applyFailure(
+  response: DirectConfigurationSessionState,
+  phase: SessionPhase
+): string {
+  switch (phase) {
+    case 'failed':
+      return 'Direct Configuration session encountered an error.';
+    case 'missing-esv':
+      return `The configuration was not applied: ESVs that it names are missing${statusOf(response)}.`;
+    case 'none':
+      return `The configuration was not applied: the direct configuration session has ended and its changes were discarded${statusOf(response)}. Use 'frodo dcc session init' to start a new session.`;
+    default:
+      return `The configuration was not applied${statusOf(response)}.`;
+  }
+}
+
+/** What `--wait` waits for after a call of the session API, and what it says. */
+type Goal = {
+  /** what the session does while it is not there yet */
+  busy: SessionPhase;
+  /** where it has to get to */
+  reached: SessionPhase;
+  /** what was waited for, as it ends "waiting for ..." */
+  awaited: string;
+  done: (response: DirectConfigurationSessionState) => string;
+  failed: (
+    response: DirectConfigurationSessionState,
+    phase: SessionPhase
+  ) => string;
+};
+
+const INIT_GOAL: Goal = {
+  busy: 'initialising',
+  reached: 'initialised',
+  awaited: 'the direct configuration session to be initialized',
+  done: initializedSentence,
+  failed: (response) =>
+    `The direct configuration session was not initialized${statusOf(response)}.`,
+};
+
+const APPLY_GOAL: Goal = {
+  busy: 'applying',
+  reached: 'applied',
+  awaited: 'the configuration to be applied',
+  done: () => APPLIED_MESSAGE,
+  failed: applyFailure,
+};
+
+const ABORT_GOAL: Goal = {
+  busy: 'aborting',
+  reached: 'none',
+  awaited: 'the direct configuration session to end',
+  done: () => ABORTED_MESSAGE,
+  failed: (response) =>
+    `The direct configuration session was not aborted${statusOf(response)}.`,
+};
+
+/**
+ * Read the state every 10 seconds while the session is busy. A status that
+ * Frodo does not know can be a step of what it waits for, so it waits through
+ * that too. The time limit ends every wait.
+ * @param {SessionPhase} busy what the session does while it is not there yet
+ * @param {number} timeoutSeconds how long to wait
+ * @returns {Promise<object>} the last state, what it means, and whether the time ran out
+ */
+async function waitWhile(busy: SessionPhase, timeoutSeconds: number) {
+  const end = Date.now() + secondsToMilliseconds(timeoutSeconds);
+  for (;;) {
+    await sleep(Math.max(0, Math.min(POLL_INTERVAL_MS, end - Date.now())));
+    const response: DirectConfigurationSessionState =
+      await frodo.cloud.env.readDirectConfigurationSessionState();
+    printMessage(`Status: ${response.status}`);
+    const phase = phaseOf(response);
+    const going = phase === busy || phase === 'unknown';
+    if (!going || Date.now() >= end) {
+      return { response, phase, timedOut: going };
+    }
+  }
+}
+
+/**
+ * Wait for what a call asked the tenant for, and say how that ended. `Status:`
+ * progress lines go to stderr, so `json` leaves one document, the final state.
+ * @param {Goal} goal what to wait for
+ * @param {boolean} json print the final state as one document on stdout
+ * @param {number} timeoutSeconds how long to wait
+ * @returns {Promise<boolean>} true if the session got there
+ */
+async function waitFor(
+  goal: Goal,
+  json: boolean,
+  timeoutSeconds: number
+): Promise<boolean> {
+  let waited: Awaited<ReturnType<typeof waitWhile>>;
+  try {
+    waited = await waitWhile(goal.busy, timeoutSeconds);
+  } catch (error) {
+    printMessage(
+      `Stopped waiting for ${goal.awaited}: the state could not be read. The tenant was not told to stop: check with 'frodo dcc session state'.`,
+      'info'
+    );
+    throw error;
+  }
+  const { response, phase, timedOut } = waited;
+  if (json) printState(response);
+  if (phase === goal.reached) {
+    if (!json) printMessage(goal.done(response));
+    return true;
+  }
+  if (timedOut) {
+    const unit = timeoutSeconds === 1 ? 'second' : 'seconds';
+    printMessage(
+      `Timed out after ${timeoutSeconds} ${unit} waiting for ${goal.awaited}${statusOf(response)}. The tenant was not told to stop: check with 'frodo dcc session state'.`,
+      'error'
+    );
+  } else {
+    printMessage(goal.failed(response, phase), 'error');
+    explain(response);
+  }
+  return false;
 }
 
 export async function readDirectConfigurationSessionState(
@@ -206,6 +316,8 @@ export async function readDirectConfigurationSessionState(
       printState(response);
     } else {
       printMessage(sessionSentence(response));
+      const phase = phaseOf(response);
+      if (phase === 'failed' || phase === 'missing-esv') explain(response);
     }
     return true;
   } catch (error) {
@@ -214,8 +326,17 @@ export async function readDirectConfigurationSessionState(
   }
 }
 
+/**
+ * Start a direct configuration session.
+ * @param {boolean} json print the state as one document on stdout instead of a sentence
+ * @param {boolean} wait poll the state until the session is initialized
+ * @param {number} timeoutSeconds how long `wait` waits
+ * @returns {Promise<boolean>} true if the session is initialized or (without wait) being initialized
+ */
 export async function initDirectConfigurationSession(
-  json: boolean = false
+  json: boolean = false,
+  wait: boolean = false,
+  timeoutSeconds: number = DEFAULT_WAIT_SECONDS
 ): Promise<boolean> {
   const dcc = await checkDcc();
   if (refused(dcc, json)) return false;
@@ -223,12 +344,14 @@ export async function initDirectConfigurationSession(
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.initDirectConfigurationSession();
     const phase = phaseOf(response);
+    if (wait && phase === 'initialising') {
+      return await waitFor(INIT_GOAL, json, timeoutSeconds);
+    }
+    const accepted = phase === 'initialised' || phase === 'initialising';
     if (json) {
       printState(response);
     } else if (phase === 'initialised') {
-      printMessage(
-        `Direct configuration session initialized. Changes can be applied or aborted${statusOf(response)}.`
-      );
+      printMessage(initializedSentence(response));
     } else if (phase === 'initialising') {
       printMessage(
         `Direct configuration session is being initialized${statusOf(response)}. Use 'frodo dcc session state' to see when it is ready.`
@@ -236,7 +359,8 @@ export async function initDirectConfigurationSession(
     } else {
       notDone('The direct configuration session was not initialized', response);
     }
-    return phase === 'initialised' || phase === 'initialising';
+    if (!accepted) explain(response);
+    return accepted;
   } catch (error) {
     reportSessionError(error, json, dcc, SESSION_SCOPE);
     return false;
@@ -246,24 +370,26 @@ export async function initDirectConfigurationSession(
 /**
  * Apply the configuration of the direct configuration session and end it.
  * @param {boolean} json print the state as one document on stdout instead of a sentence
- * @param {boolean} wait poll the state every 10 seconds while the tenant says it is applying (no timeout), until it is applied; `Status:` progress lines go to stderr, so `json` still leaves one document, the final state
- * @returns {Promise<boolean>} a promise that resolves to true if the configuration is applied or (without wait) being applied, or the session ended while waiting; false otherwise
+ * @param {boolean} wait poll the state until the configuration is applied
+ * @param {number} timeoutSeconds how long `wait` waits
+ * @returns {Promise<boolean>} true if the configuration is applied or (without wait) being applied
  */
 export async function applyDirectConfigurationSession(
   json: boolean = false,
-  wait: boolean = false
+  wait: boolean = false,
+  timeoutSeconds: number = DEFAULT_WAIT_SECONDS
 ): Promise<boolean> {
   const dcc = await checkDcc();
   if (refused(dcc, json)) return false;
   try {
-    let response: DirectConfigurationSessionState =
+    const response: DirectConfigurationSessionState =
       await frodo.cloud.env.applyDirectConfigurationSession();
     const phase = phaseOf(response);
     // without a status, an answer that is not editable says the session ends
     const started =
       phase === 'applying' ||
       phase === 'applied' ||
-      (!response.status && !response.editable);
+      (!response.status && phase === 'none');
     if (!started) {
       if (json) {
         printState(response);
@@ -274,47 +400,24 @@ export async function applyDirectConfigurationSession(
       } else {
         notDone('The configuration is not being applied', response);
       }
+      if (phase === 'none') {
+        printMessage(
+          `There is no session to apply: start one with 'frodo dcc session init'.`,
+          'info'
+        );
+      }
+      explain(response);
       return false;
     }
     if (wait && phase !== 'applied') {
-      const pollIntervalSeconds = 10;
-      let now: SessionPhase;
-      do {
-        await sleep(pollIntervalSeconds * 1000);
-        response = await frodo.cloud.env.readDirectConfigurationSessionState();
-
-        printMessage(`Status: ${response.status}`);
-        now = phaseOf(response);
-        // an unknown status can be a step of the apply: keep reading
-      } while (now === 'applying' || now === 'unknown');
-
-      // the session is applied, or it is gone; any other state says that the
-      // apply did not go through
-      if (now !== 'applied' && now !== 'none') {
-        if (json) printState(response);
-        printMessage(
-          now === 'failed'
-            ? 'Direct Configuration session encountered an error.'
-            : `The configuration was not applied${statusOf(response)}.`,
-          'error'
-        );
-        return false;
-      }
-      // a session that is gone was not seen to be applied: say only that
-      if (now === 'none' && !json) {
-        printMessage(
-          `The direct configuration session has ended${statusOf(response)}. Use 'frodo dcc session init' to start a new session.`
-        );
-        return true;
-      }
-    } else if (phase === 'applying' && !json) {
-      printMessage(
-        `Direct configuration session is being applied${statusOf(response)}. Use 'frodo dcc session state' to see when the configuration is applied.`
-      );
-      return true;
+      return await waitFor(APPLY_GOAL, json, timeoutSeconds);
     }
     if (json) {
       printState(response);
+    } else if (phase === 'applying') {
+      printMessage(
+        `Direct configuration session is being applied${statusOf(response)}. Use 'frodo dcc session state' to see when the configuration is applied.`
+      );
     } else {
       printMessage(APPLIED_MESSAGE);
     }
@@ -325,8 +428,17 @@ export async function applyDirectConfigurationSession(
   }
 }
 
+/**
+ * Abort the direct configuration session and discard its changes.
+ * @param {boolean} json print the state as one document on stdout instead of a sentence
+ * @param {boolean} wait poll the state until the session has ended
+ * @param {number} timeoutSeconds how long `wait` waits
+ * @returns {Promise<boolean>} true if the session has ended or (without wait) is being aborted
+ */
 export async function abortDirectConfigurationSession(
-  json: boolean = false
+  json: boolean = false,
+  wait: boolean = false,
+  timeoutSeconds: number = DEFAULT_WAIT_SECONDS
 ): Promise<boolean> {
   const dcc = await checkDcc();
   if (refused(dcc, json)) return false;
@@ -334,6 +446,10 @@ export async function abortDirectConfigurationSession(
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.abortDirectConfigurationSession();
     const phase = phaseOf(response);
+    if (wait && phase === 'aborting') {
+      return await waitFor(ABORT_GOAL, json, timeoutSeconds);
+    }
+    const accepted = phase === 'aborting' || phase === 'none';
     if (json) {
       printState(response);
     } else if (phase === 'aborting') {
@@ -341,15 +457,14 @@ export async function abortDirectConfigurationSession(
         `Direct configuration session is being aborted${statusOf(response)}. Use 'frodo dcc session state' to see when it has ended.`
       );
     } else if (phase === 'none') {
-      printMessage(
-        `Configuration aborted and direct configuration session ended. Use 'frodo dcc session init' to start a new session.`
-      );
+      printMessage(ABORTED_MESSAGE);
     } else if (phase === 'initialised') {
       printMessage(`Direct configuration session is still active.`);
     } else {
       notDone('The direct configuration session was not aborted', response);
     }
-    return phase === 'aborting' || phase === 'none';
+    if (!accepted) explain(response);
+    return accepted;
   } catch (error) {
     reportSessionError(error, json, dcc, SESSION_SCOPE);
     return false;

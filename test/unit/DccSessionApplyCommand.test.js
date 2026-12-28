@@ -2,11 +2,10 @@ import { jest } from '@jest/globals';
 import { Command } from 'commander';
 
 /**
- * `frodo dcc session apply` hands `-w, --wait` and `--json` to the operation,
- * and sets the exit code from what the operation answers. `init`, `abort` and
- * `state` keep passing `--json` only: waiting belongs to apply (the commands
- * `config-manager push direct-control-*` that had it are removed, see
- * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0056-the-configuration-command-group.md).
+ * `frodo dcc session` init, apply and abort hand `-w, --wait`, `-T, --timeout`
+ * and `--json` to their operation, and set the exit code from what the
+ * operation answers; `--timeout` without `--wait` is refused. `state` has
+ * nothing to wait for and passes `--json` only.
  *
  * The operations and the login are mocked: this pins how the commands wire them.
  */
@@ -17,6 +16,7 @@ const initDirectConfigurationSession = jest.fn();
 const abortDirectConfigurationSession = jest.fn();
 const readDirectConfigurationSessionState = jest.fn();
 const verboseMessage = jest.fn();
+const printMessage = jest.fn();
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
@@ -52,6 +52,7 @@ jest.unstable_mockModule(
 );
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage,
+  printMessage,
 }));
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
@@ -131,12 +132,59 @@ describe('dcc session apply', () => {
     );
   });
 
-  test('declares -w, --wait and --json, and nothing that takes a time', () => {
-    const flags = setupApply().options.map((option) => option.flags);
+});
 
-    expect(flags).toEqual(expect.arrayContaining(['-w, --wait', '--json']));
-    expect(flags.filter((flag) => /timeout/.test(flag))).toEqual([]);
+describe.each([
+  ['init', setupInit, initDirectConfigurationSession],
+  ['apply', setupApply, applyDirectConfigurationSession],
+  ['abort', setupAbort, abortDirectConfigurationSession],
+])('dcc session %s --wait and --timeout', (_name, setup, operation) => {
+  test('declares -w, --wait, -T, --timeout <seconds> and --json', () => {
+    const flags = setup().options.map((option) => option.flags);
+
+    expect(flags).toEqual(
+      expect.arrayContaining([
+        '-w, --wait',
+        '-T, --timeout <seconds>',
+        '--json',
+      ])
+    );
   });
+
+  test.each([
+    [[], undefined, undefined],
+    [['--wait'], true, undefined],
+    [['-w', '--timeout', '1800'], true, 1800],
+    [['--wait', '-T', '2.5'], true, 2.5],
+  ])('%j passes wait %s and timeout %s on', async (args, wait, timeout) => {
+    expect((await run(setup, args)).exitCode).toBe(0);
+
+    expect(operation.mock.calls[0]).toEqual([undefined, wait, timeout]);
+  });
+
+  test.each([[['--timeout', '60']], [['-T', '60', '--json']]])(
+    '%j without --wait is refused before the login',
+    async (args) => {
+      expect((await run(setup, args)).exitCode).toBe(1);
+
+      expect(printMessage).toHaveBeenCalledWith(
+        '--timeout requires --wait.',
+        'error'
+      );
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(operation).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each(['0', '-1', 'abc', ''])(
+    'refuses --timeout %j while the command line is read',
+    async (value) => {
+      const { error } = await run(setup, ['--wait', '--timeout', value]);
+
+      expect(error?.code).toBe('commander.invalidArgument');
+      expect(operation).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe.each([
@@ -152,39 +200,48 @@ describe.each([
     abortDirectConfigurationSession,
     'Aborting direct configuration session.',
   ],
-  [
-    'state',
-    setupState,
-    readDirectConfigurationSessionState,
-    'Reading direct configuration session state.',
-  ],
 ])('dcc session %s', (_name, setup, operation, verbose) => {
-  test.each([
-    [[], undefined],
-    [['--json'], true],
-  ])('%j passes json %s and nothing else on', async (args, json) => {
-    expect((await run(setup, args)).exitCode).toBe(0);
-
-    expect(operation).toHaveBeenCalledTimes(1);
-    expect(operation.mock.calls[0]).toEqual([json]);
-  });
-
   test('says what it does in the verbose output, as the removed command did', async () => {
     await run(setup, []);
 
     expect(verboseMessage).toHaveBeenCalledWith(verbose);
   });
 
-  test('does not know --wait', async () => {
-    const { error } = await run(setup, ['--wait']);
-
-    expect(error?.code).toBe('commander.unknownOption');
-    expect(operation).not.toHaveBeenCalled();
-  });
-
   test('sets the exit code 1 when the operation fails', async () => {
     operation.mockResolvedValue(false);
 
     expect((await run(setup, [])).exitCode).toBe(1);
+  });
+});
+
+describe('dcc session state', () => {
+  test.each([
+    [[], undefined],
+    [['--json'], true],
+  ])('%j passes json %s and nothing else on', async (args, json) => {
+    expect((await run(setupState, args)).exitCode).toBe(0);
+
+    expect(readDirectConfigurationSessionState.mock.calls).toEqual([[json]]);
+  });
+
+  test('says what it does in the verbose output, as the removed command did', async () => {
+    await run(setupState, []);
+
+    expect(verboseMessage).toHaveBeenCalledWith(
+      'Reading direct configuration session state.'
+    );
+  });
+
+  test.each(['--wait', '--timeout=1'])('does not know %s', async (option) => {
+    const { error } = await run(setupState, [option]);
+
+    expect(error?.code).toBe('commander.unknownOption');
+    expect(readDirectConfigurationSessionState).not.toHaveBeenCalled();
+  });
+
+  test('sets the exit code 1 when the operation fails', async () => {
+    readDirectConfigurationSessionState.mockResolvedValue(false);
+
+    expect((await run(setupState, [])).exitCode).toBe(1);
   });
 });
