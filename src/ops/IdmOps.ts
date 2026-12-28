@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import confirm from '@inquirer/confirm';
 import {
   frodo,
   FrodoError,
@@ -14,6 +13,7 @@ import {
   type ManagedObjectSchemaPropertyFields as SchemaPropertyFields,
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
+import { confirmChange } from '../utils/BulkDeleteGuard';
 import {
   exportedFilePath,
   extractDataToFile,
@@ -33,7 +33,6 @@ import {
   printMessage,
   stopProgressIndicator,
 } from '../utils/terminal/Console';
-import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import {
   createFileEncrypter,
   getWithOpenedSecrets,
@@ -1016,36 +1015,6 @@ function shownDefinition(propertyName: string, definition: unknown): unknown {
   );
 }
 
-/**
- * Prints a warning and asks for confirmation before a schema-affecting
- * change, unless skipConfirmation is set. Refuses (rather than hanging on a
- * readline call with nowhere to read from) if stdin isn't an interactive
- * terminal and skipConfirmation wasn't passed. Mirrors the confirmation gate
- * `frodo idm schema object import` already uses.
- * @param {string} warning warning message printed before the prompt
- * @param {string} question the yes/no question to prompt
- * @param {boolean} skipConfirmation true to skip the prompt and proceed
- * @return {Promise<boolean>} a promise that resolves to true if the change should proceed
- */
-async function confirmChange(
-  warning: string,
-  question: string,
-  skipConfirmation: boolean
-): Promise<boolean> {
-  printMessage(warning, 'warn');
-  if (skipConfirmation) {
-    return true;
-  }
-  if (!process.stdin.isTTY) {
-    printMessage(
-      '\nRefusing to prompt for confirmation without an interactive terminal. Use -y/--yes to proceed non-interactively.',
-      'error'
-    );
-    return false;
-  }
-  return confirm({ message: terminalSafe(question), default: false });
-}
-
 /** One row of a property table: `path` is the property's dot-path (just its own name, when not nested under --recursive). */
 type PropertyTableRow = {
   path: string;
@@ -1557,11 +1526,11 @@ export async function updateManagedObjectSchemaPropertyCli(
     const propertyData = buildSchemaPropertyPayload(leafName, mergedFields);
     const warning = `Current:\n${JSON.stringify(shownDefinition(leafName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(leafName, propertyData), null, 2)}`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Update property "${path.join('.')}" on managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Update property "${path.join('.')}" on managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Update aborted.', 'warn');
       return false;
@@ -1701,11 +1670,11 @@ export async function importManagedObjectSchemaPropertyFromFile(
     if (current) {
       const warning = `Current:\n${JSON.stringify(shownDefinition(propertyName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(propertyName, propertyData), null, 2)}`;
       if (
-        !(await confirmChange(
+        !(await confirmChange({
           warning,
-          `Import property "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
-          skipConfirmation
-        ))
+          question: `Import property "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
+          yes: skipConfirmation,
+        }))
       ) {
         printMessage('Import aborted.', 'warn');
         return false;
@@ -1790,11 +1759,11 @@ export async function deleteManagedObjectSchemaPropertyCli(
     }
     const warning = `This permanently deletes property "${path.join('.')}" from managed object type "${type}".`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Delete property "${path.join('.')}" from managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Delete property "${path.join('.')}" from managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Delete aborted.', 'warn');
       return false;
@@ -2100,11 +2069,11 @@ export async function updateManagedObjectSchemaRelationshipPropertyCli(
       warning += `\nCurrent (${reverseIdentity.type}.${reverseIdentity.propertyName}, reverse):\n${JSON.stringify(reverseCurrent, null, 2)}\nProposed:\n${JSON.stringify(reversePayload, null, 2)}`;
     }
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Update relationship "${propertyName}" on managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Update relationship "${propertyName}" on managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Update aborted.', 'warn');
       return false;
@@ -2210,11 +2179,11 @@ export async function importManagedObjectSchemaRelationshipPropertyFromFile(
     if (current) {
       const warning = `Current:\n${JSON.stringify(shownDefinition(propertyName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(propertyName, propertyData), null, 2)}`;
       if (
-        !(await confirmChange(
+        !(await confirmChange({
           warning,
-          `Import relationship "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
-          skipConfirmation
-        ))
+          question: `Import relationship "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
+          yes: skipConfirmation,
+        }))
       ) {
         printMessage('Import aborted.', 'warn');
         return false;
@@ -2315,11 +2284,11 @@ export async function deleteManagedObjectSchemaRelationshipPropertyCli(
     }
     warning += `\nThis removes the relationship definition only.`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Delete relationship "${propertyName}" from managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Delete relationship "${propertyName}" from managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Delete aborted.', 'warn');
       return false;
@@ -2373,11 +2342,12 @@ export async function createManagedObjectType(
   let indicatorId: string;
   try {
     if (
-      !(await confirmChange(
-        `This creates the new managed object type "${type}".`,
-        'Schema changes affect every instance of this managed object type. Continue? (y|n):',
-        skipConfirmation
-      ))
+      !(await confirmChange({
+        warning: `This creates the new managed object type "${type}".`,
+        question:
+          'Schema changes affect every instance of this managed object type. Continue? (y|n):',
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Create aborted.', 'warn');
       return false;
@@ -2463,11 +2433,12 @@ export async function updateManagedObjectTypeCli(
     };
     const warning = `This updates the managed object type "${type}".\nCurrent:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(proposed, null, 2)}`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        'Schema changes affect every instance of this managed object type. Continue? (y|n):',
-        skipConfirmation
-      ))
+        question:
+          'Schema changes affect every instance of this managed object type. Continue? (y|n):',
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Update aborted.', 'warn');
       return false;
@@ -2812,11 +2783,11 @@ export async function deleteManagedObjectTypeCli(
       return false;
     }
     if (
-      !(await confirmChange(
-        `This permanently deletes managed object type "${type}".`,
-        `Delete managed object type "${type}"? This cannot be undone. Continue? (y|n):`,
-        skipConfirmation
-      ))
+      !(await confirmChange({
+        warning: `This permanently deletes managed object type "${type}".`,
+        question: `Delete managed object type "${type}"? This cannot be undone. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Delete aborted.', 'warn');
       return false;

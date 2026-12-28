@@ -1,7 +1,6 @@
-import confirm from '@inquirer/confirm';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { isNotFoundError } from '../utils/advice/ErrorCause';
-import { confirmProceed } from '../utils/BulkDeleteGuard';
+import { confirmChange, confirmProceed } from '../utils/BulkDeleteGuard';
 import {
   byFeatureId,
   INSTALLED,
@@ -18,7 +17,6 @@ import {
   printError,
   printMessage,
 } from '../utils/terminal/Console';
-import { terminalSafe } from '../utils/terminal/TerminalSafe';
 import { featureAdvice } from './FeatureAdvice';
 import {
   definitionDriftFindings,
@@ -45,32 +43,6 @@ const {
   diagnoseIdmFeature,
   canDiagnoseIdmFeature,
 } = frodo.cloud.idmFeature;
-
-/**
- * Prompts for confirmation before a change, printing a warning first.
- * @param {string} warning warning message printed before the prompt
- * @param {string} question the yes/no question to prompt
- * @param {boolean} skipConfirmation true to skip the prompt and proceed
- * @return {Promise<boolean>} a promise that resolves to true if the change should proceed
- */
-async function confirmChange(
-  warning: string,
-  question: string,
-  skipConfirmation: boolean
-): Promise<boolean> {
-  printMessage(warning, 'warn');
-  if (skipConfirmation) {
-    return true;
-  }
-  if (!process.stdin.isTTY) {
-    printMessage(
-      '\nRefusing to prompt for confirmation without an interactive terminal. Use -y/--yes to proceed non-interactively.',
-      'error'
-    );
-    return false;
-  }
-  return confirm({ message: terminalSafe(question), default: false });
-}
 
 /**
  * The failures a feature action reported, one indented line each.
@@ -426,11 +398,11 @@ export async function installFeatureCli(
       }
     }
     if (
-      !(await confirmChange(
-        `This installs the "${featureId}" feature. This cannot be undone. Uninstalling or disabling a feature requires contacting Ping support and rolling back the environment.`,
-        `Install feature "${featureId}"? This cannot be undone. Continue? (y|n):`,
-        skipConfirmation
-      ))
+      !(await confirmChange({
+        warning: `This installs the "${featureId}" feature. This cannot be undone. Uninstalling or disabling a feature requires contacting Ping support and rolling back the environment.`,
+        question: `Install feature "${featureId}"? This cannot be undone. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Install aborted.', 'warn');
       return false;

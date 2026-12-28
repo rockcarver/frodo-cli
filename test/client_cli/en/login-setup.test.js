@@ -38,10 +38,11 @@ test("login setup's own options don't get swallowed by the parent 'login' comman
   // This test only confirms dispatch and argument parsing still work:
   // reaching getTokens()'s own "no connection profile" error (rather than
   // an earlier commander-level parse failure) proves the subcommand's
-  // action ran with the right host argument.
+  // action ran with the right host argument. --yes: without a terminal the
+  // command is refused before the login otherwise.
   await expect(
     exec(
-      'frodo login setup https://openam-example.forgeblocks.com/am --login-client-id my-client --login-redirect-uri http://127.0.0.1:8080/callback --type forgeops'
+      'frodo login setup https://openam-example.forgeblocks.com/am --login-client-id my-client --login-redirect-uri http://127.0.0.1:8080/callback --type forgeops --yes'
     )
   ).rejects.toThrow(/No connection profile found matching/);
 });
