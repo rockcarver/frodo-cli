@@ -3,6 +3,7 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { setupBrowserLogin } from '../../ops/LoginSetupOps';
+import { checkProceed } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/terminal/ColorTheme';
 import { AUTHENTICATION_OPTIONS_HEADING, FrodoCommand } from '../FrodoCommand';
 
@@ -95,6 +96,18 @@ classic:  "openid"'
     )
     .action(async (host, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(host, user, password, options, command);
+
+      // nobody to ask and no --yes: refused before the login (record 0037)
+      if (
+        !checkProceed({
+          what: 'set up browser login',
+          yes: options.yes,
+          dryRunAvailable: false,
+        })
+      ) {
+        process.exitCode = 1;
+        return;
+      }
 
       if (!(await getTokens())) {
         process.exitCode = 1;

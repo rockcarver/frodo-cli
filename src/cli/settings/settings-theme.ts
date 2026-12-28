@@ -4,6 +4,7 @@ import {
   RIGHT,
 } from '../../utils/interactive/EscapableSelectPrompt';
 import { EXIT_ALL, EXIT_ALL_SIGNAL } from '../../utils/interactive/ExitAll';
+import { canPrompt } from '../../utils/interactive/PromptGateState';
 import {
   activatePersistedTheme,
   BACKGROUNDS,
@@ -160,6 +161,14 @@ export default function setup() {
   program.addCommand(AutodetectCmd().name('autodetect'));
 
   program.action(async () => {
+    // the bare command is a picker: where nobody can be asked it says so
+    if (!canPrompt()) {
+      errorMessage(
+        'There is no interactive terminal to ask for a theme. Use `frodo settings theme set <name>`, `frodo settings theme background <name>` or `frodo settings theme contrast <tier>`.'
+      );
+      process.exitCode = 1;
+      return;
+    }
     try {
       // left with Escape before both were chosen: not done (record 0074)
       if (!(await runInteractiveThemePicker())) process.exitCode = 1;
