@@ -1,7 +1,10 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`frodo dcc session abort "frodo dcc session abort --json": should abort the current direct configuration session in JSON format 1`] = `
-"{ percentComplete: 33, status: 'SESSION_ABORTING' }
+"{
+  "percentComplete": 33,
+  "status": "SESSION_ABORTING"
+}
 "
 `;
 
