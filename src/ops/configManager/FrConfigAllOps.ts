@@ -709,12 +709,14 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
         'OAuth2 clients',
         'oauth-clients.json',
         (file, options, older) =>
-          configManagerExportOAuth2Clients({
-            configFile: file,
-            layout: options.applicationLayout,
-            onlyRealm: options.realm,
-            quietOtherTypes: older,
-          })
+          configManagerExportOAuth2Clients(
+            file,
+            false,
+            options.applicationLayout,
+            options.realm,
+            undefined,
+            older
+          )
       )
     ),
   },

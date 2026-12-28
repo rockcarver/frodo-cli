@@ -279,14 +279,14 @@ export async function configManagerExportOAuth2Agents(
   quietOtherTypes: boolean = false
 ): Promise<boolean> {
   if (family === 'oauth-clients') {
-    return configManagerExportOAuth2Clients({
+    return configManagerExportOAuth2Clients(
       configFile,
       allowFailures,
       layout,
       onlyRealm,
-      clientId: agentId,
-      quietOtherTypes,
-    });
+      agentId,
+      quietOtherTypes
+    );
   }
   const words = FAMILY_WORDS[family];
   try {

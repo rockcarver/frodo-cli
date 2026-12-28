@@ -7,11 +7,11 @@ import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * The steps of `config-manager pull all` that read a file from the config folder
- * (authz-policies.json, oauth2-agents.json, saml.json, service-objects.json).
- * Three of them need no file: a file that is not in the folder means that the
+ * (agents.json, authz-policies.json, oauth-clients.json, saml.json, service-objects.json).
+ * Four of them need no file: a file that is not in the folder means that the
  * step pulls everything (its exporter gets `null` and the realm of the command),
  * which is what a file that lists everything would do, and a file that is there
- * still selects what is pulled. The fourth, service-objects.json, lists what
+ * still selects what is pulled. The fifth, service-objects.json, lists what
  * cannot be guessed: without it there is nothing for that step to export, so
  * the step is skipped with a warning and does not fail the command (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md,
  * run them all, then fail if any failed). A file that is there and cannot be processed still fails its
@@ -104,12 +104,20 @@ const FILE_STEPS = [
       ),
   },
   {
-    step: 'oauth2-agents',
-    file: 'oauth2-agents.json',
-    label: 'OAuth2 agents',
-    everything: [false, undefined, undefined],
+    step: 'agents',
+    file: 'agents.json',
+    label: 'agents',
+    everything: [false, undefined, undefined, undefined, 'agents', false],
     exporter: () =>
       exporter('FrConfigOauth2AgentOps', 'configManagerExportOAuth2Agents'),
+  },
+  {
+    step: 'oauth-clients',
+    file: 'oauth-clients.json',
+    label: 'OAuth2 clients',
+    everything: [false, undefined, undefined, undefined, false],
+    exporter: () =>
+      exporter('FrConfigOAuth2ClientOps', 'configManagerExportOAuth2Clients'),
   },
   {
     step: 'saml',
@@ -479,8 +487,8 @@ describe.each(['cloud', 'forgeops', 'classic'])(
       // the wording itself, written out: Identity Cloud and ForgeOps have a step that needs its file, classic has none
       expect(warnings()).toEqual([
         deployment === 'classic'
-          ? `The config folder '${folder}' does not exist, so the steps that can pull everything without a file do so (authz-policies, oauth2-agents, saml).`
-          : `The config folder '${folder}' does not exist, so the steps that need a file from it are skipped (service-objects) and the steps that can pull everything without a file do so (authz-policies, oauth2-agents, saml).`,
+          ? `The config folder '${folder}' does not exist, so the steps that can pull everything without a file do so (agents, authz-policies, oauth-clients, saml).`
+          : `The config folder '${folder}' does not exist, so the steps that need a file from it are skipped (service-objects) and the steps that can pull everything without a file do so (agents, authz-policies, oauth-clients, saml).`,
       ]);
       for (const { exporter: of } of skipping) {
         expect(of()).not.toHaveBeenCalled();

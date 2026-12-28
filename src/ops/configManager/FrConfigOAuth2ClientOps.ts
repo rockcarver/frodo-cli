@@ -346,37 +346,26 @@ async function entryOfNamedClient(
   return { [realm]: [{ id: clientId }] };
 }
 
-/** What a pull of the OAuth2 clients is told. */
-export interface PullClientsOptions {
-  /** The path of the config file; null for every client. */
-  configFile: string | null;
-  /** True to succeed although some clients could not be exported (the failures are still summarised). */
-  allowFailures?: boolean;
-  /** The layout of the tree, when `pull all` has decided it before its first step; default: read from the marker of the tree. */
-  layout?: ApplicationLayoutDecision;
-  /** The realm that was given: without a file, the one realm to export; with one, the one realm of its entries that is used. */
-  onlyRealm?: string;
-  /** Without a file: export only the client with this id (needs a single realm). */
-  clientId?: string;
-  /** True when the entries of other agent types in the file belong to another step of the same run (`pull all`). */
-  quietOtherTypes?: boolean;
-}
-
 /**
  * Export the OAuth2 clients that are asked for: without a config file and without an id, every client of the realm that
  * was given or of every realm of the tenant; with an id, the one client in a single realm; with a config file, the clients
  * that the file lists (a realm that is given limits them), with their overrides.
- * @param {PullClientsOptions} options what to export
+ * @param {string | null} configFile The path of the config file; null for every client
+ * @param {boolean} allowFailures True to succeed although some clients could not be exported (the failures are still summarised)
+ * @param {ApplicationLayoutDecision} layout The layout of the tree, when `pull all` has decided it before its first step; default: read from the marker of the tree
+ * @param {string} onlyRealm The realm that was given: without a file, the one realm to export; with one, the one realm of its entries that is used
+ * @param {string} clientId Without a file: export only the client with this id (needs a single realm)
+ * @param {boolean} quietOtherTypes True when the entries of other agent types in the file belong to another step of the same run (`pull all`)
  * @returns False if the config file cannot be read or a client cannot be exported (unless failures are allowed), true otherwise
  */
-export async function configManagerExportOAuth2Clients({
-  configFile,
-  allowFailures = false,
-  layout,
-  onlyRealm,
-  clientId,
-  quietOtherTypes = false,
-}: PullClientsOptions): Promise<boolean> {
+export async function configManagerExportOAuth2Clients(
+  configFile: string | null,
+  allowFailures: boolean = false,
+  layout?: ApplicationLayoutDecision,
+  onlyRealm?: string,
+  clientId?: string,
+  quietOtherTypes: boolean = false
+): Promise<boolean> {
   try {
     // one client that is asked for is not forgiven
     const run = new OperationRun({

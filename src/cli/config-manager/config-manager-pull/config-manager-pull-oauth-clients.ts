@@ -111,12 +111,13 @@ export default function setup() {
           : 'Exporting OAuth2 clients.'
       );
       // the realm narrows the pull, also with a config file (see the operation).
-      const outcome = await configManagerExportOAuth2Clients({
-        configFile: options.configFile ?? null,
-        allowFailures: options.allowFailures,
-        onlyRealm: realmOfRun(command, realm),
-        clientId: options.clientId,
-      });
+      const outcome = await configManagerExportOAuth2Clients(
+        options.configFile ?? null,
+        options.allowFailures,
+        undefined,
+        realmOfRun(command, realm),
+        options.clientId
+      );
       if (!outcome) process.exitCode = 1;
     });
 
