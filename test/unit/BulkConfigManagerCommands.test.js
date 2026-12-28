@@ -144,7 +144,13 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-raw',
     fn: 'configManagerImportRaw',
     options: { path: '/openidm/config' },
-    args: (allowFailures) => ['/openidm/config', undefined, allowFailures],
+    // the path, standard input, the failures, and what -y and -d said
+    args: (allowFailures) => [
+      '/openidm/config',
+      undefined,
+      allowFailures,
+      { yes: undefined, dryRun: undefined },
+    ],
   },
   {
     name: 'config-manager pull saml',
