@@ -12,6 +12,7 @@ import {
   extractDataToFile,
   getExtractedData,
 } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -26,14 +27,8 @@ import {
 } from '../utils/terminal/Console';
 import { configManagerDeleteThemes } from './configManager/FrConfigThemeOps';
 
-const {
-  getRealmString,
-  getTypedFilename,
-  saveJsonToFile,
-  saveToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { getRealmString, getTypedFilename, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const {
   readThemes,
   readThemeByName,

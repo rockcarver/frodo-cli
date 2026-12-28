@@ -11,6 +11,7 @@ import {
   getFullExportConfigForSearch,
   getIdLocations,
 } from '../../utils/Config';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
@@ -37,13 +38,8 @@ import {
 import { configManagerDeleteVariables } from '../configManager/FrConfigVariableOps';
 import wordwrap from '../utils/Wordwrap';
 
-const {
-  decodeBase64,
-  getFilePath,
-  getTypedFilename,
-  getWorkingDirectory,
-  saveJsonToFile,
-} = frodo.utils;
+const { decodeBase64, getFilePath, getTypedFilename, getWorkingDirectory } =
+  frodo.utils;
 const { resolveIdentity } = frodo.idm.managed;
 const {
   createVariable: _createVariable,

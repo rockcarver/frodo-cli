@@ -6,6 +6,7 @@ import {
   type AgentExportInterface,
 } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import {
   previewDeleteAll,
   previewDeleteOne,
@@ -25,7 +26,6 @@ import { createFileEncrypter } from './ExportSecretsOps';
 const {
   getRealmName,
   getTypedFilename,
-  saveJsonToFile,
   titleCase,
   getFilePath,
   getWorkingDirectory,

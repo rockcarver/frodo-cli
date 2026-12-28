@@ -9,6 +9,7 @@ import {
   type FrodoError,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -46,7 +47,6 @@ const {
   getRealmName,
   getTypedFilename,
   getWorkingDirectory,
-  saveJsonToFile,
   titleCase,
 } = frodo.utils;
 

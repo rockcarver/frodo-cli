@@ -24,6 +24,11 @@ import { getCustomNodeExportFromFile } from '../ops/NodeOps';
 import { getScriptExportByScriptFile } from '../ops/ScriptOps';
 import { getThemeExportFromFile } from '../ops/ThemeOps';
 import { errorHandler } from '../ops/utils/OpsUtils';
+import {
+  assertNoLinkOut,
+  saveJsonToFile,
+  saveTextToFile,
+} from './configtree/ExportFiles';
 import { isThere, refuseBrokenLinksBelow } from './configtree/TreeLinks';
 import {
   assertInside,
@@ -36,13 +41,7 @@ import {
 import { printMessage } from './terminal/Console';
 import { readWithoutEncryptionNotice } from './terminal/ExportNotice';
 
-const {
-  getFilePath,
-  getWorkingDirectory,
-  readFiles,
-  saveTextToFile,
-  saveJsonToFile,
-} = frodo.utils;
+const { getFilePath, getWorkingDirectory, readFiles } = frodo.utils;
 
 const { exportFullConfiguration } = frodo.config;
 
@@ -384,37 +383,6 @@ export async function getConfig(
     Object.entries(workflowExport.workflow).forEach(([id, workflow]) => {
       (exportConfig as FullGlobalExportInterface).workflow[id] = workflow;
     });
-  }
-}
-
-/**
- * Refuses a path whose folders or file are there already as a link that leads out of the folder.
- * @param {string} folder the folder that nothing is written outside of
- * @param {string} relative a path inside it, through the gate of a pull
- * @throws {Error} if a part of the path is such a link
- */
-function assertNoLinkOut(folder: string, relative: string): void {
-  if (!fs.existsSync(folder)) return;
-  const root = fs.realpathSync(folder);
-  let current = root;
-  for (const part of relative.split('/')) {
-    if (part === '' || part === '.') continue;
-    const next = path.join(current, part);
-    const entry = fs.lstatSync(next, { throwIfNoEntry: false });
-    // what is not there yet is made below a folder that was looked at
-    if (!entry) return;
-    if (!entry.isSymbolicLink()) {
-      current = next;
-      continue;
-    }
-    try {
-      current = fs.realpathSync(next);
-      if (current !== root) assertInside(root, current);
-    } catch {
-      throw new Error(
-        `The path '${shownInMessage(relative)}' is not written: '${shownInMessage(part)}' is a link that leads out of the export folder.`
-      );
-    }
   }
 }
 

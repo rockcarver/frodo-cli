@@ -9,6 +9,7 @@ import {
   type PolicySetSkeleton,
   type PolicySkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { printDryRunDelete } from '../utils/operation/DeletePreview';
 import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -25,7 +26,6 @@ import {
 const {
   getRealmName,
   getTypedFilename,
-  saveJsonToFile,
   titleCase,
   getFilePath,
   getWorkingDirectory,

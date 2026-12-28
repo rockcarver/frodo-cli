@@ -5,6 +5,10 @@ import {
   type ScopeExportInterface,
   type ScopeSkeleton,
 } from '@rockcarver/frodo-lib';
+import {
+  saveJsonToFile,
+  saveToFile,
+} from '../../../utils/configtree/ExportFiles';
 import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import { OperationRun } from '../../../utils/OperationRun';
 import { printable } from '../../../utils/PlainName';
@@ -21,14 +25,8 @@ import {
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
 
-const {
-  getTypedFilename,
-  saveToFile,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readJsonFile,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readJsonFile } =
+  frodo.utils;
 const {
   importScopes,
   readScope,

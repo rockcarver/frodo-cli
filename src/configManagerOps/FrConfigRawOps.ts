@@ -8,6 +8,7 @@ import {
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { clearOperationalAttributes } from '../utils/configtree/FrConfig';
 import {
   isPushApiVersion,
@@ -25,8 +26,7 @@ import {
   verboseMessage,
 } from '../utils/terminal/Console';
 
-const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
-  frodo.utils;
+const { getFilePath, readJsonFile, getWorkingDirectory } = frodo.utils;
 const { exportRawConfig, importRawConfig } = frodo.rawConfig;
 
 /** The same path with or without its leading slash is the same path, as it is for the library. */

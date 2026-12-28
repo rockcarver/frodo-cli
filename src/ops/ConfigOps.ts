@@ -22,6 +22,7 @@ import {
   getFullExportConfig,
   getFullExportConfigFromDirectory,
 } from '../utils/Config';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
 import {
@@ -46,7 +47,6 @@ import { extractThemeHTMLToFiles } from './ThemeOps';
 
 const {
   getTypedFilename,
-  saveJsonToFile,
   getFilePath,
   getWorkingDirectory,
   getRealmsForExport,
