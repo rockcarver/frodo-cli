@@ -2,7 +2,7 @@
 
 How to run frodo in a pipeline against PingOne Advanced Identity Cloud: log in, never wait for an answer, keep secrets out of the repository, and push in the right order.
 
-Every `frodo config pull`, `push`, `migrate` and `promote` command is experimental: names, options, output and files can change in any release. Pin one exact version, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
+From 5.0.0, a minor or patch release does not break the `frodo config pull`, `push`, `migrate` and `promote` commands or `frodo dcc`, except to fix a defect. Pin one exact version all the same, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
 
 ## Promotion or DCC
 
@@ -250,7 +250,7 @@ With DCC you change the static configuration of an environment that otherwise ta
 - `apply --wait` reads the status every 10 seconds, prints it and has no timeout, so give the step one. It only reads: stopping it does not stop the apply.
 - `abort` has no `--wait`. Read `state` until it shows `NO_SESSION`. After an apply it shows `SESSION_APPLIED`.
 - In a check with email templates, `init` took about 3 minutes, `apply` 8 to 9 and `abort` about 2.
-- `--json` does not yet print valid JSON for a session, so take the status from the sentence.
+- With `--json`, `state`, `init`, `apply` and `abort` print the state as JSON instead of the sentence, for example `{ "percentComplete": 100, "status": "NO_SESSION" }`.
 
 ### After an abort
 
