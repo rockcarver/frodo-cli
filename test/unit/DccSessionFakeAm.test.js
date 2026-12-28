@@ -343,7 +343,7 @@ suite('dcc session apply through the CLI', () => {
         ]);
         expect(stderr).toContain('Status: ERROR');
         expect(stderr).toContain(
-          'Direct Configuration session encountered an error.'
+          'Direct configuration session encountered an error (Status: ERROR).'
         );
         expect(stderr).not.toContain('Configuration applied');
         expect(stdout).toBe('');
@@ -1001,6 +1001,10 @@ suite('dcc session apply through the CLI', () => {
         const server = await fake({ states });
 
         const { code, stderr } = await session(server, [verb, '-w']);
+
+        if (verb === 'init') {
+          expect(stderr).toMatch(/^Status: SESSION_INITIALISING$/m);
+        }
 
         expect(sessionCalls()).toEqual([
           `PUT ${SESSION}${verb}`,

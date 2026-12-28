@@ -398,8 +398,11 @@ describe('apply --wait', () => {
       INITIALISING,
       'The configuration was not applied (Status: SESSION_INITIALISING).',
     ],
-    [ERROR, 'Direct Configuration session encountered an error.'],
-    [APPLY_FAILED, 'Direct Configuration session encountered an error.'],
+    [ERROR, 'Direct configuration session encountered an error (Status: ERROR).'],
+    [
+      APPLY_FAILED,
+      'Direct configuration session encountered an error (Status: SESSION_APPLY_FAILED).',
+    ],
   ])('ends with a failure at the first read of %j', async (read, sentence) => {
     // the answer after it would be a success: it is not read
     answers.push(APPLYING, read, APPLIED);

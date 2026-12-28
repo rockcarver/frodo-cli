@@ -58,7 +58,12 @@ export default function setup() {
           command
         );
         if (options.timeout !== undefined && !options.wait) {
-          printMessage(TIMEOUT_NEEDS_WAIT, 'error');
+          printMessage(
+            options.json
+              ? JSON.stringify({ error: TIMEOUT_NEEDS_WAIT })
+              : TIMEOUT_NEEDS_WAIT,
+            'error'
+          );
           process.exitCode = 1;
           return;
         }

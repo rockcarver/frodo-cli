@@ -246,7 +246,7 @@ describe('apply with wait', () => {
     ]);
     expect(statusLines()).toEqual(['Status: PENDING', 'Status: ERROR']);
     expect(printMessage).toHaveBeenCalledWith(
-      'Direct Configuration session encountered an error.',
+      'Direct configuration session encountered an error (Status: ERROR).',
       'error'
     );
     expect(successSentences()).toBe(0);

@@ -173,7 +173,7 @@ function applyFailure(
 ): string {
   switch (phase) {
     case 'failed':
-      return 'Direct Configuration session encountered an error.';
+      return `Direct configuration session encountered an error${statusOf(response)}.`;
     case 'missing-esv':
       return `The configuration was not applied: ESVs that it names are missing${statusOf(response)}.`;
     case 'none':
@@ -238,7 +238,7 @@ async function waitWhile(busy: SessionPhase, timeoutSeconds: number) {
     await sleep(Math.max(0, Math.min(POLL_INTERVAL_MS, end - Date.now())));
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.readDirectConfigurationSessionState();
-    printMessage(`Status: ${response.status}`);
+    printMessage(`Status: ${response.status || 'not reported'}`);
     const phase = phaseOf(response);
     const going = phase === busy || phase === 'unknown';
     if (!going || Date.now() >= end) {
@@ -344,10 +344,15 @@ export async function initDirectConfigurationSession(
     const response: DirectConfigurationSessionState =
       await frodo.cloud.env.initDirectConfigurationSession();
     const phase = phaseOf(response);
+    const accepted = phase === 'initialised' || phase === 'initialising';
+    // printed before the first sleep: a script that is stopped during the wait
+    // can then tell that the tenant took its request, and the session is its own
+    if (wait && accepted && response.status) {
+      printMessage(`Status: ${response.status}`);
+    }
     if (wait && phase === 'initialising') {
       return await waitFor(INIT_GOAL, json, timeoutSeconds);
     }
-    const accepted = phase === 'initialised' || phase === 'initialising';
     if (json) {
       printState(response);
     } else if (phase === 'initialised') {

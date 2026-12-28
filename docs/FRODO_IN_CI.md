@@ -247,18 +247,18 @@ A session lives beside the environment. A request with the header `X-Configurati
 | `init --wait`  | The session is initialized                                                 | It was not initialized, or the wait timed out                        |
 | `apply`        | The session is being applied: the tenant took the request, no more         | The apply did not start                                              |
 | `apply --wait` | The session is applied                                                     | The apply did not start or did not go through, or the wait timed out |
-| `abort`        | The session is being aborted, or there is none                             | Anything else                                                        |
-| `abort --wait` | The session has ended, or there is none                                    | The session did not end, or the wait timed out                       |
+| `abort`        | The session is being aborted, or the tenant answers `NO_SESSION`           | Anything else                                                        |
+| `abort --wait` | The session has ended, or the tenant answers `NO_SESSION`                  | The session did not end, or the wait timed out                       |
 
 - frodo reads these statuses: `NO_SESSION`, `SESSION_INITIALISE_REQUESTED`, `SESSION_INITIALISING`, `SESSION_INITIALISED`, `MUTABLE_COMMIT_*`, `MUTABLE_RESTART_*`, `USERSTORE_COMMIT_*`, `SESSION_APPLY_REQUESTED`, `SESSION_APPLYING`, `SESSION_APPLIED`, `SESSION_ABORT_REQUESTED`, `SESSION_ABORT_PROGRESSING`, `SESSION_ABORTING`, `MISSING_ESV` and `ERROR`. `frodo dcc session state -h` says what each means. At `MISSING_ESV` and `ERROR` the command says what to do next and prints what else the tenant sent.
-- `--wait` reads the status every 10 seconds and prints it. It gives up with exit code `1` after 2700 seconds (45 minutes), or after `--timeout <seconds>`. It only reads: a timeout, or stopping the command, does not stop the tenant. With `--json` it prints the last state that it read.
+- `--wait` reads the status every 10 seconds and prints it. It gives up with exit code `1` after 2700 seconds (45 minutes), or after `--timeout <seconds>`. It only reads: a timeout, or stopping the command, does not stop the tenant. With `--json` it prints the last state that it read. A read that fails ends the wait; `--retry network` tries it again first.
 - After an apply `state` shows `SESSION_APPLIED`, after an abort `NO_SESSION`.
 - In a check with email templates, `init` took about 3 minutes, `apply` 8 to 9 and `abort` about 2.
 - With `--json`, `state`, `init`, `apply` and `abort` print the state as JSON instead of the sentence, for example `{ "percentComplete": 100, "status": "NO_SESSION" }`.
 
 ### A GitHub Actions example for DCC
 
-It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone.
+It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone. It aborts only a session that it can read as initializing, open or failed; any other, and one that it cannot read, it leaves to you.
 
 ```yaml
 name: Change configuration with DCC
@@ -289,13 +289,13 @@ jobs:
       - run: npm install --global @rockcarver/frodo-cli@5.0.0
       - name: Check that no session is open
         run: |
-          frodo dcc session state 2>&1 | tee state.txt
+          frodo dcc session state --retry network 2>&1 | tee state.txt
           grep -qE 'Status: (NO_SESSION|SESSION_APPLIED)' state.txt
       - name: Start a session and wait until it is ready
         id: session
         run: |
           set -o pipefail
-          frodo dcc session init --wait --timeout 900 2>&1 | tee init.txt
+          frodo dcc session init --wait --timeout 900 --retry network 2>&1 | tee init.txt
       - name: Push and verify
         env:
           FRODO_CONFIGURATION_HEADER_OVERRIDES: '{"X-Configuration-Type":"mutable"}'
@@ -305,14 +305,16 @@ jobs:
           frodo config pull email-templates -D config
           git diff --exit-code -- config/email-templates
       - name: Apply
-        run: frodo dcc session apply --wait --timeout 1800
+        run: frodo dcc session apply --wait --timeout 1800 --retry network
       - name: Abort a session that was not applied
         if: (failure() || cancelled()) && steps.session.outcome != 'skipped'
         run: |
-          # after a failed start, only if the tenant took the request of this job: then the wait has read a status
-          if [ '${{ steps.session.outcome }}' = failure ]; then
-            grep -qE '^Status: |Stopped waiting for' init.txt || exit 0
+          # a start that failed or was cancelled: go on only if the tenant took the request of this job, which init --wait prints
+          if [ '${{ steps.session.outcome }}' != success ]; then
+            grep -q '^Status: ' init.txt || exit 0
           fi
-          frodo dcc session state 2>&1 | tee state.txt
-          grep -qE 'Status: (NO_SESSION|SESSION_APPL|MUTABLE_|USERSTORE_|SESSION_ABORT)' state.txt || frodo dcc session abort --wait
+          frodo dcc session state --retry network 2>&1 | tee state.txt
+          if grep -qE 'Status: (SESSION_INITIALIS|ERROR|MISSING_ESV)' state.txt; then
+            frodo dcc session abort --wait --retry network
+          fi
 ```

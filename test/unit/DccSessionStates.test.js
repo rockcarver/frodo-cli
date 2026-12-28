@@ -136,6 +136,10 @@ describe('phaseOf', () => {
 
   test.each([
     ['SESSION_APPLY_FAILED', 'failed'],
+    ['MUTABLE_COMMIT_FAILED', 'failed'],
+    ['MUTABLE_COMMIT_PROGRESSING', 'applying'],
+    ['MUTABLE_RESTART_QUEUED', 'applying'],
+    ['USERSTORE_COMMIT_PROGRESSING', 'applying'],
     ['constructor', 'unknown'],
   ])('%s is %s', (status, phase) => {
     expect(phaseOf(at(status))).toBe(phase);
@@ -255,8 +259,10 @@ describe('--wait reads through every status on the way', () => {
     expect(await commands[name](false, true)).toBe(true);
 
     expect(reads()).toBe(busy.length + 1);
+    // init also says what its own call was answered
+    const answered = name === 'init' ? [busy[0]] : [];
     expect(said().slice(0, -1)).toEqual(
-      [...busy, done].map((status) => `Status: ${status}`)
+      [...answered, ...busy, done].map((status) => `Status: ${status}`)
     );
     expect(said().at(-1)).toContain(sentence);
     expect(sleep.mock.calls).toEqual(Array(busy.length + 1).fill([10000]));
@@ -289,6 +295,39 @@ describe('--wait reads through every status on the way', () => {
       expect(await commands[name](false, true)).toBe(true);
 
       expect(reads()).toBe(0);
+    }
+  );
+
+  test('init says the status of its call before it sleeps', async () => {
+    answers = [at('SESSION_INITIALISE_REQUESTED'), at('SESSION_INITIALISED')];
+    let before;
+    sleep.mockImplementationOnce(async (ms) => {
+      before = said();
+      now += ms;
+    });
+
+    await ops.initDirectConfigurationSession(false, true);
+
+    expect(before).toEqual(['Status: SESSION_INITIALISE_REQUESTED']);
+  });
+
+  test.each(STATUSES.filter((status) => !INITIALISING.includes(status)))(
+    'init and abort that are answered %s wait only for what they wait through',
+    async (status) => {
+      answers = [at(status)];
+
+      await ops.initDirectConfigurationSession(false, true);
+
+      // a refused answer is no status line: the job of the CI page takes such a
+      // line to mean that the session is its own
+      expect(said().filter((line) => line.startsWith('Status:'))).toEqual(
+        status === 'SESSION_INITIALISED' ? [`Status: ${status}`] : []
+      );
+      expect(reads()).toBe(0);
+      if (!ABORTING.includes(status)) {
+        await ops.abortDirectConfigurationSession(false, true);
+        expect(reads()).toBe(0);
+      }
     }
   );
 

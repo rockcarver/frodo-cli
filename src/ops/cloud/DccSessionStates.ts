@@ -30,13 +30,6 @@ const PHASE_OF_STATUS: Record<string, SessionPhase> = {
   SESSION_INITIALISE_REQUESTED: 'initialising',
   SESSION_INITIALISING: 'initialising',
   SESSION_INITIALISED: 'initialised',
-  MUTABLE_COMMIT_REQUESTED: 'applying',
-  MUTABLE_COMMIT_FINISHED: 'applying',
-  MUTABLE_RESTART_REQUESTED: 'applying',
-  MUTABLE_RESTART_PROGRESSING: 'applying',
-  MUTABLE_RESTART_FINISHED: 'applying',
-  USERSTORE_COMMIT_REQUESTED: 'applying',
-  USERSTORE_COMMIT_FINISHED: 'applying',
   SESSION_APPLY_REQUESTED: 'applying',
   SESSION_APPLYING: 'applying',
   SESSION_APPLIED: 'applied',
@@ -46,6 +39,9 @@ const PHASE_OF_STATUS: Record<string, SessionPhase> = {
   MISSING_ESV: 'missing-esv',
   ERROR: 'failed',
 };
+
+/** The commit and restart steps of an apply, by how their names start. */
+const APPLY_STEP = /^(MUTABLE_COMMIT|MUTABLE_RESTART|USERSTORE_COMMIT)_/;
 
 /** Members of an answer that say where the session is, not what went wrong. */
 const STATE_MEMBERS = ['status', 'percentComplete', 'editable'];
@@ -68,7 +64,8 @@ export function phaseOf(
   if (Object.prototype.hasOwnProperty.call(PHASE_OF_STATUS, status)) {
     return PHASE_OF_STATUS[status];
   }
-  return /ERROR|FAIL/.test(status) ? 'failed' : 'unknown';
+  if (/ERROR|FAIL/.test(status)) return 'failed';
+  return APPLY_STEP.test(status) ? 'applying' : 'unknown';
 }
 
 /** The status of an answer, as the end of a sentence. */

@@ -162,15 +162,15 @@ describe.each([
     expect(operation.mock.calls[0]).toEqual([undefined, wait, timeout]);
   });
 
-  test.each([[['--timeout', '60']], [['-T', '60', '--json']]])(
+  test.each([
+    [['--timeout', '60'], '--timeout requires --wait.'],
+    [['-T', '60', '--json'], '{"error":"--timeout requires --wait."}'],
+  ])(
     '%j without --wait is refused before the login',
-    async (args) => {
+    async (args, message) => {
       expect((await run(setup, args)).exitCode).toBe(1);
 
-      expect(printMessage).toHaveBeenCalledWith(
-        '--timeout requires --wait.',
-        'error'
-      );
+      expect(printMessage).toHaveBeenCalledWith(message, 'error');
       expect(getTokens).not.toHaveBeenCalled();
       expect(operation).not.toHaveBeenCalled();
     }
