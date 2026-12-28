@@ -649,14 +649,16 @@ describe('the guard of the connector mappings step', () => {
     STEPS[type].includes('connector-mappings')
   );
 
-  test('the connector mappings step of every deployment that has it carries the guard, and no other step does', () => {
+  test('the connector mappings step and the managed objects step of every deployment that has them carry a guard, and no other step does', () => {
     expect(withMappings).toEqual(['cloud', 'forgeops']);
     for (const type of Object.keys(STEPS)) {
       const guarded = deploymentMapAllStatic[type]
         .filter((step) => step.preflight)
         .map((step) => step.name);
       expect(guarded).toEqual(
-        withMappings.includes(type) ? ['connector-mappings'] : []
+        withMappings.includes(type)
+          ? ['connector-mappings', 'managed-objects']
+          : []
       );
     }
   });
@@ -758,8 +760,88 @@ describe('the guard of the connector mappings step', () => {
 });
 
 /**
+ * The managed objects step replaces the `managed` configuration of the tenant and deletes the types that the folder lacks, so
+ * it has a guard too. What it asks is pinned against a fake tenant in ConfigManagerManagedObjectsGuardFakeTenant.test.js; these
+ * tests pin when it is asked, next to the guard of the mappings.
+ */
+describe('the guard of the managed objects step', () => {
+  const guards = () => ({
+    mappings: spyOf(
+      'FrConfigConnectorMappingOps',
+      'guardPushOfAllMappings'
+    ),
+    managed: spyOf(
+      'FrConfigManagedObjectsOps',
+      'guardPushOfAllManagedObjects'
+    ),
+  });
+  const canAsk = () =>
+    spies.get(path.resolve(root, 'src/utils/interactive/PromptGateState'))
+      .canPrompt;
+
+  beforeEach(() => {
+    workingDirectory = fullTree('cloud');
+  });
+
+  test('is given what the command line said, before the first step runs', async () => {
+    expect(
+      await configManagerImportAllStatic({ realm: 'alpha', yes: true })
+    ).toBe(true);
+
+    expect(guards().managed.mock.calls).toEqual([[{ yes: true }]]);
+    expect(
+      guards().managed.mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      importOf(STEPS.cloud[0]).mock.invocationCallOrder[0]
+    );
+  });
+
+  test('a refusal runs no step at all and fails the run, whatever --allow-failures says', async () => {
+    guards().managed.mockImplementation(async () => false);
+
+    expect(
+      await configManagerImportAllStatic({
+        realm: 'alpha',
+        allowFailures: true,
+      })
+    ).toBe(false);
+
+    expect(namesCalled('cloud')).toEqual([]);
+  });
+
+  test('with nobody to ask, every guard says what its step would delete, although an earlier one refused', async () => {
+    canAsk().mockReturnValue(false);
+    guards().mappings.mockImplementation(async () => false);
+
+    expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(false);
+
+    expect(guards().mappings).toHaveBeenCalledTimes(1);
+    expect(guards().managed).toHaveBeenCalledTimes(1);
+    expect(namesCalled('cloud')).toEqual([]);
+  });
+
+  test('a person who said no is not asked again', async () => {
+    canAsk().mockReturnValue(true);
+    guards().mappings.mockImplementation(async () => false);
+
+    expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(false);
+
+    expect(guards().managed).not.toHaveBeenCalled();
+    expect(namesCalled('cloud')).toEqual([]);
+  });
+
+  test('is not asked when the step is skipped because the folder of the managed objects is not in the tree', async () => {
+    workingDirectory = treeWith('cors/cors-config.json');
+
+    expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(true);
+
+    expect(guards().managed).not.toHaveBeenCalled();
+  });
+});
+
+/**
  * `push all-static --dry-run` is a dry run of the whole command: no step runs and nothing is asked. The steps that declare a
- * `dryRun` (the connector mappings step) show their plan, and one closing block names the other steps that a push would run and says
+ * `dryRun` (the connector mappings step and the managed objects step) show their plan, and one closing block names the other steps that a push would run and says
  * that the dry run did not look at them. What the plan is, and that no request but a read goes out, is pinned against a fake tenant in
  * ConfigManagerPushAllStaticSyncGuard.test.js; these tests pin the table (every deployment) and the order, with the plan as a spy.
  */
@@ -783,13 +865,17 @@ describe('a dry run of the push', () => {
       .exec(closing())?.[1]
       .split(', ');
 
-  test('only the connector mappings step of the deployments that have it declares a plan', () => {
+  test('only the connector mappings step and the managed objects step of the deployments that have them declare a plan', () => {
     for (const type of Object.keys(STEPS)) {
       expect(
         deploymentMapAllStatic[type]
           .filter((step) => step.dryRun)
           .map((step) => step.name)
-      ).toEqual(withMappings.includes(type) ? ['connector-mappings'] : []);
+      ).toEqual(
+        withMappings.includes(type)
+          ? ['connector-mappings', 'managed-objects']
+          : []
+      );
     }
   });
 
@@ -810,9 +896,12 @@ describe('a dry run of the push', () => {
       expect(namesCalled(type)).toEqual([]);
       expect(importOf('config-metadata')).not.toHaveBeenCalled();
       // a classic deployment has no metadata step: there the option has no effect
+      const planned = deploymentMapAllStatic[type]
+        .filter((step) => step.dryRun)
+        .map((step) => step.name);
       const expected = [
         ...(STEPS[type].includes('config-metadata') ? ['config-metadata'] : []),
-        ...pushed(type).filter((name) => name !== 'connector-mappings'),
+        ...pushed(type).filter((name) => !planned.includes(name)),
       ];
       expect([...notLooked()].sort()).toEqual([...expected].sort());
       expect(closing()).toContain('the dry run says nothing about them');
@@ -878,7 +967,9 @@ describe('a dry run of the push', () => {
         expect(closing()).toContain(
           'The check of connector-mappings failed (see above).'
         );
-        expect(closing()).not.toContain('Looked at');
+        expect(closing()).not.toContain(
+          'Looked at (see above): connector-mappings.'
+        );
         expect(namesCalled(type)).toEqual([]);
       });
 
@@ -892,8 +983,30 @@ describe('a dry run of the push', () => {
         expect(closing()).toContain(
           'Nothing to show for connector-mappings: the tree is what it is.'
         );
-        expect(closing()).not.toContain('Looked at');
+        expect(closing()).not.toContain(
+          'Looked at (see above): connector-mappings.'
+        );
         expect(notLooked()).toContain('connector-mappings');
+      });
+
+      test('shows the plan of the managed objects step once, and a check that fails there fails the run', async () => {
+        const plan = spyOf(
+          'FrConfigManagedObjectsOps',
+          'previewPushOfAllManagedObjects'
+        );
+
+        expect(
+          await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+        ).toBe(true);
+        expect(plan).toHaveBeenCalledTimes(1);
+        expect(closing()).toContain('Looked at (see above): managed-objects.');
+        expect(notLooked()).not.toContain('managed-objects');
+
+        plan.mockImplementation(async () => false);
+        expect(
+          await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+        ).toBe(false);
+        expect(importOf('managed-objects')).not.toHaveBeenCalled();
       });
 
       test('a tree without the folder of the mappings skips the step as a push does: no plan, and the block says so', async () => {

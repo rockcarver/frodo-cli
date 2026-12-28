@@ -558,7 +558,8 @@ const SCENARIOS = [
   // a placeholder name may hold slashes, so the outcome of a type can spell `/schema/`
   ...[
     ['-i of a type', ['-i', 'alpha_user']],
-    ['every type, one', []],
+    // -y: the push of every type asks before it deletes a type and reads the tenant for that; these rows are about names
+    ['every type, one', ['-y']],
   ].map(([which, args]) =>
     push(
       `managed-objects push: ${which} whose name is a placeholder that holds /schema/ cannot be written, --allow-failures`,

@@ -929,10 +929,11 @@ suite(
 
         expect(flat).not.toContain('asks no question');
         expect(flat).toContain('-y, --yes');
-        expect(flat).toContain(
-          'It asks one question, before the first step writes'
-        );
+        expect(flat).toContain('It asks before the first step writes');
         expect(flat).toContain('deletes the mappings that the folder lacks');
+        expect(flat).toContain(
+          'deletes the managed object types that the folder lacks'
+        );
         expect(flat).toContain('-y goes ahead without asking');
         expect(flat).not.toContain('It has no --dry-run');
         expect(flat).toContain('-d, --dry-run');

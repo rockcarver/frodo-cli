@@ -1,13 +1,11 @@
 import {
   frodo,
   FrodoError,
-  type FileSetReader,
   type MappingReference,
   type MappingSkeleton,
   type PullResult,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
-import { confirmBulkDelete } from '../../utils/BulkDeleteGuard';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import { isThere } from '../../utils/configtree/TreeLinks';
 import { nameInFolder } from '../../utils/ConfigTreePath';
@@ -32,11 +30,21 @@ import {
   leftAloneWords,
   nothingSeen,
   readerOfObjectFolders,
-  scannedEntry,
   whyReferenceLeavesFolder,
   type JsonObject,
 } from '../ObjectFolderNarrowing';
 import { nothingSeenOfSelection } from '../SelectedObjects';
+import {
+  guardOfReplacement,
+  namesInFolder,
+  replacementThatSendsNothing,
+  type FileNames,
+  type Replacement,
+  type ReplacementGuard,
+  type TenantNames,
+} from './ReplacementGuard';
+
+export type { ReplacementGuard };
 
 const { getFilePath, getWorkingDirectory } = frodo.utils;
 
@@ -222,42 +230,6 @@ export async function configManagerExportMappings(
 }
 
 /**
- * The mappings that the folder `sync/mappings` holds, as the library will read them: the `name` of the JSON of each folder, with
- * its placeholders filled in, and the JSON files that give no name (that cannot be read, that are not a JSON object, or hold no
- * `name` that is a text), which make the library refuse the replacement of the `sync` configuration as a whole.
- * @returns {Promise<{ names: string[]; unusable: string[] }>} the names, in the order of the folders, and the paths of the files that give none
- */
-async function mappingsInFolder(): Promise<{
-  names: string[];
-  unusable: string[];
-}> {
-  const reader = fsFileSetReader(getWorkingDirectory());
-  const names: string[] = [];
-  const unusable: string[] = [];
-  for (const entry of (await reader.listDirectory(MAPPINGS_FOLDER)) ?? []) {
-    if (!entry.isDirectory) continue;
-    const scanned = await scannedEntry(
-      reader,
-      entry,
-      `${MAPPINGS_FOLDER}/${entry.name}/${entry.name}.json`,
-      pushSurroundings().fill
-    );
-    const name = scanned.object?.name;
-    if (typeof name === 'string' && name !== '') names.push(name);
-    else unusable.push(scanned.path);
-  }
-  return { names, unusable };
-}
-
-/** What the guard of the replacement of the `sync` configuration needs from the command line. */
-export type ReplacementGuard = {
-  /** `-y, --yes`: replace without asking. */
-  yes?: boolean;
-  /** `-d, --dry-run`: say what would be replaced and deleted, and send nothing. */
-  dryRun?: boolean;
-};
-
-/**
  * Whether a failure of the library comes from an answer that holds no list of mappings (it could not take the list apart): the
  * library says so with an error of the language underneath, where a failed request has an HTTP error.
  * @param {unknown} error the error that the library threw
@@ -288,10 +260,7 @@ function holdsTypeError(error: unknown): boolean {
  * @returns {Promise<{ names: string[]; unnamed: number }>} the names, and how many mappings have no name that is a text (the replacement deletes those too)
  * @throws {Error} if the configuration cannot be read
  */
-async function tenantMappings(): Promise<{
-  names: string[];
-  unnamed: number;
-}> {
+async function tenantMappings(): Promise<TenantNames> {
   let mappings: MappingSkeleton[];
   try {
     mappings = await frodo.idm.mapping.readSyncMappings();
@@ -311,85 +280,20 @@ async function tenantMappings(): Promise<{
   return { names, unnamed: mappings.length - names.length };
 }
 
-/**
- * The words for the mappings that the replacement would delete: their names, and how many have no name.
- * @param {string[]} names the names of the mappings that the tenant holds and the folder lacks
- * @param {number} unnamed how many mappings of the tenant have no name that is a text
- * @returns {string} the words, `none` when there is none
- */
-function deletedWords(names: string[], unnamed: number): string {
-  const shown = names.map(printable).join(', ');
-  const without = `${unnamed} mapping${unnamed === 1 ? '' : 's'} without a name`;
-  if (unnamed === 0) return shown === '' ? 'none' : shown;
-  return shown === '' ? without : `${shown} and ${without}`;
-}
+/** The mappings that the folder `sync/mappings` holds, as the library will read them (see {@link namesInFolder}). */
+const mappingsInFolder = (): Promise<FileNames> =>
+  namesInFolder(fsFileSetReader(getWorkingDirectory()), MAPPINGS_FOLDER);
 
-/**
- * The guard of a push of all the mappings, which replaces the `sync` configuration of the tenant and so deletes the mappings
- * that the folder lacks
- * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
- * a command that can delete more than the one object it names asks first). It reads the mappings of the tenant (`GET
- * config/sync`) and the names that the folder holds, and:
- * - with `--dry-run` says what would be replaced, added and deleted and asks the caller to check the folder as the push does,
- *   without sending anything (`preview`);
- * - with `--yes` asks nothing and reads nothing (the push is as it always was);
- * - when the folder lacks no mapping that the tenant holds, or a file of the folder gives no name (the push fails by itself and
- *   sends nothing), asks nothing; the tenant holds nothing that could be deleted when its `sync` configuration holds no list of
- *   mappings;
- * - otherwise asks, on a terminal, and refuses without one.
- * @param {ReplacementGuard} guard what the command line said
- * @param {{ names: string[]; unusable: string[] }} folderHeld optional: the mappings that the folder holds, when the caller has read them already. Default: read them here
- * @returns {Promise<'go' | 'preview' | 'refused'>} `go` when the push may be made, `preview` when a dry run has said what it would replace and the folder is to be checked, `refused` when nothing was sent and the command fails (the reason is printed)
- */
-async function guardOfReplacement(
-  guard: ReplacementGuard,
-  folderHeld?: { names: string[]; unusable: string[] }
-): Promise<'go' | 'preview' | 'refused'> {
-  if (guard.yes && !guard.dryRun) return 'go';
-  let held: { names: string[]; unnamed: number };
-  try {
-    held = await tenantMappings();
-  } catch (error) {
-    printError(error, 'Error reading the mappings of the tenant');
-    return 'refused';
-  }
-  const { names: tenant, unnamed } = held;
-  const { names: folder, unusable } = folderHeld ?? (await mappingsInFolder());
-  const deleted = tenant.filter((name) => !folder.includes(name));
-  const replaced = [...new Set(folder)].filter((name) => tenant.includes(name));
-  const added = [...new Set(folder)].filter((name) => !tenant.includes(name));
-  const shown = (names: string[]) =>
-    names.length > 0 ? names.map(printable).join(', ') : 'none';
-  const showPlan = async () => {
-    printMessage(
-      `The sync configuration of the tenant would be replaced with the mappings of the folder ${MAPPINGS_FOLDER}:\n` +
-        `  replaced (in both): ${shown(replaced)}\n` +
-        `  added (only in the folder): ${shown(added)}\n` +
-        `  deleted (only on the tenant): ${deletedWords(deleted, unnamed)}` +
-        (unusable.length > 0
-          ? `\n  cannot be used (the push would fail and send nothing): ${unusable.map(printable).join(', ')}`
-          : ''),
-      'info'
-    );
-    return true;
-  };
-  if (guard.dryRun) {
-    await showPlan();
-    return 'preview';
-  }
-  // a file that gives no name fails the replacement by itself, and nothing is sent: no question is worth asking
-  if (deleted.length + unnamed === 0 || unusable.length > 0) return 'go';
-  if (
-    !(await confirmBulkDelete({
-      what: `${deleted.length + unnamed} connector mapping${deleted.length + unnamed === 1 ? '' : 's'} that the tenant holds and the folder ${MAPPINGS_FOLDER} lacks (${deletedWords(deleted, unnamed)})`,
-      showPlan,
-    }))
-  ) {
-    printMessage('Nothing was sent.', 'info');
-    return 'refused';
-  }
-  return 'go';
-}
+/** What a push of all the mappings replaces, and the words for it. */
+const REPLACEMENT: Replacement = {
+  noun: 'connector mapping',
+  unnamedNoun: 'mapping',
+  source: `folder ${MAPPINGS_FOLDER}`,
+  inSource: 'in the folder',
+  heading: `The sync configuration of the tenant would be replaced with the mappings of the folder ${MAPPINGS_FOLDER}:`,
+  readTenant: tenantMappings,
+  readFailed: 'Error reading the mappings of the tenant',
+};
 
 /**
  * The mappings that applications own in the working tree, when the tree uses the application layout.
@@ -429,7 +333,7 @@ export async function guardPushOfAllMappings(
     // the step reads the same folders and fails with its own words; it sends nothing
     return true;
   }
-  let held: { names: string[]; unusable: string[] };
+  let held: FileNames;
   try {
     held = await mappingsInFolder();
   } catch {
@@ -438,7 +342,10 @@ export async function guardPushOfAllMappings(
   }
   // a folder with no mapping folder in it: the step refuses the empty list and sends nothing
   if (held.names.length === 0) return true;
-  return (await guardOfReplacement(guard, held)) !== 'refused';
+  return (
+    (await guardOfReplacement(REPLACEMENT, guard, async () => held)) !==
+    'refused'
+  );
 }
 
 /**
@@ -468,46 +375,6 @@ export async function previewPushOfAllMappings(): Promise<boolean | string> {
     );
     return false;
   }
-}
-
-/**
- * The name of a folder of the mappings that the folder `sync/mappings` does not hold, for the check of a dry run.
- * @param {FileSetReader} reader the reader that the push is given
- * @returns {Promise<string | undefined>} the name, or undefined when the folder holds no mapping folder at all (the push then fails by itself)
- */
-async function refusedFolderName(
-  reader: FileSetReader
-): Promise<string | undefined> {
-  const listing = (await reader.listDirectory(MAPPINGS_FOLDER)) ?? [];
-  if (!listing.some((entry) => entry.isDirectory)) return undefined;
-  const taken = new Set(listing.map((entry) => entry.name));
-  let name = 'frodo-dry-run';
-  for (let place = 1; taken.has(name); place++) name = `frodo-dry-run-${place}`;
-  return name;
-}
-
-/**
- * The reader of the check of a dry run: the folders of the mappings that the push would read, and one more that the reader does not
- * hold (it lists no file, as a folder that is not there).
- * The library reads every folder first and replaces the `sync` configuration only when each of them can be used, and a folder
- * that holds no mapping cannot be used, so a file set that holds one makes it say, for each folder, why it cannot be used (or that
- * another cannot), and send nothing. The check is the push, as far as the library goes before it asks for the ESVs that the files name.
- * @param {FileSetReader} reader the reader that the push is given
- * @param {string} refused the name of the folder that is not there (see {@link refusedFolderName})
- * @returns {FileSetReader} the reader
- */
-function readerThatRefusesOneFolder(
-  reader: FileSetReader,
-  refused: string
-): FileSetReader {
-  return {
-    readFile: (filePath) => reader.readFile(filePath),
-    listDirectory: async (listed) => {
-      const listing = await reader.listDirectory(listed);
-      if (listed !== MAPPINGS_FOLDER || listing === undefined) return listing;
-      return [...listing, { name: refused, isDirectory: true }];
-    },
-  };
 }
 
 /**
@@ -568,7 +435,7 @@ export async function configManagerImportMappings(
   // a dry run says what would be replaced and then checks the folder as the push does, and sends nothing: whatever the guard says
   const dryRun = guard?.dryRun === true && replaceAll;
   if (guard && replaceAll) {
-    let folderHeld: { names: string[]; unusable: string[] } | undefined;
+    let folderHeld: FileNames | undefined;
     if (!guard.yes || guard.dryRun) {
       // Check the local tree before reading the tenant or asking for confirmation.
       try {
@@ -581,8 +448,12 @@ export async function configManagerImportMappings(
         return false;
       }
     }
-    if ((await guardOfReplacement(guard, folderHeld)) === 'refused')
-      return false;
+    const gate = await guardOfReplacement(
+      REPLACEMENT,
+      guard,
+      async () => folderHeld ?? mappingsInFolder()
+    );
+    if (gate === 'refused') return false;
   }
   const run = new OperationRun({ unit: 'mapping', allowFailures: false });
   const selection = nothingSeenOfSelection();
@@ -636,17 +507,11 @@ export async function configManagerImportMappings(
         return frodo.idm.mapping.pushConnectorMappingsConfig(files, replaceAll);
       }
       // the push, with one folder more that holds no file (the library cannot use it): the library then checks every folder and sends nothing
-      const refused = await refusedFolderName(files);
-      const outcomes = await frodo.idm.mapping.pushConnectorMappingsConfig(
-        refused === undefined
-          ? files
-          : readerThatRefusesOneFolder(files, refused),
-        true
-      );
-      const real = outcomes.filter(
-        (outcome) =>
-          refused === undefined ||
-          !String(outcome.id).includes(`${MAPPINGS_FOLDER}/${refused}/`)
+      const real = await replacementThatSendsNothing(
+        files,
+        MAPPINGS_FOLDER,
+        (checked) =>
+          frodo.idm.mapping.pushConnectorMappingsConfig(checked, true)
       );
       // every folder that has an error of its own is told as the push tells it; when none has, the folder can be used
       return real.some(

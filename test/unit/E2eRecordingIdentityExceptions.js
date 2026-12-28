@@ -64,6 +64,12 @@ export const LABELS = [
     why: 'the same command line as the recording, with -y: a push of all the mappings reads the sync configuration of the tenant first and asks when the folder lacks a mapping that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
   },
   {
+    file: 'config-manager-push-managed-objects.e2e.test.js',
+    cmd: 'frodo config-manager push managed-objects -y -D test/e2e/exports/fr-config-manager/forgeops -m forgeops',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: a push of all the managed objects reads the managed configuration of the tenant first and asks when the folder lacks a type that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
     file: 'config-manager-pull-cimd-profiles.e2e.test.js',
     cmd: 'frodo config-manager pull oauth-cimd-profiles -i zz-e2e-cimd -D cimdProfilesTestDir1',
     pin: 'pullOne',

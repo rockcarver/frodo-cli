@@ -9,6 +9,7 @@ import {
   isThereOrBrokenLink,
 } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { canPrompt } from '../../utils/interactive/PromptGateState';
 import { OperationRun } from '../../utils/OperationRun';
 import {
   decideApplicationLayout,
@@ -78,6 +79,8 @@ import {
 import {
   configManagerExportManagedObjects,
   configManagerImportManagedObjects,
+  guardPushOfAllManagedObjects,
+  previewPushOfAllManagedObjects,
 } from './FrConfigManagedObjectsOps';
 import {
   configManagerExportOrgPrivileges,
@@ -167,10 +170,10 @@ export interface AllStep {
   reads?: (options: ConfigManagerAllOptions) => string[];
   /**
    * What `push all-static` asks before the first step writes, for a step that would do something the person running the command
-   * must agree to (the connector mappings step deletes the mappings that the folder lacks). It runs once, after the tree has
-   * been checked and before any step of the run writes, and only when the step is to run (a step that is skipped asks nothing).
-   * Answers false when the push must not start: it has printed why, nothing was sent and the command fails. A refusal is not a
-   * failed step, so `allowFailures` does not turn it into a success.
+   * must agree to (the managed objects step deletes the types that the folder lacks, the connector mappings step the mappings).
+   * It runs once, after the tree has been checked and before any step of the run writes, and only when the step is to run (a
+   * step that is skipped asks nothing). Answers false when the push must not start: it has printed why, nothing was sent and the
+   * command fails. A refusal is not a failed step, so `allowFailures` does not turn it into a success.
    */
   preflight?: (options: ConfigManagerAllOptions) => Promise<boolean>;
   /**
@@ -233,6 +236,16 @@ const metadataWasGiven = (options: ConfigManagerAllOptions): boolean =>
 const mappingsReplacementGuard = (
   options: ConfigManagerAllOptions
 ): Promise<boolean> => guardPushOfAllMappings({ yes: options.yes });
+
+/**
+ * The `preflight` of the `managed-objects` step: a push of all the types replaces the configuration `managed` of the tenant and
+ * so deletes the types that the folder lacks, so the run asks before the first step writes, as for the connector mappings.
+ * @param {ConfigManagerAllOptions} options what the command was given
+ * @returns {Promise<boolean>} false after the reason was printed when the push must not start
+ */
+const managedReplacementGuard = (
+  options: ConfigManagerAllOptions
+): Promise<boolean> => guardPushOfAllManagedObjects({ yes: options.yes });
 
 /**
  * A step that reads a file from the config folder, like {@link configFileStep}, and pulls everything
@@ -445,6 +458,8 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
         : configManagerExportManagedObjects(),
     import: () => configManagerImportManagedObjects(),
     reads: readsPaths('managed-objects'),
+    preflight: managedReplacementGuard,
+    dryRun: previewPushOfAllManagedObjects,
   }),
   'org-privileges': staticSteps('org-privileges', {
     export: (options) =>
@@ -789,9 +804,9 @@ export interface ConfigManagerAllOptions {
   /** Report failed steps but succeed anyway (`--allow-failures`, decision record 0040). */
   allowFailures?: boolean;
   /**
-   * `-y, --yes` of a push: go ahead without asking before the connector mappings step replaces the `sync` configuration of the
-   * tenant and deletes the mappings that the folder lacks. Without it the run asks first (see `preflight` of the step), and
-   * refuses when nobody can be asked.
+   * `-y, --yes` of a push: go ahead without asking before the managed objects step replaces the `managed` configuration of the
+   * tenant and the connector mappings step its `sync` configuration, which deletes the types and the mappings that the folder
+   * lacks. Without it the run asks first (see `preflight` of the steps), and refuses when nobody can be asked.
    */
   yes?: boolean;
   /**
@@ -996,9 +1011,15 @@ async function runSteps(
       return dryRunOfSteps(planned, toRun, stepOptions, run);
     }
     // before the first step writes: a refusal leaves the tenant as it was
+    let refused = false;
     for (const s of toRun) {
-      if (s.preflight && !(await s.preflight(stepOptions))) return false;
+      if (!s.preflight || (await s.preflight(stepOptions))) continue;
+      refused = true;
+      // a person who said no is not asked again; when nobody can be asked, each step says what it would delete, so that
+      // nobody answers for one of them with -y without having seen the others
+      if (canPrompt()) break;
     }
+    if (refused) return false;
   }
   for (const s of toRun) {
     await run.run(s.name, () => s[operation](stepOptions));
