@@ -465,15 +465,17 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
       acceptWrites: true,
     };
 
+    const REFUSAL =
+      'Refusing to apply updates without confirmation: there is no interactive terminal to ask.';
+
     it.each([
-      ['a no is not done: exit code 1', 'n\n', 1, false],
-      ['the default, no, is not done: exit code 1', '\n', 1, false],
-      ['a yes applies: exit code 0', 'y\n', 0, true],
-      ['a pipe that holds nothing is not a yes: exit code 1', '', 1, false],
-      ['a yes that the input ends on is not given: exit code 1', 'y', 1, false],
+      ['a piped no', { input: 'n\n' }],
+      ['a piped yes, which is no answer of a person', { input: 'y\n' }],
+      ['a pipe that holds nothing', { input: '' }],
+      ['/dev/null for input', { stdin: 'ignore' }],
     ])(
-      '%s',
-      async (_name, input, expected, restarts) => {
+      '%s: refused without a terminal, nothing applied, exit code 1',
+      async (_name, options) => {
         await startTenant({
           ...tenant,
           recordPath: path.join(home, 'requests.jsonl'),
@@ -481,40 +483,11 @@ suite('the exit code rule without a terminal, against a fake tenant', () => {
 
         const { status, output } = run(
           ['esv', 'apply', '--no-wait', ...cloud],
-          {
-            input,
-          }
+          options
         );
 
-        expect(output).toContain('Apply updates?');
-        const requests = fs.readFileSync(
-          path.join(home, 'requests.jsonl'),
-          'utf8'
-        );
-        expect(requests.includes('_action=restart')).toBe(restarts);
-        expect(status).toBe(expected);
-      },
-      TIMEOUT
-    );
-
-    it(
-      'with /dev/null for input nothing is applied, it says how to apply, and the exit code is 1',
-      async () => {
-        await startTenant({
-          ...tenant,
-          recordPath: path.join(home, 'requests.jsonl'),
-        });
-
-        const { status, output } = run(
-          ['esv', 'apply', '--no-wait', ...cloud],
-          { stdin: 'ignore' }
-        );
-
-        expect(output).toContain('Apply updates?');
-        expect(output).toContain(
-          'The input ended before the question was answered. -y, --yes applies without the question.'
-        );
-        expect(output).toContain('Nothing was applied.');
+        expect(output).toContain(REFUSAL);
+        expect(output).not.toContain('(y/N)');
         expect(
           fs.readFileSync(path.join(home, 'requests.jsonl'), 'utf8')
         ).not.toContain('_action=restart');

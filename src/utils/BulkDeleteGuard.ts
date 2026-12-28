@@ -253,3 +253,39 @@ export async function confirmProceed({
   if (!answered) printMessage(declined, 'warn');
   return answered;
 }
+
+/**
+ * Asks before a change that a command announces in words of its own, such as a
+ * change of a managed object schema or the install of a feature: with a
+ * terminal it asks (the default answer is no); where nobody can
+ * be asked (no terminal, `--no-prompt`, `FRODO_NO_PROMPT`) it refuses and names
+ * `--yes`. `--yes` passes without a question.
+ * @param {object} guard what is about to be changed
+ * @param {string} guard.warning optional: printed first, also with `--yes`
+ * @param {string} guard.question the yes or no question
+ * @param {boolean} guard.yes true if `--yes` was given
+ * @param {string} guard.hint what the refusal says to do instead. Default: `Use -y/--yes to proceed non-interactively.`
+ * @returns {Promise<boolean>} a promise that resolves to true if the change may go ahead; the refusal has been printed otherwise
+ */
+export async function confirmChange({
+  warning,
+  question,
+  yes,
+  hint = 'Use -y/--yes to proceed non-interactively.',
+}: {
+  warning?: string;
+  question: string;
+  yes?: boolean;
+  hint?: string;
+}): Promise<boolean> {
+  if (warning) printMessage(warning, 'warn');
+  if (yes) return true;
+  if (!canPrompt()) {
+    printMessage(
+      `\nRefusing to prompt for confirmation without an interactive terminal. ${hint}`,
+      'error'
+    );
+    return false;
+  }
+  return confirm({ message: terminalSafe(question), default: false });
+}

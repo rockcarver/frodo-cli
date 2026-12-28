@@ -32,7 +32,10 @@ import {
   unsupportedDeploymentTypeMessage,
 } from '../utils/interactive/PassLogin';
 import { canPrompt } from '../utils/interactive/PromptGateState';
-import { promptingOptedOut } from '../utils/interactive/PromptOptOut';
+import {
+  personOptedOut,
+  promptingOptedOut,
+} from '../utils/interactive/PromptOptOut';
 import { question } from '../utils/Prompt';
 import { isTruthyOptInValue } from '../utils/settings/EnvFlags';
 import {
@@ -63,6 +66,10 @@ function isAfterAnotherSignIn(): boolean {
 /** The words for a user login that is not made, or not finished, because nobody is to be asked. */
 const NO_PROMPT_NO_USER_LOGIN =
   'Prompting is off (FRODO_NO_PROMPT, --no-prompt or a server), so frodo does not go on to the user name and password of this connection, which may ask for a code.';
+
+/** The words for a code that is not read because the person said that nobody is to be asked. */
+const NO_PROMPT_NO_CODE =
+  'This login needs a one-time code, and prompting is off (FRODO_NO_PROMPT or --no-prompt), so no code is asked for or read from standard input. Use a service account, or sign in without FRODO_NO_PROMPT and --no-prompt.';
 
 /** The words for a code that a server does not read. */
 const SERVER_ASKS_NO_CODE =
@@ -99,6 +106,12 @@ const otpCallbackHandler: CallbackHandler = (callback: Callback) => {
   if (askingForNoCode) {
     printMessage(SERVER_ASKS_NO_CODE, 'warn');
     throw new Error(SERVER_ASKS_NO_CODE);
+  }
+  // The person said that nobody is to be asked: the run never waits for a
+  // code, also not on a pipe that stays open.
+  if (personOptedOut()) {
+    printMessage(NO_PROMPT_NO_CODE, 'warn');
+    throw new Error(NO_PROMPT_NO_CODE);
   }
   printMessage(
     `Multi-factor authentication is enabled and required for this user.`

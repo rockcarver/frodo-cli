@@ -68,6 +68,11 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 }));
 const confirm = jest.fn();
 jest.unstable_mockModule('@inquirer/confirm', () => ({ default: confirm }));
+// whether a person can be asked (the gate of every prompt)
+let terminal = false;
+jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({
+  canPrompt: () => terminal,
+}));
 
 const { installFeatureCli, validateFeature } =
   await import('../../src/ops/FeatureOps');
@@ -114,16 +119,13 @@ const printedOfType = (type) =>
     .map(([, text]) => text);
 /** The advice messages, with the type each was printed as. */
 const adviceMessages = () => printed().filter(([, text]) => text === ADVICE);
-const setTerminal = (isTTY) =>
-  Object.defineProperty(process.stdin, 'isTTY', {
-    value: isTTY,
-    configurable: true,
-  });
+const setTerminal = (canAsk) => {
+  terminal = canAsk;
+};
 
-let originalTty;
 beforeEach(() => {
   jest.clearAllMocks();
-  originalTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
+  setTerminal(false);
   idmFeature.hasIdmFeature.mockResolvedValue(false);
   // the source of every id here is IDM: the environment lists none of them
   feature.readFeature.mockImplementation(async (id, source) => {
@@ -140,8 +142,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.clearAllMocks();
-  if (originalTty) Object.defineProperty(process.stdin, 'isTTY', originalTty);
-  else delete process.stdin.isTTY;
 });
 
 describe('installFeatureCli', () => {
