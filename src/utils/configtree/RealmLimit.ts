@@ -13,31 +13,31 @@ export const PUSH_REALM_SENTENCE =
   'A realm argument (or FRODO_REALM) limits the push to that realm; without one every realm folder of the tree is pushed.';
 
 /**
+ * A realm as a path of names without the slashes around it; the root realm can be written as `root` too, which is the name
+ * of its folder.
+ * @param {string} realm the realm, as it is typed or as a file names it
+ * @returns {string} the realm
+ */
+export function asRealm(realm: string): string {
+  const trimmed = trimRealmSlashes(realm);
+  return trimmed === 'root' ? '/' : trimmed;
+}
+
+/**
  * The realm that a run is limited to.
  * @param {string} realm the value of the realm argument, which is the default realm key when none was typed
- * @returns {string | undefined} the realm without the slashes around it, or undefined for every realm
+ * @returns {string | undefined} the realm, or undefined for every realm
  */
 export function limitedRealm(realm?: string): string | undefined {
   if (!realm || realm === frodo.utils.constants.DEFAULT_REALM_KEY) {
     return undefined;
   }
-  return trimRealmSlashes(realm);
-}
-
-/**
- * The realm that a push means: the root realm can be typed as `root` too, which is the name of its folder, as the pushes of
- * the authentication settings, the journeys and the scripts read it.
- * @param {string} realm the value of the realm argument
- * @returns {string | undefined} the realm, or undefined for every realm
- */
-export function pushedRealm(realm?: string): string | undefined {
-  const limited = limitedRealm(realm);
-  return limited === 'root' ? '/' : limited;
+  return asRealm(realm);
 }
 
 /**
  * The realm folder of a tree that holds the files of a realm, below `realms`.
- * @param {string} realm the realm, as `pushedRealm` gives it
+ * @param {string} realm the realm, as `limitedRealm` gives it
  * @returns {string} the folder below the tree, for example `realms/alpha`
  */
 export function realmTreeFolder(realm: string): string {
@@ -51,7 +51,7 @@ export function realmTreeFolder(realm: string): string {
  * @returns {boolean} true if they are the same realm
  */
 export function isRealm(name: string, realm: string): boolean {
-  return trimRealmSlashes(name) === realm;
+  return asRealm(name) === realm;
 }
 
 /**
@@ -75,41 +75,93 @@ export function entriesOfRealm<T>(
 }
 
 /**
- * The realm that an API path of AM belongs to: the path names it below `realms`, after `root` or not
- * (`/am/json/realms/root/realms/alpha/...`, or the root realm itself as `/am/json/realms/root/...`). Every other path, of
- * IDM, of the environment or of the global configuration of AM, belongs to no realm, also when the name of an IDM object
- * starts with a realm (`managed/alpha_user`).
+ * The realm that an API path of AM belongs to. The path names it in its query (`?realm=`), below `realms`, after `root` or
+ * not (`/am/json/realms/root/realms/alpha/...`, or the root realm itself as `/am/json/realms/root/...`), or, in the older
+ * form, right after the service (`/am/json/alpha/...`, and `/am/json/realm-config/...` for the root realm). Every other
+ * path, of IDM, of the environment or of the global configuration of AM, belongs to no realm, also when the name of an IDM
+ * object starts with a realm (`managed/alpha_user`).
  * @param {string} apiPath the path, with or without its leading slash
+ * @param {string[]} tenantRealms the realms of the tenant, which tell a realm of the older form from anything else
  * @returns {string | undefined} the realm, `/` for the root realm, or undefined for a path of no realm
  */
-export function realmOfApiPath(apiPath: string): string | undefined {
-  const segments = String(apiPath)
-    .split('?')[0]
+export function realmOfApiPath(
+  apiPath: string,
+  tenantRealms: string[] = []
+): string | undefined {
+  const text = String(apiPath);
+  const query = text.indexOf('?');
+  const named =
+    query === -1
+      ? undefined
+      : new URLSearchParams(text.slice(query + 1)).get('realm');
+  if (named) return asRealm(named);
+  const segments = (query === -1 ? text : text.slice(0, query))
     .split('/')
     .filter((segment) => segment !== '');
   // only AM names a realm in its paths
   if (segments[0]?.toLowerCase() !== 'am') return undefined;
   const first = segments.indexOf('realms');
-  if (first === -1) return undefined;
-  const names: string[] = [];
-  let index = first;
-  if (segments[index + 1] === 'root') index += 2;
-  while (segments[index] === 'realms' && segments[index + 1] !== undefined) {
-    names.push(segments[index + 1]);
-    index += 2;
+  if (first !== -1) {
+    const names: string[] = [];
+    let index = first;
+    if (segments[index + 1] === 'root') index += 2;
+    while (segments[index] === 'realms' && segments[index + 1] !== undefined) {
+      names.push(segments[index + 1]);
+      index += 2;
+    }
+    return names.length === 0 ? '/' : names.join('/');
   }
-  return names.length === 0 ? '/' : names.join('/');
+  // the older form: the segments after the service name the realm
+  const rest = segments.slice(2).map((segment) => segment.toLowerCase());
+  if (rest[0] === 'realm-config') return '/';
+  return [...tenantRealms]
+    .sort((a, b) => b.length - a.length)
+    .find(
+      (realm) =>
+        realm !== '/' &&
+        realm
+          .toLowerCase()
+          .split('/')
+          .every((name, position) => rest[position] === name)
+    );
+}
+
+/**
+ * Whether only the realms of the tenant tell which realm an API path belongs to: a path of AM in the older form, whose
+ * segment after the service may be the name of a realm.
+ * @param {string} apiPath the path, with or without its leading slash
+ * @returns {boolean} true for such a path
+ */
+export function needsTenantRealms(apiPath: string): boolean {
+  const [path, query] = String(apiPath).split('?');
+  if (query && new URLSearchParams(query).get('realm')) return false;
+  const segments = path
+    .split('/')
+    .filter((segment) => segment !== '')
+    .map((segment) => segment.toLowerCase());
+  return (
+    segments[0] === 'am' &&
+    segments.length > 2 &&
+    !segments.includes('realms') &&
+    segments[2] !== 'realm-config' &&
+    segments[2] !== 'global-config'
+  );
 }
 
 /**
  * Whether an API path belongs to another realm than the one of the run.
  * @param {string} apiPath the path
  * @param {string} realm the realm of the run, or undefined for every realm
+ * @param {string[]} tenantRealms the realms of the tenant
  * @returns {boolean} true if the run must leave the path alone
  */
-export function isPathOfOtherRealm(apiPath: string, realm?: string): boolean {
+export function isPathOfOtherRealm(
+  apiPath: string,
+  realm?: string,
+  tenantRealms: string[] = []
+): boolean {
   if (realm === undefined) return false;
-  const own = realmOfApiPath(apiPath);
+  const own = realmOfApiPath(apiPath, tenantRealms);
   return own !== undefined && own !== realm;
 }
 

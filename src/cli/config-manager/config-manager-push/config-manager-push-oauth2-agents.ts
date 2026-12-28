@@ -2,6 +2,7 @@ import { configManagerImportAgents } from '../../../configManagerOps/FrConfigOau
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { PUSH_REALM_SENTENCE } from '../../../utils/configtree/RealmLimit';
 import {
@@ -84,11 +85,17 @@ export default function setup() {
         return;
       }
 
+      const pushedTo = realmOfRun(command, realm);
+      if (refusesRootRealmOfCloud(pushedTo, 'agents or OAuth2 clients')) {
+        process.exitCode = 1;
+        return;
+      }
+
       verboseMessage('Importing agents.');
       const outcome = await configManagerImportAgents(
         options.allowFailures,
         'both',
-        realmOfRun(command, realm)
+        pushedTo
       );
       if (!outcome) process.exitCode = 1;
     });

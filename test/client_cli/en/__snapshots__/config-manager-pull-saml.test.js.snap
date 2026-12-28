@@ -37,7 +37,8 @@ Options:
                         provider and every circle of trust of every realm is
                         pulled. The realm argument (or FRODO_REALM) narrows the
                         pull, also with a file: the entries of the file for
-                        other realms are not used. Cannot be used with -i or
+                        other realms are not used, and a file that lists nothing
+                        for the realm is refused. Cannot be used with -i or
                         --cot-id.
   --cot-id <id>         Circle of trust id. If specified, pulls only that circle
                         of trust. Needs a single realm (the realm argument).

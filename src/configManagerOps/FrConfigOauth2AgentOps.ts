@@ -43,7 +43,6 @@ import {
   entriesOfRealm,
   leftOutRealmsMessage,
   limitedRealm,
-  pushedRealm,
 } from '../utils/configtree/RealmLimit';
 import { isThere } from '../utils/configtree/TreeLinks';
 import { isOneSafeSegment, realmFolderOf } from '../utils/ConfigTreePath';
@@ -555,7 +554,7 @@ export async function configManagerImportAgents(
     return configManagerImportOAuth2Clients(allowFailures, realm);
   }
   const words = FAMILY_WORDS[family];
-  const onlyRealm = pushedRealm(realm);
+  const onlyRealm = limitedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,

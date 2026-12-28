@@ -2,6 +2,7 @@ import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportOAuth2Clients } from '../../../ops/configManager/FrConfigOAuth2ClientOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { PUSH_REALM_SENTENCE } from '../../../utils/configtree/RealmLimit';
 import {
@@ -82,6 +83,12 @@ export default function setup() {
         return;
       }
 
+      const pushedTo = realmOfRun(command, realm);
+      if (refusesRootRealmOfCloud(pushedTo, 'OAuth2 clients')) {
+        process.exitCode = 1;
+        return;
+      }
+
       verboseMessage(
         options.clientId
           ? `Importing OAuth2 client "${options.clientId}".`
@@ -89,7 +96,7 @@ export default function setup() {
       );
       const outcome = await configManagerImportOAuth2Clients(
         options.allowFailures,
-        realmOfRun(command, realm),
+        pushedTo,
         options.clientId
       );
       if (!outcome) process.exitCode = 1;

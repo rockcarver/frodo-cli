@@ -7,7 +7,6 @@ import {
   entriesOfRealm,
   leftOutRealmsMessage,
   limitedRealm,
-  pushedRealm,
   realmTreeFolder,
 } from '../../utils/configtree/RealmLimit';
 import {
@@ -662,7 +661,7 @@ export async function configManagerImportOAuth2Clients(
   realm?: string,
   clientId?: string
 ): Promise<boolean> {
-  const onlyRealm = pushedRealm(realm);
+  const onlyRealm = limitedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,

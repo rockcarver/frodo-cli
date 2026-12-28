@@ -12,7 +12,6 @@ import {
   entriesOfRealm,
   leftOutRealmsMessage,
   limitedRealm,
-  pushedRealm,
   realmTreeFolder,
 } from '../../utils/configtree/RealmLimit';
 import { isThere, isThereOrBrokenLink } from '../../utils/configtree/TreeLinks';
@@ -395,7 +394,7 @@ export async function configManagerImportAuthzPolicies(
   allowFailures: boolean = false,
   realm?: string
 ): Promise<boolean> {
-  const onlyRealm = pushedRealm(realm);
+  const onlyRealm = limitedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,

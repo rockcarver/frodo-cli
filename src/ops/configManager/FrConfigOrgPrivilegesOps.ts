@@ -1,6 +1,6 @@
 import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 import { realmList } from '../../utils/configtree/FrConfig';
-import { pushedRealm } from '../../utils/configtree/RealmLimit';
+import { limitedRealm } from '../../utils/configtree/RealmLimit';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
@@ -192,7 +192,7 @@ export async function configManagerImportOrgPrivileges(
   allowFailures: boolean = false,
   realm?: string
 ): Promise<boolean> {
-  const onlyRealm = pushedRealm(realm);
+  const onlyRealm = limitedRealm(realm);
   if (isOfAnotherRealm(name, onlyRealm)) return false;
   try {
     // `.` and `..` name no configuration: the words of a pull
