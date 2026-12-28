@@ -30,5 +30,9 @@ Utilities:
   help              display help for command
 
 
-Run without a sub-command to enter interactive mode."
+Run without a sub-command to enter interactive mode.
+To read and change static configuration in an open session, add --dcc to a
+command, for example 'frodo journey import --dcc'.
+
+"
 `;

@@ -1139,6 +1139,19 @@ export const requirePqcOption = withHelpGroup(
   OptionCategory.Connection
 );
 
+// Said on the command line of each run: a write with the header takes effect in
+// whatever session the tenant has open, so it is never saved as a default
+// (TENANT_EFFECT_ATTRIBUTES), never read from the environment and never found
+// out by looking for a session.
+const dccOption = withHelpGroup(
+  new Option(
+    '--dcc',
+    "Work in an open Direct Configuration Control session: send the header 'X-Configuration-Type: mutable' with every request to static configuration, reads and writes. PingOne Advanced Identity Cloud only. Open the session first with 'frodo dcc session init'. Never saved as a default."
+  ),
+  CONNECTION_OPTIONS_HEADING,
+  OptionCategory.Connection
+);
+
 const verboseOption = withHelpGroup(
   new Option(
     '--verbose',
@@ -1272,6 +1285,7 @@ const defaultOpts = [
   directoryOption,
   insecureOption,
   requirePqcOption,
+  dccOption,
   verboseOption,
   debugOption,
   curlirizeOption,
@@ -1375,6 +1389,8 @@ const stateMap = {
   [requirePqcOption.attributeName()]: (required: boolean) => {
     if (required) requirePqc();
   },
+  [dccOption.attributeName()]: (dcc: boolean) =>
+    state.setDirectConfigurationControl(dcc),
   [verboseOption.attributeName()]: (verbose: boolean) =>
     state.setVerbose(verbose),
   [debugOption.attributeName()]: (debug: boolean) => state.setDebug(debug),
@@ -1666,7 +1682,7 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
   {
     name: 'FRODO_CONFIGURATION_HEADER_OVERRIDES',
     description:
-      'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. The values are secrets: a connection profile stores them encrypted.',
+      'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. For Direct Configuration Control use --dcc, which sends its header with requests to static configuration only. The values are secrets: a connection profile stores them encrypted.',
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
@@ -4266,6 +4282,11 @@ export class FrodoCommand extends FrodoStubCommand {
       commandOmits.add(curlirizeSecretsOption.name());
     }
 
+    // Direct Configuration Control exists on Cloud only.
+    if (!supportsCloud) {
+      commandOmits.add(dccOption.name());
+    }
+
     // Cloud-only commands do not need Amster private key defaults.
     if (
       types.length === 1 &&
@@ -4707,6 +4728,12 @@ export class FrodoCommand extends FrodoStubCommand {
     // the same process (tests do that).
     state.setUseProcessEnvironmentForPlaceholders(
       command.readsProcessEnvironmentForPlaceholders?.() === true
+    );
+
+    // Set on every call too: a run without --dcc never inherits it from one
+    // that ran before it in the same process.
+    state.setDirectConfigurationControl?.(
+      options[dccOption.attributeName()] === true
     );
 
     // With prompting turned off nobody is to be asked, so a call that needs
