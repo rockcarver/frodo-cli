@@ -7,6 +7,7 @@ applies-to:
   - src/ops/AuthenticateOps.ts
   - src/cli/FrodoCommand.ts
   - src/utils/interactive/PromptOptOut.ts
+  - src/cli/mcp/server/server-start.ts
 ---
 
 # With prompting turned off, no command goes on from a service account to a user login
@@ -19,6 +20,7 @@ A command that needs more rights than its sign-in has may go on to another crede
 
 - **`FRODO_NO_PROMPT` and `--no-prompt` reach the sign-in.** With either, a command does not go on from a service account or a browser session to the user name and password of the connection, and reads no code for such a login.
 - **The command fails as the sign-in that it has fails,** and says that the user name and password were not used.
+- **A server counts as turned off.** `frodo mcp server start`, on either transport, never goes on to a user login, also not for the instances that it makes for a request, and reads no code once it serves. Over stdio, whose standard input is the protocol channel, it reads none at all; over HTTP the person who starts it can type the code of the sign-in that they chose.
 - **The opt-out alone counts, not the terminal.** A run without a terminal that did not turn prompting off behaves as before, so that a code can be piped in.
 - **A login with a user name and password from the start is not affected:** it is the credential that the run was given.
 - The rule of the ladder is the library's: the command line only says that nobody is to be asked.

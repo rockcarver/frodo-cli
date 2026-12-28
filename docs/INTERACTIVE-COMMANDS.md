@@ -29,7 +29,8 @@ The opt-out alone (`FRODO_NO_PROMPT` or `--no-prompt`, read by
 `PromptOptOut.ts`) also reaches the sign-in, terminal or not: a command does not
 go on from a service account or a browser session to the user name and
 password, which may ask for a code (record 0080). A login that is made with a
-user name and password from the start is not affected.
+user name and password from the start is not affected. `frodo mcp server start`
+counts as turned off on both transports.
 
 ## The resolution pass
 

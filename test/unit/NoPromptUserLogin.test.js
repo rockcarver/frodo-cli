@@ -8,11 +8,14 @@ import { jest } from '@jest/globals';
  * - the login itself is untouched, and so is a login with a user name and
  *   password from the start (it asks for its code as before);
  * - a library with the switch `setAllowUserLoginEscalation` decides this
- *   itself, so its ladder is left alone;
+ *   itself: the switch is turned off after the sign-in (also for a command that
+ *   turned prompting off after it set up its state, as a server does), and the
+ *   ladder is left alone;
  * - for a library without it, the step to the user login is taken off the
  *   ladder after the sign-in;
  * - the second factor callback asks for no code on a user login that follows
- *   another sign-in, also when a refresh of the token put the ladder back.
+ *   another sign-in, also when a refresh of the token put the ladder back;
+ * - once a server says so, it asks for no code at all.
  *
  * NoPromptUserLoginFakeTenant.test.js runs the real CLI against a fake tenant.
  */
@@ -75,7 +78,12 @@ jest.unstable_mockModule('../../src/utils/interactive/EntityPickers', () => ({
   getEntityPicks: () => [],
 }));
 
-const { getTokens } = await import('../../src/ops/AuthenticateOps.ts');
+const {
+  getTokens,
+  keepFromUserLogin,
+  resetSignInGuardsForTests,
+  stopAskingForCodes,
+} = await import('../../src/ops/AuthenticateOps.ts');
 const { resetNeverPromptForTests, setNeverPrompt } =
   await import('../../src/utils/interactive/PromptOptOut.ts');
 
@@ -86,6 +94,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   delete process.env.FRODO_NO_PROMPT;
   resetNeverPromptForTests();
+  resetSignInGuardsForTests();
   handler = ladder;
   source = 'svcacct';
   held = 'someone';
@@ -155,11 +164,20 @@ describe.each(optOuts)('with %s', (_name, optOut) => {
     }
   );
 
-  it('leaves the ladder to a library that has the switch', async () => {
+  it('turns the switch of a library that has it off, and leaves the ladder alone', async () => {
     state.setAllowUserLoginEscalation = jest.fn();
     await getTokens();
 
+    expect(state.setAllowUserLoginEscalation).toHaveBeenLastCalledWith(false);
     expect(handler).toBe(ladder);
+  });
+
+  it('turns that switch off before any sign-in when a server says so', () => {
+    state.setAllowUserLoginEscalation = jest.fn();
+
+    keepFromUserLogin();
+
+    expect(state.setAllowUserLoginEscalation).toHaveBeenCalledWith(false);
   });
 
   it.each(['svcacct', 'browser'])(
@@ -189,11 +207,22 @@ describe.each(optOuts)('with %s', (_name, optOut) => {
 });
 
 describe('with prompting not turned off', () => {
-  it('leaves the ladder alone and asks for the code', async () => {
+  it('leaves the ladder and the switch alone and asks for the code', async () => {
+    state.setAllowUserLoginEscalation = jest.fn();
     await getTokens();
 
     expect(handler).toBe(ladder);
+    expect(state.setAllowUserLoginEscalation).not.toHaveBeenCalled();
     callback(codeCallback());
     expect(question).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for no code once a server stopped asking', async () => {
+    source = 'user';
+    await getTokens();
+    stopAskingForCodes();
+
+    expect(() => callback(codeCallback())).toThrow('a running server');
+    expect(question).not.toHaveBeenCalled();
   });
 });

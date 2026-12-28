@@ -62,7 +62,29 @@ function isAfterAnotherSignIn(): boolean {
 
 /** The words for a user login that is not made, or not finished, because nobody is to be asked. */
 const NO_PROMPT_NO_USER_LOGIN =
-  'FRODO_NO_PROMPT (or --no-prompt) is set, so frodo does not go on to the user name and password of this connection, which may ask for a code.';
+  'Prompting is off (FRODO_NO_PROMPT, --no-prompt or a server), so frodo does not go on to the user name and password of this connection, which may ask for a code.';
+
+/** The words for a code that a server does not read. */
+const SERVER_ASKS_NO_CODE =
+  'No code for a second factor is asked for: a running server has nobody to answer. Start it with a service account, or with a sign-in that needs no code.';
+
+/** Set by a server for the time in which it cannot read a code from standard input (see `stopAskingForCodes`). */
+let askingForNoCode = false;
+
+/**
+ * From here on no code for a second factor is read from standard input, whoever
+ * signs in. For a server: at once when its standard input is the protocol
+ * channel, else once it serves.
+ */
+export function stopAskingForCodes(): void {
+  askingForNoCode = true;
+}
+
+/** Lets a test start over: codes are asked for again, and nothing was said yet. */
+export function resetSignInGuardsForTests(): void {
+  askingForNoCode = false;
+  saidUserNotUsed = false;
+}
 
 const otpCallbackHandler: CallbackHandler = (callback: Callback) => {
   if (callback.type != 'NameCallback')
@@ -73,6 +95,10 @@ const otpCallbackHandler: CallbackHandler = (callback: Callback) => {
   if (promptingOptedOut() && isAfterAnotherSignIn()) {
     printMessage(NO_PROMPT_NO_USER_LOGIN, 'warn');
     throw new Error(NO_PROMPT_NO_USER_LOGIN);
+  }
+  if (askingForNoCode) {
+    printMessage(SERVER_ASKS_NO_CODE, 'warn');
+    throw new Error(SERVER_ASKS_NO_CODE);
   }
   printMessage(
     `Multi-factor authentication is enabled and required for this user.`
@@ -273,34 +299,48 @@ export const cliBrowserLoginPromptHandler: BrowserLoginPromptHandler = async (
   }
 };
 
+/** Whether the run already said that it leaves the user name and password unused. */
+let saidUserNotUsed = false;
+
 /**
- * After a sign-in: with prompting turned off, a call that needs more rights
- * than a service account or a browser session has does not go on to the user
- * name and password, because that login may ask for a code. The library does
- * this itself when it has the switch (`setAllowUserLoginEscalation`, set for
- * every command); for a library without it the step is taken off its ladder
- * here. A refresh of the token puts the ladder back, and `otpCallbackHandler`
- * then still asks for no code.
+ * Keeps the calls of this connection that need more rights from going on to the
+ * user name and password, because that login may ask for a code. The library
+ * does this itself when it has the switch
+ * (`setAllowUserLoginEscalation`); for a library without it the step is taken
+ * off the ladder of a service account or a browser session that has signed in.
+ * A refresh of the token puts that ladder back, and `otpCallbackHandler` then
+ * still asks for no code.
  */
-function keepToTheSignIn(): void {
-  signedInWith = state.getActiveCredentialSource?.();
-  if (!promptingOptedOut() || !isAfterAnotherSignIn()) return;
-  const { setAllowUserLoginEscalation } = state as {
-    setAllowUserLoginEscalation?: unknown;
+export function keepFromUserLogin(): void {
+  const switches = state as {
+    setAllowUserLoginEscalation?: (allow: boolean) => void;
   };
-  if (setAllowUserLoginEscalation) return;
+  if (switches.setAllowUserLoginEscalation) {
+    switches.setAllowUserLoginEscalation(false);
+    return;
+  }
+  if (!isAfterAnotherSignIn()) return;
   const ladder = state.getPrivilegeEscalationHandler?.();
   if (!ladder) return;
-  let said = false;
   state.setPrivilegeEscalationHandler(async (error) => {
     // a browser session still goes on to a service account
     if (state.getActiveCredentialSource() !== 'svcacct') return ladder(error);
-    if (!said && state.getUsername() && state.getPassword()) {
-      said = true;
+    if (!saidUserNotUsed && state.getUsername() && state.getPassword()) {
+      saidUserNotUsed = true;
       printMessage(NO_PROMPT_NO_USER_LOGIN, 'warn');
     }
     return false;
   });
+}
+
+/**
+ * Notes what a sign-in used, and with prompting turned off keeps its calls from
+ * going on to a user login. Every sign-in that the command line makes is
+ * followed by it.
+ */
+export function keepToTheSignIn(): void {
+  signedInWith = state.getActiveCredentialSource?.();
+  if (promptingOptedOut()) keepFromUserLogin();
 }
 
 /**
