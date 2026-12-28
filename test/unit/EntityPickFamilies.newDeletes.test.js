@@ -81,6 +81,7 @@ const ROWS = [
     command: 'frodo oauth publisher delete',
     option: 'softwarePublisherId',
     kind: 'software publisher',
+    alsoOn: ['frodo oauth publisher export'],
     siblings: ['frodo oauth issuer delete', 'frodo oauth cimd delete'],
   },
 ];
@@ -90,7 +91,7 @@ describe.each(ROWS)('the picker of $command', (row) => {
     const withPick = leaves
       .filter((leaf) => picksNamed(leaf, row.option).length > 0)
       .map(fullName);
-    expect(withPick).toEqual([row.command]);
+    expect(withPick).toEqual([row.command, ...(row.alsoOn ?? [])]);
     expect(
       getEntityPicks(leafNamed(row.command)).map((pick) => pick.name)
     ).toEqual([row.option]);
@@ -360,17 +361,14 @@ describe('the list of oauth publisher delete', () => {
       leafNamed('frodo oauth publisher delete'),
       'softwarePublisherId'
     )[0];
-  const agent = (id, type) => ({ _id: id, _type: { _id: type } });
 
-  it('is the software publishers of the realm, sorted, and no agent of another type', async () => {
+  it('is the software publishers of the realm as the publisher module lists them, sorted', async () => {
     jest
-      .spyOn(frodo.agent, 'readAgents')
+      .spyOn(frodo.oauth2oidc.publisher, 'readSoftwarePublishers')
       .mockResolvedValue([
-        agent('zion-web', 'WebAgent'),
-        agent('zion-publisher', 'SoftwarePublisher'),
-        agent('zion-partner', 'SoftwarePublisher'),
-        { _type: { _id: 'SoftwarePublisher' } },
-        { _id: 'no-type' },
+        { _id: 'zion-publisher' },
+        { _id: 'zion-partner' },
+        {},
       ]);
 
     const entries = await pickOf().load();
@@ -379,13 +377,12 @@ describe('the list of oauth publisher delete', () => {
       'zion-partner',
       'zion-publisher',
     ]);
-    expect(frodo.agent.readAgents).toHaveBeenCalledWith(false);
   });
 
   it('is empty when the realm has none', async () => {
     jest
-      .spyOn(frodo.agent, 'readAgents')
-      .mockResolvedValue([agent('zion-web', 'WebAgent')]);
+      .spyOn(frodo.oauth2oidc.publisher, 'readSoftwarePublishers')
+      .mockResolvedValue([]);
 
     expect(await pickOf().load()).toEqual([]);
   });

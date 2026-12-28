@@ -62,7 +62,8 @@ Grant the `:*` scopes. With these variables frodo asks for the full scope of eac
 Commands that delete, restart or promote ask first. Without a terminal they refuse, unless you pass `-y, --yes`. Among them:
 
 - `config promote run`, `dry-run` and `rollback`
-- `config push connector-mappings`, and `push all-static`, when the tenant holds connector mappings that the tree lacks (`--dry-run` lists them)
+- a push or an import that would delete something of a list that it replaces as a whole ([which ones](#deletions-and-differences); `--dry-run` shows what would go)
+- `iga workflow import` and `config import`, when the import of workflows would remove request form assignments
 - `config push secrets --prune` and `config push restart`
 - `config delete`, and the `delete` commands that delete many objects
 - `esv apply`, when it finds updates to apply: it restarts services
@@ -97,10 +98,16 @@ realms/<realm>/
 
 A pull adds and overwrites files. It does not remove the file of an object that is gone from the tenant; only `pull journeys --clean` removes stale journeys and nodes. To see what is gone, pull into an empty folder (copy `frodo-config-manager.json` into it first) and compare the two. Files keep some server data, such as `_rev` and the `lastModifiedDate` of a script, so two environments differ in more than their configuration.
 
-A push writes what the tree holds and does not delete an object because the tree lacks it, with two exceptions:
+A push writes what the tree holds and does not delete an object because the tree lacks it, with these exceptions. Each replaces a configuration that holds a list, so what the tree lacks of the list is deleted:
 
-- `push managed-objects` without `-i`, also as a step of `push all-static`, replaces the managed configuration. A type that the tree lacks is deleted, without a question.
-- `push connector-mappings` without `-i` (also a step of `push all-static`) replaces the sync configuration, after the confirmation above.
+- `push managed-objects` without `-i`: managed object types.
+- `push connector-mappings` without `-i`: connector mappings.
+- `push kba`: security questions.
+- `push terms-and-conditions`: versions of the terms and conditions.
+- `push connector-servers`: remote connector servers, clients and their groups.
+- `push org-privileges`: the privilege assignments and privileges that a file lacks.
+
+Each is also a step of `push all-static`. `push raw` does the same with a file of one of these configurations, or of `ui/themerealm` (themes), and `idm import`, `idm schema object import` and `config import` with what they import. All of them ask first when the tenant holds something that would be deleted, as [above](#exit-codes-and-confirmations).
 
 ### Static and dynamic configuration
 

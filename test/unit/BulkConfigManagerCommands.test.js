@@ -153,11 +153,12 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-raw',
     fn: 'configManagerImportRaw',
     options: { path: '/openidm/config' },
-    // the path, no standard input, the failures and the realm that limits the files
+    // the path, standard input, the failures, what -y and -d said, and the realm that limits the files
     args: (allowFailures) => [
       '/openidm/config',
       undefined,
       allowFailures,
+      { yes: undefined, dryRun: undefined },
       'alpha',
     ],
   },

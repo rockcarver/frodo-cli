@@ -1,13 +1,14 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
 import {
+  areOfOtherRealmsOnly,
   isRealm,
   limitedRealm,
   needsTenantRealms,
 } from '../../utils/configtree/RealmLimit';
 import { trimRealmSlashes } from '../../utils/ConfigTreePath';
 import { printable } from '../../utils/PlainName';
-import { printError, printMessage } from '../../utils/terminal/Console';
+import { printMessage } from '../../utils/terminal/Console';
 
 /**
  * The realms that a command cannot be limited to, so that a run that would write nothing fails instead of succeeding: each
@@ -87,22 +88,25 @@ async function tenantRealmPaths(): Promise<string[]> {
 }
 
 /**
- * Whether the realm of the run is no realm of the tenant, such as a typed mistake. The root realm is one of every tenant,
- * and a run that names no realm has none to check.
- * @param {string} realm the realm of the run, as the command line has it
+ * Whether a run would leave every path of a realm alone for a realm that the tenant does not have, such as a typed
+ * mistake. The tenant is asked for its realms only when the paths of realms are all of other realms than the one given,
+ * and the root realm is one of every tenant.
+ * @param {string} realm the realm that the run is limited to, or undefined for every realm
+ * @param {string[]} apiPaths the paths of the run
+ * @param {string[]} tenantRealms the realms of the tenant that are known already (see {@link realmsToTellApart})
  * @returns {Promise<boolean>} true if the run must stop
  */
-export async function refusesUnknownRealm(realm?: string): Promise<boolean> {
-  const limit = limitedRealm(realm);
-  if (limit === undefined || limit === '/') return false;
-  try {
-    if ((await tenantRealmPaths()).includes(limit)) return false;
-  } catch (error) {
-    printError(error, 'Error reading the realms');
-    return true;
+export async function refusesUnknownRealm(
+  realm: string | undefined,
+  apiPaths: string[],
+  tenantRealms: string[]
+): Promise<boolean> {
+  if (realm === '/' || !areOfOtherRealmsOnly(apiPaths, realm, tenantRealms)) {
+    return false;
   }
+  if ((await tenantRealmPaths()).includes(realm as string)) return false;
   printMessage(
-    `Realm '${printable(limit)}' is not a realm of the tenant.`,
+    `Realm '${printable(realm)}' is not a realm of the tenant.`,
     'error'
   );
   return true;

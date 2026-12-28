@@ -5,6 +5,12 @@ exports[`CLI help interface for 'iga workflow import' should be expected english
 
 [Cloud-only] Import workflows.
 
+After the import the assignments of request forms to nodes that a workflow no
+longer has, or to workflows that are gone, are removed. When the import would
+remove any, a terminal is asked first, before anything is sent, and the answer
+no sends nothing; without a terminal the command refuses, sends nothing and
+exits with code 1 (-y goes ahead without asking).
+
 Arguments:
   host                             AM base URL, e.g.:
                                    https://cdk.iam.example.com/am. To use a
@@ -36,11 +42,20 @@ Options:
                                    with code 0. Without this option the command
                                    runs every operation, prints a summary of
                                    what failed and exits with code 1.
+  -d, --dry-run                    Send nothing: show which workflows the import
+                                   would write and which request form
+                                   assignments it would remove. It does not
+                                   check the dependencies of the workflows.
   -f, --file <file>                Name of the import file. Cannot be used with
                                    -A.
   -i, --workflow-id <workflow-id>  Workflow id. Cannot be used with -a or -A.
   --no-deps                        Do not import any dependencies (email
                                    templates, request forms, events, etc.).
+  -y, --yes                        Do not ask for confirmation before the import
+                                   removes request form assignments. The command
+                                   asks only when it would remove some; without
+                                   a terminal it refuses in that case unless -y
+                                   or -d is given.
   -h, --help                       Help
   -hh, --help-more                 Help with all options.
   -hhh, --help-all                 Help with all options, environment variables,

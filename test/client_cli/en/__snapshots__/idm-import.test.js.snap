@@ -5,6 +5,17 @@ exports[`CLI help interface for 'idm import' should be expected english 1`] = `
 
 Import IDM configuration objects.
 
+Each object is written as a whole, so what it holds a list of is deleted where
+the import lacks it: the managed object types of "managed", the connector
+mappings of "sync", the themes of "ui/themerealm", the versions of the terms and
+conditions of "selfservice.terms", the security questions of "selfservice.kba",
+the connector servers, clients and groups of
+"provisioner.openicf.connectorinfoprovider", and the organization privileges of
+"privilegeAssignments", "privileges" and "<realm>OrgPrivileges". When the tenant
+holds one that the import lacks, a terminal is asked first, before anything is
+sent, and the answer no sends nothing; without a terminal the command refuses,
+sends nothing and exits with code 1 (-y goes ahead without asking).
+
 Arguments:
   host                                 AM base URL, e.g.:
                                        https://cdk.iam.example.com/am. To use a
@@ -36,6 +47,10 @@ Options:
                                        command runs every operation, prints a
                                        summary of what failed and exits with
                                        code 1.
+  -d, --dry-run                        Send nothing: say which config entities
+                                       the import would write, and for the
+                                       configurations above show what it would
+                                       replace, add and delete.
   -e, --entities-file <entities-file>  Name of the entity file. Cannot be used
                                        with -i or --raw.
   -f, --file [file]                    Import file. Cannot be used with -A.
@@ -50,6 +65,13 @@ Options:
                                        is given; with -i and no -f the file is
                                        <id>.json. Cannot be used with -a, -A or
                                        -e.
+  -y, --yes                            Do not ask for confirmation before the
+                                       import deletes anything. The command asks
+                                       only when the import writes one of the
+                                       configurations above and the tenant holds
+                                       something in it that the import lacks;
+                                       without a terminal it refuses in that
+                                       case unless -y or -d is given.
   -h, --help                           Help
   -hh, --help-more                     Help with all options.
   -hhh, --help-all                     Help with all options, environment

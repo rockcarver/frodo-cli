@@ -17,9 +17,11 @@ const json = (value) => `${JSON.stringify(value)}\n`;
 /** A JSON text that writes a member name twice: `JSON.parse` keeps the last one, the library refuses the file. */
 const twice = (member) => `{ ${member}, "a": 1, "a": 2 }\n`;
 
+// -y for the push that asks before it deletes: what these scenarios pin is the selection (the question and what it reads are
+// ListReplacementGuardFakeTenant.test.js)
 const push = (id, type, args, files, more = {}) => ({
   id,
-  args: ['push', type, ...args],
+  args: ['push', type, ...args, ...(type === 'org-privileges' ? ['-y'] : [])],
   files,
   ...more,
 });
@@ -558,7 +560,8 @@ const SCENARIOS = [
   // a placeholder name may hold slashes, so the outcome of a type can spell `/schema/`
   ...[
     ['-i of a type', ['-i', 'alpha_user']],
-    ['every type, one', []],
+    // -y: the push of every type asks before it deletes a type and reads the tenant for that; these rows are about names
+    ['every type, one', ['-y']],
   ].map(([which, args]) =>
     push(
       `managed-objects push: ${which} whose name is a placeholder that holds /schema/ cannot be written, --allow-failures`,

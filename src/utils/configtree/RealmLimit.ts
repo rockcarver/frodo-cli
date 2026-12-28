@@ -149,6 +149,23 @@ export function needsTenantRealms(apiPath: string): boolean {
 }
 
 /**
+ * Whether the realm of a run would leave every path of a realm alone: there are paths of realms, and none is of this one.
+ * @param {string[]} apiPaths the paths of the run
+ * @param {string} realm the realm of the run, or undefined for every realm
+ * @param {string[]} tenantRealms the realms of the tenant
+ * @returns {boolean} true if the paths of realms are all of other realms
+ */
+export function areOfOtherRealmsOnly(
+  apiPaths: string[],
+  realm?: string,
+  tenantRealms: string[] = []
+): boolean {
+  if (realm === undefined) return false;
+  const realms = apiPaths.map((path) => realmOfApiPath(path, tenantRealms));
+  return !realms.includes(realm) && realms.some((own) => own !== undefined);
+}
+
+/**
  * Whether an API path belongs to another realm than the one of the run.
  * @param {string} apiPath the path
  * @param {string} realm the realm of the run, or undefined for every realm

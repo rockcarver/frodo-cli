@@ -285,12 +285,22 @@ function realmSources(realm: string, shared: Shared): Source[] {
         ),
         (agent) => ({
           label: `agent '${shown(agent._id)}'${where}`,
-          removedBy:
-            agent._type?._id === 'SoftwarePublisher'
-              ? removed('oauth-software-publishers', realm, agent._id as string)
-              : identity(agent._id)
-                ? []
-                : removed('agents', realm, agent._id as string),
+          removedBy: identity(agent._id)
+            ? []
+            : removed('agents', realm, agent._id as string),
+        })
+      )
+    ),
+    source('software publishers', async () =>
+      placesOf(
+        await frodo.oauth2oidc.publisher.readSoftwarePublishers(),
+        (publisher) => ({
+          label: `software publisher '${shown(publisher._id)}'${where}`,
+          removedBy: removed(
+            'oauth-software-publishers',
+            realm,
+            publisher._id as string
+          ),
         })
       )
     ),

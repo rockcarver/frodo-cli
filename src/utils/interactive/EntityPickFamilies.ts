@@ -924,10 +924,9 @@ export function registerEntityPickFamilies(): void {
   });
 
   // `oauth publisher`: the OAuth2 software publishers of the realm of the
-  // connection, by id. They are the agents of the type `SoftwarePublisher`,
-  // which the library lists with the other agents; the other types are not
-  // publishers and are never offered.
-  type SoftwarePublisherEntry = { _id?: string; _type?: { _id?: string } };
+  // connection, by id, as the software publisher module of the library lists
+  // them.
+  type SoftwarePublisherEntry = { _id?: string };
 
   registerEntityPickFamily({
     family: 'oauth publisher',
@@ -936,12 +935,10 @@ export function registerEntityPickFamilies(): void {
         name: 'softwarePublisherId',
         kind: 'software publisher',
         load: async () =>
-          ((await frodo.agent.readAgents(false)) as SoftwarePublisherEntry[])
-            .filter(
-              (agent) =>
-                agent._type?._id === 'SoftwarePublisher' &&
-                typeof agent._id === 'string'
-            )
+          (
+            (await frodo.oauth2oidc.publisher.readSoftwarePublishers()) as SoftwarePublisherEntry[]
+          )
+            .filter((publisher) => typeof publisher._id === 'string')
             .sort((a, b) => (a._id ?? '').localeCompare(b._id ?? '')),
         label: (publisher) => publisher._id ?? '',
       }),

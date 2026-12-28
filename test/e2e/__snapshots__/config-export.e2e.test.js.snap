@@ -50,7 +50,7 @@ Error Exporting SAML2 Providers
           Message: Script with UUID 07ee6240-d106-4e25-a781-5fcabc477d22 could not be found in realm /alpha
 • Exported 5 alpha realm circles of trust.
 • Exported 3 alpha realm agent groups.
-• Exported 13 alpha realm agents.
+• Exported 12 alpha realm agents.
 • Exported 20 alpha realm OAuth2 clients.
 • Exported 6 alpha realm applications
 • Exported 6 alpha realm policies.
@@ -66,7 +66,7 @@ Error Exporting SAML2 Providers
 • Exported 3 bravo realm resource types.
 Encrypted 1 secret of the export (1 in application) with the export key.
 Only that key opens them: an import without it leaves the secrets of the tenant as they are. Keep the key, above all on a machine that is thrown away.
-1 of 34 items failed:
+1 of 35 items failed:
   - Error Exporting SAML2 Providers: Script with UUID 85523e71-2d77-4577-b078-6f9674cc54e2 could not be found in realm /alpha
 "
 `;
@@ -6550,22 +6550,6 @@ exports[`frodo config export Cloud "frodo config export --all --dynamic --file t
           "requestTimeLimit": 180,
           "resourceOwnerSessionProperties": {},
         },
-        "test software publisher": {
-          "_id": "test software publisher",
-          "_type": {
-            "_id": "SoftwarePublisher",
-            "collection": true,
-            "name": "OAuth2 Software Publisher",
-          },
-          "agentgroup": null,
-          "issuer": null,
-          "jwkSet": null,
-          "jwkStoreCacheMissCacheTime": 60000,
-          "jwksCacheTimeout": 3600000,
-          "jwksUri": null,
-          "publicKeyLocation": "jwks_uri",
-          "softwareStatementSigningAlgorithm": "RS256",
-        },
         "test123": {
           "_id": "test123",
           "_type": {
@@ -10684,6 +10668,24 @@ exports[`frodo config export Cloud "frodo config export --all --dynamic --file t
         "metadata": {},
         "remote": {},
       },
+      "softwarePublisher": {
+        "test software publisher": {
+          "_id": "test software publisher",
+          "_type": {
+            "_id": "SoftwarePublisher",
+            "collection": true,
+            "name": "OAuth2 Software Publisher",
+          },
+          "agentgroup": null,
+          "issuer": null,
+          "jwkSet": null,
+          "jwkStoreCacheMissCacheTime": 60000,
+          "jwksCacheTimeout": 3600000,
+          "jwksUri": null,
+          "publicKeyLocation": "jwks_uri",
+          "softwareStatementSigningAlgorithm": "RS256",
+        },
+      },
       "trustedJwtIssuer": {
         "rfc7523-client1-issuer": {
           "_id": "rfc7523-client1-issuer",
@@ -11922,7 +11924,7 @@ Error Exporting SAML2 Providers
           Message: Script with UUID 07ee6240-d106-4e25-a781-5fcabc477d22 could not be found in realm /alpha
 • Exported 5 alpha realm circles of trust.
 • Exported 3 alpha realm agent groups.
-• Exported 13 alpha realm agents.
+• Exported 12 alpha realm agents.
 • Exported 19 alpha realm OAuth2 clients.
 • 5 alpha realm providers exported.
 4 of 35 journeys have validation findings (1 error and 5 warnings): 4 unconnected outcomes, 1 unknown connection outcome, 1 unresolved entry node.
@@ -11951,7 +11953,7 @@ Error Exporting SAML2 Providers
 • Exported 8 bravo realm themes.
 Encrypted 1 secret of the export (1 in application) with the export key.
 Only that key opens them: an import without it leaves the secrets of the tenant as they are. Keep the key, above all on a machine that is thrown away.
-1 of 60 items failed:
+1 of 61 items failed:
   - Error Exporting SAML2 Providers: Script with UUID 85523e71-2d77-4577-b078-6f9674cc54e2 could not be found in realm /alpha
 "
 `;
@@ -39125,22 +39127,6 @@ isGoogleEligible;
           "requestTimeLimit": 180,
           "resourceOwnerSessionProperties": {},
         },
-        "test software publisher": {
-          "_id": "test software publisher",
-          "_type": {
-            "_id": "SoftwarePublisher",
-            "collection": true,
-            "name": "OAuth2 Software Publisher",
-          },
-          "agentgroup": null,
-          "issuer": null,
-          "jwkSet": null,
-          "jwkStoreCacheMissCacheTime": 60000,
-          "jwksCacheTimeout": 3600000,
-          "jwksUri": null,
-          "publicKeyLocation": "jwks_uri",
-          "softwareStatementSigningAlgorithm": "RS256",
-        },
         "test123": {
           "_id": "test123",
           "_type": {
@@ -45047,6 +45033,24 @@ if (ttl > 0) {
           "validGotoDestinations": [
             "&{am.server.protocol|https}://&{fqdn}/*?*",
           ],
+        },
+      },
+      "softwarePublisher": {
+        "test software publisher": {
+          "_id": "test software publisher",
+          "_type": {
+            "_id": "SoftwarePublisher",
+            "collection": true,
+            "name": "OAuth2 Software Publisher",
+          },
+          "agentgroup": null,
+          "issuer": null,
+          "jwkSet": null,
+          "jwkStoreCacheMissCacheTime": 60000,
+          "jwksCacheTimeout": 3600000,
+          "jwksUri": null,
+          "publicKeyLocation": "jwks_uri",
+          "softwareStatementSigningAlgorithm": "RS256",
         },
       },
       "theme": {
@@ -190980,29 +190984,6 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test-software-publisher.agent.json 1`] = `
-{
-  "agent": {
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
-    },
-  },
-}
-`;
-
 exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test123.agent.json 1`] = `
 {
   "agent": {
@@ -226904,6 +226885,29 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
       "validGotoDestinations": [
         "&{am.server.protocol|https}://&{fqdn}/*?*",
       ],
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/softwarePublisher/test-software-publisher.softwarePublisher.json 1`] = `
+{
+  "softwarePublisher": {
+    "test software publisher": {
+      "_id": "test software publisher",
+      "_type": {
+        "_id": "SoftwarePublisher",
+        "collection": true,
+        "name": "OAuth2 Software Publisher",
+      },
+      "agentgroup": null,
+      "issuer": null,
+      "jwkSet": null,
+      "jwkStoreCacheMissCacheTime": 60000,
+      "jwksCacheTimeout": 3600000,
+      "jwksUri": null,
+      "publicKeyLocation": "jwks_uri",
+      "softwareStatementSigningAlgorithm": "RS256",
     },
   },
 }
@@ -329922,30 +329926,6 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test-software-publisher.agent.json 1`] = `
-{
-  "agent": {
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
 exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test123.agent.json 1`] = `
 {
   "agent": {
@@ -361503,6 +361483,30 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
       "validGotoDestinations": [
         "&{am.server.protocol|https}://&{fqdn}/*?*",
       ],
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/softwarePublisher/test-software-publisher.softwarePublisher.json 1`] = `
+{
+  "meta": Any<Object>,
+  "softwarePublisher": {
+    "test software publisher": {
+      "_id": "test software publisher",
+      "_type": {
+        "_id": "SoftwarePublisher",
+        "collection": true,
+        "name": "OAuth2 Software Publisher",
+      },
+      "agentgroup": null,
+      "issuer": null,
+      "jwkSet": null,
+      "jwkStoreCacheMissCacheTime": 60000,
+      "jwksCacheTimeout": 3600000,
+      "jwksUri": null,
+      "publicKeyLocation": "jwks_uri",
+      "softwareStatementSigningAlgorithm": "RS256",
     },
   },
 }

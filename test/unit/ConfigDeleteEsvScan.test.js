@@ -54,6 +54,7 @@ const frodo = {
   oauth2oidc: {
     client: { readOAuth2Clients: list('oauthClients') },
     issuer: { readOAuth2TrustedJwtIssuers: list('issuers') },
+    publisher: { readSoftwarePublishers: list('publishers') },
     cimd: { readCIMDProfiles: list('cimd') },
     external: { readSocialIdentityProviders: list('idps') },
   },
@@ -218,9 +219,8 @@ const PLACES = {
   'ui-config': IDM('ui/configuration'),
   'oauth-cimd-profiles': ALPHA('cimd', { _id: 'c', a: '&{esv.x}' }),
   'oauth-issuers': ALPHA('issuers', { _id: 'i', a: '&{esv.x}' }),
-  'oauth-software-publishers': ALPHA('agents', {
+  'oauth-software-publishers': ALPHA('publishers', {
     _id: 'p',
-    _type: { _id: 'SoftwarePublisher' },
     a: '&{esv.x}',
   }),
   'connector-definitions': IDM('provisioner.openicf/ldap'),

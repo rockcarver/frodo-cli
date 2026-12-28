@@ -482,7 +482,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
@@ -667,7 +666,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
@@ -685,7 +683,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
