@@ -56,8 +56,8 @@ export function hasFunctionalProblem(diagnosis: FeatureDiagnosis): boolean {
  * How many findings of each kind the diagnosis has. `repairable` counts the
  * findings that a repair can fix: the functional problems (errors) it can fix,
  * and the one warning the library repairs as well, definitions that differ from
- * the original only in white space (they make the registry read "not
- * installed"). Any other warning is never repaired.
+ * the original only in white space (they make the registry read
+ * "uninstalled"). Any other warning is never repaired.
  * @param {FeatureDiagnosis} diagnosis the diagnosis
  * @returns {{ functional: number, warnings: number, repairable: number }} the counts
  */
@@ -223,7 +223,7 @@ export function diagnosisText(
  * The ids of the findings that say that definitions of the feature are already
  * in the tenant but differ from the original: cosmetically (white space, a
  * title, an extra mapping property) or in more than that. In this state the
- * registry reads the feature "not installed", and installing it would add the
+ * registry reads the feature "uninstalled", and installing it would add the
  * definitions a second time.
  */
 export const DEFINITION_DRIFT_FINDING_IDS: readonly string[] = [
@@ -264,7 +264,7 @@ export function installRefusedText(
   const textWidth = Math.max(40, Math.min(width, 120) - indent);
   const pad = ' '.repeat(indent);
   const lines = [
-    `Refusing to install the feature "${featureId}": definitions of it are already in the tenant but differ from the original, so the registry reads it as not installed. Installing it now would add them a second time.`,
+    `Refusing to install the feature "${featureId}": definitions of it are already in the tenant but differ from the original, so the registry reads it as uninstalled. Installing it now would add them a second time.`,
   ];
   for (const finding of findings) {
     const label = findingLabel(finding.id).padEnd(LABEL_WIDTH);

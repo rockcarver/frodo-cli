@@ -54,8 +54,32 @@ export async function readRowsOfSource(
 }
 
 /**
+ * The order of the features in a list and in the picker: by id.
+ * @param {FeatureRow} a one row
+ * @param {FeatureRow} b the other
+ * @returns {number} negative when `a` comes first, 0 for one id
+ */
+export function byFeatureId(a: FeatureRow, b: FeatureRow): number {
+  return a.id.localeCompare(b.id);
+}
+
+/**
+ * The status of a feature as the commands print it. The platform gives a cloud
+ * feature a status, which is printed as it is, and gives an IDM feature none:
+ * its word is read from the installed version. It is for the terminal only. The
+ * rows, and so `--json`, hold what the platform said (frodo-lib record 0029).
+ * @param {FeatureRow} row the row
+ * @returns {string} the word, or `-` for a cloud feature that came without one
+ */
+export function shownStatusOf(row: FeatureRow): string {
+  if (row.status) return row.status;
+  if (row.source !== 'idm') return '-';
+  return row.installedVersion ? INSTALLED : UNINSTALLED;
+}
+
+/**
  * The state of a row in a word, when it is worth saying beside an id: that it
- * is not installed, or the word the platform uses while it changes.
+ * is uninstalled, or the word the platform uses while it changes.
  * @param {FeatureRow} row the row
  * @returns {string | undefined} the word, or undefined for an installed feature
  */
@@ -65,5 +89,5 @@ export function stateWordOf(row: FeatureRow): string | undefined {
   }
   return row.installedVersion || row.status === INSTALLED
     ? undefined
-    : 'not installed';
+    : UNINSTALLED;
 }

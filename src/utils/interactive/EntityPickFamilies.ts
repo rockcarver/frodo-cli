@@ -50,6 +50,7 @@ import {
   isDeletableEndpoint,
 } from '../domain/EndpointSelection';
 import {
+  byFeatureId,
   readRowsOfSource,
   stateWordOf,
   UNINSTALLED,
@@ -199,7 +200,7 @@ async function featureRowsForPick(
     : (await frodo.cloud.feature.readFeatures()).rows;
   return rows
     .filter((row) => verb !== 'uninstall' || row.status !== UNINSTALLED)
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort(byFeatureId);
 }
 
 /**

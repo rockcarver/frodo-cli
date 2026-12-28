@@ -2,7 +2,10 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerExportTrustedJwtIssuers } from '../../../ops/OAuth2TrustedJwtIssuerConfigOps';
-import { KEY_SET_PULL_SENTENCE } from '../../../utils/domain/PlaceholderValues';
+import {
+  KEY_SET_PULL_SENTENCE,
+  PLACEHOLDER_VALUES_RULE,
+} from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -64,7 +67,9 @@ export default function setup() {
         '    }\n' +
         '  ]\n' +
         '}\n' +
-        'When the files are pushed, each ${NAME} is filled from -E/--env NAME=value, else from --env-file, else from the environment variable NAME of the process (a file that names a variable copies its value into what is pushed).\n'
+        'When the files are pushed, each ${NAME} ' +
+        PLACEHOLDER_VALUES_RULE +
+        '\n'
     )
     .multiOp()
     .usesRealm()

@@ -45,6 +45,7 @@ import {
   replacePositionalValue,
 } from '../utils/interactive/PositionalArgs.js';
 import { canPrompt, setNeverPrompt } from '../utils/interactive/PromptGate.js';
+import { promptingOptedOut } from '../utils/interactive/PromptOptOut';
 import {
   declareRealmPickerOnlyWith,
   declareRealmUse,
@@ -54,6 +55,7 @@ import {
   markSecret,
   SECRET_OPTION_HELP,
 } from '../utils/interactive/SecretOptions.js';
+import { reportNamesTakenFromEnvironment } from '../utils/operation/EnvironmentNames.js';
 import { refuseForgivenessOfNamedDelete } from '../utils/operation/NamedDelete.js';
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
@@ -1088,7 +1090,7 @@ const promptOption = withHelpGroup(
 const noPromptOption = withHelpGroup(
   new Option(
     '--no-prompt',
-    'Never prompt for missing input; fail with the usual errors instead (same as setting FRODO_NO_PROMPT).'
+    'Never prompt for missing input; fail with the usual errors instead (same as setting FRODO_NO_PROMPT). A service account that lacks a permission is then not followed by a login with the user name and password, which may ask for a code.'
   ),
   RUNTIME_OPTIONS_HEADING,
   OptionCategory.Runtime
@@ -1713,7 +1715,7 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
   {
     name: 'FRODO_NO_PROMPT',
     description:
-      "Never prompt for missing input; fail with the usual errors instead (same as '--no-prompt').",
+      "Never prompt for missing input; fail with the usual errors instead (same as '--no-prompt'). A service account that lacks a permission is then not followed by a login with the user name and password, which may ask for a code.",
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
@@ -2973,6 +2975,8 @@ export class FrodoStubCommand extends Command {
         `FrodoCommand: running postAction hook: this command: ${thisCommand.name()}, action command: ${actionCommand.name()}`
       );
       cleanupProgressIndicators();
+      // what the run took from the environment of the process, by name
+      reportNamesTakenFromEnvironment();
       // The deferred authoring print: the only point where
       // nothing can change the command anymore -- resolution pass, realm
       // pick, entity picks, and the action's output have all concluded.
@@ -4701,6 +4705,16 @@ export class FrodoCommand extends FrodoStubCommand {
     state.setUseProcessEnvironmentForPlaceholders(
       command.readsProcessEnvironmentForPlaceholders?.() === true
     );
+
+    // With prompting turned off nobody is to be asked, so a call that needs
+    // more rights does not go on to a user login, which may ask for a code
+    // (see keepToTheSignIn in AuthenticateOps for a library without the
+    // switch). Set on every call, like the switch above.
+    (
+      state as unknown as {
+        setAllowUserLoginEscalation?: (allow: boolean) => void;
+      }
+    ).setAllowUserLoginEscalation?.(!promptingOptedOut());
 
     // The library refuses a script text, and on the commands that push a file
     // set a configuration file, that names an ESV placeholder for an ESV that

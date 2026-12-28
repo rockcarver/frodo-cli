@@ -10,9 +10,12 @@ does not exist is created and one that does is replaced by exactly what the file
 holds: what the file leaves out is removed. Each \${NAME} in a file is filled
 from -E/--env NAME=value, else from --env-file, else from the environment
 variable NAME of the process (a file that names a variable copies its value into
-what is pushed). No profile is ever deleted. The scripts and journeys that a
-profile names must exist already, so push those first. A realm or a deployment
-that does not offer CIMD profiles is skipped with a warning.
+what is pushed). Credential variables of frodo, of CI systems, of cloud
+providers and of package registries, such as GITHUB_TOKEN or
+AWS_SECRET_ACCESS_KEY, are never read from the process, and the names of the
+variables that were read are listed. No profile is ever deleted. The scripts and
+journeys that a profile names must exist already, so push those first. A realm
+or a deployment that does not offer CIMD profiles is skipped with a warning.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
