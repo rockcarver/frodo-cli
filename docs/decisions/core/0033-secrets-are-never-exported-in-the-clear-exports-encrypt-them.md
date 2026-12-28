@@ -28,7 +28,7 @@ repos:
 - ESV secret values are exported only encrypted, with the keys of the source environment (the default) or of the target environment. A value that the tenant returns encrypted (`$crypto`) stays as it is, and ESV variables are configuration.
 - Platform passwords and secrets that a tenant does not return are not exported. Administrators use placeholders and ESVs, and may put raw secrets into import data, which is imported.
 - Connection profiles keep passwords, secrets and keys encrypted on disk. The token cache is on by default, tokenised and encrypted on disk, and can be turned off (`FRODO_NO_CACHE`, `--no-cache`).
-- Credential files are created with restrictive permissions, on Windows, macOS and Linux; both pipelines run a cross-platform test for it.
+- Credential files are created with restrictive permissions on macOS and Linux (on Windows they have the permissions of their folder); the pipeline of frodo-lib runs a test of this on all three.
 - No credentials, keys or tokens in the repositories, including test fixtures and recordings.
 
 ## Consequences

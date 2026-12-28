@@ -34,9 +34,9 @@ repos:
 
 ## Known deviations
 
-- Written against frodo-lib `66f73ab6` and frodo-cli `2a1962cd`.
+- Written against frodo-lib `ec80f1e0` and frodo-cli `ad5a5e11`.
 - frodo-lib: the connector definitions and the remote proxies write references to ESVs, `&{esv...}`, of their own for the secrets that they told before the common rule, so that no reference that is released is renamed; the common rule names a variable for what else they hold.
 - frodo-lib: a pull of service objects writes no file for an object that holds an encrypted value (`$crypto`), wherever it stands: a found object is data of the tenant, and the value can be a password hash (`src/ops/ManagedObjectOps.ts`).
 - frodo-lib: a list of the connector servers that is no list of objects refuses the entity, as a secret cannot be told in it (`src/ops/IdmConfigOps.ts`).
 - frodo-lib: a push of the authentication settings takes a shared secret only from a variable or a reference, not from a value that a person wrote into the file (`src/ops/AuthenticationSettingsOps.ts`): it refused such a value before the pull wrote variables, and still does.
-- frodo-cli still keeps rules of its own: the scrubbing of MCP results (`src/utils/domain/McpResultScrub.ts`), of the web shell (`src/ops/ShellWebServerOps.ts`), the key sets (`src/ops/AgentKeySets.ts`), the user info of a host (`src/ops/SecurityOps.ts`) and a copy of the recording rules (`test/utils/recordingSecrets.mjs`). Each is replaced by a call of the library when the command line takes a release that has the rule; what stays there is what only the command line knows, such as the values of the current connection.
+- frodo-cli still keeps rules of its own: the scrubbing of MCP results (`src/utils/domain/McpResultScrub.ts`), of the lines of the web console (`src/ops/ShellWebServerOps.ts`) and of the user info of a host (`src/utils/connection/HostUserInfo.ts`). Each is replaced by a call of the library when the command line takes a release that has the rule; what stays there is what only the command line knows, such as the values of the current connection.

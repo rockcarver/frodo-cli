@@ -19,8 +19,8 @@ A name, a description or a message of a tenant can hold control characters that 
 ## Decision
 
 - **A control character of a value is written out** as `\uXXXX` before it reaches a terminal (`terminalSafe` in `src/utils/terminal/TerminalSafe.ts`). Colors and text styles, line breaks and tabs stay.
-- **It is applied where frodo writes:** the messages, errors, tables and progress lines of `src/utils/terminal/Console.ts` ([output goes through the console](0010-output-goes-through-console-and-colours-through-colortheme.md)), the prompts and framed boxes, the views of `frodo shell` and the log of the MCP server.
-- **Data that goes into a pipe or a file is not changed.**
+- **It is applied where frodo writes:** the messages, errors, tables and progress lines of `src/utils/terminal/Console.ts` ([output goes through the console](0010-output-goes-through-console-and-colours-through-colortheme.md)), the prompts and framed boxes, the result and explore views of `frodo shell` and the log of the MCP server.
+- **Data that goes into a pipe or a file is not changed,** but for the cells of a table.
 - **New code that writes to the terminal** uses these functions. A direct write of a value that a tenant or a file gave passes `terminalSafe` first.
 
 ## Consequences

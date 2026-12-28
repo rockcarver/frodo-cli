@@ -22,6 +22,7 @@ applies-to:
 - **The server takes no `--curlirize-secrets`.**
 - **A browser goes only to the configured upstream.** `/oauth2/authorize` never redirects to an address that a request names; a client id that is not the registered one is answered by the server itself.
 - **A code goes only to the configured token endpoint.** `/oauth2/token` passes the same `Host` and `Origin` check as `/mcp`, follows no redirect, and a successful answer is never logged.
+- **An external identity provider is reached over https** (plain http for this computer only): its issuer, and the key set, authorization and token addresses of its discovery document. The document names the configured issuer (a slash at the end aside), and no redirect of the document or of the key set is followed; else the server does not start.
 - **Who may call, and how the server signs in,** stand in [the token of the HTTP server](0073-the-mcp-http-server-requires-a-bearer-token-on-loopback-too.md) and [no user login by a server](0080-with-prompting-turned-off-no-command-goes-on-from-a-service-account-to-a-user-login.md).
 
 ## Consequences

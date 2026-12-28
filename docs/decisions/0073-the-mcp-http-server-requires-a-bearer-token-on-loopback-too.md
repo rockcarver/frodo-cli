@@ -26,7 +26,7 @@ supersedes:
 - Every `POST /mcp` requires a bearer token, compared timing-safely; a failure gets 401 with a `WWW-Authenticate` challenge. `GET /health` stays open and answers only a fixed status.
 - A token that the person who starts the server gives (`--mcp-auth-token`, else `FRODO_MCP_AUTH_TOKEN`) is the token.
 - When none is given and the bind is a loopback one, the server makes a random token once, keeps it in `McpServerToken` of the frodo config directory, readable by its owner only, and uses it again at later starts.
-- Binding a non-loopback address without a given token refuses to start.
+- Binding a non-loopback address refuses to start unless a token is given, or `--oauth-resource-server` (each request then carries its own) or `--allow-unauthenticated` is passed.
 - `--allow-unauthenticated` is the one, explicitly named, way to run without a token.
 - A token is never printed or logged; the path of the file may be.
 - Request bodies and concurrent requests are capped and over-limit requests are answered, not queued. The transport keeps no sessions.

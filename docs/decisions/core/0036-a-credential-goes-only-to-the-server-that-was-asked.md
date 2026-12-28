@@ -21,12 +21,12 @@ A request of frodo can carry a credential in a header that an HTTP client does n
 ## Decision
 
 - **One request layer.** A request that carries a credential is sent by an instance of the request layer of the library (`src/api/BaseApi.ts`), which gives every instance the redirect rule, the masked curl output and the view of its errors. An api module uses one of its generators.
-- **Another server gets nothing that says who asks.** On a redirect to another host or port, or to another protocol other than from plain http to https on the default ports, only the headers that say nothing about the caller go along. A request that writes or signs in (any method but `GET`, `HEAD` and `OPTIONS`) is refused and not sent there.
-- **Outside the request layer,** a request that carries a credential, a code or a key (a `fetch` of the command line) follows no redirect (`redirect: 'error'`).
+- **Another server gets nothing that says who asks.** On a redirect to another host or port, or to another protocol other than from plain http to https on the default ports, only the headers that say nothing about the caller go along. A request that writes or signs in (any method but `GET`, `HEAD` and `OPTIONS`) never takes its body or a credential there: it is refused, except where HTTP makes it a `GET` (a `POST` answered with 301 or 302, any write answered with 303), which goes on with neither.
+- **Outside the request layer,** a request that carries a credential, a code or a key (a `fetch` that the command line makes to another server) follows no redirect (`redirect: 'error'`).
 - **No option turns this off.**
 
 ## Consequences
 
-- A write that a server or a proxy answers with a redirect to another server fails with an error that names that server.
+- A write that is redirected to another server and would keep its method fails with an error that names that server.
 - A new credential header needs no entry in a list to stay with its server: only the headers that are listed as saying nothing about the caller travel.
 - Tests: `api/BaseApi.redirect` in frodo-lib, and in frodo-cli `test/unit/mcp-server-ops` (a relayed token request follows no redirect).

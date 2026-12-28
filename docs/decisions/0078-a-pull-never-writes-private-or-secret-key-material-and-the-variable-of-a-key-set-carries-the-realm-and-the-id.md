@@ -25,7 +25,7 @@ A trusted JWT issuer, a software publisher, a remote consent agent, an AI agent,
 
 ## Decision
 
-1. **Never written.** A pull does not write a key set that holds a private or a symmetric key (a JWK with a member `d`, `p`, `q`, `dp`, `dq`, `qi`, `oth` or `k`), or one that cannot be read. A key set with public keys only is written as it is. One private key among public ones makes the whole key set private.
+1. **Never written.** A pull does not write a key set that holds a private or a symmetric key (a JWK with a member `d`, `p`, `q`, `dp`, `dq`, `qi`, `oth`, `k` or `priv`, or the PEM block of a private key), or one that cannot be read. A key set with public keys only is written as it is. One private key among public ones makes the whole key set private. `config pull raw` is apart: it replaces the private members one by one with variables of its own (`${RAW_...}`).
 2. **A placeholder instead,** `${APP_<REALM>_<ID>_JWKSET}`: the realm and the id of the object in upper case, a hyphen as `_`; where either is not readable that way, or the name would be too long, it ends with a checksum of the exact realm and id. A second key set of one object adds `_2`. It is the same name for an object of every type, and for the OAuth2 client of an application (the client id). It is meant to be filled, so it is not escaped.
 3. **Whatever the source.** The rule is applied after the overrides are merged: an override that is a placeholder of the user's own is kept, and a key in an overrides file is replaced like any other.
 4. **One notice per key set.** It names the object, the place and the variable, and never a part of the key. It is not a failure and changes no exit code.

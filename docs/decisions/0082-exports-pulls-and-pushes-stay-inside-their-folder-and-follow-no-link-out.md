@@ -11,7 +11,7 @@ applies-to:
   - src/configManagerOps/**
 ---
 
-# Exports, pulls and pushes stay inside their folder, and follow no link out of it
+# Exports, pulls and pushes of file sets stay inside their folder, and follow no link out of it
 
 ## Context and problem statement
 
