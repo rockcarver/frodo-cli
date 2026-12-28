@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-25
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -11,6 +11,7 @@ issues:
   - rockcarver/frodo-cli#1851
 supersedes:
   - 0021
+seal: sha256-g1:8a88ff062d06cde4f2774059224ac1abbc09f8be011d75c578dc077078fd5204
 ---
 
 # The MCP HTTP server requires a bearer token, on loopback too

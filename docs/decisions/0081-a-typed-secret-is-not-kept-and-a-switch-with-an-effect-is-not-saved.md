@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -9,6 +9,7 @@ applies-to:
   - src/utils/domain/SecretText.ts
   - src/ops/ShellHistoryOps.ts
   - src/ops/ShellWebServerOps.ts
+seal: sha256-g1:0590cb9ce5374afb875d70eafadac7f41b512e7787a8aa301b8758fffa4b999c
 ---
 
 # A typed secret is not kept, and a switch that changes what a run does to a tenant is not saved

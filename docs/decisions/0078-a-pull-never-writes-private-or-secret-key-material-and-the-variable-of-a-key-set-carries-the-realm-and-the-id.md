@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -15,6 +15,7 @@ issues:
   - rockcarver/frodo-lib#1506
 supersedes:
   - 0055
+seal: sha256-g1:d37b407411a283b2576335ee2a03b7d7931ced670c1e2fc8be0295f67c47047c
 ---
 
 # A pull never writes private or secret key material, and the variable of a key set carries the realm and the id

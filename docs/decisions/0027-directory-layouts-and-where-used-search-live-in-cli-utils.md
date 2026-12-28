@@ -1,12 +1,13 @@
 ---
-status: proposed
-date: 2026-10-24
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
   - src/utils/Config.ts
   - src/ops/ConfigOps.ts
   - src/ops/IdmOps.ts
+seal: sha256-g1:2b03aa1217eba377d0a4d74468f4e576a025a74e5c53334d56dd870c258115ba
 ---
 
 # The where-used search moves to the library, and the directory layouts are designed with its file sets

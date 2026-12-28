@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-26
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -8,6 +8,7 @@ applies-to:
   - src/ops/SecurityOps.ts
   - src/ops/SecurityProfileOps.ts
   - src/utils/domain/SecurityCatalogue.ts
+seal: sha256-g1:1a6ca116fe51829a55bd2247d795c67276ccd2c5657f4e08f6da872566768e84
 ---
 
 # A security run names one profile, previews no past day, and writes what has no realm for a named realm only when asked

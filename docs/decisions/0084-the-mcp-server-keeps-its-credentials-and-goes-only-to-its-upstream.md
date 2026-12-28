@@ -1,12 +1,13 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
   - src/ops/McpServerOps.ts
   - src/utils/domain/McpResultScrub.ts
   - src/cli/mcp/**
+seal: sha256-g1:7272e4fffdf16f13f4c91195f14869902e061556605a0493d5b77fb5889d1ea3
 ---
 
 # The MCP server keeps its credentials out of results, and sends a browser or a code only to its upstream

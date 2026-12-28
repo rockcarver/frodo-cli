@@ -1,11 +1,12 @@
 ---
-status: proposed
-date: 2026-10-24
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
   - src/ops/DebugLogOps.ts
   - src/ops/JourneyDebugAggregator.ts
+seal: sha256-g1:86fb01224a178f47a9767c22c7d7cfb914a4d44e32bfe5e98bd066b4b09c333e
 ---
 
 # The classification of log events moves to the library, and the command line keeps the prompt

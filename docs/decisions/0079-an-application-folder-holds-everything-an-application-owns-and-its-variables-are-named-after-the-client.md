@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -22,6 +22,7 @@ issues:
   - rockcarver/frodo-lib#1506
 supersedes:
   - 0075
+seal: sha256-g1:10561bdd5da3e44c9feea13a606c069ee63ae6982f59d914bc00d31b1553f5e4
 ---
 
 # An application folder holds everything an application owns, and its variables are named after the client

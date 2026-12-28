@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -9,6 +9,7 @@ applies-to:
   - src/utils/ConfigTreePath.ts
   - src/ops/**
   - src/configManagerOps/**
+seal: sha256-g1:5da0154600d1bd0e2b63258a338669a8d762f423d2d80cd79f7a153183e27df3
 ---
 
 # Exports, pulls and pushes of file sets stay inside their folder, and follow no link out of it

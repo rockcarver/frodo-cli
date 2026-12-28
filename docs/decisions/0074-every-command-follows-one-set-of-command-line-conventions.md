@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-26
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -15,6 +15,7 @@ supersedes:
   - 0016
   - 0032
   - 0070
+seal: sha256-g1:6b56cdf4ba55f4a0dc6cf67700bf28fe8351f3888072cb097ec7affc20a3a793
 ---
 
 # Every command follows one set of command line conventions

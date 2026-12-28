@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -8,6 +8,7 @@ applies-to:
   - src/utils/interactive/**
   - src/ops/**
   - src/cli/**
+seal: sha256-g1:c39dc797cf1206a2d6aa262ac674741a868ab37ac6a83d61583e4f691fad0d32
 ---
 
 # No control sequence of a value reaches the terminal
