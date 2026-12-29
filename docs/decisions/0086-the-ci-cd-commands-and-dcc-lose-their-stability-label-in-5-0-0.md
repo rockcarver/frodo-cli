@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-28
 decision-makers:
   - maintainers
@@ -13,6 +13,7 @@ issues:
   - rockcarver/frodo-cli#1264
 supersedes:
   - 0058
+seal: sha256-g1:177a5efa463438dc42fe206fef63a6f6b124703b33abda99b8e8348309ccb96d
 ---
 
 # The CI/CD commands and dcc lose their stability label in 5.0.0
