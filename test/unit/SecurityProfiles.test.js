@@ -1074,7 +1074,9 @@ describe('security profile list and describe', () => {
 describe('the checks and findings, with their dates and components', () => {
   it('check list shows the risk of today and the next step of the profile', async () => {
     expect(await listSecurityChecks(options())).toBe(true);
-    expect(stdout()).toContain(`Profile nist, evaluated ${TODAY}`);
+    // the default profile is not named
+    expect(stdout()).toMatch(new RegExp(`^Evaluated: ${TODAY}$`, 'm'));
+    expect(stdout()).not.toMatch(/^Profile/m);
     expect(stdout()).toContain('Next risk');
     const row = () =>
       stdout()
@@ -1083,6 +1085,7 @@ describe('the checks and findings, with their dates and components', () => {
     expect(row()).toMatch(/info\s+│medium from 2031-01-01/);
     clear();
     await listSecurityChecks(options({ profile: 'pqc-strict' }));
+    expect(stdout()).toContain(`Profile: pqc-strict\nEvaluated: ${TODAY}\n`);
     expect(row()).toMatch(/medium\s+│high from 2031-01-01/);
   });
 
@@ -1116,11 +1119,15 @@ describe('the checks and findings, with their dates and components', () => {
     );
   });
 
-  it('check status names the profile', async () => {
+  it('check status names a profile that is not the default one, and only then', async () => {
     expect(await statusSecurityChecks(options({ profile: 'pqc-strict' }))).toBe(
       true
     );
-    expect(stdout()).toContain(`Profile: pqc-strict, evaluated ${TODAY}`);
+    expect(stdout()).toContain(`Profile: pqc-strict\nEvaluated: ${TODAY}`);
+    clear();
+    expect(await statusSecurityChecks(options())).toBe(true);
+    expect(stdout()).toMatch(new RegExp(`^Evaluated: ${TODAY}$`, 'm'));
+    expect(stdout()).not.toMatch(/^Profile/m);
   });
 
   it('describe says the next step, the day of a preview and the component', async () => {

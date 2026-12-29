@@ -976,6 +976,12 @@ function printGoneRecords(records: SecurityScanReport['gone']): void {
   for (const record of records) printMessage(`  ${goneLine(record)}`, 'data');
 }
 
+/** The line that names the profile of an output; the default profile is not named. */
+function printProfileName(profile: string, indent = ''): void {
+  if (profile !== DefaultSecurityProfileId)
+    printMessage(`${indent}Profile: ${oneLine(profile)}`, 'data');
+}
+
 /**
  * The days on which findings of a report rise, the next one first, and how to see them as they will be then. Only
  * checks of cryptography follow dates. The dates of the default profile are those of a standard, which its title
@@ -1027,9 +1033,7 @@ function printScanReport(
     ),
     'data'
   );
-  // the default profile says nothing about most checks, so only another one is named
-  if (report.profile.id !== DefaultSecurityProfileId)
-    printMessage(`  Profile: ${oneLine(report.profile.id)}`, 'data');
+  printProfileName(report.profile.id, '  ');
   printMessage(
     `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
     'data'
@@ -2549,10 +2553,8 @@ export async function listSecurityChecks(
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
     }
-    printMessage(
-      `Profile ${loaded.profile.id}, evaluated ${loaded.evaluatedOn}`,
-      'data'
-    );
+    printProfileName(loaded.profile.id);
+    printMessage(`Evaluated: ${loaded.evaluatedOn}`, 'data');
     const table = createTable([
       'Name',
       'Id',
@@ -2753,10 +2755,8 @@ export async function statusSecurityChecks(
     else {
       printMessage(`Catalogue: ${status.version}`, 'data');
       printMessage(`Tool: ${JSON.stringify(status.versions)}`, 'data');
-      printMessage(
-        `Profile: ${status.profile.id}, evaluated ${status.evaluatedOn}`,
-        'data'
-      );
+      printProfileName(status.profile.id);
+      printMessage(`Evaluated: ${status.evaluatedOn}`, 'data');
       for (const layer of status.layers) {
         printMessage(
           `${layer.name} (${layer.origin}): ${layer.checks}/${layer.declared} checks; sha256 ${layer.sha256}`,
