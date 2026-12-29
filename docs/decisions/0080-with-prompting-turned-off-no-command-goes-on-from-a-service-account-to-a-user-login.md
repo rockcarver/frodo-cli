@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-28
 decision-makers:
   - maintainers
@@ -8,6 +8,7 @@ applies-to:
   - src/cli/FrodoCommand.ts
   - src/utils/interactive/PromptOptOut.ts
   - src/cli/mcp/server/server-start.ts
+seal: sha256-g1:95eda236731afb32c77a0e899fe6647f100c1d20de140eeaffef4a4b7af5c129
 ---
 
 # With prompting turned off, no command goes on from a service account to a user login
