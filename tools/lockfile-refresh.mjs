@@ -10,7 +10,13 @@
  * a fresh release) is left as it is: npm would otherwise move it back to an
  * older version. That is read from the history of the lockfile, so the full
  * history is needed. Every version that is new in the result is looked up in
- * the npm registry, and one that is younger than 7 days fails the run.
+ * the npm registry, and none that is younger than 7 days is proposed.
+ *
+ * npm exempts a held package from the age limit by name, so where it resolves
+ * that name anew (a package above it moved and brings its own copy) it takes
+ * the newest version of all. Such a name then loses the exemption and npm runs
+ * again from the same lockfile. The run fails when a young version is left, and
+ * when a held version would move without the exemption.
  *
  * The new lockfile and the text for the pull request are written to <folder>,
  * and only when something changed. `changed` is written to GITHUB_OUTPUT.
@@ -54,8 +60,11 @@ export function newIn(lock, earlier) {
   return lockedPackages(lock).filter((p) => !known.has(id(p)));
 }
 
-/** The arguments of the `npm update` that refreshes all but the held names. */
-export function updateArguments(lock, held, cut) {
+/**
+ * The arguments of the `npm update` that refreshes all but the held names. The
+ * cut does not apply to the `exempt` ones.
+ */
+export function updateArguments(lock, held, cut, exempt = held) {
   const names = [...new Set(lockedPackages(lock).map((p) => p.name))]
     .filter((name) => !held.includes(name))
     .sort();
@@ -67,7 +76,7 @@ export function updateArguments(lock, held, cut) {
     '--ignore-scripts',
     `--before=${cut}`,
     // Without this a held version that is younger than the cut is an error.
-    ...held.map((name) => `--min-release-age-exclude=${name}`),
+    ...exempt.map((name) => `--min-release-age-exclude=${name}`),
   ];
 }
 
@@ -135,12 +144,56 @@ export async function checkAges(packages, cut, fetchImpl = fetch) {
     }
     const published = Date.parse(times.get(p.real)?.[p.version]);
     // An age that cannot be read counts as too young.
-    if (!(published <= Date.parse(cut))) young.push(id(p));
+    if (!(published <= Date.parse(cut))) young.push(p);
   }
   if (young.length > 0) {
-    throw new Error(
-      `younger than ${DAYS} days, so nothing is proposed: ${[...new Set(young)].join(', ')}`
+    const error = new Error(
+      `younger than ${DAYS} days, so nothing is proposed: ${[...new Set(young.map(id))].join(', ')}`
     );
+    error.young = young;
+    throw error;
+  }
+}
+
+/**
+ * Runs `update`, which starts npm from `lock` every time, until what it
+ * resolved is old enough. `fresh` are the versions that are held.
+ */
+export async function refresh(lock, fresh, cut, update, fetchImpl = fetch) {
+  const held = [...new Set(fresh.map((p) => p.name))].sort();
+  let exempt = held;
+  for (;;) {
+    const refreshed = update(updateArguments(lock, held, cut, exempt));
+    try {
+      await checkAges(newIn(refreshed, lock), cut, fetchImpl);
+    } catch (error) {
+      const young = new Set(error.young?.flatMap((p) => [p.name, p.real]));
+      const names = exempt.filter((name) => young.has(name));
+      // Nothing is left to take the exemption from.
+      if (names.length === 0) throw error;
+      console.log(
+        `npm took a young version of ${names.join(', ')}: running it again with the cut applied`
+      );
+      exempt = exempt.filter((name) => !young.has(name));
+      continue;
+    }
+    // Without the exemption npm could move a held version back, so every place
+    // that holds one must still hold it.
+    const unprotected = fresh.filter((p) => !exempt.includes(p.name));
+    const moved = Object.entries(lock.packages).filter(([path, { version }]) =>
+      unprotected.some(
+        (p) =>
+          p.version === version &&
+          path.endsWith(`node_modules/${p.name}`) &&
+          refreshed.packages[path]?.version !== version
+      )
+    );
+    if (moved.length > 0) {
+      throw new Error(
+        `npm would move what came within ${DAYS} days, so nothing is proposed: ${moved.map(([path, p]) => `${path}@${p.version}`).join(', ')}`
+      );
+    }
+    return { held, refreshed };
   }
 }
 
@@ -212,19 +265,24 @@ async function main(args) {
     'package-lock.json'
   ).trim();
   if (!base) throw new Error('no lockfile of 7 days ago in the history');
-  const lock = read('package-lock.json');
+  const original = readFileSync('package-lock.json', 'utf8');
+  const lock = JSON.parse(original);
   const earlier = JSON.parse(git('show', `${base}:package-lock.json`));
-  const held = [...new Set(newIn(lock, earlier).map((p) => p.name))].sort();
+  const update = (argv) => {
+    writeFileSync('package-lock.json', original);
+    execFileSync('npx', ['--yes', NPM, ...argv], { stdio: 'inherit' });
+    if (git('status', '--porcelain', '--', 'package.json').trim()) {
+      throw new Error('npm changed package.json');
+    }
+    return read('package-lock.json');
+  };
 
-  execFileSync('npx', ['--yes', NPM, ...updateArguments(lock, held, cut)], {
-    stdio: 'inherit',
-  });
-  if (git('status', '--porcelain', '--', 'package.json').trim()) {
-    throw new Error('npm changed package.json');
-  }
-
-  const refreshed = read('package-lock.json');
-  await checkAges(newIn(refreshed, lock), cut);
+  const { held, refreshed } = await refresh(
+    lock,
+    newIn(lock, earlier),
+    cut,
+    update
+  );
   const list = changes(lock, refreshed);
   const changed = list.length > 0;
   console.log(
