@@ -326,6 +326,18 @@ async function saveBaseline(
   return file;
 }
 
+/**
+ * A value of a definition as text. The id that the library hands on is what a layer of a person declares, so it may
+ * be any JSON value; an object with a member `toString` cannot be made into text by `String`.
+ */
+function valueText(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return JSON.stringify(value);
+  }
+}
+
 function printCatalogueWarnings(
   catalogue: Pick<
     SecurityScanReport['catalogue'],
@@ -358,7 +370,7 @@ function printCatalogueWarnings(
   }
   for (const entry of catalogue.notLoaded) {
     printMessage(
-      `WARNING ${entry.scope} not loaded ${entry.id}: ${entry.reason}`,
+      `WARNING ${entry.scope} not loaded ${valueText(entry.id)}: ${entry.reason}`,
       'warn'
     );
   }
@@ -379,13 +391,13 @@ function printProfileNotes(
   const asked = (id: string) => only === undefined || id === only;
   for (const entry of profile.lowered.filter((entry) => asked(entry.check)))
     printMessage(
-      `WARNING profile ${profile.id} lowers check ${oneLine(entry.check)} to ${entry.risk} on ${entry.on}, where nist gives ${entry.nist}`,
+      `WARNING profile ${profile.id} lowers check ${oneLine(valueText(entry.check))} to ${entry.risk} on ${entry.on}, where nist gives ${entry.nist}`,
       'warn'
     );
   const notRun = profile.notRun.filter(asked);
   if (notRun.length)
     printMessage(
-      `WARNING profile ${profile.id} does not run: ${notRun.map(oneLine).join(', ')}`,
+      `WARNING profile ${profile.id} does not run: ${notRun.map((id) => oneLine(valueText(id))).join(', ')}`,
       'warn'
     );
 }
@@ -2553,7 +2565,8 @@ function printCheckIds(
   },
   skipped: boolean | undefined
 ): void {
-  const ids = loaded.checks.map((check) => oneLine(check.id));
+  // the library takes a list that reads as an id, such as `["acme.x"]`, for the id of a check
+  const ids = loaded.checks.map((check) => oneLine(valueText(check.id)));
   // an entry of the scope `mitigation` is about a check that was loaded
   for (const entry of skipped ? loaded.notLoaded : []) {
     if (entry.scope !== 'check') continue;

@@ -1081,6 +1081,51 @@ describe('security profile list and describe', () => {
 });
 
 describe('the checks and findings, with their dates and components', () => {
+  /** A check of a person, whose mitigation the loader makes manual: a mitigation that is not loaded. */
+  const check = (id, more = {}) => ({
+    ...(id === undefined ? {} : { id }),
+    family: 'XSK',
+    title: 'Lockout count is high',
+    risk: 'low',
+    requires: { lib: '5.0.0-71' },
+    applies: { deployments: ['cloud'] },
+    read: 'authn-settings',
+    evaluate: {
+      type: 'property',
+      path: 'accountlockout.loginFailureCount',
+      op: 'gt',
+      value: 20,
+    },
+    subject: { type: 'authn-settings', id: '{realm}' },
+    evidence: ['accountlockout.loginFailureCount'],
+    mitigation: [
+      {
+        level: 1,
+        strategy: 'automatic',
+        summary: 'Lower the count.',
+        reversible: true,
+        manual: { console: 'Realm > Authentication > Settings' },
+        preconditions: [],
+        script: [
+          { op: 'set', path: 'accountlockout.loginFailureCount', to: 5 },
+        ],
+      },
+    ],
+    tests: [
+      {
+        name: 'a high count is a finding',
+        data: { accountlockout: { loginFailureCount: 30 } },
+        expect: 'finding',
+      },
+      {
+        name: 'a low count is clean',
+        data: { accountlockout: { loginFailureCount: 5 } },
+        expect: 'none',
+      },
+    ],
+    ...more,
+  });
+
   it('check list prints only the ids, and keeps what a profile takes away on stderr', async () => {
     const all = frodo.security.checks.load({ versions: VERSIONS });
     expect(await listSecurityChecks(options())).toBe(true);
@@ -1120,50 +1165,6 @@ describe('the checks and findings, with their dates and components', () => {
   });
 
   it('check list --skipped prints each id once and no placeholder, whatever a layer declares', async () => {
-    /** A check of a person, whose mitigation the loader makes manual: a mitigation that is not loaded. */
-    const check = (id, more = {}) => ({
-      ...(id === undefined ? {} : { id }),
-      family: 'XSK',
-      title: 'Lockout count is high',
-      risk: 'low',
-      requires: { lib: '5.0.0-71' },
-      applies: { deployments: ['cloud'] },
-      read: 'authn-settings',
-      evaluate: {
-        type: 'property',
-        path: 'accountlockout.loginFailureCount',
-        op: 'gt',
-        value: 20,
-      },
-      subject: { type: 'authn-settings', id: '{realm}' },
-      evidence: ['accountlockout.loginFailureCount'],
-      mitigation: [
-        {
-          level: 1,
-          strategy: 'automatic',
-          summary: 'Lower the count.',
-          reversible: true,
-          manual: { console: 'Realm > Authentication > Settings' },
-          preconditions: [],
-          script: [
-            { op: 'set', path: 'accountlockout.loginFailureCount', to: 5 },
-          ],
-        },
-      ],
-      tests: [
-        {
-          name: 'a high count is a finding',
-          data: { accountlockout: { loginFailureCount: 30 } },
-          expect: 'finding',
-        },
-        {
-          name: 'a low count is clean',
-          data: { accountlockout: { loginFailureCount: 5 } },
-          expect: 'none',
-        },
-      ],
-      ...more,
-    });
     write('layer.json', {
       schema: 1,
       catalogue: 'unit-skipped',
@@ -1172,9 +1173,18 @@ describe('the checks and findings, with their dates and components', () => {
       checks: [
         check('acme.lockout-count'),
         check('acme.future', { requires: { lib: '9.9.9' } }),
+        // what a layer can give as an id: none of these is one
         check(undefined),
+        check(null),
         check(42),
+        check({}),
+        check({ toString: 1 }),
+        check([{ toString: 1 }]),
+        check(['acme.two', 'acme.items']),
         'not a check',
+        // a list that reads as an id is taken for one by the library
+        check(['acme.listed']),
+        check([['acme.nested']]),
         // the id of a bundled check, which stays loaded
         check(LOCKOUT),
       ],
@@ -1189,6 +1199,7 @@ describe('the checks and findings, with their dates and components', () => {
       return stdout().split('\n');
     };
     const ids = await listed();
+    expect(ids).toEqual(expect.arrayContaining(['acme.listed', 'acme.nested']));
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids).toEqual(
       expect.arrayContaining([LOCKOUT, 'acme.lockout-count', 'acme.future'])
@@ -1196,11 +1207,67 @@ describe('the checks and findings, with their dates and components', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(\.[a-z0-9-]+)+$/);
     expect(
       count(stderr(), 'of unit-skipped that was not loaded has no id')
-    ).toBe(3);
+    ).toBe(8);
+    // without --skipped, and as a table, the same layer is no error either
+    expect(await listed({ skipped: false })).toEqual(
+      expect.arrayContaining(['acme.listed', 'acme.nested'])
+    );
+    clear();
+    expect(
+      await listSecurityChecks(
+        options({ catalogue: ['layer.json'], long: true })
+      )
+    ).toBe(true);
     // a check that the profile does not run is loaded, also when its mitigation is not
     inFolder(profile({ select: { exclude: ['XSK'] } }));
     expect(await listed({ profile: 'acme.strict' })).not.toContain(
       'acme.lockout-count'
+    );
+  });
+
+  it('names a check whose id is a list in what a profile lowers or does not run', async () => {
+    write('layer.json', {
+      schema: 1,
+      catalogue: 'unit-listed',
+      namespace: 'acme',
+      checks: [
+        check(['acme.listed'], {
+          schedule: 'signatures',
+          requires: { lib: '5.0.0-98' },
+          mitigation: [
+            {
+              level: 1,
+              strategy: 'manual',
+              summary: 'Review the count.',
+              reversible: true,
+              manual: { console: 'Realm > Authentication > Settings' },
+              script: [],
+            },
+          ],
+        }),
+      ],
+    });
+    const listed = async (more) => {
+      inFolder(profile(more));
+      clear();
+      expect(
+        await listSecurityChecks(
+          options({ catalogue: ['layer.json'], profile: 'acme.strict' })
+        )
+      ).toBe(true);
+      return stdout().split('\n');
+    };
+    expect(
+      await listed({ schedules: { signatures: [{ risk: 'info' }] } })
+    ).toContain('acme.listed');
+    expect(stderr()).toContain(
+      `WARNING profile acme.strict lowers check acme.listed to low on ${FIRST_STEP}, where nist gives medium`
+    );
+    expect(await listed({ select: { exclude: ['XSK'] } })).not.toContain(
+      'acme.listed'
+    );
+    expect(stderr()).toContain(
+      'WARNING profile acme.strict does not run: acme.listed'
     );
   });
 
