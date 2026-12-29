@@ -60,7 +60,7 @@ gh workflow run pipeline.yml -R rockcarver/frodo-cli --ref <branch> -f release-t
 
 The pull request that changes the pipeline cannot show the skip, because it is code. After it is merged, open a draft pull request that changes one skill file and expect `Test` skipped, `Validate guidance` green and `Test gate` green. Break the front matter of that skill on the same pull request and expect `Validate guidance` and `Test gate` red. Close it and delete the branch. A scratch branch cut from the unmerged change lists the whole change and is code too.
 
-For a change to the `test` job, also prove one red shard live: on a scratch branch (never your pull request's branch) add a failing test to a suite that lands in one shard and dispatch `ci-only`. Expect that shard red with the failing test named in its log, the other shards green and `Test gate` red. Delete the branch. A dispatch counts against the 20 concurrent jobs of the organization (four per run), so do not start several at once.
+For a change to the `test` job, also prove one red shard live: on a scratch branch (never your pull request's branch) add a failing test to a suite that lands in one shard and dispatch `ci-only`. Expect that shard red with the failing test named in its log, the other shards green and `Test gate` red. Delete the branch. A dispatch counts against the 20 concurrent jobs of the organization (six test shards per run), so do not start several at once.
 
 ## Pitfalls
 
