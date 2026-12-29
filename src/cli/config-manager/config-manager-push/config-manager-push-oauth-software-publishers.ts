@@ -1,5 +1,6 @@
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { configManagerImportSoftwarePublishers } from '../../../ops/SoftwarePublisherConfigOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import {
@@ -70,6 +71,15 @@ export default function setup() {
       );
 
       if (await getTokens()) {
+        if (
+          refusesRootRealmOfCloud(
+            realmOfRun(command, realm),
+            'software publishers'
+          )
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           options.softwarePublisherId
             ? `Importing software publisher "${options.softwarePublisherId}".`

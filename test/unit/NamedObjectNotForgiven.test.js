@@ -758,7 +758,8 @@ suite('--allow-failures and a command that names one object', () => {
         },
         fake: { failRequests: [{ method: 'PUT', path: '/' }] },
       };
-      const words = ['config', 'push', 'raw'];
+      // -y: the file holds no mapping, so writing it deletes the mappings of the tenant, which is asked about first
+      const words = ['config', 'push', 'raw', '-y'];
       const all = await run(words, ['--allow-failures'], options);
       expect([all.code, all.output]).toEqual([
         0,

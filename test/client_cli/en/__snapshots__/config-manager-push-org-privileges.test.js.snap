@@ -5,6 +5,16 @@ exports[`CLI help interface for 'config push org-privileges' should be expected 
 
 [Experimental] Import organization privileges config.
 
+Each file replaces its configuration, so the privilege assignments or privileges
+that it lacks are deleted: when the tenant holds such an assignment or
+privilege, a terminal is asked first, before anything is sent, and the answer no
+sends nothing; without a terminal the command refuses, sends nothing and exits
+with code 1 (-y goes ahead without asking).
+
+A realm argument (or FRODO_REALM) limits the push to the configuration of that
+realm and the global privilege assignments; without one every configuration of
+the folder is pushed.
+
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
 from starting. The command refuses it as a failed item; --allow-unresolved-esv
@@ -50,9 +60,19 @@ Options:
                                 --allow-failures, which only changes the exit
                                 code and never writes a refused script text or
                                 configuration file. Never saved as a default.
+  -d, --dry-run                 Send nothing: show which privilege assignments
+                                and privileges the push would replace, add and
+                                delete. It does not check what else the push
+                                checks, such as ESV placeholders.
   -i, --org-privileges-id <id>  Organization privileges id; only imports the
                                 privileges with the specified id. (alias: -n,
                                 --name)
+  -y, --yes                     Do not ask for confirmation before the
+                                organization privileges of the tenant are
+                                replaced. The command asks only when the tenant
+                                holds assignments or privileges that a file
+                                lacks (they are deleted); without a terminal it
+                                refuses in that case unless -y or -d is given.
   -h, --help                    Help
   -hh, --help-more              Help with all options.
   -hhh, --help-all              Help with all options, environment variables,

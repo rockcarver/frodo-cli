@@ -34,7 +34,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names; the realm argument is not used: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
 ✔ Finished exporting policy sets.",
@@ -42,7 +42,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names; the realm argument is not used: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
@@ -1100,6 +1100,44 @@ exports[`config pull and push of authorization policies against a fake tenant au
   "_id": "rt-url",
   "name": "URL",
   "uuid": "rt-url"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: a realm argument limits the sets of a --config-file to that realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
+Only realm 'alpha' was asked for: the entries of the config file for the realm 'bravo' are not used.
+✔ Finished exporting policy sets.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: a realm argument limits the sets of a --config-file to that realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/applications/a-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"a-set"",
+    "GET /json/realms/root/realms/alpha/applications/z-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"z-set"",
+  ],
+  "untouched": [
+    "sets.json",
+  ],
+  "written": {
+    "realms/alpha/authorization/policy-sets/a-set/a-set.json": "{
+  "_id": "a-set",
+  "name": "a-set"
+}
+",
+    "realms/alpha/authorization/policy-sets/z-set/z-set.json": "{
+  "_id": "z-set",
+  "name": "z-set"
 }
 ",
   },
@@ -2466,6 +2504,32 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz push: a realm argument pushes the folder of that realm only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
+Importing authorization policies...
+Only realm 'alpha' was asked for: the authorization policies of the realm 'bravo' are not pushed.
+✔ Imported 0 policy sets, 0 policies, and 1 resource types.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a realm argument pushes the folder of that realm only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/resource-types/URL.json",
+    "realms/bravo/authorization/resource-types/URL.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that holds a path as %2f is refused and nothing is sent: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
@@ -3222,32 +3286,6 @@ exports[`config pull and push of authorization policies against a fake tenant au
     "realms/alpha/authorization/policy-sets/ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp~c89fdbbf/policies/neutral-policy.json",
     "realms/alpha/authorization/policy-sets/ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp~c89fdbbf/ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp~c89fdbbf.json",
     "realms/alpha/authorization/resource-types/neutral-type.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`config pull and push of authorization policies against a fake tenant authz push: the realm argument is not used, every realm folder is pushed: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
-✔ Imported 0 policy sets, 0 policies, and 2 resource types.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of authorization policies against a fake tenant authz push: the realm argument is not used, every realm folder is pushed: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
-    "GET /json/realms/root/realms/bravo/resourcetypes/rt-url",
-  ],
-  "untouched": [
-    "realms/alpha/authorization/resource-types/URL.json",
-    "realms/bravo/authorization/resource-types/URL.json",
   ],
   "written": {},
 }

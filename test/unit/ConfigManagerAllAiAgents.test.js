@@ -68,6 +68,7 @@ spies.configFileStep.mockImplementation(() => async () => true);
 // the config folder is usable, and no step reads a file from it
 spies.configFolderProblem.mockImplementation(() => undefined);
 spies.configFileOf.mockImplementation(() => undefined);
+spies.existingConfigFile.mockImplementation(() => null);
 
 const {
   configManagerExportAllStatic,
@@ -79,7 +80,7 @@ const {
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 
 /** How many steps each list has: the AI agents are the last one that was added. */
-const STEP_COUNTS = { cloud: 40, forgeops: 35, classic: 14 };
+const STEP_COUNTS = { cloud: 41, forgeops: 36, classic: 15 };
 
 beforeEach(() => {
   for (const spy of Object.values(spies)) spy.mockClear();

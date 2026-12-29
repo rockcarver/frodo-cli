@@ -29,9 +29,10 @@ Options:
   --config-file <file>  A JSON file that lists the agents to pull for each
                         realm, with overrides. ex: "oauth2-agents.json". Without
                         it, every agent and OAuth2 client of every realm is
-                        pulled. The realm argument narrows a pull without a
-                        file; with a file the realms of the file are pulled and
-                        the realm argument is not used. Cannot be used with -i.
+                        pulled. The realm argument (or FRODO_REALM) narrows the
+                        pull, also with a file: the entries of the file for
+                        other realms are not used, and a file that lists nothing
+                        for the realm is refused. Cannot be used with -i.
   -i, --agent-id <id>   Agent or OAuth2 client id. If specified, pulls only that
                         object. Needs a single realm (the realm argument); an id
                         that more than one object of the realm has fails and

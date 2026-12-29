@@ -21,9 +21,8 @@ export default function setup() {
     ExportCmd().name('export').description('Export workflows.')
   );
 
-  program.addCommand(
-    ImportCmd().name('import').description('Import workflows.')
-  );
+  // its summary and description are the command's own
+  program.addCommand(ImportCmd().name('import'));
 
   program.addCommand(
     DescribeCmd().name('describe').description('Describe workflow.')

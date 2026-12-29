@@ -540,7 +540,7 @@ export async function importJourneysFromFiles(
     } = readJourneyExportsFromDirectory((file, error) => {
       printError(error as Error, `Error reading ${file}`);
       run.recordFailure(file, error);
-    });
+    }, true);
     for (const file of unsupportedFiles) {
       printMessage(`Skipping unsupported journey file format: ${file}`, 'warn');
     }

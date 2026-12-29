@@ -7,7 +7,8 @@ import {
   printMessage,
   verboseMessage,
 } from '../../utils/terminal/Console';
-import { pushFromFolder } from '../FileSetRuns';
+import type { ReplacementGuard } from '../ReplacementGuard';
+import { pushFileThatReplaces } from './FrConfigGuardedPush';
 
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
 
@@ -85,25 +86,35 @@ function entityOfFile(
  * whole pair): such a file, and a placeholder that is filled with something that is not a list of versions, go to the library, which
  * sends what it is given (https://github.com/rockcarver/frodo-lib/issues/1228). A file that is not there or is not JSON is the
  * library's to refuse.
- * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error
+ * The file replaces the configuration, so the versions that it lacks are deleted: with `guard` the command asks first.
+ * @param {ReplacementGuard} guard optional: what the command line said (`-y`, `-d`). Default: nothing is asked
+ * @returns {Promise<boolean>} true if the push, or the dry run, succeeded
  */
-export async function configManagerImportTermsAndConditions(): Promise<boolean> {
-  return pushFromFolder(async (reader) => {
-    const text = await reader.readFile(TERMS_FILE);
-    const read = text === undefined ? undefined : entityOfFile(text);
-    if (
-      read !== undefined &&
-      typeof read.entity === 'object' &&
-      read.entity !== null &&
-      !Array.isArray(read.entity) &&
-      !holdsVersionsWithTranslations(read.entity, read.placeholder)
-    ) {
-      throw new Error(
-        `The file ${TERMS_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`
-      );
-    }
-    return frodo.idm.config.pushTermsAndConditionsConfig(reader);
-  }, 'terms and conditions');
+export async function configManagerImportTermsAndConditions(
+  guard?: ReplacementGuard
+): Promise<boolean> {
+  return pushFileThatReplaces({
+    config: 'terms',
+    path: TERMS_FILE,
+    what: 'terms and conditions',
+    check: async (reader) => {
+      const text = await reader.readFile(TERMS_FILE);
+      const read = text === undefined ? undefined : entityOfFile(text);
+      if (
+        read !== undefined &&
+        typeof read.entity === 'object' &&
+        read.entity !== null &&
+        !Array.isArray(read.entity) &&
+        !holdsVersionsWithTranslations(read.entity, read.placeholder)
+      ) {
+        throw new Error(
+          `The file ${TERMS_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`
+        );
+      }
+    },
+    send: (reader) => frodo.idm.config.pushTermsAndConditionsConfig(reader),
+    guard,
+  });
 }
 
 /**

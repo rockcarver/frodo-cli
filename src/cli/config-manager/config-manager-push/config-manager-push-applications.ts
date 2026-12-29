@@ -2,6 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { configManagerImportApplications } from '../../../ops/ApplicationConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import {
   APPLICATION_KEY_SET_PUSH_SENTENCE,
   CLIENT_WITHOUT_SECRET_PUSH_SENTENCE,
@@ -81,6 +82,12 @@ export default function setup() {
       );
 
       if (await getTokens(false, true, deploymentTypes)) {
+        if (
+          refusesRootRealmOfCloud(realmOfRun(command, realm), 'applications')
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         const selected = options.appId ?? options.appName;
         verboseMessage(
           selected

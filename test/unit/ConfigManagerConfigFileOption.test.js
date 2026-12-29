@@ -160,12 +160,14 @@ describe('the config file of the pull commands', () => {
   });
 
   test.each(PULL_EVERYTHING)(
-    'pull %s says in its help that the realm is not used with a file, and that no file pulls everything',
+    'pull %s says in its help that a realm limits the entries of a file, and that no file pulls everything',
     (verb) => {
       const text = configFileOf(verb).description;
 
       expect(text).toContain('Without it');
-      expect(text).toContain('the realm argument is not used');
+      expect(text).toContain(
+        'the entries of the file for other realms are not used'
+      );
     }
   );
 

@@ -8,16 +8,16 @@ import { readRequests } from '../utils/FakeAmLog.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
- * frodo-cli#1243 and #1235: OAuth2 clients, trusted JWT issuers and CIMD profiles
- * are not agents of the generic agent commands. Each kind has a module of its own in
- * the library and a command family of its own in the CLI (`oauth client`, `oauth
- * issuer`, `oauth cimd`), and the generic code reads every other type the realm lists
+ * frodo-cli#1243 and #1235: OAuth2 clients, trusted JWT issuers, software publishers
+ * and CIMD profiles are not agents of the generic agent commands. Each kind has a module
+ * of its own in the library and a command family of its own in the CLI (`oauth client`,
+ * `oauth issuer`, `oauth publisher`, `oauth cimd`), and the generic code reads every other type the realm lists
  * (core record 0022). This test proves it from the CLI side, through the REAL CLI of
  * this checkout against the fake tenant of test/utils/FakeAm.mjs and its request log,
  * once per deployment type:
  *
  * - `agent list`, `agent export -a`, `agent export -A` and `agent delete -a --yes` never
- *   ask the realm for one of the three kinds, and never write or delete one;
+ *   ask the realm for one of these kinds, and never write or delete one;
  * - `agent describe -i <id>` of an issuer and of a profile answers that the agent is
  *   not found (exit code 1);
  * - the commands that do own the kinds read each of them exactly once (the control: the
@@ -27,7 +27,9 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  *
  * The realm holds one trusted JWT issuer, one CIMD profile and one OAuth2 client, and
  * offers one agent type of its own (WebAgent, with no web agent in it), so the generic
- * commands have a type to read and the three kinds to leave alone.
+ * commands have a type to read and the kinds to leave alone. The publisher collection
+ * is empty (the fake serves it as any other collection): what matters is that nothing
+ * asks for it.
  *
  * No tenant, no secrets, no terminal; a temporary HOME keeps the run away from real
  * profiles. Skipped on Windows: the CLI is started through its launcher script.
@@ -45,14 +47,19 @@ const ISSUER = 'zion-issuer';
 const PROFILE = 'zion-profile';
 const CLIENT = 'zion-client';
 /** The agent types of the kinds that are not agents. */
-const OWN_MODULE_TYPES = ['OAuth2Client', 'TrustedJwtIssuer', 'CIMDProfile'];
+const OWN_MODULE_TYPES = [
+  'OAuth2Client',
+  'TrustedJwtIssuer',
+  'SoftwarePublisher',
+  'CIMDProfile',
+];
 /** A request for the collection or an object of one of those types, whatever the method. */
 const ASKS_FOR_OWN_MODULE_TYPE = new RegExp(
   `/realm-config/agents/(${OWN_MODULE_TYPES.join('|')})\\b`
 );
 
 const SENTENCE =
-  'OAuth2 clients, trusted JWT issuers and CIMD profiles are not agents of this command: see frodo oauth client, frodo oauth issuer and frodo oauth cimd.';
+  'OAuth2 clients, trusted JWT issuers, software publishers and CIMD profiles are not agents of this command: see frodo oauth client, frodo oauth issuer, frodo oauth publisher and frodo oauth cimd.';
 
 suite('the generic agent commands do not handle other kinds', () => {
   let fakeAm;
@@ -138,7 +145,7 @@ suite('the generic agent commands do not handle other kinds', () => {
   const urls = (requests) =>
     requests.map((request) => `${request.method} ${request.url}`);
 
-  /** The requests that name one of the three kinds, as `METHOD url`. */
+  /** The requests that name one of these kinds, as `METHOD url`. */
   const askedForOwnModuleTypes = (requests) =>
     urls(requests).filter((line) => ASKS_FOR_OWN_MODULE_TYPE.test(line));
 
@@ -173,7 +180,7 @@ suite('the generic agent commands do not handle other kinds', () => {
             label,
             1,
           ]);
-          // and left the three kinds alone
+          // and left the other kinds alone
           expect([label, askedForOwnModuleTypes(requests)]).toEqual([
             label,
             [],
@@ -204,7 +211,7 @@ suite('the generic agent commands do not handle other kinds', () => {
     );
 
     test(
-      'control: oauth issuer list and oauth cimd list read their kind once',
+      'control: oauth issuer list, oauth cimd list and oauth publisher delete -a -d read their kind once',
       async () => {
         await startRealm(mode);
         const issuers = run(mode, ['oauth', 'issuer', 'list']);
@@ -221,6 +228,18 @@ suite('the generic agent commands do not handle other kinds', () => {
         expect(collectionReads(profiles.requests, 'CIMDProfile')).toBe(1);
         expect(askedForOwnModuleTypes(profiles.requests)).toEqual([
           expect.stringMatching(/CIMDProfile\?_queryFilter=true$/),
+        ]);
+
+        const publishers = run(mode, [
+          'oauth',
+          'publisher',
+          'delete',
+          '-a',
+          '-d',
+        ]);
+        expect(publishers.status).toBe(0);
+        expect(askedForOwnModuleTypes(publishers.requests)).toEqual([
+          expect.stringMatching(/SoftwarePublisher\?_queryFilter=true$/),
         ]);
       },
       TIMEOUT

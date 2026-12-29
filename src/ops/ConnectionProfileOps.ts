@@ -187,6 +187,26 @@ export function parseHeaderOverrides(
 }
 
 /**
+ * The maps of header overrides that a command line asks to remove from a connection profile: those whose option was
+ * given an empty object. Only setting an empty map would leave the saved one as it is.
+ * @param options the values of the two options as they were typed, already checked with `parseHeaderOverrides`
+ * @returns the maps to remove, for `saveConnectionProfile`
+ */
+export function headerOverridesToRemove(options: {
+  authenticationHeaderOverrides?: string;
+  configurationHeaderOverrides?: string;
+}): ('authentication' | 'configuration')[] {
+  return (['authentication', 'configuration'] as const).filter((kind) => {
+    const value = options[`${kind}HeaderOverrides`];
+    return (
+      !!value &&
+      Object.keys(parseHeaderOverrides(value, `--${kind}-header-overrides`))
+        .length === 0
+    );
+  });
+}
+
+/**
  * Describe connection profile
  * @param {string} host Host URL, unique substring, or alias
  * @param {boolean} showSecrets Whether secrets should be shown in clear text or not

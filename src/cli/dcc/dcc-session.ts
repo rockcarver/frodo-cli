@@ -17,5 +17,15 @@ export default function setup() {
 
   program.addCommand(StateCmd().name('state'));
 
+  // a function, so that it is shown at every help level: the option itself is
+  // among those that -h leaves out
+  program.addHelpText(
+    'after',
+    () => `
+To read and change static configuration in an open session, add --dcc to a
+command, for example 'frodo journey import --dcc'.
+`
+  );
+
   return program;
 }

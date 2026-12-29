@@ -482,7 +482,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
@@ -667,7 +666,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
@@ -685,7 +683,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
@@ -1202,6 +1199,7 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
 
 exports[`the agents family of config-manager against a fake tenant agents push: the tree of agents, one realm: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Only realm 'alpha' was asked for: the agents of the realm 'bravo' are not pushed.
 Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 ✔ Agents import completed."
@@ -1215,7 +1213,6 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
-    "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -2125,12 +2122,12 @@ exports[`the agents family of config-manager against a fake tenant aiagents push
 
 exports[`the agents family of config-manager against a fake tenant aiagents push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no AI agents."
+The root realm of an Identity Cloud tenant has no AI agents, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant aiagents push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -3154,12 +3151,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no CIMD profiles."
+The root realm of an Identity Cloud tenant has no CIMD profiles, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -3484,7 +3481,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the tree of agents with an AI agent folder and a client: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
-Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 ✔ OAuth2 clients import completed."
 `;
 
@@ -4403,12 +4399,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no trusted JWT issuers."
+The root realm of an Identity Cloud tenant has no trusted JWT issuers, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -5332,12 +5328,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no software publishers."
+The root realm of an Identity Cloud tenant has no software publishers, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -6808,6 +6804,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the tree of agents, one realm: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Only realm 'alpha' was asked for: the agents and OAuth2 clients of the realm 'bravo' are not pushed.
 Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 ✔ Oauth2 Agents import completed."
@@ -6821,7 +6818,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
-    "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client","coreOAuth2ClientConfig":{"clientType":"Public","userpassword":null}}",
   ],
   "untouched": [

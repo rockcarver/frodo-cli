@@ -8,6 +8,9 @@ written: it has a variable \${...} in its place, which the command names and pus
 raw fills, also with --stdout. A secret that no variable can stand for, such as
 a private key inside a script, fails its item.
 
+A realm argument (or FRODO_REALM) limits the pull to the paths of that realm and
+of no realm.
+
 Arguments:
   host                            AM base URL, e.g.:
                                   https://cdk.iam.example.com/am. To use a

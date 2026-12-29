@@ -1,0 +1,326 @@
+# Frodo in CI
+
+How to run frodo in a pipeline against PingOne Advanced Identity Cloud: log in, never wait for an answer, keep secrets out of the repository, and push in the right order.
+
+Every `frodo config pull`, `push`, `migrate` and `promote` command is experimental: names, options, output and files can change in any release. Pin one exact version, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
+
+## Promotion or DCC
+
+You cannot simply push a change of [static configuration](#static-and-dynamic-configuration) to [UAT, staging or production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics). A pipeline gets it there in one of two ways:
+
+- **Promotion**: push to the development environment, then promote with `frodo config promote`, which moves all static configuration of all realms one environment up. Use it for the normal path of a release. See [Promote](#promote).
+- **Direct Configuration Control (DCC)**: open a session in the environment itself, push what you change, then apply the session or abort it. Use it for an urgent fix, or a change that cannot wait for the rest of what development holds, in an environment that has DCC. See [Direct Configuration Control](#direct-configuration-control-dcc).
+
+Dynamic configuration needs neither: push it to each environment.
+
+## Pin a version
+
+```console
+$ npm install --global @rockcarver/frodo-cli@5.0.0
+```
+
+The npm package needs Node.js 26 or later. The binary of a release from the [release page](https://github.com/rockcarver/frodo-cli/releases), for example `frodo-linux-x64-5.0.0.zip`, needs no Node.js. The Homebrew formulas follow the newest release, so they do not pin. `frodo -v` prints the version that runs.
+
+## Log in with a service account
+
+Set these variables for the job. No connection profile and no password are needed.
+
+| Variable                  | Value                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `FRODO_HOST`              | AM base URL, for example `https://openam-matrix.id.forgerock.io/am`                                     |
+| `FRODO_SA_ID`             | Id of the service account                                                                               |
+| `FRODO_SA_JWK`            | Its private key, the JWK text itself (`--sa-jwk-file` is the option that takes a file)                  |
+| `FRODO_NO_PROMPT=1`       | Never ask; fail instead. A missing permission is then not followed by a login with a user and password. |
+| `FRODO_NO_CACHE=1`        | Keep no token on the runner                                                                             |
+| `FRODO_NO_UPDATE_CHECK=1` | No request to GitHub or npm for a newer version                                                         |
+
+Without `FRODO_NO_CACHE`, frodo keeps its tokens, encrypted, below `~/.frodo`, and the steps of a job share one login.
+
+The first argument of a command is the host. `FRODO_HOST` stands in for it, but a realm can only follow a host: `frodo config pull all -D config "$FRODO_HOST" alpha`. Without a realm, `pull` and `push` work on every realm. With a realm, or `FRODO_REALM`, they read and write that realm only, also when a config file of a `pull` lists other realms; a command whose files belong to no realm, such as `push cors`, is not limited by it.
+
+### Scopes
+
+Grant the `:*` scopes. With these variables frodo asks for the full scope of each API, so an account that holds only a `:read` scope of one does not get it. A command that lacks a scope fails and names it.
+
+| Grant                                                        | For                                                                                                                                                               |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fr:am:*`                                                    | Every run (the login needs it), and realm configuration: journeys, scripts, services, authentication, agents, OAuth2 clients, SAML, policies, secret mappings     |
+| `fr:idm:*`                                                   | IDM configuration: managed objects, connectors, mappings, endpoints, schedules, emails, themes, UI and access settings, internal roles. Applications and CORS too |
+| `fr:idc:esv:*`                                               | ESV variables and secrets, `esv apply`, and the check of ESV names that a push makes                                                                              |
+| `fr:idc:cookie-domain:*`, `fr:idc:content-security-policy:*` | `cookie-domains` and `csp`, which are also steps of `pull all` and `push all-static`                                                                              |
+| `fr:idc:telemetry:*`, `fr:iga:*`                             | `telemetry` and `iga-workflows`                                                                                                                                   |
+| `fr:idc:promotion:*`                                         | `config promote`                                                                                                                                                  |
+| `fr:idc:direct-configuration:session:*`                      | `dcc session` ([Direct Configuration Control](#direct-configuration-control-dcc))                                                                                 |
+
+## Exit codes and confirmations
+
+- `0`: the command did what it was asked. Warnings do not change this, so read the log.
+- `1`: something failed or was refused, for example an item of a run, a placeholder without a value, a missing scope, or a confirmation that nobody can give.
+- A command that works on many items runs them all, lists what failed and exits with `1`. `--allow-failures` makes that `0` in most cases (the help of a command names the others); it does not write an item that was refused.
+- `frodo security scan` has its own codes: `1` for a new or reopened finding at or above `--fail-on`, `2` for an incomplete scan ([security workflow](SECURITY_WORKFLOW.md)).
+
+Commands that delete, restart or promote ask first. Without a terminal they refuse, unless you pass `-y, --yes`. Among them:
+
+- `config promote run`, `dry-run` and `rollback`
+- a push or an import that would delete something of a list that it replaces as a whole ([which ones](#deletions-and-differences); `--dry-run` shows what would go)
+- `iga workflow import` and `config import`, when the import of workflows would remove request form assignments
+- `config push secrets --prune` and `config push restart`
+- `config delete`, and the `delete` commands that delete many objects
+- `esv apply`, when it finds updates to apply: it restarts services
+
+## The tree
+
+`config pull` writes files below the folder `-D`:
+
+```text
+frodo-config-manager.json              the layout of the tree; commit it
+esvs/variables/, esvs/secrets/         ESVs, their values as ${...}
+email-templates/, endpoints/,          one folder for each tenant-wide type
+  managed-objects/, sync/, ...
+realms/<realm>/
+  applications/<name>/                 an application and what it owns
+  journeys/<journey>/
+  realm-config/agents/OAuth2Client/    OAuth2 clients that no application owns
+  realm-config/agents/<type>/          agents that no application owns
+  realm-config/saml/                   hosted/, remote/, COT/
+  scripts/                             scripts-config/, scripts-content/
+  secret-mappings/
+  services/, themes/, ...
+```
+
+`config pull all` pulls every type except `telemetry` and `iga-workflows`, which have commands of their own. A few types are pulled from a list that you write, such as `service-objects.json`, and are skipped without it (`-C` names its folder). The steps `agents` and `oauth-clients` take `agents.json` and `oauth-clients.json` from that folder to choose what they pull; without them they pull everything, and they read the older `oauth2-agents.json` when their own file is absent.
+
+### Applications
+
+`config pull all` and `pull apps` keep an application and what it owns (OAuth2 client, SAML providers, connector and mappings) in one folder. In such a tree `pull oauth-clients` and `pull saml` skip what an application owns: use `apps` for those. A tree that already holds files of agents, SAML, connectors or mappings and no `frodo-config-manager.json` keeps them by type, and `pull apps` refuses it. So start a new tree with `config pull all`, or move an old one with `config migrate apps` (`-d` shows what it would do).
+
+### Deletions and differences
+
+A pull adds and overwrites files. It does not remove the file of an object that is gone from the tenant; only `pull journeys --clean` removes stale journeys and nodes. To see what is gone, pull into an empty folder (copy `frodo-config-manager.json` into it first) and compare the two. Files keep some server data, such as `_rev` and the `lastModifiedDate` of a script, so two environments differ in more than their configuration.
+
+A push writes what the tree holds and does not delete an object because the tree lacks it, with these exceptions. Each replaces a configuration that holds a list, so what the tree lacks of the list is deleted:
+
+- `push managed-objects` without `-i`: managed object types.
+- `push connector-mappings` without `-i`: connector mappings.
+- `push kba`: security questions.
+- `push terms-and-conditions`: versions of the terms and conditions.
+- `push connector-servers`: remote connector servers, clients and their groups.
+- `push org-privileges`: the privilege assignments and privileges that a file lacks.
+
+Each is also a step of `push all-static`. `push raw` does the same with a file of one of these configurations, or of `ui/themerealm` (themes), and `idm import`, `idm schema object import` and `config import` with what they import. All of them ask first when the tenant holds something that would be deleted, as [above](#exit-codes-and-confirmations).
+
+### Static and dynamic configuration
+
+Advanced Identity Cloud [promotes](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions.html) static configuration from environment to environment; staging and production do not take direct changes to it, except in a [DCC session](#direct-configuration-control-dcc). Dynamic configuration, among it OAuth2 clients and SAML providers, is not promoted, so a pipeline pushes it to each environment ([which is which](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-faqs.html)).
+
+`config push all-static` pushes the static types, to the environment where you may change them. It skips a type whose folder is not in the tree, with a warning. There is no `push all`: each dynamic type has its own command (`oauth-clients`, `saml`, `apps`, `agents`, `authz-policies`, `variables`, `secrets` and so on).
+
+## Secrets
+
+| In a file      | Who fills it                                                                                       | Where                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `${NAME}`      | frodo, at push time: from `-E NAME=value`, else `--env-file`, else the environment variable `NAME` | Any file. The tenant stores the value.                                                                        |
+| `&{esv.name}`  | The tenant, from an ESV                                                                            | [Static configuration only](https://docs.pingidentity.com/pingoneaic/tenants/configuration-placeholders.html) |
+| A secret label | The tenant, from the ESV secret that a secret mapping of the realm names for the label             | OAuth2 clients and some other objects                                                                         |
+
+A pull writes a `${...}` variable in the place of a secret and names it in a warning. A push fails an item whose variable has no value. frodo sends `&{esv.name}` as it is, and refuses a script or a configuration that names an ESV which the tenant does not hold.
+
+The files of `variables` and `secrets` hold a variable for each value: give the plain value, frodo encodes it. A new or changed value that a placeholder or a script reads takes effect after `frodo esv apply -y`, which restarts services and can take ten minutes. A secret behind a secret label [can be read as soon as the ESV is set](https://docs.pingidentity.com/pingoneaic/tenants/esvs.html).
+
+### OAuth2 clients
+
+- A confidential client gets `"userpassword": "${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}"`, for example `${APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET}` for `matrix-client` in realm `alpha`. Give the value to each push.
+- A client with a secret label identifier needs no value when it signs in with `client_secret_basic` or `client_secret_post` and signs and encrypts nothing with its secret. The file has no `userpassword`, and a push sends `null`. Map `am.applications.oauth2.client.<identifier>.secret` to an ESV secret in each environment. When no secret store of the realm maps it, the push warns and still exits with `0`, and a new client has no secret.
+- A client that signs in with a key or a certificate gets no variable.
+- `config push oauth-clients -i <client id>` pushes one client, of a single realm.
+- Do not put `&{esv.name}` in `userpassword`. A client is dynamic configuration, and frodo sends the text as it is.
+
+### SAML providers
+
+- A secret of a provider is a variable `${SAML_PROVIDERS_...}`. Give the value to each push. A push refuses `&{esv.name}` there.
+- The basic authentication password of a remote provider gets no variable when the realm maps the label `am.applications.federation.entity.providers.saml2.<identifier>.basicauth`. Map it in each environment you push to.
+
+Journey nodes that can take a secret from a label (CAPTCHA, OTP email and SMS sender, persistent cookie) work the same way: no variable when the label is mapped, and the target has to map it too.
+
+### Variables that a push never reads
+
+A placeholder is never filled from the environment variable of frodo's own credentials (`FRODO_SA_JWK`, `FRODO_PASSWORD`, `FRODO_MASTER_KEY` and others), or of a CI system, cloud provider or package registry (`GITHUB_TOKEN`, `GH_TOKEN`, `ACTIONS_RUNTIME_TOKEN`, `CI_JOB_TOKEN`, `NPM_TOKEN`, `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET`, `GOOGLE_APPLICATION_CREDENTIALS` and others). A file that names one fails; [the full lists](https://github.com/rockcarver/frodo-lib/blob/main/src/utils/secrets/SecretNames.ts). A value given with `-E` or `--env-file` is used whatever its name is. A push names on stderr the environment variables whose values it took.
+
+The JSON `export` commands are a different format: they encrypt secrets with `FRODO_EXPORT_KEY`, else with frodo's master key. A runner has no lasting master key, so set `FRODO_EXPORT_KEY` if a job exports.
+
+## Push order
+
+1. ESVs: `config push variables` and `config push secrets`, then `frodo esv apply -y` if a placeholder or a script reads a changed value.
+2. Static configuration: `config push all-static`.
+3. Dynamic configuration: `config push oauth-clients`, `saml`, `apps` and so on.
+
+A tenant refuses the mapping of the secret label of an OAuth2 client until a client names the label, and `push all-static` writes the mappings before you have pushed any client. In a new environment, or when a run adds a client with a new label, use this order:
+
+```console
+$ frodo config push all-static -D config --allow-failures
+$ frodo config push oauth-clients -D config
+$ frodo config push secretstore-mappings -D config
+```
+
+The first command reports the new mappings as failed, the last one writes them. `--allow-failures` also lets every other failure of the first command through, so read its summary, or run `push all-static` once more without it.
+
+## Promote
+
+`config promote` runs the promotion of Advanced Identity Cloud. It needs a service account, and `FRODO_HOST` set to the [upper environment](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-api.html) of the two.
+
+```console
+$ frodo config promote dry-run --full --yes
+$ frodo config promote run --full --yes
+```
+
+- `--full` locks both environments, runs, waits and unlocks. Without `--full` or `--wait`, `0` only means that the request was accepted.
+- A promotion that still runs when the wait ends (45 minutes unless `--timeout` says otherwise), or a job that is cancelled, leaves the lock in place. The command prints how to find and release it.
+- `--yes` does not answer the question about encrypted secrets; `-I` does.
+- `status`, `lock-status` and `report` print text, not JSON.
+
+## A GitHub Actions example
+
+It pushes the committed tree `config/` to a development environment. For a new environment or a new secret label, use the order above.
+
+```yaml
+name: Push configuration
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    environment: development
+    env:
+      FRODO_HOST: ${{ vars.FRODO_HOST }}
+      FRODO_SA_ID: ${{ secrets.FRODO_SA_ID }}
+      FRODO_SA_JWK: ${{ secrets.FRODO_SA_JWK }}
+      FRODO_NO_PROMPT: '1'
+      FRODO_NO_CACHE: '1'
+      FRODO_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm install --global @rockcarver/frodo-cli@5.0.0
+      - run: frodo config push all-static -D config
+      - run: frodo config push oauth-clients -D config
+        env:
+          APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET }}
+```
+
+## Direct Configuration Control (DCC)
+
+With DCC you change the static configuration of an environment that otherwise takes no direct changes, without a promotion. You open a session, push, and then apply the session or abort it. `frodo dcc session` runs the session (`state`, `init`, `apply`, `abort`); the changes are made with `config push`. Ping's public references are the [API reference](https://apidocs.id.forgerock.io/), which names the scopes, and its sample tool [fr-config-manager](https://github.com/ForgeRock/fr-config-manager/tree/main/packages/fr-config-push), which has the same four session commands. Ask Ping Identity how to get DCC for an environment.
+
+A session lives beside the environment. A request with the header `X-Configuration-Type: mutable`, which `--dcc` sends, sees and changes the session's copy of the configuration. A request without it sees what the environment serves, which changes only at `apply`.
+
+### DCC beside promotion
+
+- A promotion [always takes all static configuration of all realms](https://docs.pingidentity.com/pingoneaic/tenants/self-service-promotions-faqs.html#can-i-partially-promote-configuration-or-promote-the-configuration-for-an-individual-realm). DCC changes one environment without that.
+- When you use both, make the DCC change in development too, and commit it. Else a later promotion overwrites it with what the environment below holds.
+
+### Where it applies
+
+- **Static configuration.** Dynamic configuration and ESVs you change in every environment without a session.
+- **An environment that takes no direct changes to static configuration** ([UAT, staging and production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics)) and has DCC, which is the environment feature `customer-controlled-config`. `frodo feature list --source cloud -l` shows it.
+- Outside a session such an environment refuses a push, with exit code `1`: it says `this environment is immutable`, or, with `--dcc`, `a mutable session has not been initialised`.
+- Elsewhere frodo sends nothing to the session: `init`, `apply` and `abort` say why and exit with `1`, and `state` says why and exits with `0`. In a development or sandbox environment, push without a session.
+
+### Scopes for DCC
+
+- `fr:idc:direct-configuration:session:*` for all four session commands. The `:read` scope alone is not enough, not even for `state`.
+- `fr:idc:feature:read` (or `fr:idc:feature:*`), with which frodo tells whether DCC applies. Without it the command is sent anyway.
+- `fr:am:*` and the scopes of what you push, as [above](#scopes).
+
+### The steps of a change
+
+1. **Check that no session is open.** `frodo dcc session state` then shows `Status: NO_SESSION` or `Status: SESSION_APPLIED`. Stop otherwise: one session is open at a time and the session commands take no session id, so `apply` and `abort` would act on somebody else's session.
+2. **Start a session** with `frodo dcc session init --wait`, which returns when the session is ready (`SESSION_INITIALISED`). While one is open it fails with `a configuration session is already in progress` and exit code `1`.
+3. **Push** with `--dcc`, which sends the header with every request to static configuration and with no other request. frodo does not add this header by itself: it sends it only when you pass `--dcc`, and it does not look for a session; fr-config-manager sends it with `--direct-control`. Without it the environment refuses the push, in a session too: it says `this environment is immutable`. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs. For a single fix, `--dcc` works the same with `journey import`, `script import` and the other commands.
+4. **Verify.** A push exits with `1` when an item fails, and a pull with `--dcc` returns what the session holds. So remove the pushed folder from the checkout, pull it again with `--dcc` and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
+5. **Apply** with `frodo dcc session apply --wait`, which copies the session's configuration into the environment and restarts it, or **abort** with `frodo dcc session abort --wait`.
+6. **Never leave a session open.** When a step fails or the job is cancelled, abort: that discards the session's changes, and the environment never served them. If a runner is lost before it can, look with `state` and abort by hand.
+
+### Waiting and exit codes
+
+| Command        | `0`                                                                        | `1`                                                                  |
+| -------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `state`        | It said what the session does, whatever that is, or why DCC does not apply | The state could not be read                                          |
+| `init`         | The session is being initialized, or is initialized                        | A session is open already, or anything else                          |
+| `init --wait`  | The session is initialized                                                 | It was not initialized, or the wait timed out                        |
+| `apply`        | The session is being applied: the tenant took the request, no more         | The apply did not start                                              |
+| `apply --wait` | The session is applied                                                     | The apply did not start or did not go through, or the wait timed out |
+| `abort`        | The session is being aborted, or the tenant answers `NO_SESSION`           | Anything else                                                        |
+| `abort --wait` | The session has ended, or the tenant answers `NO_SESSION`                  | The session did not end, or the wait timed out                       |
+
+- frodo reads these statuses: `NO_SESSION`, `SESSION_INITIALISE_REQUESTED`, `SESSION_INITIALISING`, `SESSION_INITIALISED`, `MUTABLE_COMMIT_*`, `MUTABLE_RESTART_*`, `USERSTORE_COMMIT_*`, `SESSION_APPLY_REQUESTED`, `SESSION_APPLYING`, `SESSION_APPLIED`, `SESSION_ABORT_REQUESTED`, `SESSION_ABORT_PROGRESSING`, `SESSION_ABORTING`, `MISSING_ESV` and `ERROR`. `frodo dcc session state -h` says what each means. At `MISSING_ESV` and `ERROR` the command says what to do next and prints what else the tenant sent.
+- `--wait` reads the status every 10 seconds and prints it. It gives up with exit code `1` after 2700 seconds (45 minutes), or after `--timeout <seconds>`. It only reads: a timeout, or stopping the command, does not stop the tenant. With `--json` it prints the last state that it read. A read that fails ends the wait; `--retry network` tries it again first.
+- After an apply `state` shows `SESSION_APPLIED`, after an abort `NO_SESSION`.
+- In a check with email templates, `init` took about 3 minutes, `apply` 8 to 9 and `abort` about 2.
+- With `--json`, `state`, `init`, `apply` and `abort` print the state as JSON instead of the sentence, for example `{ "percentComplete": 100, "status": "NO_SESSION" }`.
+
+### A GitHub Actions example for DCC
+
+It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone. It aborts only a session that it can read as initializing, open or failed; any other, and one that it cannot read, it leaves to you.
+
+```yaml
+name: Change configuration with DCC
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: dcc-production
+
+jobs:
+  change:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      FRODO_HOST: ${{ vars.FRODO_HOST }}
+      FRODO_SA_ID: ${{ secrets.FRODO_SA_ID }}
+      FRODO_SA_JWK: ${{ secrets.FRODO_SA_JWK }}
+      FRODO_NO_PROMPT: '1'
+      FRODO_NO_CACHE: '1'
+      FRODO_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm install --global @rockcarver/frodo-cli@5.0.0
+      - name: Check that no session is open
+        run: |
+          frodo dcc session state --retry network 2>&1 | tee state.txt
+          grep -qE 'Status: (NO_SESSION|SESSION_APPLIED)' state.txt
+      - name: Start a session and wait until it is ready
+        id: session
+        run: |
+          set -o pipefail
+          frodo dcc session init --wait --timeout 900 --retry network 2>&1 | tee init.txt
+      - name: Push and verify
+        run: |
+          frodo config push email-templates --dcc -D config
+          rm -r config/email-templates
+          frodo config pull email-templates --dcc -D config
+          git diff --exit-code -- config/email-templates
+      - name: Apply
+        run: frodo dcc session apply --wait --timeout 1800 --retry network
+      - name: Abort a session that was not applied
+        if: (failure() || cancelled()) && steps.session.outcome != 'skipped'
+        run: |
+          # a start that failed or was cancelled: go on only if the tenant took the request of this job, which init --wait prints
+          if [ '${{ steps.session.outcome }}' != success ]; then
+            grep -q '^Status: ' init.txt || exit 0
+          fi
+          frodo dcc session state --retry network 2>&1 | tee state.txt
+          if grep -qE 'Status: (SESSION_INITIALIS|ERROR|MISSING_ESV)' state.txt; then
+            frodo dcc session abort --wait --retry network
+          fi
+```

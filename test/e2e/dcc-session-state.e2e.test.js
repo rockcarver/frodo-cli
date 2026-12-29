@@ -7,7 +7,7 @@ FRODO_HOST=https://openam-mtc-feb16-stg.forgeblocks.com/am frodo dcc session abo
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS="https://openam-mtc-feb16-stg.forgeblocks.com" FRODO_HOST=https://openam-mtc-feb16-stg.forgeblocks.com/am frodo dcc session state --json
 */
 /*
-The check of whether Direct Configuration Changes (DCC) applies, which runs before the session call. These cases are
+The check of whether Direct Configuration Control (DCC) applies, which runs before the session call. These cases are
 skipped until they are recorded (then remove `.skip`). DEV is the origin of a development tenant, DCC that of a tenant with DCC enabled.
 Record with a saved connection profile whose service account holds fr:idc:feature:read (or fr:idc:feature:*):
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS="$DEV" FRODO_HOST="$DEV/am" FRODO_TEST_NAME=directChanges frodo dcc session state

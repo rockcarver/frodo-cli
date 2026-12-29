@@ -29,7 +29,11 @@ import {
   saveJsonToFile,
   saveTextToFile,
 } from './configtree/ExportFiles';
-import { isThere, refuseBrokenLinksBelow } from './configtree/TreeLinks';
+import {
+  isThere,
+  refuseBrokenLinksBelow,
+  refuseLinksOutBelow,
+} from './configtree/TreeLinks';
 import {
   assertInside,
   nameInStem,
@@ -157,13 +161,25 @@ export async function getFullExportConfigForSearch(
 /**
  * Reconstructs the full export config from files in the given directory
  * @param directory The directory
+ * @param options.refuseLinksOut True for what is going to be pushed: nothing is read through a link that leads out of the directory. Default: false
  * @return The full export config
+ * @throws {Error} with `refuseLinksOut`, before anything is read, for the first such link
  */
 export async function getFullExportConfigFromDirectory(
-  directory: string
+  directory: string,
+  { refuseLinksOut = false }: { refuseLinksOut?: boolean } = {}
 ): Promise<FullExportInterface> {
   const realmDir = directory + '/realm';
   const realms = isThere(realmDir) ? fs.readdirSync(realmDir) : [];
+  if (refuseLinksOut) {
+    // the folders that are read, each of which may itself be a link that stays inside
+    for (const folder of [
+      `${directory}/global`,
+      ...realms.map((r) => `${realmDir}/${r}`),
+    ]) {
+      refuseLinksOutBelow(directory, folder);
+    }
+  }
   const fullExportConfig: FullExportInterface = {
     meta: {} as ExportMetaData,
     global: {} as unknown as FullGlobalExportInterface,

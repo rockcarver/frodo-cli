@@ -8295,7 +8295,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the root realm of a Cloud tenant is named, and has no folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ No services found to import in ./realms",
+The root realm of an Identity Cloud tenant has no services that this command pushes, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -8303,7 +8303,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the root realm of a Cloud tenant is named, and has no folder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -8316,7 +8316,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the root realm of a Cloud tenant is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ No services found to import in ./realms",
+The root realm of an Identity Cloud tenant has no services that this command pushes, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -8324,7 +8324,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the root realm of a Cloud tenant is named: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

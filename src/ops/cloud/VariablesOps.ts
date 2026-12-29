@@ -12,6 +12,7 @@ import {
   getIdLocations,
 } from '../../utils/Config';
 import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
@@ -726,6 +727,7 @@ export async function importVariablesFromFiles(
     for (const file of files) {
       let fileData: VariablesExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);

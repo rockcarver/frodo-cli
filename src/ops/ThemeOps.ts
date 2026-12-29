@@ -13,6 +13,7 @@ import {
   getExtractedData,
 } from '../utils/Config';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -498,7 +499,10 @@ export async function importThemesFromFiles(
     let numFiles = 0;
     for (const file of jsonFiles) {
       // importThemesFromFile has printed its error when it answers false
-      const success = await run.run(file, () => importThemesFromFile(file));
+      const success = await run.run(file, () => {
+        refuseImportLinkOut(getFilePath(file));
+        return importThemesFromFile(file);
+      });
       if (!success) continue;
       numFiles += 1;
       updateProgressIndicator(indicatorId, `Imported theme(s) from ${file}`);

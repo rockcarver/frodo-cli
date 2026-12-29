@@ -86,6 +86,7 @@ jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
 
 const calls = {
   oauth2: jest.fn(async () => true),
+  clients: jest.fn(async () => true),
   saml: jest.fn(async () => true),
   connectors: jest.fn(async () => true),
   mappings: jest.fn(async () => true),
@@ -96,6 +97,10 @@ jest.unstable_mockModule(
   () => ({
     configManagerExportOAuth2Agents: calls.oauth2,
   })
+);
+jest.unstable_mockModule(
+  src('ops/configManager/FrConfigOAuth2ClientOps'),
+  () => ({ configManagerExportOAuth2Clients: calls.clients })
 );
 jest.unstable_mockModule(src('ops/configManager/FrConfigSamlOps'), () => ({
   configManagerExportSaml: calls.saml,
@@ -128,7 +133,8 @@ const FOLDERS_NEW = { tree: 'new', layout: 'folders', createMarker: true };
 beforeEach(() => {
   jest.clearAllMocks();
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-pull-all-layout-'));
-  fs.writeFileSync(path.join(tmp, 'oauth2-agents.json'), '{}');
+  fs.writeFileSync(path.join(tmp, 'agents.json'), '{}');
+  fs.writeFileSync(path.join(tmp, 'oauth-clients.json'), '{}');
   fs.writeFileSync(path.join(tmp, 'saml.json'), '{}');
 });
 afterEach(() => {
@@ -142,8 +148,11 @@ describe.each(['cloud', 'forgeops'])('the steps of `pull all` (%s)', (type) => {
 
   const options = (extra = {}) => ({ configFolder: tmp, ...extra });
 
-  test('oauth2-agents and saml get the file and the layout decision', async () => {
-    await stepNamed(deploymentMapAll, 'oauth2-agents').export(
+  test('agents, oauth-clients and saml get the file and the layout decision', async () => {
+    await stepNamed(deploymentMapAll, 'agents').export(
+      options({ applicationLayout: FOLDERS_NEW })
+    );
+    await stepNamed(deploymentMapAll, 'oauth-clients').export(
       options({ applicationLayout: FOLDERS_NEW })
     );
     await stepNamed(deploymentMapAll, 'saml').export(
@@ -152,10 +161,21 @@ describe.each(['cloud', 'forgeops'])('the steps of `pull all` (%s)', (type) => {
 
     // the file, the failures flag, the layout decision and the realm that narrows a pull without a file (none)
     expect(calls.oauth2).toHaveBeenCalledWith(
-      `${tmp}/oauth2-agents.json`,
+      `${tmp}/agents.json`,
       false,
       FOLDERS_NEW,
-      undefined
+      undefined,
+      undefined,
+      'agents',
+      false
+    );
+    expect(calls.clients).toHaveBeenCalledWith(
+      `${tmp}/oauth-clients.json`,
+      false,
+      FOLDERS_NEW,
+      undefined,
+      undefined,
+      false
     );
     expect(calls.saml).toHaveBeenCalledWith(
       `${tmp}/saml.json`,
@@ -182,14 +202,17 @@ describe.each(['cloud', 'forgeops'])('the steps of `pull all` (%s)', (type) => {
   });
 
   test('without a decision the exporters get none, and read the marker themselves', async () => {
-    await stepNamed(deploymentMapAll, 'oauth2-agents').export(options());
+    await stepNamed(deploymentMapAll, 'agents').export(options());
     await stepNamed(deploymentMapAll, 'connector-mappings').export(options());
 
     expect(calls.oauth2).toHaveBeenCalledWith(
-      `${tmp}/oauth2-agents.json`,
+      `${tmp}/agents.json`,
       false,
       undefined,
-      undefined
+      undefined,
+      undefined,
+      'agents',
+      false
     );
     expect(calls.mappings).toHaveBeenCalledWith(undefined, false, undefined);
   });
@@ -224,9 +247,10 @@ describe.each(['cloud', 'forgeops'])(
     test('the four standalone commands come last, then aiagents, just before apps: the recorded replays hand out their recordings in order', () => {
       const names = deploymentMapAll[type].map((step) => step.name);
 
-      expect(names.slice(-6)).toEqual([
+      expect(names.slice(-7)).toEqual([
         'connectors',
-        'oauth2-agents',
+        'agents',
+        'oauth-clients',
         'connector-mappings',
         'saml',
         'aiagents',

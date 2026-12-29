@@ -1059,22 +1059,6 @@ exports[`frodo agent export Cloud Tests: "frodo agent export --all": should expo
       "requestTimeLimit": 180,
       "resourceOwnerSessionProperties": {},
     },
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
-    },
   },
   "meta": Any<Object>,
 }
@@ -1935,29 +1919,6 @@ exports[`frodo agent export Cloud Tests: "frodo agent export --all-separate --no
       "remoteConsentResponseSigningAlg": "RS256",
       "requestTimeLimit": 180,
       "resourceOwnerSessionProperties": {},
-    },
-  },
-}
-`;
-
-exports[`frodo agent export Cloud Tests: "frodo agent export --all-separate --no-metadata --directory agentExportTestDir3": should export all agents to separate files in the directory agentExportTestDir3: agentExportTestDir3/test-software-publisher.publisher.agent.json 1`] = `
-{
-  "agent": {
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
     },
   },
 }
@@ -2829,30 +2790,6 @@ exports[`frodo agent export Cloud Tests: "frodo agent export -AD agentExportTest
 }
 `;
 
-exports[`frodo agent export Cloud Tests: "frodo agent export -AD agentExportTestDir4": should export all agents to separate files in the directory agentExportTestDir4: agentExportTestDir4/test-software-publisher.publisher.agent.json 1`] = `
-{
-  "agent": {
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
 exports[`frodo agent export Cloud Tests: "frodo agent export -NaD agentExportTestDir2": should export all agents to a single file in the directory agentExportTestDir2 1`] = `0`;
 
 exports[`frodo agent export Cloud Tests: "frodo agent export -NaD agentExportTestDir2": should export all agents to a single file in the directory agentExportTestDir2 2`] = `""`;
@@ -3673,22 +3610,6 @@ exports[`frodo agent export Cloud Tests: "frodo agent export -NaD agentExportTes
       "remoteConsentResponseSigningAlg": "RS256",
       "requestTimeLimit": 180,
       "resourceOwnerSessionProperties": {},
-    },
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
     },
   },
 }
@@ -4687,22 +4608,6 @@ exports[`frodo agent export Cloud Tests: "frodo agent export -a --file my-allAlp
       "remoteConsentResponseSigningAlg": "RS256",
       "requestTimeLimit": 180,
       "resourceOwnerSessionProperties": {},
-    },
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
     },
   },
   "meta": Any<Object>,

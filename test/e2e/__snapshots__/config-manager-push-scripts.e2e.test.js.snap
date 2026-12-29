@@ -1,13 +1,13 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`frodo config-manager push scripts "frodo config-manager push scripts --directory test/e2e/exports/fr-config-manager/forgeops": should not import the scripts when no changes made 1`] = `""`;
-
-exports[`frodo config-manager push scripts "frodo config-manager push scripts --directory test/e2e/exports/fr-config-manager/forgeops": should not import the scripts when no changes made 2`] = `
+exports[`frodo config-manager push scripts "frodo config-manager push scripts --directory test/e2e/exports/fr-config-manager/forgeops": should refuse the root realm of a Cloud tenant 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-✔ Finished importing scripts.
+The root realm of an Identity Cloud tenant has no scripts, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.
 "
 `;
+
+exports[`frodo config-manager push scripts "frodo config-manager push scripts --directory test/e2e/exports/fr-config-manager/forgeops": should refuse the root realm of a Cloud tenant 2`] = `1`;
 
 exports[`frodo config-manager push scripts "frodo config-manager push scripts --force-update --name testing -D test/e2e/exports/fr-config-manager/forgeops": should import the scripts 1`] = `""`;
 
@@ -28,11 +28,11 @@ Warning: no script config defined in realm bravo. Expecting directory test/e2e/e
 "
 `;
 
-exports[`frodo config-manager push scripts "frodo config-manager push scripts -Ff 'Debug,~Next' -D test/e2e/exports/fr-config-manager/forgeops": should import the scripts 1`] = `""`;
-
-exports[`frodo config-manager push scripts "frodo config-manager push scripts -Ff 'Debug,~Next' -D test/e2e/exports/fr-config-manager/forgeops": should import the scripts 2`] = `
+exports[`frodo config-manager push scripts "frodo config-manager push scripts -Ff 'Debug,~Next' -D test/e2e/exports/fr-config-manager/forgeops": should refuse the root realm of a Cloud tenant 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-✔ Finished importing scripts.
+The root realm of an Identity Cloud tenant has no scripts, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.
 "
 `;
+
+exports[`frodo config-manager push scripts "frodo config-manager push scripts -Ff 'Debug,~Next' -D test/e2e/exports/fr-config-manager/forgeops": should refuse the root realm of a Cloud tenant 2`] = `1`;

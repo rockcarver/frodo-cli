@@ -139,10 +139,8 @@ beforeEach(() => {
   printed.length = 0;
   Object.assign(tenant, {
     clients: [{ _id: 'rp-1' }, { _id: 'rp-2' }],
-    agents: [
-      { _id: 'web-1', _type: { _id: 'WebAgent' } },
-      { _id: 'pub-1', _type: { _id: 'SoftwarePublisher' } },
-    ],
+    // the library lists no software publisher with the agents
+    agents: [{ _id: 'web-1', _type: { _id: 'WebAgent' } }],
     aiAgentsStatus: undefined,
     aiAgents: [{ _id: 'ai-1' }],
     providers: [{ entityId: 'urn:sp:b' }, { entityId: 'urn:sp:a' }],
@@ -228,14 +226,11 @@ describe('the OAuth2 clients', () => {
 });
 
 describe('the agents and the AI agents', () => {
-  test('deletes the agents, then the AI agents, and leaves the software publishers to their own step', async () => {
+  test('deletes the agents, then the AI agents', async () => {
     const outcome = await run(deleteAgentsOfRealm);
 
     expect(outcome).toEqual({ ok: true, kept: [], left: 0, spared: [] });
     expect(deletes()).toEqual(['delete agent web-1', 'delete ai agent ai-1']);
-    expect(text()).toContain(
-      "Keeping agent 'pub-1' in realm 'alpha': the software publishers step deletes it."
-    );
   });
 
   test('reads the agents of the realm and the AI agents without the identity that the tenant keeps for them', async () => {
@@ -774,18 +769,16 @@ describe('the identity of the run that a step spares is still there: the step na
     expect(outcome).toEqual({ ok: true, kept: [], left: 1, spared: ['sa-1'] });
   });
 
-  test('an agent of another type that is the identity, and a software publisher, name no journey and are not named', async () => {
+  test('an agent of another type that is the identity names no journey and is not named', async () => {
     tenant.agents = [
       { _id: 'web-1', _type: { _id: 'WebAgent' } },
       { _id: 'sa-1', _type: { _id: 'WebAgent' } },
-      { _id: 'pub-1', _type: { _id: 'SoftwarePublisher' } },
     ];
 
     const outcome = await run(deleteAgentsOfRealm);
 
     expect(outcome).toEqual({ ok: true, kept: [], left: 0, spared: [] });
     expect(text()).toContain("Keeping agent 'sa-1'");
-    expect(text()).toContain("Keeping agent 'pub-1'");
   });
 
   test('a SAML provider is never spared, so none is named whatever its entity id', async () => {
@@ -901,18 +894,18 @@ describe('the candidates', () => {
     ]);
   });
 
-  test('a software publisher is kept before the identity is asked, an AI agent is left out and not kept', () => {
+  test('the identity of the run is kept, an AI agent is left out and not kept', () => {
     expect(
       agentCandidates(
         [
-          { _id: 'sa-1', _type: { _id: 'SoftwarePublisher' } },
+          { _id: 'sa-1', _type: { _id: 'WebAgent' } },
           { _id: 'a', _type: { _id: 'AIAgent' } },
           { _id: 'b' },
         ],
         self
       )
     ).toEqual([
-      { id: 'sa-1', keep: 'the software publishers step deletes it' },
+      { id: 'sa-1', keep: expect.any(String) },
       { id: 'b', keep: undefined },
     ]);
   });
