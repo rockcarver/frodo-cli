@@ -1,0 +1,10 @@
+{
+  "_id": "frodo-e2e-agent",
+  "_type": {
+    "_id": "IdentityGatewayAgent",
+    "collection": true,
+    "name": "Identity Gateway Agents"
+  },
+  "userpassword": "${FRODO_E2E_AGENT_PASSWORD}",
+  "status": "Active"
+}

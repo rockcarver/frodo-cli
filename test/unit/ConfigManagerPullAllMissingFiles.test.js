@@ -7,11 +7,11 @@ import { configOfStub } from '../utils/SupportedConfigTypes.js';
 
 /**
  * The steps of `config-manager pull all` that read a file from the config folder
- * (authz-policies.json, oauth2-agents.json, saml.json, service-objects.json).
- * Three of them need no file: a file that is not in the folder means that the
+ * (agents.json, authz-policies.json, oauth-clients.json, saml.json, service-objects.json).
+ * Four of them need no file: a file that is not in the folder means that the
  * step pulls everything (its exporter gets `null` and the realm of the command),
  * which is what a file that lists everything would do, and a file that is there
- * still selects what is pulled. The fourth, service-objects.json, lists what
+ * still selects what is pulled. The fifth, service-objects.json, lists what
  * cannot be guessed: without it there is nothing for that step to export, so
  * the step is skipped with a warning and does not fail the command (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md,
  * run them all, then fail if any failed). A file that is there and cannot be processed still fails its
@@ -97,6 +97,7 @@ const FILE_STEPS = [
     file: 'authz-policies.json',
     label: 'Authz Policy Sets',
     everything: [false, undefined],
+    realmAt: 2,
     exporter: () =>
       exporter(
         'FrConfigAuthzPoliciesOps',
@@ -104,18 +105,29 @@ const FILE_STEPS = [
       ),
   },
   {
-    step: 'oauth2-agents',
-    file: 'oauth2-agents.json',
-    label: 'OAuth2 agents',
-    everything: [false, undefined, undefined],
+    step: 'agents',
+    file: 'agents.json',
+    label: 'agents',
+    everything: [false, undefined, undefined, undefined, 'agents', false],
+    realmAt: 3,
     exporter: () =>
       exporter('FrConfigOauth2AgentOps', 'configManagerExportOAuth2Agents'),
+  },
+  {
+    step: 'oauth-clients',
+    file: 'oauth-clients.json',
+    label: 'OAuth2 clients',
+    everything: [false, undefined, undefined, undefined, false],
+    realmAt: 3,
+    exporter: () =>
+      exporter('FrConfigOAuth2ClientOps', 'configManagerExportOAuth2Clients'),
   },
   {
     step: 'saml',
     file: 'saml.json',
     label: 'SAML',
     everything: [false, undefined, undefined],
+    realmAt: 3,
     exporter: () => exporter('FrConfigSamlOps', 'configManagerExportSaml'),
   },
   {
@@ -223,12 +235,14 @@ describe.each(['cloud', 'forgeops', 'classic'])(
         realm: 'alpha',
       });
 
-      for (const { exporter: of, everything } of pulling) {
-        const args = of().mock.calls[0];
+      for (const { exporter: of, everything, realmAt } of pulling) {
+        // two steps may share a function: the call of a step is the one with its own arguments
+        const args = of().mock.calls.find(
+          (call) => call.length === 1 + everything.length
+        );
         expect(args[0]).toBeNull();
-        // the file, then the arguments of a pull of everything, and the realm is the last
-        expect(args).toHaveLength(1 + everything.length);
-        expect(args[args.length - 1]).toBe('alpha');
+        // the file, then the arguments of a pull of everything, with the realm among them
+        expect(args[realmAt]).toBe('alpha');
       }
     });
 
@@ -239,7 +253,7 @@ describe.each(['cloud', 'forgeops', 'classic'])(
         await configManagerExportAllWithConfigFolder({ configFolder: folder })
       ).toBe(true);
 
-      const [authz, oauth, saml] = FILE_STEPS;
+      const [authz, agents, clients, saml] = FILE_STEPS;
       // the file, the failures flag, the layout decision of `pull all` where the exporter takes one (none
       // here: the decision is faked, see PullAllHandsLayoutToStandaloneKinds.test.js) and the realm (none)
       expect(saml.exporter()).toHaveBeenCalledWith(
@@ -250,14 +264,18 @@ describe.each(['cloud', 'forgeops', 'classic'])(
         `${folder}/authz-policies.json`,
         ...authz.everything
       );
-      // the step without its file pulls everything
-      expect(oauth.exporter()).toHaveBeenCalledWith(null, ...oauth.everything);
+      // the steps without their files pull everything
+      expect(agents.exporter()).toHaveBeenCalledWith(null, ...agents.everything);
+      expect(clients.exporter()).toHaveBeenCalledWith(
+        null,
+        ...clients.everything
+      );
       expect(warnings()).toHaveLength(skipping.length);
     });
 
     test('a file that is there and cannot be processed fails its step, and the step is not pulled in full instead', async () => {
       const folder = configFolder('saml.json');
-      const [, , saml] = FILE_STEPS;
+      const saml = FILE_STEPS.find(({ step }) => step === 'saml');
       saml.exporter().mockImplementation(async () => false);
 
       expect(
@@ -479,8 +497,8 @@ describe.each(['cloud', 'forgeops', 'classic'])(
       // the wording itself, written out: Identity Cloud and ForgeOps have a step that needs its file, classic has none
       expect(warnings()).toEqual([
         deployment === 'classic'
-          ? `The config folder '${folder}' does not exist, so the steps that can pull everything without a file do so (authz-policies, oauth2-agents, saml).`
-          : `The config folder '${folder}' does not exist, so the steps that need a file from it are skipped (service-objects) and the steps that can pull everything without a file do so (authz-policies, oauth2-agents, saml).`,
+          ? `The config folder '${folder}' does not exist, so the steps that can pull everything without a file do so (agents, authz-policies, oauth-clients, saml).`
+          : `The config folder '${folder}' does not exist, so the steps that need a file from it are skipped (service-objects) and the steps that can pull everything without a file do so (agents, authz-policies, oauth-clients, saml).`,
       ]);
       for (const { exporter: of } of skipping) {
         expect(of()).not.toHaveBeenCalled();

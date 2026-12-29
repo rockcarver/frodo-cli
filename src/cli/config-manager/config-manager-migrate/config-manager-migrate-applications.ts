@@ -40,7 +40,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-C, --config-folder <config-folder-path>',
-        'Path to the folder with the config files of "pull oauth2-agents" and "pull saml" (oauth2-agents.json and saml.json). Their entries that name an object an application owns are reported. The files are never changed. The command "pull oauth2-agents" is deprecated; it still pulls both the OAuth2 clients and the other agents.'
+        'Path to the folder with the config files of "pull oauth-clients" and "pull saml" (oauth-clients.json and saml.json). Their entries that name an object an application owns are reported. The files are never changed. Without oauth-clients.json the file of the deprecated "pull oauth2-agents", oauth2-agents.json, is read instead.'
       )
     )
     .addHelpText(
@@ -50,7 +50,7 @@ export default function setup() {
         c.command(`  $ frodo config migrate apps -d ${s.connId}\n`) +
         `  Move the tree in a directory:\n` +
         c.command(`  $ frodo config migrate apps -D ../testDir ${s.connId}\n`) +
-        `  Move it, and report the entries of the config files of "pull oauth2-agents" and "pull saml" that name objects an application owns:\n` +
+        `  Move it, and report the entries of the config files of "pull oauth-clients" and "pull saml" that name objects an application owns:\n` +
         c.command(`  $ frodo config migrate apps -C ../config ${s.connId}\n`) +
         `  Move the applications of one realm only (the tree is not marked until the whole tree is moved):\n` +
         c.command(`  $ frodo config migrate apps ${s.connId} ${s.realm}\n`)
