@@ -164,7 +164,7 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   },
   'check status': {
     effect: LOCAL,
-    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security check list.',
+    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security check list -l.',
   },
   profile: {
     effect: LOCAL,
@@ -176,7 +176,7 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   },
   'profile describe': {
     effect: LOCAL,
-    fits: 'explains one profile of frodo security profile list: its dates and what it changes. The risk that it gives each check today is shown by frodo security check list with --profile.',
+    fits: 'explains one profile of frodo security profile list: its dates and what it changes. The risk that it gives each check today is shown by frodo security check list -l with --profile.',
   },
 };
 

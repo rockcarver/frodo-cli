@@ -16,6 +16,7 @@ Options:
                             mitigation plans. (default: false)
   --catalogue <file...>     Customer check or layer JSON files.
   --json                    Output in JSON format.
+  -l, --long                Long with all fields. (default: false)
   --policy <file>           Policy override JSON file.
   --profile <name|file>     Security profile: the id of a bundled profile (nist,
                             pqc-strict), the id of a profile in

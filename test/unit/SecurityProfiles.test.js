@@ -320,12 +320,134 @@ describe('the profile of a run', () => {
 });
 
 describe('dated risks', () => {
-  it('a scan names the profile and the day, what rises and how to preview it', async () => {
+  /** A layer of checks of a person that follow dates, each over the provider settings that the bundled check reads. */
+  const datedLayer = (...checks) =>
+    write('dated.json', {
+      schema: 1,
+      catalogue: 'unit-dated',
+      namespace: 'acme',
+      checks: checks.map(([id, schedule, risk]) => ({
+        id,
+        family: 'XDT',
+        title: id,
+        schedule,
+        risk,
+        requires: { lib: '5.0.0-98' },
+        applies: { deployments: ['cloud'] },
+        read: 'oauth2-provider',
+        evaluate: {
+          type: 'property',
+          path: 'coreOAuth2Config.statelessTokensEnabled',
+          op: 'eq',
+          value: true,
+        },
+        subject: { type: 'oauth2-provider', id: '{realm}' },
+        evidence: ['coreOAuth2Config.statelessTokensEnabled'],
+        mitigation: [
+          {
+            level: 1,
+            strategy: 'manual',
+            summary: 'Review the provider settings.',
+            script: [],
+            reversible: true,
+            manual: { console: 'Realm > Services > OAuth2 Provider' },
+          },
+        ],
+      })),
+    });
+
+  /** The lines of the summary of a report that say what it was judged by and what rises. */
+  const summary = () =>
+    stdout()
+      .split('\n')
+      .filter((line) =>
+        /^Security scan: |^  (Profile|Cryptography|Preview|Next|Later)/.test(
+          line
+        )
+      );
+
+  it('a scan says the day, when the cryptography findings rise by which standard, and how to preview it', async () => {
     await scanSecurity(options());
-    expect(stdout()).toContain(`  Profile nist, evaluated ${TODAY}\n`);
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      `  Cryptography deadlines (NIST IR 8547): 1 finding becomes medium on ${FIRST_STEP}, high on 2036-01-01`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
+  });
+
+  it('names a profile that is not the default one, and then no standard', async () => {
+    await scanSecurity(options({ profile: 'pqc-strict' }));
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      '  Profile: pqc-strict',
+      `  Cryptography deadlines: 1 finding becomes high on ${FIRST_STEP}`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
+    expect(stdout()).not.toContain('NIST');
+    inFolder(profile({ schedules: {} }));
+    write('config.json', { profile: 'acme.strict' });
+    clear();
+    await scanSecurity(options());
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      '  Profile: acme.strict',
+      `  Cryptography deadlines: 1 finding becomes medium on ${FIRST_STEP}, high on 2036-01-01`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
+  });
+
+  it('has no deadlines line when no finding follows a date', async () => {
+    await scanSecurity(options({ checks: [LOCKOUT] }));
+    expect(stdout()).toContain('1 finding(s)');
+    expect(summary()).toEqual([`Security scan: /alpha, evaluated ${TODAY}`]);
+  });
+
+  it('leaves the count out of the later day only when the same findings rise on it', async () => {
+    const run = (checks) =>
+      options({
+        catalogue: ['dated.json'],
+        checks: [DATED, ...checks],
+      });
+    datedLayer(['acme.second', 'signatures', 'info']);
+    await scanSecurity(run(['acme.second']));
     expect(stdout()).toContain(
-      `  Next: 1 finding rises to medium on ${FIRST_STEP}\n  Later: 1 finding rises to high on 2036-01-01\n  Preview: --as-of ${FIRST_STEP}`
+      `deadlines (NIST IR 8547): 2 findings become medium on ${FIRST_STEP}, high on 2036-01-01\n`
     );
+
+    // medium already today: it rises on the later day alone
+    datedLayer(['acme.already-medium', 'signatures', 'medium']);
+    clear();
+    await scanSecurity(run(['acme.already-medium']));
+    expect(stdout()).toContain(
+      `deadlines (NIST IR 8547): 1 finding becomes medium on ${FIRST_STEP}, 2 findings become high on 2036-01-01\n`
+    );
+
+    // as many findings on each day, and not the same ones
+    datedLayer(['acme.sealed', 'encryption', 'info']);
+    inFolder(
+      profile({
+        schedules: {
+          signatures: [{ risk: 'info' }, { from: FIRST_STEP, risk: 'medium' }],
+          encryption: [{ risk: 'info' }, { from: '2036-01-01', risk: 'high' }],
+        },
+      })
+    );
+    clear();
+    await scanSecurity({ ...run(['acme.sealed']), profile: 'acme.strict' });
+    expect(stdout()).toContain(
+      `deadlines: 1 finding becomes medium on ${FIRST_STEP}, 1 finding becomes high on 2036-01-01\n`
+    );
+  });
+
+  it('baseline diff shows the same summary as a scan', async () => {
+    await createSecurityBaseline(options());
+    clear();
+    await diffSecurityBaseline(options());
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      `  Cryptography deadlines (NIST IR 8547): 1 finding becomes medium on ${FIRST_STEP}, high on 2036-01-01`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
   });
 
   it('--as-of previews a later day: its risks, its exit code, and nothing to write', async () => {
@@ -337,11 +459,11 @@ describe('dated risks', () => {
     expect((await scanned({ failOn: 'medium' })).code).toBe(0);
     clear();
     await scanSecurity(options({ asOf: FIRST_STEP }));
-    expect(stdout()).toContain(
-      `Profile nist, evaluated ${FIRST_STEP} (a preview: nothing is written)`
-    );
     // there is nothing to preview from a preview
-    expect(stdout()).not.toContain('Preview: --as-of');
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${FIRST_STEP} (a preview: nothing is written)`,
+      '  Cryptography deadlines (NIST IR 8547): 1 finding becomes high on 2036-01-01',
+    ]);
   });
 
   it.each([['2020-01-01'], ['tomorrow']])(
@@ -458,9 +580,12 @@ describe('what belongs to no realm', () => {
 
   it('is headed as no realm and counted in the overall result', async () => {
     await scanSecurity(everywhere());
-    expect(stdout()).toContain(
-      'Security scan: no realm (IDM, Cloud Environment)'
+    const outside = stdout().slice(stdout().indexOf('Security scan: no realm'));
+    expect(outside).toContain(
+      `Security scan: no realm (IDM, Cloud Environment), evaluated ${TODAY}\n  Outcome: `
     );
+    // no finding of what has no realm follows a date
+    expect(outside).not.toContain('deadlines');
     expect(stdout()).toContain(
       'Realms scanned: 2/2; findings: 4 (4 new, 0 reopened, 0 resolved), 2 of them with no realm; incomplete coverage: 0 realm(s)'
     );
@@ -854,8 +979,20 @@ describe('security profile list and describe', () => {
     ]);
     expect(stderr()).toContain('WARNING profile acme.broken cannot be used');
     clear();
-    await listSecurityProfiles(options());
+    await listSecurityProfiles(options({ long: true }));
     expect(stdout()).toMatch(/acme\.strict.*Acme strict.*custom.*nist.*yes/);
+    clear();
+    // without -l: one id to a line and nothing else; a file without an id is only warned about
+    inFolder('{ not json', 'unreadable');
+    expect(await listSecurityProfiles(options())).toBe(true);
+    expect(stdout().split('\n')).toEqual([
+      'nist',
+      'pqc-strict',
+      'acme.strict',
+      'acme.broken',
+    ]);
+    expect(stderr()).toContain('WARNING profile acme.broken cannot be used');
+    expect(stderr()).toContain('unreadable.json');
   });
 
   it('says of each of two files with one id that neither can be used by it', async () => {
@@ -944,9 +1081,214 @@ describe('security profile list and describe', () => {
 });
 
 describe('the checks and findings, with their dates and components', () => {
-  it('check list shows the risk of today and the next step of the profile', async () => {
+  /** A check of a person, whose mitigation the loader makes manual: a mitigation that is not loaded. */
+  const check = (id, more = {}) => ({
+    ...(id === undefined ? {} : { id }),
+    family: 'XSK',
+    title: 'Lockout count is high',
+    risk: 'low',
+    requires: { lib: '5.0.0-71' },
+    applies: { deployments: ['cloud'] },
+    read: 'authn-settings',
+    evaluate: {
+      type: 'property',
+      path: 'accountlockout.loginFailureCount',
+      op: 'gt',
+      value: 20,
+    },
+    subject: { type: 'authn-settings', id: '{realm}' },
+    evidence: ['accountlockout.loginFailureCount'],
+    mitigation: [
+      {
+        level: 1,
+        strategy: 'automatic',
+        summary: 'Lower the count.',
+        reversible: true,
+        manual: { console: 'Realm > Authentication > Settings' },
+        preconditions: [],
+        script: [
+          { op: 'set', path: 'accountlockout.loginFailureCount', to: 5 },
+        ],
+      },
+    ],
+    tests: [
+      {
+        name: 'a high count is a finding',
+        data: { accountlockout: { loginFailureCount: 30 } },
+        expect: 'finding',
+      },
+      {
+        name: 'a low count is clean',
+        data: { accountlockout: { loginFailureCount: 5 } },
+        expect: 'none',
+      },
+    ],
+    ...more,
+  });
+
+  it('check list prints only the ids, and keeps what a profile takes away on stderr', async () => {
+    const all = frodo.security.checks.load({ versions: VERSIONS });
     expect(await listSecurityChecks(options())).toBe(true);
-    expect(stdout()).toContain(`Profile nist, evaluated ${TODAY}`);
+    expect(stdout().split('\n')).toEqual(all.checks.map((check) => check.id));
+    expect(stderr()).toBe('');
+    clear();
+    inFolder(
+      profile({ risk: { [LOCKOUT]: 'low' }, select: { exclude: ['SES'] } })
+    );
+    await listSecurityChecks(options({ profile: 'acme.strict' }));
+    expect(stdout().split('\n')).toContain(DATED);
+    expect(stdout().split('\n')).not.toContain('session.idle-timeout-long');
+    // every line is an id: no header
+    for (const line of stdout().split('\n'))
+      expect(line).toMatch(/^[a-z0-9.-]+$/);
+    expect(stderr()).toContain(
+      `WARNING profile acme.strict lowers check ${LOCKOUT} to low`
+    );
+    expect(stderr()).toContain('WARNING profile acme.strict does not run: ');
+  });
+
+  it('check list --skipped lists the ids of the checks that were not loaded too', async () => {
+    const old = { lib: '5.0.0-71' };
+    const loaded = frodo.security.checks.load({ versions: old });
+    expect(loaded.checks.length).toBeGreaterThan(0);
+    expect(loaded.notLoaded.length).toBeGreaterThan(0);
+    await listSecurityChecks(options({ versions: old }));
+    const plain = stdout().split('\n');
+    clear();
+    await listSecurityChecks(options({ versions: old, skipped: true }));
+    expect(stdout().split('\n')).toEqual([
+      ...plain,
+      ...loaded.notLoaded
+        .filter((entry) => entry.scope === 'check')
+        .map((entry) => entry.id),
+    ]);
+  });
+
+  it('check list --skipped prints each id once and no placeholder, whatever a layer declares', async () => {
+    write('layer.json', {
+      schema: 1,
+      catalogue: 'unit-skipped',
+      namespace: 'acme',
+      allowAutomatic: true,
+      checks: [
+        check('acme.lockout-count'),
+        check('acme.future', { requires: { lib: '9.9.9' } }),
+        // what a layer can give as an id: none of these is one
+        check(undefined),
+        check(null),
+        check(42),
+        check({}),
+        check({ toString: 1 }),
+        check([{ toString: 1 }]),
+        check(['acme.two', 'acme.items']),
+        'not a check',
+        // a list that reads as an id is taken for one by the library
+        check(['acme.listed']),
+        check([['acme.nested']]),
+        // the id of a bundled check, which stays loaded
+        check(LOCKOUT),
+      ],
+    });
+    const listed = async (more = {}) => {
+      clear();
+      expect(
+        await listSecurityChecks(
+          options({ catalogue: ['layer.json'], skipped: true, ...more })
+        )
+      ).toBe(true);
+      return stdout().split('\n');
+    };
+    const ids = await listed();
+    expect(ids).toEqual(expect.arrayContaining(['acme.listed', 'acme.nested']));
+    expect(ids).toEqual([...new Set(ids)]);
+    expect(ids).toEqual(
+      expect.arrayContaining([LOCKOUT, 'acme.lockout-count', 'acme.future'])
+    );
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(\.[a-z0-9-]+)+$/);
+    expect(
+      count(stderr(), 'of unit-skipped that was not loaded has no id')
+    ).toBe(8);
+    // without --skipped, and as a table, the same layer is no error either
+    expect(await listed({ skipped: false })).toEqual(
+      expect.arrayContaining(['acme.listed', 'acme.nested'])
+    );
+    clear();
+    expect(
+      await listSecurityChecks(
+        options({ catalogue: ['layer.json'], long: true })
+      )
+    ).toBe(true);
+    // a check that the profile does not run is loaded, also when its mitigation is not
+    inFolder(profile({ select: { exclude: ['XSK'] } }));
+    expect(await listed({ profile: 'acme.strict' })).not.toContain(
+      'acme.lockout-count'
+    );
+  });
+
+  it('names a check whose id is a list in what a profile lowers or does not run', async () => {
+    write('layer.json', {
+      schema: 1,
+      catalogue: 'unit-listed',
+      namespace: 'acme',
+      checks: [
+        check(['acme.listed'], {
+          schedule: 'signatures',
+          requires: { lib: '5.0.0-98' },
+          mitigation: [
+            {
+              level: 1,
+              strategy: 'manual',
+              summary: 'Review the count.',
+              reversible: true,
+              manual: { console: 'Realm > Authentication > Settings' },
+              script: [],
+            },
+          ],
+        }),
+      ],
+    });
+    const listed = async (more) => {
+      inFolder(profile(more));
+      clear();
+      expect(
+        await listSecurityChecks(
+          options({ catalogue: ['layer.json'], profile: 'acme.strict' })
+        )
+      ).toBe(true);
+      return stdout().split('\n');
+    };
+    expect(
+      await listed({ schedules: { signatures: [{ risk: 'info' }] } })
+    ).toContain('acme.listed');
+    expect(stderr()).toContain(
+      `WARNING profile acme.strict lowers check acme.listed to low on ${FIRST_STEP}, where nist gives medium`
+    );
+    expect(await listed({ select: { exclude: ['XSK'] } })).not.toContain(
+      'acme.listed'
+    );
+    expect(stderr()).toContain(
+      'WARNING profile acme.strict does not run: acme.listed'
+    );
+  });
+
+  it('profile list prints each id once, and nothing for a file without an id', async () => {
+    inFolder(profile(), 'one');
+    inFolder(profile(), 'two');
+    inFolder(profile({ profile: 'nist' }), 'three');
+    inFolder(profile({ profile: undefined }), 'four');
+    inFolder(profile({ profile: '  ' }), 'five');
+    inFolder(profile({ profile: 42 }), 'six');
+    expect(await listSecurityProfiles(options())).toBe(true);
+    expect(stdout().split('\n')).toEqual(['nist', 'pqc-strict', 'acme.strict']);
+    for (const file of ['four.json', 'five.json', 'six.json'])
+      expect(stderr()).toContain(file);
+  });
+
+  it('check list -l shows the risk of today and the next step of the profile', async () => {
+    expect(await listSecurityChecks(options({ long: true }))).toBe(true);
+    // the default profile is not named
+    expect(stdout()).toMatch(new RegExp(`^Evaluated: ${TODAY}$`, 'm'));
+    expect(stdout()).not.toMatch(/^Profile/m);
     expect(stdout()).toContain('Next risk');
     const row = () =>
       stdout()
@@ -954,7 +1296,8 @@ describe('the checks and findings, with their dates and components', () => {
         .find((line) => line.includes(DATED));
     expect(row()).toMatch(/info\s+│medium from 2031-01-01/);
     clear();
-    await listSecurityChecks(options({ profile: 'pqc-strict' }));
+    await listSecurityChecks(options({ profile: 'pqc-strict', long: true }));
+    expect(stdout()).toContain(`Profile: pqc-strict\nEvaluated: ${TODAY}\n`);
     expect(row()).toMatch(/medium\s+│high from 2031-01-01/);
   });
 
@@ -988,11 +1331,15 @@ describe('the checks and findings, with their dates and components', () => {
     );
   });
 
-  it('check status names the profile', async () => {
+  it('check status names a profile that is not the default one, and only then', async () => {
     expect(await statusSecurityChecks(options({ profile: 'pqc-strict' }))).toBe(
       true
     );
-    expect(stdout()).toContain(`Profile: pqc-strict, evaluated ${TODAY}`);
+    expect(stdout()).toContain(`Profile: pqc-strict\nEvaluated: ${TODAY}`);
+    clear();
+    expect(await statusSecurityChecks(options())).toBe(true);
+    expect(stdout()).toMatch(new RegExp(`^Evaluated: ${TODAY}$`, 'm'));
+    expect(stdout()).not.toMatch(/^Profile/m);
   });
 
   it('describe says the next step, the day of a preview and the component', async () => {
@@ -1082,7 +1429,7 @@ describe('a secret mapping to a missing ESV secret', () => {
   });
 
   it('is in the check list and the KEY family', async () => {
-    await listSecurityChecks(options());
+    await listSecurityChecks(options({ long: true }));
     expect(stdout()).toMatch(new RegExp(`${MISSING_SECRET}\\s*│KEY\\s*│high`));
     const { report } = await scanned(
       options({ checks: undefined, families: ['KEY'], realmOnly: true })

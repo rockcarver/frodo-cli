@@ -18,6 +18,9 @@ export default function setup() {
   program
     .summary(DESCRIPTION)
     .description(securityDescription(DESCRIPTION, 'check list'))
+    .addOption(
+      new Option('-l, --long', 'Long with all fields.').default(false, 'false')
+    )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(profileOption())
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
@@ -38,15 +41,17 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  List the bundled checks:\n` +
+        `  List the ids of the bundled checks:\n` +
         c.command(`  $ frodo security check list\n`) +
+        `  List each check with its family, risk and mitigation:\n` +
+        c.command(`  $ frodo security check list -l\n`) +
         `  List checks including a customer layer:\n` +
         c.command(
           `  $ frodo security check list --catalogue ${s.securityCatalogueFile}\n`
         ) +
         `  List each check with the risk that a profile gives it today:\n` +
         c.command(
-          `  $ frodo security check list --profile ${s.securityProfileId}\n`
+          `  $ frodo security check list -l --profile ${s.securityProfileId}\n`
         )
     )
     .action(async (options, command) => {

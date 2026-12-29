@@ -9,7 +9,7 @@ Local: no tenant, writes no file in your project.
 
 Where this fits: explains one profile of frodo security profile list: its dates
 and what it changes. The risk that it gives each check today is shown by frodo
-security check list with --profile.
+security check list -l with --profile.
 
 Options:
   --catalogue <file...>  Customer check or layer JSON files.
