@@ -13,6 +13,7 @@ import {
   findingIdsOption,
   levelOfOption,
   levelOption,
+  policyOption,
   profileOption,
 } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
@@ -92,7 +93,7 @@ export default function setup() {
       )
     )
     .addOption(profileOption())
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )

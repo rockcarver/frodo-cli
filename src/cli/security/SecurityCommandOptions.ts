@@ -11,6 +11,13 @@ import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 const PROFILE_HELP =
   'Security profile: the id of a bundled profile (nist, pqc-strict), the id of a profile in .frodo/security-scan/profiles, or a profile file. Default: the profile of .frodo/security-scan/config.json, else nist.';
 
+const POLICY_HELP =
+  'Policy override JSON file with only the values that differ, in the sections session, password and crypto. Order: defaults, profile, this file. Default: .frodo/security-scan/policy.json, if it exists.';
+
+/** `--policy <file>` */
+export const policyOption = (): Option =>
+  new Option('--policy <file>', POLICY_HELP);
+
 /** `--profile <name|file>` */
 export const profileOption = (): Option =>
   markNeverSaved(new Option('--profile <name|file>', PROFILE_HELP));

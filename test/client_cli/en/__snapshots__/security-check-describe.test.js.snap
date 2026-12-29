@@ -17,7 +17,11 @@ Options:
   -i, --check-id <id>       Security check id. (pick from security check)
                             (prompts if missing)
   --json                    Output the complete definition as JSON.
-  --policy <file>           Policy override JSON file.
+  --policy <file>           Policy override JSON file with only the values that
+                            differ, in the sections session, password and
+                            crypto. Order: defaults, profile, this file.
+                            Default: .frodo/security-scan/policy.json, if it
+                            exists.
   --profile <name|file>     Security profile: the id of a bundled profile (nist,
                             pqc-strict), the id of a profile in
                             .frodo/security-scan/profiles, or a profile file.

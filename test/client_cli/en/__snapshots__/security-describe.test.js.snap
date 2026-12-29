@@ -49,7 +49,11 @@ Options:
   -i, --finding-id <id>      Security finding id. (prompts if missing)
   --json                     Output in JSON format.
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
-  --policy <file>            Policy override JSON file.
+  --policy <file>            Policy override JSON file with only the values that
+                             differ, in the sections session, password and
+                             crypto. Order: defaults, profile, this file.
+                             Default: .frodo/security-scan/policy.json, if it
+                             exists.
   --profile <name|file>      Security profile: the id of a bundled profile
                              (nist, pqc-strict), the id of a profile in
                              .frodo/security-scan/profiles, or a profile file.

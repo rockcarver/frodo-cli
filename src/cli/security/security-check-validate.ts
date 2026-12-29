@@ -3,6 +3,7 @@ import * as s from '../../help/SampleData';
 import { validateSecurityChecks } from '../../ops/SecurityOps';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { policyOption } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
@@ -24,7 +25,7 @@ export default function setup() {
         'Customer check, layer or profile JSON files.'
       ).makeOptionMandatory()
     )
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(
       'after',

@@ -3,7 +3,7 @@ import * as s from '../../help/SampleData';
 import { describeSecurityCheck } from '../../ops/SecurityOps';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
-import { profileOption } from './SecurityCommandOptions.js';
+import { policyOption, profileOption } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION = 'Describe a security check and its inline tests.';
@@ -26,7 +26,7 @@ export default function setup() {
     )
     .addOption(new Option('--json', 'Output the complete definition as JSON.'))
     .addOption(profileOption())
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )

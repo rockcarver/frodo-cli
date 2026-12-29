@@ -5,7 +5,11 @@ import { describeSecurityFinding } from '../../ops/SecurityOps';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
-import { asOfOption, profileOption } from './SecurityCommandOptions.js';
+import {
+  asOfOption,
+  policyOption,
+  profileOption,
+} from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
@@ -31,7 +35,7 @@ export default function setup() {
     )
     .addOption(profileOption())
     .addOption(asOfOption())
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
