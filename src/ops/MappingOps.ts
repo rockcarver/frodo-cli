@@ -16,6 +16,7 @@ import {
   getExtractedJsonData,
 } from '../utils/Config';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseLinksOutBelow } from '../utils/configtree/TreeLinks';
 import { nameInStem } from '../utils/ConfigTreePath';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -338,6 +339,8 @@ export async function importMappingsFromFiles(
   const run = new OperationRun({ unit: 'mapping', allowFailures });
   try {
     const workingDirectory = getWorkingDirectory();
+    // every file below the directory is read: none through a link that leads out of it
+    refuseLinksOutBelow(workingDirectory, workingDirectory);
     const allMappingFiles = (await readFiles(workingDirectory)).filter(
       (f) =>
         f.path.endsWith('mapping.json') ||

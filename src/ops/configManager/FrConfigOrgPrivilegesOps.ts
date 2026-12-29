@@ -1,7 +1,10 @@
 import { frodo, FrodoError, type FileSetReader } from '@rockcarver/frodo-lib';
 import { realmList } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
-import { limitedRealm } from '../../utils/configtree/RealmLimit';
+import {
+  leftAloneRealmsMessage,
+  limitedRealm,
+} from '../../utils/configtree/RealmLimit';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { isPrivilegesConfigId } from '../../utils/operation/ReplacedConfig';
 import { OperationRun } from '../../utils/OperationRun';
@@ -133,6 +136,38 @@ function onlyOfTheTenant(
     );
     return { keep: false, found: false };
   };
+}
+
+/**
+ * The realms whose configuration the folder holds and the push for one realm does not send. The configuration of the root
+ * realm is never one on Cloud, which has none. A file that cannot be read is left to the push, which says why.
+ * @param {FileSetReader} reader the reader that the push is given
+ * @param {Set<string>} ids the ids that the push may write
+ * @returns {Promise<string[]>} the realms, in the order of their names
+ */
+async function realmsOfFilesLeftAlone(
+  reader: FileSetReader,
+  ids: Set<string>
+): Promise<string[]> {
+  const cloud = frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY;
+  const realms = new Set<string>();
+  for (const entry of (await reader.listDirectory(ORG_PRIVILEGES_FOLDER)) ??
+    []) {
+    if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
+    let id: unknown;
+    try {
+      const content = await reader.readFile(
+        `${ORG_PRIVILEGES_FOLDER}/${entry.name}`
+      );
+      id = JSON.parse(String(content))?._id;
+    } catch {
+      continue;
+    }
+    if (!isOfARealm(id) || ids.has(id)) continue;
+    if (id !== 'privileges') realms.add(id.slice(0, -'OrgPrivileges'.length));
+    else if (!cloud) realms.add('/');
+  }
+  return [...realms].sort();
 }
 
 /** A file of the folder that the push would fail for, and why. */
@@ -353,6 +388,19 @@ export async function configManagerImportOrgPrivileges(
         } catch (error) {
           listingFailure = { error };
           return [];
+        }
+        if (onlyRealm !== undefined) {
+          const leftAlone = await realmsOfFilesLeftAlone(reader, ofTheTenant);
+          if (leftAlone.length > 0) {
+            printMessage(
+              leftAloneRealmsMessage(
+                leftAlone,
+                onlyRealm,
+                'organization privileges'
+              ),
+              'info'
+            );
+          }
         }
       }
       if (guard && (guard.dryRun || !guard.yes)) {

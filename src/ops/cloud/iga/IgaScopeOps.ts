@@ -9,6 +9,7 @@ import {
   saveJsonToFile,
   saveToFile,
 } from '../../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../../utils/configtree/TreeLinks';
 import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import { OperationRun } from '../../../utils/OperationRun';
 import { printable } from '../../../utils/PlainName';
@@ -546,6 +547,7 @@ export async function importScopesFromFiles(
     );
     for (const file of scopeFiles) {
       try {
+        refuseImportLinkOut(getFilePath(file));
         const importData = readImportFile(file);
         await importScopes(
           importData,

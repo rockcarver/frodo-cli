@@ -2,6 +2,7 @@ import fs from 'fs';
 import { frodo, type InternalRoleExportInterface } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { listedIdRefusal } from '../utils/ListedId';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
@@ -281,6 +282,7 @@ export async function importInternalRolesFromFiles(
   for (const file of roleFiles) {
     let importData: InternalRoleExportInterface;
     try {
+      refuseImportLinkOut(getFilePath(file));
       importData = JSON.parse(fs.readFileSync(getFilePath(file), 'utf8'));
     } catch (error) {
       printError(error, `Error importing internal roles from ${file}`);

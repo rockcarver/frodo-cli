@@ -387,6 +387,7 @@ const TENANT_EFFECT = [
   'allowUnauthenticated',
   'allowedHosts',
   'clean',
+  'dcc',
   'deep',
   'env',
   'envFile',
@@ -423,6 +424,7 @@ function makeTenantEffectCommand(): Command {
   command.addOption(new Option('--dry-run', 'Plan only'));
   for (const flags of [
     '--allowed-hosts <host...>',
+    '--dcc',
     '-E, --env <key=value>',
     '--env-file <file>',
     '--external-idp-issuer <url>',

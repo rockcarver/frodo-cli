@@ -566,7 +566,9 @@ export async function importEverythingFromFiles(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'item', allowFailures });
   try {
-    const data = await getFullExportConfigFromDirectory(getWorkingDirectory());
+    const data = await getFullExportConfigFromDirectory(getWorkingDirectory(), {
+      refuseLinksOut: true,
+    });
     const outcome = await gateOfFullImport(
       data,
       options,

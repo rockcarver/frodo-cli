@@ -1,6 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { realmFolderOf, trimRealmSlashes } from '../ConfigTreePath';
 import { printable } from '../PlainName';
+import { folderNamesOf } from './TreeLinks';
 
 /**
  * What limits a command of the configuration tree to one realm: the realm of the command line, or of FRODO_REALM, and what
@@ -191,4 +192,68 @@ export function isPathOfOtherRealm(
 export function leftOutRealmsMessage(leftOut: string[], realm: string): string {
   const names = leftOut.map((name) => `'${printable(name)}'`).join(', ');
   return `Only realm '${printable(realm)}' was asked for: the entries of the config file for the realm ${names} are not used.`;
+}
+
+/** The names of the folders below a folder, none when it cannot be listed. */
+function foldersBelow(folder: string): string[] {
+  try {
+    return folderNamesOf(folder);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The realms, other than the one of the run, whose folder below `realms` holds files of what is pushed: a push for one realm
+ * leaves them alone, and says so. Sub-realm folders are looked for where a deployment may have sub-realms.
+ * @param {string} realmsDir the folder `realms` of the tree
+ * @param {string} realm the realm of the run, as `limitedRealm` gives it
+ * @param {(folder: string) => boolean} holds whether a realm folder holds files of what is pushed
+ * @param {boolean} sendsToCloudRoot whether a push without a realm sends to the root realm of a Cloud tenant; default: no,
+ * so that realm is then not one that a given realm leaves alone
+ * @returns {string[]} the realms that are left alone, in the order of their names
+ */
+export function realmsLeftAlone(
+  realmsDir: string,
+  realm: string,
+  holds: (folder: string) => boolean,
+  sendsToCloudRoot = false
+): string[] {
+  const cloud =
+    frodo.state.getDeploymentType() ===
+    frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY;
+  const found: string[] = [];
+  const visit = (folder: string, depth: number): void => {
+    const name = folder === 'root' ? '/' : folder;
+    if (
+      name !== realm &&
+      !(cloud && name === '/' && !sendsToCloudRoot) &&
+      holds(`${realmsDir}/${folder}`)
+    ) {
+      found.push(name);
+    }
+    // the realms below the root realm are beside its folder, and a Cloud tenant has no sub-realms
+    if (cloud || folder === 'root' || depth === 3) return;
+    for (const child of foldersBelow(`${realmsDir}/${folder}`)) {
+      visit(`${folder}/${child}`, depth + 1);
+    }
+  };
+  for (const folder of folderNamesOf(realmsDir)) visit(folder, 0);
+  return found.sort();
+}
+
+/**
+ * What is said about the files of other realms that a push for one realm does not send.
+ * @param {string[]} leftAlone the realms whose files are not sent
+ * @param {string} realm the realm of the run
+ * @param {string} what what the files hold, in the plural
+ * @returns {string} the sentence
+ */
+export function leftAloneRealmsMessage(
+  leftAlone: string[],
+  realm: string,
+  what: string
+): string {
+  const names = leftAlone.map((name) => `'${printable(name)}'`).join(', ');
+  return `Only realm '${printable(realm)}' was asked for: the ${what} of the realm ${names} are not pushed.`;
 }

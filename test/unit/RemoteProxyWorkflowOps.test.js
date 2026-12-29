@@ -88,6 +88,9 @@ function receiverFacade(config) {
       },
       setAllowInsecureConnection: () => {},
       setUseTokenCache: () => {},
+      setAllowUserLoginEscalation: (allow) => {
+        world.receiver.userLoginAllowed = allow;
+      },
     },
     login: {
       getTokens: async () => {
@@ -478,6 +481,24 @@ describe('names', () => {
 });
 
 describe('setup on two empty tenants', () => {
+  test.each([
+    ['FRODO_NO_PROMPT', false, '1'],
+    ['no opt-out', true, ''],
+  ])(
+    'with %s, a call of the receiving tenant may go on to a user login: %s',
+    async (_name, allowed, value) => {
+      const before = process.env.FRODO_NO_PROMPT;
+      process.env.FRODO_NO_PROMPT = value;
+      try {
+        await runSetup();
+        expect(world.receiver.userLoginAllowed).toBe(allowed);
+      } finally {
+        if (before === undefined) delete process.env.FRODO_NO_PROMPT;
+        else process.env.FRODO_NO_PROMPT = before;
+      }
+    }
+  );
+
   test('the receiving tenant gets the values of --env and --env-file explicitly', async () => {
     senderEnvs = { HOST: 'receiver.example.com', STAGE: 'test' };
     await runSetup();
