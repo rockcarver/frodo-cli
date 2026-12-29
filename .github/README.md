@@ -287,17 +287,17 @@ A settings type has a `reset` command that returns it to its default. Those comm
 
 | Command                            | Since | Description                                                                                  |
 | :--------------------------------- | :---: | :------------------------------------------------------------------------------------------- |
-| `frodo admin cookie-domain reset`  | 5.0.0 | [Cloud-only] [Experimental] Reset the cookie domains of the tenant to their default.         |
-| `frodo admin csp reset`            | 5.0.0 | [Cloud-only] [Experimental] Reset the content security policies to their default.            |
-| `frodo authn reset`                | 5.0.0 | [Cloud-only] [Experimental] Reset the authentication settings of a realm to their default.   |
-| `frodo email provider reset`       | 5.0.0 | [Cloud-only] [Experimental] Reset the email provider configuration to its default.           |
-| `frodo idm access-config reset`    | 5.0.0 | [Cloud-only] [Experimental] Reset the IDM REST access rules to their default.                |
-| `frodo idm audit reset`            | 5.0.0 | [Cloud-only] [Experimental] Reset the IDM audit configuration to its default.                |
-| `frodo idm authentication reset`   | 5.0.0 | [Cloud-only] [Experimental] Reset the IDM authentication configuration to its default.       |
-| `frodo idm kba reset`              | 5.0.0 | [Cloud-only] [Experimental] Reset the knowledge-based authentication settings to their default. |
-| `frodo idm org-privilege reset`    | 5.0.0 | [Cloud-only] [Experimental] Reset the organization privileges of a realm to their default.   |
-| `frodo idm password-policy reset`  | 5.0.0 | [Cloud-only] [Experimental] Reset the password policy of a realm to its default.             |
-| `frodo idm ui-config reset`        | 5.0.0 | [Cloud-only] [Experimental] Reset the configuration of the hosted UI to its default.         |
+| `frodo admin cookie-domain reset`  | 5.0.0 | [Experimental] [Cloud-only] Reset the cookie domains of the tenant to their default.         |
+| `frodo admin csp reset`            | 5.0.0 | [Experimental] [Cloud-only] Reset the content security policies to their default.            |
+| `frodo authn reset`                | 5.0.0 | [Experimental] [Cloud-only] Reset the authentication settings of a realm to their default.   |
+| `frodo email provider reset`       | 5.0.0 | [Experimental] [Cloud-only] Reset the email provider configuration to its default.           |
+| `frodo idm access-config reset`    | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM REST access rules to their default.                |
+| `frodo idm audit reset`            | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM audit configuration to its default.                |
+| `frodo idm authentication reset`   | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM authentication configuration to its default.       |
+| `frodo idm kba reset`              | 5.0.0 | [Experimental] [Cloud-only] Reset the knowledge-based authentication settings to their default. |
+| `frodo idm org-privilege reset`    | 5.0.0 | [Experimental] [Cloud-only] Reset the organization privileges of a realm to their default.   |
+| `frodo idm password-policy reset`  | 5.0.0 | [Experimental] [Cloud-only] Reset the password policy of a realm to its default.             |
+| `frodo idm ui-config reset`        | 5.0.0 | [Experimental] [Cloud-only] Reset the configuration of the hosted UI to its default.         |
 | `frodo service cors reset`         | 5.0.0 | [Experimental] Reset the IDM CORS filter to its default values.                              |
 
 ### Journey reference validation
