@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-49] - 2026-12-29
+
+### Added
+- Introduced the `--dcc` option for commands to operate within an open Direct Configuration Control session, facilitating pipeline operations and fixes involving journeys, scripts, themes, and email templates. (PR #1906)
+- Added commands for listing, exporting, and importing OAuth publishers. (commit dd6250e0c)
+- Implemented a confirmation prompt before deleting items during a push or import, enhancing data safety. (PR #1901)
+
+### Changed
+- The `config pull all` command now separates the `oauth2-agents` step into two distinct steps: `agents` and `oauth-clients`. (PR #1908)
+- Updated `frodo mcp server start --external-idp-issuer` to require HTTPS and a matching issuer for external identity providers, with exceptions for local testing. (PR #1900)
+
+### Removed
+- Removed the experimental label from `config` CI/CD commands and the preview label from DCC, indicating these features are now stable. (PR #1902)
+- Software publishers are no longer handled by `frodo agent` commands, aligning with the principle of one owner per configuration type. (PR #1904)
+
+### Fixed
+- `config push` and `pull` commands now respect the specified realm, preventing unintended operations across all realms. (PR #1905)
+- Addressed an issue where environment variable values were incorrectly saved in connection profiles; they are now excluded, and saved headers can be removed with '{}'. (PR #1909)
+- Ensured that `frodo esv apply` and other commands do not wait for input when `FRODO_NO_PROMPT=1` is set, avoiding indefinite waits. (PR #1898)
+- Prevented `config push` commands from operating on the root realm in Identity Cloud when no changes would be made, ensuring proper exit codes. (PR #1915)
+- Ensured that pushes and folder imports do not follow symbolic links out of their designated directories. (PR #1913)
+
+### Security
+- Updated `frodo-lib` to version 5.0.0-104, which includes enhancements for Direct Configuration Control and improved handling of connection profiles. (PR #1914)
+
 ## [v5.0.0-48] - 2026-12-28
 
 ### Added
@@ -3647,6 +3672,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-49]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-48...v5.0.0-49
 [v5.0.0-48]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-47...v5.0.0-48
 [v5.0.0-47]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-46...v5.0.0-47
 [v5.0.0-46]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-45...v5.0.0-46
