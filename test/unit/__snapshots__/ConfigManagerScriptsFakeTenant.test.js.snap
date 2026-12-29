@@ -12457,8 +12457,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script "Root Script" not found in the script config of realm root.
-✖ Finished importing scripts with errors.",
+The root realm of an Identity Cloud tenant has no scripts, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -16077,7 +16076,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the root realm is named (a Cloud tenant has no scripts there): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-✔ Finished importing scripts.",
+The root realm of an Identity Cloud tenant has no scripts, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -16085,7 +16084,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the root realm is named (a Cloud tenant has no scripts there): what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -16111,7 +16110,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the root realm is named root: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-✔ Finished importing scripts.",
+The root realm of an Identity Cloud tenant has no scripts, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -16119,7 +16118,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the root realm is named root: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

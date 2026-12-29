@@ -2122,12 +2122,12 @@ exports[`the agents family of config-manager against a fake tenant aiagents push
 
 exports[`the agents family of config-manager against a fake tenant aiagents push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no AI agents."
+The root realm of an Identity Cloud tenant has no AI agents, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant aiagents push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -3151,12 +3151,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no CIMD profiles."
+The root realm of an Identity Cloud tenant has no CIMD profiles, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -4400,12 +4400,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no trusted JWT issuers."
+The root realm of an Identity Cloud tenant has no trusted JWT issuers, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
@@ -5329,12 +5329,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-The root realm of an Identity Cloud tenant has no software publishers."
+The root realm of an Identity Cloud tenant has no software publishers, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
