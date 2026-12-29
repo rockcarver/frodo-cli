@@ -92,6 +92,8 @@ export interface SecurityOptions extends SecurityCatalogueOptions {
   /** The realm to look at. Without one (or with the default that stands for none), every realm is. */
   realm?: string;
   skipped?: boolean;
+  /** `-l, --long`: a list command prints its table, not only the ids. */
+  long?: boolean;
   allowFailures?: boolean;
   references?: boolean;
   /** The day of `--as-of`: the risks and the acceptances are read as they are then, and nothing is written. */
@@ -2540,7 +2542,10 @@ export async function describeSecurityFinding(
   }
 }
 
-/** List loaded security checks without contacting a tenant. */
+/**
+ * List loaded security checks without contacting a tenant: their ids, one to a line, or with `long` their table.
+ * What the profile lowers or does not run, and what was not loaded, is warned about in both.
+ */
 export async function listSecurityChecks(
   options: SecurityOptions
 ): Promise<boolean> {
@@ -2553,6 +2558,14 @@ export async function listSecurityChecks(
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
     }
+    if (!options.long) {
+      for (const { id } of [
+        ...loaded.checks,
+        ...(options.skipped ? loaded.notLoaded : []),
+      ])
+        printMessage(oneLine(id), 'data');
+      return true;
+    }
     printProfileName(loaded.profile.id);
     printMessage(`Evaluated: ${loaded.evaluatedOn}`, 'data');
     const table = createTable([
@@ -2562,7 +2575,7 @@ export async function listSecurityChecks(
       'Risk',
       'Next risk',
       'Origin',
-      'Strategy',
+      'Mitigation',
       'Min lib',
     ]);
     for (const check of loaded.checks) {

@@ -9,7 +9,7 @@ Local: no tenant, writes no file in your project.
 
 Where this fits: shows the catalogue version, the tool versions, and what is
 loaded and covered: the state that frodo security scan runs with. For each
-check, see frodo security check list.
+check, see frodo security check list -l.
 
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic

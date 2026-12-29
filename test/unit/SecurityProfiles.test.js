@@ -427,10 +427,7 @@ describe('dated risks', () => {
     inFolder(
       profile({
         schedules: {
-          signatures: [
-            { risk: 'info' },
-            { from: FIRST_STEP, risk: 'medium' },
-          ],
+          signatures: [{ risk: 'info' }, { from: FIRST_STEP, risk: 'medium' }],
           encryption: [{ risk: 'info' }, { from: '2036-01-01', risk: 'high' }],
         },
       })
@@ -982,8 +979,20 @@ describe('security profile list and describe', () => {
     ]);
     expect(stderr()).toContain('WARNING profile acme.broken cannot be used');
     clear();
-    await listSecurityProfiles(options());
+    await listSecurityProfiles(options({ long: true }));
     expect(stdout()).toMatch(/acme\.strict.*Acme strict.*custom.*nist.*yes/);
+    clear();
+    // without -l: one id to a line and nothing else; a file without an id is only warned about
+    inFolder('{ not json', 'unreadable');
+    expect(await listSecurityProfiles(options())).toBe(true);
+    expect(stdout().split('\n')).toEqual([
+      'nist',
+      'pqc-strict',
+      'acme.strict',
+      'acme.broken',
+    ]);
+    expect(stderr()).toContain('WARNING profile acme.broken cannot be used');
+    expect(stderr()).toContain('unreadable.json');
   });
 
   it('says of each of two files with one id that neither can be used by it', async () => {
@@ -1072,8 +1081,44 @@ describe('security profile list and describe', () => {
 });
 
 describe('the checks and findings, with their dates and components', () => {
-  it('check list shows the risk of today and the next step of the profile', async () => {
+  it('check list prints only the ids, and keeps what a profile takes away on stderr', async () => {
+    const all = frodo.security.checks.load({ versions: VERSIONS });
     expect(await listSecurityChecks(options())).toBe(true);
+    expect(stdout().split('\n')).toEqual(all.checks.map((check) => check.id));
+    expect(stderr()).toBe('');
+    clear();
+    inFolder(
+      profile({ risk: { [LOCKOUT]: 'low' }, select: { exclude: ['SES'] } })
+    );
+    await listSecurityChecks(options({ profile: 'acme.strict' }));
+    expect(stdout().split('\n')).toContain(DATED);
+    expect(stdout().split('\n')).not.toContain('session.idle-timeout-long');
+    // every line is an id: no header
+    for (const line of stdout().split('\n'))
+      expect(line).toMatch(/^[a-z0-9.-]+$/);
+    expect(stderr()).toContain(
+      `WARNING profile acme.strict lowers check ${LOCKOUT} to low`
+    );
+    expect(stderr()).toContain('WARNING profile acme.strict does not run: ');
+  });
+
+  it('check list --skipped lists the ids of what was not loaded too', async () => {
+    const old = { lib: '5.0.0-71' };
+    const loaded = frodo.security.checks.load({ versions: old });
+    expect(loaded.checks.length).toBeGreaterThan(0);
+    expect(loaded.notLoaded.length).toBeGreaterThan(0);
+    await listSecurityChecks(options({ versions: old }));
+    const plain = stdout().split('\n');
+    clear();
+    await listSecurityChecks(options({ versions: old, skipped: true }));
+    expect(stdout().split('\n')).toEqual([
+      ...plain,
+      ...loaded.notLoaded.map((entry) => entry.id),
+    ]);
+  });
+
+  it('check list -l shows the risk of today and the next step of the profile', async () => {
+    expect(await listSecurityChecks(options({ long: true }))).toBe(true);
     // the default profile is not named
     expect(stdout()).toMatch(new RegExp(`^Evaluated: ${TODAY}$`, 'm'));
     expect(stdout()).not.toMatch(/^Profile/m);
@@ -1084,7 +1129,7 @@ describe('the checks and findings, with their dates and components', () => {
         .find((line) => line.includes(DATED));
     expect(row()).toMatch(/info\s+│medium from 2031-01-01/);
     clear();
-    await listSecurityChecks(options({ profile: 'pqc-strict' }));
+    await listSecurityChecks(options({ profile: 'pqc-strict', long: true }));
     expect(stdout()).toContain(`Profile: pqc-strict\nEvaluated: ${TODAY}\n`);
     expect(row()).toMatch(/medium\s+│high from 2031-01-01/);
   });
@@ -1217,7 +1262,7 @@ describe('a secret mapping to a missing ESV secret', () => {
   });
 
   it('is in the check list and the KEY family', async () => {
-    await listSecurityChecks(options());
+    await listSecurityChecks(options({ long: true }));
     expect(stdout()).toMatch(new RegExp(`${MISSING_SECRET}\\s*│KEY\\s*│high`));
     const { report } = await scanned(
       options({ checks: undefined, families: ['KEY'], realmOnly: true })

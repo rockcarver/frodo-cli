@@ -79,7 +79,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--families <name...>',
-        'Run only the named check families, by the codes that security check list shows, such as JRN for journeys, OA2 for OAuth 2.0 or FED for federation (SAML).'
+        'Run only the named check families, by the codes that security check list -l shows, such as JRN for journeys, OA2 for OAuth 2.0 or FED for federation (SAML).'
       )
     )
     .addOption(

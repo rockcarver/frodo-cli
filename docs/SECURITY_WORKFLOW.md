@@ -316,7 +316,7 @@ A **profile** says which checks run, their risk, the policy values and the dates
 | `nist` | `info` today, `medium` from 2031-01-01 and `high` from 2036-01-01, the days of NIST IR 8547. |
 | `pqc-strict` | Nowhere less strict than `nist`: transport and encryption are `high` now; signatures `medium` now and `high` from 2031-01-01. |
 
-A check that follows dates names a schedule (`transport`, `signatures` or `encryption`), and the profile holds the steps of it. `frodo security check list` shows the risk of today and the next step, `describe` shows it in the `Risk` row (`INFO (medium from 2031-01-01)`), and a scan says in one line how many findings rise on each later day, with `Preview: --as-of` and the first of those days under it:
+A check that follows dates names a schedule (`transport`, `signatures` or `encryption`), and the profile holds the steps of it. `frodo security check list -l` shows the risk of today and the next step, `describe` shows it in the `Risk` row (`INFO (medium from 2031-01-01)`), and a scan says in one line how many findings rise on each later day, with `Preview: --as-of` and the first of those days under it:
 
 ```text
   Cryptography deadlines (NIST IR 8547): 12 findings become medium on 2031-01-01, high on 2036-01-01
@@ -326,12 +326,12 @@ A check that follows dates names a schedule (`transport`, `signatures` or `encry
 The count is left out of the second day only when the same findings rise on it as on the first; else each day has its own, such as `15 findings become high on 2036-01-01`. The line names the standard only under `nist`; a scan with another profile says `Profile: <name>` under its heading. A report with no finding that follows a date has neither of the two lines.
 
 ```console
-$ frodo security profile list
+$ frodo security profile list -l
 $ frodo security profile describe -i pqc-strict
 $ frodo security scan --profile pqc-strict matrix
 ```
 
-**Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A printed output, that of a scan, `check list` or `check status` among them, names the profile only when it is not `nist`; their `--json` output always holds it, and `security profile list` shows which profile is in force. A run warns about every check that the profile lowers below `nist` or does not run.
+**Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A printed output, that of a scan, `check list -l` or `check status` among them, names the profile only when it is not `nist`; their `--json` output always holds it, and `security profile list -l` shows which profile is in force. A run warns about every check that the profile lowers below `nist` or does not run.
 
 **Policy values.** A threshold or a list of the policy that is loosened drops findings, so a run warns about every value that the profile or the policy file (`--policy`, else `.frodo/security-scan/policy.json`) sets differently from the default, and names it: `WARNING profile matrix.payments sets policy crypto.minRsaBits to 3072, which is not the default`. A stricter value is named too. Keys of your own, under the namespace of a layer, have no default and are not named.
 
@@ -369,12 +369,12 @@ A custom layer can change the risk of a check (`override`), which ends its dates
 
 `frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
-- `check list` shows the checks that a scan runs, bundled and your own, with the risk of today and, in `Next risk`, the next step of the profile in force (`--profile`). Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
+- `check list` prints the ids of the checks that a scan runs, bundled and your own, one to a line. With `-l` it shows them in a table, with the risk of today and, in `Next risk`, the next step of the profile in force (`--profile`). Its Mitigation column is the strategy of level 1 of the check, or a dash for a check that has no level 1. What the profile lowers or does not run is warned about on standard error, with and without `-l`.
 - `check describe -i <check id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan. On a terminal, without `-i`, you pick the check from the list of the checks that the command line loads.
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`), and your own profile files.
-- `frodo security profile list` and `frodo security profile describe -i <id>` show the profiles.
+- `frodo security profile list` prints the ids of the profiles (with `-l`, their titles and which one is in force), and `frodo security profile describe -i <id>` shows one.
 
 The families are `ATH` Authentication, `FED` Federation (SAML), `IDM` Identity management, `JRN` Journeys, `KEY` Keys and certificates, `OA2` OAuth 2.0 and OpenID Connect, `PWD` Password policy and `SES` Session; `--families` takes their codes.
 

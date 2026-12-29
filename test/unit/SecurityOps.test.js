@@ -747,8 +747,12 @@ describe('a check that lists levels', () => {
     customLayerWarning: false,
   });
 
-  test('check list shows the strategy of level 1 in its Strategy column', async () => {
-    await expect(listSecurityChecks(levelsOptions())).resolves.toBe(true);
+  test('check list shows the strategy of level 1 in its Mitigation column', async () => {
+    await expect(
+      listSecurityChecks({ ...levelsOptions(), long: true })
+    ).resolves.toBe(true);
+    expect(stdout()).toContain('Mitigation');
+    expect(stdout()).not.toContain('Strategy');
     const row = stdout()
       .split('\n')
       .find((line) => line.includes('acme.lockout-levels'));
@@ -768,6 +772,7 @@ describe('a check that lists levels', () => {
         ...options(),
         catalogue: [layerFile],
         customLayerWarning: false,
+        long: true,
       })
     ).resolves.toBe(true);
     const row = stdout()
@@ -867,6 +872,7 @@ describe('a check that lists levels', () => {
         catalogue: [layerFile],
         customLayerWarning: false,
         skipped: true,
+        long: true,
       })
     ).resolves.toBe(true);
     const row = stdout()
@@ -3915,15 +3921,15 @@ describe('what describe prints', () => {
 describe('the local verbs', () => {
   test('check list shows the definitions that were not loaded only when it is asked to', async () => {
     const old = { config: missingConfig, versions: { lib: '5.0.0-70' } };
-    await expect(listSecurityChecks({ ...old, skipped: true })).resolves.toBe(
-      true
-    );
+    await expect(
+      listSecurityChecks({ ...old, skipped: true, long: true })
+    ).resolves.toBe(true);
     expect(stdout()).toContain('not loaded (check)');
     expect(stdout()).toContain('needs frodo-lib >= 5.0.0-71');
     clear();
-    await expect(listSecurityChecks({ ...old, skipped: false })).resolves.toBe(
-      true
-    );
+    await expect(
+      listSecurityChecks({ ...old, skipped: false, long: true })
+    ).resolves.toBe(true);
     expect(stdout()).not.toContain('not loaded (check)');
   });
 
