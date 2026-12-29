@@ -25,10 +25,14 @@ export const CLEAN_YES_HELP =
 /**
  * Refuses, before the login, a `--clean` that nobody can be asked about.
  * @param {boolean} yes the value of `-y, --yes`
+ * @param {boolean} dryRunAvailable true if the command has `--dry-run`, which the refusal then names. Default: false
  * @returns {boolean} false, after printing the error, if the import is refused
  */
-export function checkCleanImport(yes?: boolean): boolean {
-  return checkProceed({ what: WHAT, yes, dryRunAvailable: false });
+export function checkCleanImport(
+  yes?: boolean,
+  dryRunAvailable = false
+): boolean {
+  return checkProceed({ what: WHAT, yes, dryRunAvailable });
 }
 
 /**

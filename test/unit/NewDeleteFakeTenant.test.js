@@ -1074,7 +1074,7 @@ describe('oauth publisher delete: one realm, one type', () => {
   });
 });
 
-describe('agent delete -a leaves the software publishers to oauth publisher delete', () => {
+describe('agent delete leaves the software publishers to oauth publisher delete', () => {
   const AGENTS = '/am/json/realms/root/realms/alpha/realm-config/agents';
   const agentsOf = () => ({
     realms: ['alpha', 'bravo'],
@@ -1089,24 +1089,23 @@ describe('agent delete -a leaves the software publishers to oauth publisher dele
   const tenant = useTenant(agentsOf, { realm: 'alpha' });
   const run = (args) => tenant.run(`agent delete ${args}`);
 
-  test('-a -y deletes every other agent, by its type and id, and no software publisher, and says which it left', () => {
+  test('-a -y deletes every other agent, by its type and id, and never asks for the software publishers', () => {
     const result = run('-a -y');
     expect(result.status).toBe(0);
     expect(sorted(tenant.writes())).toEqual([
       `DELETE ${AGENTS}/IdentityGatewayAgent/zion-gateway`,
       `DELETE ${AGENTS}/WebAgent/zion-web`,
     ]);
-    expect(result.output).toContain(
-      'Not deleting the 2 software publishers zion-partner, zion-publisher: delete them with frodo oauth publisher delete.'
-    );
+    expect(
+      tenant.urls().filter((url) => url.includes('SoftwarePublisher'))
+    ).toEqual([]);
   });
 
-  test('-i of a software publisher is unchanged: it deletes the publisher it names', () => {
+  test('-i of a software publisher is not found, and nothing is deleted', () => {
     const result = run('-i zion-publisher');
-    expect(result.status).toBe(0);
-    expect(tenant.writes()).toEqual([
-      `DELETE ${AGENTS}/SoftwarePublisher/zion-publisher`,
-    ]);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('not found');
+    expect(tenant.writes()).toEqual([]);
   });
 
   test('-a without -y is refused before the login, and names -y/--yes', () => {
@@ -1154,11 +1153,10 @@ describe('agent delete -a: a delete that fails, and a realm of publishers only',
     expect(allowed.status).toBe(0);
   });
 
-  test('-a -y deletes nothing, says so, names the publisher it left, and exits 0', () => {
+  test('-a -y deletes nothing, says so and exits 0', () => {
     const result = only.run('agent delete -a -y');
     expect(result.status).toBe(0);
     expect(result.output).toContain('No agents found to delete.');
-    expect(result.output).toContain('zion-publisher');
     expect(only.writes()).toEqual([]);
   });
 });

@@ -1,6 +1,8 @@
-import { frodo } from '@rockcarver/frodo-lib';
+import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
 import { realmList } from '../../utils/configtree/FrConfig';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import { nameInFolder } from '../../utils/ConfigTreePath';
+import { isPrivilegesConfigId } from '../../utils/operation/ReplacedConfig';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import {
@@ -10,12 +12,14 @@ import {
 } from '../../utils/terminal/Console';
 import { pullToFolder, pushIntoFolder, pushSurroundings } from '../FileSetRuns';
 import { nothingSeenOfFiles, readerOfFiles } from '../FlatFileNarrowing';
+import { guardOfConfigWrites, type ConfigWrite } from '../IdmReplacementGuard';
 import { findingsOfId, keepingAll, readSelection } from '../ListSelection';
 import {
   leftAloneWords,
   withoutNotOfType,
   type JsonObject,
 } from '../ObjectFolderNarrowing';
+import type { ReplacementGuard } from '../ReplacementGuard';
 import { nothingSeenOfSelection } from '../SelectedObjects';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
@@ -91,6 +95,111 @@ function onlyOfTheTenant(
   };
 }
 
+/** A file of the folder that the push would fail for, and why. */
+type UnusableFile = { path: string; reason: string };
+
+/**
+ * The writes that a push of the folder would make, one for each file, and the files that it would fail for. It reads the files
+ * as the push does: the files of a realm that the tenant does not have are left alone, a named push takes the file that holds
+ * the name, and the files of one id that two files hold are not written.
+ * @param {FileSetReader} reader the reader that the push is given
+ * @param {string | undefined} name the one configuration of a named push
+ * @param {Set<string> | undefined} ofTheTenant the ids that the tenant owns, for a push of the whole folder
+ * @returns {Promise<{ writes: ConfigWrite[]; unusable: UnusableFile[] } | undefined>} undefined when there is no folder
+ */
+async function writesOfFolder(
+  reader: FileSetReader,
+  name: string | undefined,
+  ofTheTenant: Set<string> | undefined
+): Promise<{ writes: ConfigWrite[]; unusable: UnusableFile[] } | undefined> {
+  const listing = await reader.listDirectory(ORG_PRIVILEGES_FOLDER);
+  if (listing === undefined) return undefined;
+  const found: { id: string; path: string; data: unknown }[] = [];
+  const unusable: UnusableFile[] = [];
+  const cloud = frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY;
+  for (const entry of listing) {
+    if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
+    const path = `${ORG_PRIVILEGES_FOLDER}/${entry.name}`;
+    let data: { _id?: unknown };
+    try {
+      data = JSON.parse(
+        frodo.utils.fillFileSetPlaceholders(String(await reader.readFile(path)))
+      );
+    } catch (error) {
+      unusable.push({
+        path,
+        reason: `cannot be read: ${(error as Error).message}`,
+      });
+      continue;
+    }
+    const id = data?._id;
+    if (name !== undefined && id !== name) continue;
+    if (ofTheTenant && isOfARealm(id) && !ofTheTenant.has(id)) continue;
+    if (typeof id !== 'string' || !isPrivilegesConfigId(id)) {
+      unusable.push({
+        path,
+        reason:
+          'does not hold the id of an organization privileges configuration',
+      });
+    } else if (cloud && id === 'privileges') {
+      unusable.push({
+        path,
+        reason:
+          'holds the organization privileges of the root realm, which a Cloud deployment does not have',
+      });
+    } else {
+      found.push({ id, path, data });
+    }
+  }
+  const writes: ConfigWrite[] = [];
+  for (const { id, path, data } of found) {
+    if (found.filter((other) => other.id === id).length > 1) {
+      unusable.push({ path, reason: 'holds an id that another file holds' });
+      continue;
+    }
+    writes.push({
+      config: id as ConfigWrite['config'],
+      data,
+      source: `file ${printable(path)}`,
+      inSource: 'in the file',
+    });
+  }
+  return { writes, unusable };
+}
+
+/**
+ * The `preflight` of the `org-privileges` step of `push all-static`: asked before the first step of the run writes.
+ * @param {Pick<ReplacementGuard, 'yes'>} guard what the command line said
+ * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
+ */
+export async function guardPushOfAllOrgPrivileges(
+  guard: Pick<ReplacementGuard, 'yes'>
+): Promise<boolean> {
+  if (guard.yes) return true;
+  try {
+    const folder = await writesOfFolder(
+      fsFileSetReader(frodo.utils.getWorkingDirectory()),
+      undefined,
+      await idsOfTheTenant()
+    );
+    return (
+      folder === undefined ||
+      (await guardOfConfigWrites(folder.writes, guard)) !== 'refused'
+    );
+  } catch (error) {
+    printError(error as Error, 'Error pushing org privileges');
+    return false;
+  }
+}
+
+/**
+ * What `push all-static --dry-run` shows for the `org-privileges` step.
+ * @returns {Promise<boolean>} true when the plan was shown and every file can be used
+ */
+export function previewPushOfAllOrgPrivileges(): Promise<boolean> {
+  return configManagerImportOrgPrivileges(undefined, false, { dryRun: true });
+}
+
 /**
  * Export the organization privileges configurations in fr-config manager format:
  * the global privilege assignments plus the configuration of every realm, of one realm when a realm is given,
@@ -145,14 +254,16 @@ export async function configManagerExportOrgPrivileges(
  * Import privilege assignments and all per-realm organization privileges configurations in fr-config manager format,
  * or the one configuration that is named. A file has to hold the id of a configuration of the type (`privilegeAssignments`,
  * or one that ends in `OrgPrivileges`), and the name that is given is found by the `_id` that a file holds. Every file is
- * imported even when another one failed, and one summary names the failed ones.
+ * imported even when another one failed, and one summary names the failed ones. Each file replaces its configuration, so the
+ * assignments or privileges that it lacks are deleted: with `guard` the command asks first, before anything is sent.
  * @param {string} name Optional id of the organization privileges configuration to import. All files when omitted.
  * @param {boolean} allowFailures True to succeed although some configurations could not be imported (the failures are still summarised)
  * @return {Promise<boolean>} False if the org-privileges folder is missing, the realms cannot be listed (a push of the whole folder), the named configuration has no file, or a file cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportOrgPrivileges(
   name?: string,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  guard?: ReplacementGuard
 ): Promise<boolean> {
   try {
     // `.` and `..` name no configuration: the words of a pull
@@ -173,6 +284,7 @@ export async function configManagerImportOrgPrivileges(
   const leftOut: string[] = [];
   let missing = false;
   let listingFailure: { error: unknown } | undefined;
+  const asked: { outcome: 'go' | 'preview' | 'refused' } = { outcome: 'go' };
   const succeeded = await pushIntoFolder(
     async (reader) => {
       let ofTheTenant: Set<string> | undefined;
@@ -186,6 +298,25 @@ export async function configManagerImportOrgPrivileges(
         } catch (error) {
           listingFailure = { error };
           return [];
+        }
+      }
+      if (guard && (guard.dryRun || !guard.yes)) {
+        const written = await writesOfFolder(reader, name, ofTheTenant);
+        if (written !== undefined) {
+          asked.outcome = await guardOfConfigWrites(written.writes, guard);
+          // a dry run fails for the files that the push would fail for
+          if (asked.outcome === 'preview') {
+            for (const { path, reason } of written.unusable) {
+              const error = new Error(`The file ${path} ${reason}`);
+              printError(error, 'Error importing organization privileges');
+              run.recordFailure(printable(path), printable(error.message));
+            }
+            missing =
+              name !== undefined &&
+              written.writes.length === 0 &&
+              written.unusable.length === 0;
+          }
+          if (asked.outcome !== 'go') return [];
         }
       }
       const files = readerOfFiles(
@@ -220,6 +351,7 @@ export async function configManagerImportOrgPrivileges(
     return false;
   }
   if (succeeded === undefined) return false;
+  if (asked.outcome === 'refused') return false;
   for (const left of leftOut) {
     printMessage(
       leftAloneWords(printable(left), 'privileges configuration'),

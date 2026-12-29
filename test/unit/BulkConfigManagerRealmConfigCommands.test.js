@@ -209,7 +209,11 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-org-privileges',
     fn: 'configManagerImportOrgPrivileges',
     options: {},
-    args: (allowFailures) => [undefined, allowFailures],
+    args: (allowFailures) => [
+      undefined,
+      allowFailures,
+      { yes: undefined, dryRun: undefined },
+    ],
   },
 ];
 
@@ -308,7 +312,9 @@ describe('config-manager push org-privileges -n', () => {
     });
     expect(
       ops.FrConfigOrgPrivilegesOps.configManagerImportOrgPrivileges.mock.calls
-    ).toEqual([['alphaOrgPrivileges', true]]);
+    ).toEqual([
+      ['alphaOrgPrivileges', true, { yes: undefined, dryRun: undefined }],
+    ]);
     expect(process.exitCode).toBe(0);
 
     ops.FrConfigOrgPrivilegesOps.configManagerImportOrgPrivileges.mockResolvedValue(

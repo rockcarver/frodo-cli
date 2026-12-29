@@ -3293,6 +3293,11 @@ suite(
         host,
         ...(forgeops ? ['-m', 'forgeops'] : ['--type', 'cloud']),
         ...scenario.args.slice(2),
+        // -y for the push that asks before it deletes: what these scenarios pin is the push (the question and what it reads
+        // are ListReplacementGuardFakeTenant.test.js)
+        ...(scenario.args[0] === 'push' && scenario.args[1] === 'org-privileges'
+          ? ['-y']
+          : []),
       ];
       const result = await new Promise((resolve, reject) => {
         const child = cp.spawn(binaryPath, args, {

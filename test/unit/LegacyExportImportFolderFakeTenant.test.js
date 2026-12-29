@@ -519,7 +519,16 @@ suite('the folder of an export and of an import (fake tenant)', () => {
 
         // the reference holds `%XX`, and the import reads the file that it names
         await frodo(
-          ['iga', 'workflow', 'import', '--no-deps', '-f', '..C.workflow.json'],
+          // -y: without it the command reads the request forms first, to say which assignments the import removes
+          [
+            'iga',
+            'workflow',
+            'import',
+            '-y',
+            '--no-deps',
+            '-f',
+            '..C.workflow.json',
+          ],
           { igaWorkflows: [], acceptWrites: true }
         );
 

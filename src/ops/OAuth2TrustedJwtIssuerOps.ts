@@ -9,6 +9,7 @@ import {
   type OAuth2TrustedJwtIssuerSkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -609,6 +610,7 @@ export async function importOAuth2TrustedJwtIssuersFromFiles(
   for (const file of files) {
     let importData: OAuth2TrustedJwtIssuerImportData;
     try {
+      refuseImportLinkOut(path.join(directory, file));
       importData = readImportFile(path.join(directory, file));
     } catch (error) {
       printError(error);
