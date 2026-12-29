@@ -19,9 +19,9 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
  * must not delete are named and kept, and the others are deleted one by one.
  *
  * The identity that the run logs in with is never deleted. A software publisher
- * is a subtype of the agent supertype, but it has a step of its own, so the
- * step of the agents leaves it to that step, as the delete of all agents does.
- * The circles of trust of a realm are deleted by the step of the SAML
+ * is a subtype of the agent supertype, but it has a step of its own, and the
+ * library does not list it with the agents. The circles of trust of a realm are
+ * deleted by the step of the SAML
  * providers, after the providers that they list, like any other configuration
  * ([the record on deleting the whole configuration, circles of trust included](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md),
  * proposed): the step lists them, names what it keeps and deletes one at a time,
@@ -33,9 +33,6 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
 
 /** Why an object that the run logs in with is kept. */
 const IDENTITY_OF_THE_RUN = 'it is the identity this run uses';
-
-/** The agent type of an OAuth2 software publisher, which has a step of its own. */
-const SOFTWARE_PUBLISHER = 'SoftwarePublisher';
 
 /** The agent type of an AI agent, which is deleted by its own delete. */
 const AI_AGENT = 'AIAgent';
@@ -58,9 +55,10 @@ export function oauth2ClientCandidates(
 }
 
 /**
- * The agents of the realm as candidates. The software publishers are left to
- * their own step, the AI agents to the delete of AI agents (a tenant may list
- * them with the other agents), and the identity of the run is kept.
+ * The agents of the realm as candidates. The AI agents are left to the delete of
+ * AI agents (a tenant may list them with the other agents), and the identity of
+ * the run is kept. The library lists no software publisher with the agents: they
+ * have a step of their own.
  * @param {{ _id?: string; _type?: { _id?: string } }[]} agents the agents the realm lists
  * @param {SelfIdentity[]} self the identities of the run
  * @returns {DeleteCandidate[]} the candidates; the AI agents are left out, not kept, because the next operation lists them
@@ -75,12 +73,7 @@ export function agentCandidates(
       const id = agent._id as string;
       return {
         id,
-        keep:
-          agent._type?._id === SOFTWARE_PUBLISHER
-            ? 'the software publishers step deletes it'
-            : isSelf(self, id)
-              ? IDENTITY_OF_THE_RUN
-              : undefined,
+        keep: isSelf(self, id) ? IDENTITY_OF_THE_RUN : undefined,
       };
     });
 }
@@ -384,7 +377,7 @@ async function deleteAiAgentsOfRealm({
 
 /**
  * Deletes, or plans to delete, the agents of one realm and then its AI agents,
- * except the identity of the run and the software publishers. Both are tried
+ * except the identity of the run. Both are tried
  * whatever happened to the first, and the step fails if either failed. The
  * answer counts the objects that a failed delete left and names the AI agents
  * that it spared, so that a journey that one of them names is kept (an AI agent
@@ -413,8 +406,8 @@ export async function deleteAgentsOfRealm(
   const aiAgents = await deleteAiAgentsOfRealm(run);
   // an AI agent that the step spares (the identity of the run) is still there
   // and may name a journey: the journeys step keeps that journey, and no other;
-  // the agents of the other types that it spares name no journey, and a software
-  // publisher has a step of its own, so they are not named
+  // the agents of the other types that it spares name no journey, so they are
+  // not named
   return {
     ok: agents.ok && aiAgents.ok,
     kept: [],

@@ -17,6 +17,9 @@ Runtime Options:
 
 Commands:
   delete            Delete OAuth2 software publishers.
+  export            Export OAuth2 software publishers.
+  import            Import OAuth2 software publishers.
+  list              List OAuth2 software publishers.
 
 Utilities:
   help              display help for command

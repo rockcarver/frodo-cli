@@ -19,10 +19,8 @@ import { DRY_RUN_HELP, PLAN_HEADING } from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
-/** What a delete of all agents leaves alone, for the question and the help. */
-const WHAT = 'all agents except the software publishers';
-const PUBLISHERS_ARE_SKIPPED =
-  'Software publishers are skipped: delete them with frodo oauth publisher delete.';
+/** What a delete of all agents deletes, for the question. */
+const WHAT = 'all agents';
 
 export default function setup() {
   const program = new FrodoCommand('frodo agent delete');
@@ -33,13 +31,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --agent-id <agent-id>',
-        'Agent id. Cannot be used with -a. A software publisher that is named here is deleted too.'
+        'Agent id. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        `Delete all agents. Cannot be used with -i. ${notAgentsOfBulkOption('delete', '-a')} ${PUBLISHERS_ARE_SKIPPED}`
+        `Delete all agents. Cannot be used with -i. ${notAgentsOfBulkOption('delete', '-a')}`
       ).conflicts(['agentId'])
     )
     .addOption(
@@ -107,9 +105,7 @@ export default function setup() {
                 what: WHAT,
                 yes: options.yes,
                 dryRun: options.dryRun,
-                // the question says what it leaves alone, and where to go for it
                 showPlan: async () => {
-                  printMessage(PUBLISHERS_ARE_SKIPPED);
                   printMessage(PLAN_HEADING);
                   return previewDeleteAgents('agent');
                 },

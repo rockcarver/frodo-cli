@@ -892,23 +892,6 @@ exports[`frodo agent describe "frodo agent describe --json": should describe all
       "name": "OAuth2 Remote Consent Service",
       "collection": true
     }
-  },
-  {
-    "_id": "test software publisher",
-    "_rev": "1510799304",
-    "publicKeyLocation": "jwks_uri",
-    "jwksCacheTimeout": 3600000,
-    "softwareStatementSigningAlgorithm": "RS256",
-    "jwkSet": null,
-    "issuer": null,
-    "jwkStoreCacheMissCacheTime": 60000,
-    "jwksUri": null,
-    "agentgroup": null,
-    "_type": {
-      "_id": "SoftwarePublisher",
-      "name": "OAuth2 Software Publisher",
-      "collection": true
-    }
   }
 ]
 "
@@ -923,17 +906,16 @@ Agent not found: banking-assistant
 exports[`frodo agent describe "frodo agent describe -i banking-assistant --json": should fail, because the agent commands do not find an AI agent any more 2`] = `1`;
 
 exports[`frodo agent describe "frodo agent describe": should describe all agents in table format 1`] = `
-"Agent Id               │Status  │Agent Type                   
-cdsso-ig-agent         │Active  │Identity Gateway Agents      
-frodo-test-ig-agent    │Inactive│Identity Gateway Agents      
-frodo-test-ig-agent2   │Inactive│Identity Gateway Agents      
-frodo-test-java-agent  │Inactive│J2EE Agents                  
-frodo-test-java-agent2 │Inactive│J2EE Agents                  
-frodo-test-web-agent   │Inactive│Web Agents                   
-frodo-test-web-agent2  │Inactive│Web Agents                   
-ig-agent               │Active  │Identity Gateway Agents      
-my-policy-agent        │Active  │Policy Agents                
-test                   │Unknown │OAuth2 Remote Consent Service
-test software publisher│Unknown │OAuth2 Software Publisher    
+"Agent Id              │Status  │Agent Type                   
+cdsso-ig-agent        │Active  │Identity Gateway Agents      
+frodo-test-ig-agent   │Inactive│Identity Gateway Agents      
+frodo-test-ig-agent2  │Inactive│Identity Gateway Agents      
+frodo-test-java-agent │Inactive│J2EE Agents                  
+frodo-test-java-agent2│Inactive│J2EE Agents                  
+frodo-test-web-agent  │Inactive│Web Agents                   
+frodo-test-web-agent2 │Inactive│Web Agents                   
+ig-agent              │Active  │Identity Gateway Agents      
+my-policy-agent       │Active  │Policy Agents                
+test                  │Unknown │OAuth2 Remote Consent Service
 "
 `;

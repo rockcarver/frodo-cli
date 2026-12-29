@@ -5,6 +5,19 @@ exports[`CLI help interface for 'config import' should be expected english 1`] =
 
 Import the full configuration from JSON.
 
+The configuration objects of Identity Management are written as they are, so
+what one holds a list of is deleted where the import lacks it: the managed
+object types of "managed", the connector mappings of "sync", the themes of
+"ui/themerealm", the versions of the terms and conditions of
+"selfservice.terms", the security questions of "selfservice.kba", the connector
+servers, clients and groups of "provisioner.openicf.connectorinfoprovider", and
+the organization privileges of "privilegeAssignments", "privileges" and
+"<realm>OrgPrivileges". The import of IGA workflows also removes the request
+form assignments to workflow nodes that are gone after it. When the import would
+delete something, a terminal is asked first, before anything is sent, and the
+answer no sends nothing; without a terminal the command refuses, sends nothing
+and exits with code 1 (-y goes ahead without asking).
+
 Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
 does not exist, comments included: it can stop AM from starting. The command
 refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See
@@ -53,6 +66,11 @@ Options:
                            deployments only).
   --clean                  Delete the existing service(s) before importing them
                            again. A terminal is asked first (see -y).
+  -d, --dry-run            Send nothing and ask nothing: show what the import
+                           would delete of the lists above, and which request
+                           form assignments it would remove. It does not look at
+                           anything else that the import holds. --clean deletes
+                           nothing with it.
   --default                Import all scripts including the default scripts.
   --dynamic                Import only dynamic configuration: everything that is
                            not static, which is what an environment promotion
@@ -89,8 +107,10 @@ Options:
                            like). With --dynamic it imports both, which is also
                            what happens without either.
   -y, --yes                Do not ask for confirmation before --clean deletes
-                           services. Required with --clean when there is no
-                           terminal.
+                           services, or before the import deletes what it lacks
+                           of the lists above, which is asked only when there is
+                           something to delete. Without a terminal a command
+                           that would ask is refused unless -y or -d is given.
   -h, --help               Help
   -hh, --help-more         Help with all options.
   -hhh, --help-all         Help with all options, environment variables, and

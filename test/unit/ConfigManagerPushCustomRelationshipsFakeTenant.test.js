@@ -175,7 +175,10 @@ suite(
       });
     }
 
-    const push = (...args) => runCli(['push', 'managed-objects', ...args]);
+    // -y: the tenant holds a type that the trees lack, and the question before its deletion is pinned in
+    // ConfigManagerManagedObjectsGuardFakeTenant.test.js; -y has no effect with -i
+    const push = (...args) =>
+      runCli(['push', 'managed-objects', '-y', ...args]);
     const pull = (...args) => runCli(['pull', 'managed-objects', ...args]);
 
     const write = (files, folder = work) => {
