@@ -977,18 +977,36 @@ function printGoneRecords(records: SecurityScanReport['gone']): void {
 }
 
 /**
- * The days on which findings of a report rise, the next one first, and how to see them as they will be then.
+ * The days on which findings of a report rise, the next one first, and how to see them as they will be then. Only
+ * checks of cryptography follow dates. The dates of the default profile are those of a standard, which its title
+ * names; another profile has dates of its own, so no standard is named then.
  */
-function printUpcoming(report: SecurityScanReport): void {
+function printDeadlines(report: SecurityScanReport): void {
   const steps = report.upcoming;
   if (!steps.length) return;
-  const next = steps[0].on;
-  for (const step of steps)
-    printMessage(
-      `  ${step.on === next ? 'Next' : 'Later'}: ${step.findings} ${step.findings === 1 ? 'finding rises' : 'findings rise'} to ${step.risk} on ${step.on}`,
-      'data'
+  const standard =
+    report.profile.id === DefaultSecurityProfileId
+      ? ` (${report.profile.title.replace(/ transition dates$/, '')})`
+      : '';
+  // "55 findings become medium on <day>, high on <day>" speaks of the same findings twice: only when the second
+  // count is the first one again and no finding first rises on the second day
+  const sameAgain =
+    steps.length === 2 &&
+    steps[0].findings === steps[1].findings &&
+    !report.findings.some(
+      (finding) => finding.schedule?.next?.on === steps[1].on
     );
-  if (!report.preview) printMessage(`  Preview: --as-of ${next}`, 'data');
+  const deadlines = steps.map((step, index) => {
+    const deadline = `${step.risk} on ${step.on}`;
+    if (index && sameAgain) return deadline;
+    return `${step.findings} ${step.findings === 1 ? 'finding becomes' : 'findings become'} ${deadline}`;
+  });
+  printMessage(
+    `  Cryptography deadlines${standard}: ${deadlines.join(', ')}`,
+    'data'
+  );
+  if (!report.preview)
+    printMessage(`  Preview: --as-of ${steps[0].on}`, 'data');
 }
 
 /**
@@ -1004,13 +1022,14 @@ function printScanReport(
   const path = oneLine(report.environment.realms.join(', '));
   const inRealm = !isNoRealmReport(report);
   printMessage(
-    c.realmHeading(`Security scan: ${inRealm ? path : noRealmTitle(report)}`),
+    c.realmHeading(
+      `Security scan: ${inRealm ? path : noRealmTitle(report)}, evaluated ${report.evaluatedOn}${report.preview ? ' (a preview: nothing is written)' : ''}`
+    ),
     'data'
   );
-  printMessage(
-    `  Profile ${report.profile.id}, evaluated ${report.evaluatedOn}${report.preview ? ' (a preview: nothing is written)' : ''}`,
-    'data'
-  );
+  // the default profile says nothing about most checks, so only another one is named
+  if (report.profile.id !== DefaultSecurityProfileId)
+    printMessage(`  Profile: ${oneLine(report.profile.id)}`, 'data');
   printMessage(
     `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
     'data'
@@ -1056,7 +1075,7 @@ function printScanReport(
       'data'
     );
   }
-  printUpcoming(report);
+  printDeadlines(report);
 
   const groups = new Map<string, SecurityComparedFinding[]>();
   for (const finding of report.findings) {

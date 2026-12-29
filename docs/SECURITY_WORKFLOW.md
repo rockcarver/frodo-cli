@@ -161,7 +161,7 @@ A first scan works: without a baseline it reports every finding as `new`, and th
 - Each realm prints a line `Outcome:` with the counts, then the findings grouped by check: a heading with the name of the check, the id of the check in parentheses and the number of findings, and under it one line per finding with its id, risk and status. Under the line of a `critical` journey finding, a `path:` line names the nodes that the finding rests on, in order, each with the outcome by which the path leaves it (the default `outcome` of a node that has no other is left out); a long path leaves out only steps with an ordinary outcome (`true`, `outcome`, `success`), never one with another outcome, and says how to see the whole of it. When something is new or reopened, a last line says how to describe a finding. A scan without a realm ends with `Overall scan result`, which adds up every realm.
 
   ```text
-  Security scan: /alpha
+  Security scan: /alpha, evaluated 2026-01-15
     Outcome: 2 finding(s), 2 new, 0 reopened, 0 resolved
     ...
   Account lockout disabled (authn.lockout-disabled) — 1 finding
@@ -316,7 +316,14 @@ A **profile** says which checks run, their risk, the policy values and the dates
 | `nist` | `info` today, `medium` from 2031-01-01 and `high` from 2036-01-01, the days of NIST IR 8547. |
 | `pqc-strict` | Nowhere less strict than `nist`: transport and encryption are `high` now; signatures `medium` now and `high` from 2031-01-01. |
 
-A check that follows dates names a schedule (`transport`, `signatures` or `encryption`), and the profile holds the steps of it. `frodo security check list` shows the risk of today and the next step, `describe` shows it in the `Risk` row (`INFO (medium from 2031-01-01)`), and a scan says how many findings rise on each later day (`Next: 12 findings rise to medium on 2031-01-01`).
+A check that follows dates names a schedule (`transport`, `signatures` or `encryption`), and the profile holds the steps of it. `frodo security check list` shows the risk of today and the next step, `describe` shows it in the `Risk` row (`INFO (medium from 2031-01-01)`), and a scan says in one line how many findings rise on each later day, with `Preview: --as-of` and the first of those days under it:
+
+```text
+  Cryptography deadlines (NIST IR 8547): 12 findings become medium on 2031-01-01, high on 2036-01-01
+  Preview: --as-of 2031-01-01
+```
+
+The count is left out of the second day only when the same findings rise on it as on the first; else each day has its own, such as `15 findings become high on 2036-01-01`. The line names the standard only under `nist`; a scan with another profile says `Profile: <name>` under its heading. A report with no finding that follows a date has neither of the two lines.
 
 ```console
 $ frodo security profile list
@@ -324,7 +331,7 @@ $ frodo security profile describe -i pqc-strict
 $ frodo security scan --profile pqc-strict matrix
 ```
 
-**Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A scan and `check list` name the profile, and every other output names one that is not `nist`; a run warns about every check that the profile lowers below `nist` or does not run.
+**Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. `check list` and `check status` name the profile; every other printed output, that of a scan among them, names it only when it is not `nist` (the `--json` report of a scan always holds it). A run warns about every check that the profile lowers below `nist` or does not run.
 
 **Policy values.** A threshold or a list of the policy that is loosened drops findings, so a run warns about every value that the profile or the policy file (`--policy`, else `.frodo/security-scan/policy.json`) sets differently from the default, and names it: `WARNING profile matrix.payments sets policy crypto.minRsaBits to 3072, which is not the default`. A stricter value is named too. Keys of your own, under the namespace of a layer, have no default and are not named.
 

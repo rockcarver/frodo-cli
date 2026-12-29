@@ -320,12 +320,137 @@ describe('the profile of a run', () => {
 });
 
 describe('dated risks', () => {
-  it('a scan names the profile and the day, what rises and how to preview it', async () => {
+  /** A layer of checks of a person that follow dates, each over the provider settings that the bundled check reads. */
+  const datedLayer = (...checks) =>
+    write('dated.json', {
+      schema: 1,
+      catalogue: 'unit-dated',
+      namespace: 'acme',
+      checks: checks.map(([id, schedule, risk]) => ({
+        id,
+        family: 'XDT',
+        title: id,
+        schedule,
+        risk,
+        requires: { lib: '5.0.0-98' },
+        applies: { deployments: ['cloud'] },
+        read: 'oauth2-provider',
+        evaluate: {
+          type: 'property',
+          path: 'coreOAuth2Config.statelessTokensEnabled',
+          op: 'eq',
+          value: true,
+        },
+        subject: { type: 'oauth2-provider', id: '{realm}' },
+        evidence: ['coreOAuth2Config.statelessTokensEnabled'],
+        mitigation: [
+          {
+            level: 1,
+            strategy: 'manual',
+            summary: 'Review the provider settings.',
+            script: [],
+            reversible: true,
+            manual: { console: 'Realm > Services > OAuth2 Provider' },
+          },
+        ],
+      })),
+    });
+
+  /** The lines of the summary of a report that say what it was judged by and what rises. */
+  const summary = () =>
+    stdout()
+      .split('\n')
+      .filter((line) =>
+        /^Security scan: |^  (Profile|Cryptography|Preview|Next|Later)/.test(
+          line
+        )
+      );
+
+  it('a scan says the day, when the cryptography findings rise by which standard, and how to preview it', async () => {
     await scanSecurity(options());
-    expect(stdout()).toContain(`  Profile nist, evaluated ${TODAY}\n`);
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      `  Cryptography deadlines (NIST IR 8547): 1 finding becomes medium on ${FIRST_STEP}, high on 2036-01-01`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
+  });
+
+  it('names a profile that is not the default one, and then no standard', async () => {
+    await scanSecurity(options({ profile: 'pqc-strict' }));
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      '  Profile: pqc-strict',
+      `  Cryptography deadlines: 1 finding becomes high on ${FIRST_STEP}`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
+    expect(stdout()).not.toContain('NIST');
+    inFolder(profile({ schedules: {} }));
+    write('config.json', { profile: 'acme.strict' });
+    clear();
+    await scanSecurity(options());
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      '  Profile: acme.strict',
+      `  Cryptography deadlines: 1 finding becomes medium on ${FIRST_STEP}, high on 2036-01-01`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
+  });
+
+  it('has no deadlines line when no finding follows a date', async () => {
+    await scanSecurity(options({ checks: [LOCKOUT] }));
+    expect(stdout()).toContain('1 finding(s)');
+    expect(summary()).toEqual([`Security scan: /alpha, evaluated ${TODAY}`]);
+  });
+
+  it('leaves the count out of the later day only when the same findings rise on it', async () => {
+    const run = (checks) =>
+      options({
+        catalogue: ['dated.json'],
+        checks: [DATED, ...checks],
+      });
+    datedLayer(['acme.second', 'signatures', 'info']);
+    await scanSecurity(run(['acme.second']));
     expect(stdout()).toContain(
-      `  Next: 1 finding rises to medium on ${FIRST_STEP}\n  Later: 1 finding rises to high on 2036-01-01\n  Preview: --as-of ${FIRST_STEP}`
+      `deadlines (NIST IR 8547): 2 findings become medium on ${FIRST_STEP}, high on 2036-01-01\n`
     );
+
+    // medium already today: it rises on the later day alone
+    datedLayer(['acme.already-medium', 'signatures', 'medium']);
+    clear();
+    await scanSecurity(run(['acme.already-medium']));
+    expect(stdout()).toContain(
+      `deadlines (NIST IR 8547): 1 finding becomes medium on ${FIRST_STEP}, 2 findings become high on 2036-01-01\n`
+    );
+
+    // as many findings on each day, and not the same ones
+    datedLayer(['acme.sealed', 'encryption', 'info']);
+    inFolder(
+      profile({
+        schedules: {
+          signatures: [
+            { risk: 'info' },
+            { from: FIRST_STEP, risk: 'medium' },
+          ],
+          encryption: [{ risk: 'info' }, { from: '2036-01-01', risk: 'high' }],
+        },
+      })
+    );
+    clear();
+    await scanSecurity({ ...run(['acme.sealed']), profile: 'acme.strict' });
+    expect(stdout()).toContain(
+      `deadlines: 1 finding becomes medium on ${FIRST_STEP}, 1 finding becomes high on 2036-01-01\n`
+    );
+  });
+
+  it('baseline diff shows the same summary as a scan', async () => {
+    await createSecurityBaseline(options());
+    clear();
+    await diffSecurityBaseline(options());
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${TODAY}`,
+      `  Cryptography deadlines (NIST IR 8547): 1 finding becomes medium on ${FIRST_STEP}, high on 2036-01-01`,
+      `  Preview: --as-of ${FIRST_STEP}`,
+    ]);
   });
 
   it('--as-of previews a later day: its risks, its exit code, and nothing to write', async () => {
@@ -337,11 +462,11 @@ describe('dated risks', () => {
     expect((await scanned({ failOn: 'medium' })).code).toBe(0);
     clear();
     await scanSecurity(options({ asOf: FIRST_STEP }));
-    expect(stdout()).toContain(
-      `Profile nist, evaluated ${FIRST_STEP} (a preview: nothing is written)`
-    );
     // there is nothing to preview from a preview
-    expect(stdout()).not.toContain('Preview: --as-of');
+    expect(summary()).toEqual([
+      `Security scan: /alpha, evaluated ${FIRST_STEP} (a preview: nothing is written)`,
+      '  Cryptography deadlines (NIST IR 8547): 1 finding becomes high on 2036-01-01',
+    ]);
   });
 
   it.each([['2020-01-01'], ['tomorrow']])(
@@ -458,9 +583,12 @@ describe('what belongs to no realm', () => {
 
   it('is headed as no realm and counted in the overall result', async () => {
     await scanSecurity(everywhere());
-    expect(stdout()).toContain(
-      'Security scan: no realm (IDM, Cloud Environment)'
+    const outside = stdout().slice(stdout().indexOf('Security scan: no realm'));
+    expect(outside).toContain(
+      `Security scan: no realm (IDM, Cloud Environment), evaluated ${TODAY}\n  Outcome: `
     );
+    // no finding of what has no realm follows a date
+    expect(outside).not.toContain('deadlines');
     expect(stdout()).toContain(
       'Realms scanned: 2/2; findings: 4 (4 new, 0 reopened, 0 resolved), 2 of them with no realm; incomplete coverage: 0 realm(s)'
     );
