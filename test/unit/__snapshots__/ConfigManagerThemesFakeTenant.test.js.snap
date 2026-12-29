@@ -5328,7 +5328,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: a theme is named in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Theme named 'Zion' not found in the themes of realm '/'.",
+The root realm of an Identity Cloud tenant has no themes, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -8104,7 +8104,8 @@ exports[`config pull and push of themes against a fake tenant themes push: the r
 
 exports[`config pull and push of themes against a fake tenant themes push: the root realm of a Cloud tenant is named, and has no folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no themes, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -8112,7 +8113,7 @@ exports[`config pull and push of themes against a fake tenant themes push: the r
 exports[`config pull and push of themes against a fake tenant themes push: the root realm of a Cloud tenant is named, and has no folder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -8134,7 +8135,8 @@ exports[`config pull and push of themes against a fake tenant themes push: the r
 
 exports[`config pull and push of themes against a fake tenant themes push: the root realm of a Cloud tenant is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no themes, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -8142,7 +8144,7 @@ exports[`config pull and push of themes against a fake tenant themes push: the r
 exports[`config pull and push of themes against a fake tenant themes push: the root realm of a Cloud tenant is named: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

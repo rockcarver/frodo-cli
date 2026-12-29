@@ -3,7 +3,7 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportOrgPrivileges } from '../../../ops/configManager/FrConfigOrgPrivilegesOps';
-import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
+import { refusesRootRealmOrgPrivileges } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { DRY_RUN_CHANGE_HELP } from '../../../utils/operation/PlanHeading';
@@ -91,10 +91,8 @@ export default function setup() {
         return;
       }
       const pushedTo = realmOfRun(command, realm);
-      // the global assignments are of no realm, so they can be pushed whatever the realm
       if (
-        options.orgPrivilegesId !== 'privilegeAssignments' &&
-        refusesRootRealmOfCloud(pushedTo, 'organization privileges of its own')
+        await refusesRootRealmOrgPrivileges(pushedTo, options.orgPrivilegesId)
       ) {
         process.exitCode = 1;
         return;

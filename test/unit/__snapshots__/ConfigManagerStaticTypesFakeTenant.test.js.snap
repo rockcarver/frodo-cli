@@ -3926,7 +3926,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds its file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no authentication settings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -3934,7 +3935,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds its file: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -3947,7 +3948,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds no file for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no authentication settings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -3955,7 +3957,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds no file for it: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4036,7 +4038,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the root realm is named and the tree holds its file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no authentication settings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -4044,7 +4047,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the root realm is named and the tree holds its file: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4057,7 +4060,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the root realm is named and the tree holds no file for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no authentication settings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -4065,7 +4069,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the root realm is named and the tree holds no file for it: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -4146,7 +4150,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the root realm is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no authentication settings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -4154,7 +4159,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the root realm is named: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -19793,11 +19798,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm is named root and the tree holds its file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy
-Error importing password policies
-There is no file realms/root/password-policy/user-password-policy.json for the realm root.
-1 of 1 realm failed:
-  - root: There is no file realms/root/password-policy/user-password-policy.json for the realm root.",
+The root realm of an Identity Cloud tenant has no password policies, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -19819,8 +19820,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the realm is named root and the tree holds no file for it: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy
-There is no password policy file for realm 'root': expected 'realms/root/password-policy/root_user-password-policy.json'.",
+The root realm of an Identity Cloud tenant has no password policies, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -19841,7 +19841,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the root realm is named and the tree holds its file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy",
+The root realm of an Identity Cloud tenant has no password policies, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -19849,7 +19849,7 @@ Updating password policy",
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the root realm is named and the tree holds its file: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -19863,7 +19863,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the root realm is named and the tree holds no file for it: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy",
+The root realm of an Identity Cloud tenant has no password policies, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -19871,7 +19871,7 @@ Updating password policy",
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the root realm is named and the tree holds no file for it: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -22842,7 +22842,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds its folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Secret mapping 'esv-zion' not found.",
+The root realm of an Identity Cloud tenant has no secret mappings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -22863,7 +22863,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds no folder for it: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Secret mapping 'esv-zion' not found.",
+The root realm of an Identity Cloud tenant has no secret mappings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -24871,29 +24871,18 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm is named root and the tree holds its folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no secret mappings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm is named root and the tree holds its folder: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/root/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
-        "_id": "esv-zion",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-zion",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/root/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
     "realms/root/secret-mappings/esv-zion.json",
@@ -24905,7 +24894,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm is named root and the tree holds no folder for it: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-There is no secret-mappings folder for realm 'root': expected 'realms/root/secret-mappings/'.",
+The root realm of an Identity Cloud tenant has no secret mappings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -24954,7 +24943,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds its folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no secret mappings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -24962,7 +24952,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds its folder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -24975,7 +24965,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds no folder for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no secret mappings, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.",
   "stdout": "",
 }
 `;
@@ -24983,7 +24974,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds no folder for it: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

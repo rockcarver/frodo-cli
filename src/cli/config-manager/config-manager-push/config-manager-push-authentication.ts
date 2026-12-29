@@ -2,6 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportAuthentication } from '../../../ops/configManager/FrConfigAuthenticationOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
@@ -48,6 +49,15 @@ export default function setup() {
         command
       );
       if (await getTokens(false, true, deploymentTypes)) {
+        if (
+          refusesRootRealmOfCloud(
+            realmOfRun(command, realm),
+            'authentication settings'
+          )
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage('Importing config entity authentication');
         const outcome = await configManagerImportAuthentication(
           realmOfRun(command, realm),

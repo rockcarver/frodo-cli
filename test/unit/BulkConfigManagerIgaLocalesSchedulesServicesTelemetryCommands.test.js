@@ -72,6 +72,10 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
+// the realm checks of the commands are proven against a fake tenant (ConfigRealmArgumentFakeTenant)
+jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
+  refusesRootRealmOfCloud: () => false,
+}));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
   printMessage,

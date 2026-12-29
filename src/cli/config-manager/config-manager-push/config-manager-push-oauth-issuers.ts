@@ -1,5 +1,6 @@
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { configManagerImportTrustedJwtIssuers } from '../../../ops/OAuth2TrustedJwtIssuerConfigOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import {
@@ -67,6 +68,15 @@ export default function setup() {
       );
 
       if (await getTokens()) {
+        if (
+          refusesRootRealmOfCloud(
+            realmOfRun(command, realm),
+            'trusted JWT issuers'
+          )
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           options.issuerId
             ? `Importing trusted JWT issuer "${options.issuerId}".`

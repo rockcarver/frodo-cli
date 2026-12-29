@@ -9,6 +9,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import {
   realmsToTellApart,
+  refusesRootRealmOfCloud,
   refusesUnknownRealm,
 } from '../ops/configManager/RealmRefusal';
 import type { ReplacementGuard } from '../ops/ReplacementGuard';
@@ -402,6 +403,18 @@ export async function configManagerImportRaw(
       .filter((file) => isSelected(file.path))
       .map((file) => rawPathOf(file.path));
     if (await refusesUnknownRealm(onlyRealm, selectedPaths, tenantRealms)) {
+      return false;
+    }
+    // the paths of the root realm and of no realm are pushed for it; with neither, a run for the root realm of a Cloud
+    // tenant would push nothing and succeed
+    if (
+      !path &&
+      selectedPaths.length > 0 &&
+      selectedPaths.every((selected) =>
+        isPathOfOtherRealm(selected, onlyRealm, tenantRealms)
+      ) &&
+      refusesRootRealmOfCloud(onlyRealm, 'raw config in this folder')
+    ) {
       return false;
     }
 
