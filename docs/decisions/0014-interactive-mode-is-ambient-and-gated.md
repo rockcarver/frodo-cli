@@ -30,3 +30,11 @@ On a terminal, frodo fills gaps conversationally instead of failing with usage e
 - Measured: the gate is one pure function (`canPrompt()`), with four conditions as above, covered by `PromptGateState.test.ts`.
 - Because the e2e harness spawns with a terminal attached, an `isTTY`-only gate would hang tests; `FRODO_TEST=1` is part of the gate for that reason.
 - A new surface that can prompt calls the gate; it does not read `isTTY` itself.
+
+## Known deviations
+
+### Deviation 1
+
+- date: 2026-12-28
+- case: pull 1890
+- reason: With `FRODO_NO_PROMPT` or `--no-prompt`, a command no longer goes on from a service account or a browser session to a user login, and a login that needs the code of a second factor fails (rockcarver/frodo-cli#1898), so a run can fail where the CLI before the interactive mode went on. The record says that outside the gate the behaviour is byte-identical to that CLI. The rule is record 0080.

@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-27
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
@@ -9,6 +9,7 @@ applies-to:
   - src/utils/ConfigTreePath.ts
   - src/ops/**
   - src/configManagerOps/**
+seal: sha256-g1:e5d8faaf845c00883dcca34685fb7070ce28e8201e0cef64d8bc753060fa2d39
 ---
 
 # Exports, pulls and pushes stay inside their folder, and follow no link out of it
@@ -19,11 +20,11 @@ applies-to:
 
 ## Decision
 
-- **An export writes nothing outside its folder,** whatever the names of the tenant are: a name becomes one file or folder name.
+- **An export writes no file outside its folder,** whatever the names of the tenant are: a name becomes one file or folder name.
 - **An export is not written through a link.** Every file that the command line writes with a writer of the library goes through `src/utils/configtree/ExportFiles.ts`. It refuses a link at the place of the file, wherever it leads, and a folder link below the export folder that leads out. The export folder itself may be a link, and the paths that the system makes (`/dev/`, `/proc/`) are taken.
 - **A pull that writes a file set** replaces a link at the place of a file with the file, and fails the files below a folder link that leads out.
 - **An import reads a referenced file only inside** the folder of the file that holds the `file://` reference, after links are followed (`getExtractedData`).
-- **A push of a file set follows a link only inside its folder.** It reads through the file-set reader. A link that leads out, nowhere or round in a loop is refused and named, never taken for something that is not there.
+- **A push follows a link only inside its folder, and so does an import of a folder (`-A`).** A push of a file set reads through the file-set reader. A link that leads out, nowhere or round in a loop is refused and named, never taken for something that is not there.
 - **New code that writes or reads a file that data names** uses these functions.
 
 ## Consequences

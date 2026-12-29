@@ -36,6 +36,14 @@ On 2026-10-24 and 2026-10-28, records 0030 and 0034 tied the rule for prompts to
 - A change to a command between releases is governed by record 0048. Reviewers and gates do not cite this record for it.
 - `docs/INTERACTIVE-COMMANDS.md` states the same rules.
 
+## Known deviations
+
+### Deviation 1
+
+- date: 2026-12-28
+- case: pull 1890
+- reason: With `--no-prompt` or `FRODO_NO_PROMPT`, a command no longer goes on from a service account or a browser session to a user login, and reads no code of a second factor (rockcarver/frodo-cli#1898). The record says that with prompting off, output, errors and exit codes are those of the command without the framework. The rule is record 0080.
+
 ## Alternatives considered
 
 - Keep record 0030 and add a note that narrows it: accepted records are not edited, and the note would leave the version wording in place.

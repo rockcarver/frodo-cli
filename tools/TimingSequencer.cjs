@@ -2,7 +2,7 @@
 /**
  * A Jest test sequencer that splits the suites over the shards of
  * `jest --shard=i/N` by how long they take, instead of by the hash of their
- * path (Jest's default). The CI `Test` job runs four shards in parallel, one
+ * path (Jest's default). The CI `Test` job runs its shards in parallel, one
  * runner each, so the slowest shard sets the wall time of every pull request;
  * a handful of suites of 100 to 370 seconds decide that, and the hash split
  * cannot see them.
