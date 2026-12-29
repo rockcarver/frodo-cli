@@ -110,8 +110,12 @@ otherwise stays where it is until something else moves it.
 
 - `package.json` is not changed and nothing is forced, so the exact pin of
   `@rockcarver/frodo-lib` stays. A version that came to `main` within the last 7
-  days is left as it is, so that it is not moved back. A new version that is
-  younger than 7 days fails the run.
+  days is not updated by name and is never moved back. A new version that is
+  younger than 7 days is never proposed. npm exempts a held package from the age
+  limit by name, so it can take a young version where it resolves that name
+  anew. The script then runs npm again with the limit applied to that package.
+  The run fails when a young version is left, or when a held version would be
+  moved back or dropped.
 - The branch is pushed and the pull request opened with `FRODO_CI_PAT`, because
   what `GITHUB_TOKEN` pushes starts no checks. The token needs
   `Contents` and `Pull requests` (read and write). Only the job that runs no
@@ -781,9 +785,10 @@ After a successful release + npm publish, the `homebrew-formula-update` job
 regenerates the Homebrew tap formulas (`frodo-cli` and `frodo-cli-next`) and
 pushes them to `rockcarver/homebrew-frodo-cli` (via the org-wide
 `FRODO_CI_PAT` PAT — the same fine-grained token (Contents: read/write on
-`frodo-cli`, `frodo-lib`, `homebrew-frodo-cli`, stored as an organization
-secret with selected-repository visibility) that the Release jobs use to
-push their release commits).
+`frodo-cli`, `frodo-lib`, `homebrew-frodo-cli`, and Pull requests: read/write
+for the [lockfile refresh](#lockfile-refresh-scheduled), stored as an
+organization secret with selected-repository visibility) that the Release jobs
+use to push their release commits).
 
 The formulas install **prebuilt release binaries** (not source builds):
 each formula carries per-OS/arch `url` + `sha256` blocks pointing at the
