@@ -2,7 +2,10 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { parseHeaderOverrides } from '../../ops/ConnectionProfileOps';
+import {
+  headerOverridesToRemove,
+  parseHeaderOverrides,
+} from '../../ops/ConnectionProfileOps';
 import type { CredentialOverrideType } from '../../utils/interactive/ConnectionProfilePickers';
 import { positionalValue } from '../../utils/interactive/PositionalArgs';
 import { markSecret } from '../../utils/interactive/SecretOptions';
@@ -67,7 +70,7 @@ export default function setup() {
       markSecret(
         new Option(
           '--authentication-header-overrides <headers>',
-          'Map of headers: \'{"host":"am.example.com:8081"}\'. These headers are sent with all requests. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown.'
+          'Map of headers: \'{"host":"am.example.com:8081"}\'. These headers are sent with all requests. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown. \'{}\' removes the saved ones.'
         )
       )
     )
@@ -75,7 +78,7 @@ export default function setup() {
       markSecret(
         new Option(
           '--configuration-header-overrides <headers>',
-          'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown.'
+          'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests. The values are secrets: they are stored encrypted in the connection profile and masked wherever the command is shown. \'{}\' removes the saved ones.'
         )
       )
     )
@@ -210,7 +213,9 @@ export default function setup() {
         !needValidate
       ) {
         try {
-          await saveConnectionProfile(state.getHost());
+          await saveConnectionProfile(state.getHost(), {
+            removeHeaderOverrides: headerOverridesToRemove(options),
+          });
           printMessage(`Saved connection profile ${state.getHost()}`);
         } catch (error) {
           printError(error);

@@ -129,7 +129,7 @@ export default function setup() {
           state.setLogApiKey(creds.api_key_id as string);
           state.setLogApiSecret(creds.api_key_secret as string);
           try {
-            await saveConnectionProfile(state.getHost());
+            await saveConnectionProfile(state.getHost(), { automatic: true });
           } catch (error) {
             printError(error);
           }
