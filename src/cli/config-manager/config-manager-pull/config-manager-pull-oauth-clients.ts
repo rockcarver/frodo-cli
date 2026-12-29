@@ -4,6 +4,10 @@ import * as s from '../../../help/SampleData';
 import { ownedObjectsHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import {
+  refusesFileWithoutRealm,
+  refusesRootRealmOfCloud,
+} from '../../../ops/configManager/RealmRefusal';
+import {
   CLIENT_SECRET_PULL_SENTENCE,
   KEY_SET_PULL_SENTENCE,
 } from '../../../utils/domain/PlaceholderValues';
@@ -30,7 +34,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        `A JSON file that lists the OAuth2 clients to pull for each realm, with overrides. ex: "${s.oauth2AgentsConfigFile}". Without it, every OAuth2 client of every realm is pulled. The realm argument narrows a pull without a file; with a file the realms of the file are pulled and the realm argument is not used. Cannot be used with -i.`
+        `A JSON file that lists the OAuth2 clients to pull for each realm, with overrides. ex: "${s.oauth2AgentsConfigFile}". Without it, every OAuth2 client of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used, and a file that lists nothing for the realm is refused. Cannot be used with -i.`
       )
         .argParser(refuseEmptySelector)
         .conflicts(['clientId'])
@@ -105,18 +109,26 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
+      const pulledFrom = realmOfRun(command, realm);
+      if (
+        options.configFile !== undefined &&
+        (refusesRootRealmOfCloud(pulledFrom, 'OAuth2 clients') ||
+          refusesFileWithoutRealm(options.configFile, pulledFrom))
+      ) {
+        process.exitCode = 1;
+        return;
+      }
       verboseMessage(
         options.clientId
           ? `Exporting OAuth2 client "${options.clientId}".`
           : 'Exporting OAuth2 clients.'
       );
-      // With a file the realms of the file are pulled and the realm is not used;
-      // without one, the realm narrows the pull (see configManagerExportOAuth2Agents).
+      // the realm narrows the pull, also with a config file (see the operation).
       const outcome = await configManagerExportOAuth2Agents(
         options.configFile ?? null,
         options.allowFailures,
         undefined,
-        realmOfRun(command, realm),
+        pulledFrom,
         options.clientId,
         'oauth-clients'
       );

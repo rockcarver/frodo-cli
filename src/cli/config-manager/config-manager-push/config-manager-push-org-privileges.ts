@@ -3,7 +3,9 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportOrgPrivileges } from '../../../ops/configManager/FrConfigOrgPrivilegesOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { DRY_RUN_CHANGE_HELP } from '../../../utils/operation/PlanHeading';
 import c from '../../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
@@ -28,7 +30,7 @@ export default function setup() {
   program
     .summary('Import organization privileges config.')
     .description(
-      'Import organization privileges config.\n\nEach file replaces its configuration, so the privilege assignments or privileges that it lacks are deleted: when the tenant holds such an assignment or privilege, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import organization privileges config.\n\nEach file replaces its configuration, so the privilege assignments or privileges that it lacks are deleted: when the tenant holds such an assignment or privilege, a terminal is asked first, before anything is sent, and the answer no sends nothing; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).\n\nA realm argument (or FRODO_REALM) limits the push to the configuration of that realm and the global privilege assignments; without one every configuration of the folder is pushed.'
     )
     .addOption(
       selectorOption(
@@ -51,6 +53,7 @@ export default function setup() {
     )
     .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
     .multiOp()
+    .usesRealm()
     .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
@@ -58,6 +61,10 @@ export default function setup() {
         `  Push the organization privileges of the folder ./config using a connection profile (-y: without being asked before assignments or privileges that the files lack are deleted):\n` +
         c.command(
           `  $ frodo config push org-privileges -D ./config -y ${s.connId}\n`
+        ) +
+        `  Push the organization privileges of one realm and the global privilege assignments:\n` +
+        c.command(
+          `  $ frodo config push org-privileges -D ./config -y ${s.connId} ${s.realm}\n`
         ) +
         `  ${ESV_OVERRIDE_EXAMPLE}\n` +
         c.command(
@@ -83,13 +90,23 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
+      const pushedTo = realmOfRun(command, realm);
+      // the global assignments are of no realm, so they can be pushed whatever the realm
+      if (
+        options.orgPrivilegesId !== 'privilegeAssignments' &&
+        refusesRootRealmOfCloud(pushedTo, 'organization privileges of its own')
+      ) {
+        process.exitCode = 1;
+        return;
+      }
       verboseMessage(
         `Importing organization privileges config for ${options.orgPrivilegesId || 'all realms'}`
       );
       const outcome = await configManagerImportOrgPrivileges(
         options.orgPrivilegesId,
         options.allowFailures,
-        { yes: options.yes, dryRun: options.dryRun }
+        { yes: options.yes, dryRun: options.dryRun },
+        pushedTo
       );
       if (options.dryRun) {
         printMessage('Dry run: nothing was sent.', 'info');

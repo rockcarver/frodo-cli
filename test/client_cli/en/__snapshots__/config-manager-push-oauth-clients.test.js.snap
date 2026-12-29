@@ -8,6 +8,9 @@ realms/<realm>/realm-config/agents/OAuth2Client/<id>.json that "pull
 oauth-clients" writes, from the working directory (-D). The agents that "push
 agents" handles are not pushed here.
 
+A realm argument (or FRODO_REALM) limits the push to that realm; without one
+every realm folder of the tree is pushed.
+
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
 from starting. The command refuses it as a failed item; --allow-unresolved-esv

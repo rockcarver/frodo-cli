@@ -1,6 +1,7 @@
 import { Option } from 'commander';
 import { configManagerImportRaw } from '../../../configManagerOps/FrConfigRawOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { DRY_RUN_CHANGE_HELP } from '../../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -11,7 +12,7 @@ export default function setup() {
   program
     .summary('Import raw configurations.')
     .description(
-      'Import raw configurations.\n\nEach configuration is written as its file holds it, so what the file of openidm/config/managed, sync, ui/themerealm, selfservice.terms, selfservice.kba, provisioner.openicf.connectorinfoprovider, privilegeAssignments, privileges or <realm>OrgPrivileges lacks of its list (managed object types, connector mappings, themes, terms and conditions versions, security questions, connector servers, organization privileges) is deleted: when the tenant holds something that a file would delete, a terminal is asked first, before anything is written, and the answer no sends nothing at all; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).'
+      'Import raw configurations.\n\nEach configuration is written as its file holds it, so what the file of openidm/config/managed, sync, ui/themerealm, selfservice.terms, selfservice.kba, provisioner.openicf.connectorinfoprovider, privilegeAssignments, privileges or <realm>OrgPrivileges lacks of its list (managed object types, connector mappings, themes, terms and conditions versions, security questions, connector servers, organization privileges) is deleted: when the tenant holds something that a file would delete, a terminal is asked first, before anything is written, and the answer no sends nothing at all; without a terminal the command refuses, sends nothing and exits with code 1 (-y goes ahead without asking).\n\nA realm argument (or FRODO_REALM) limits the push to the files whose path is of that realm (/am/json/realms/root/realms/<realm>/...) and of no realm; without one every file of the raw folder is pushed.'
     )
     .addOption(
       new Option(
@@ -39,6 +40,7 @@ export default function setup() {
     )
     .addHelpText('after', `\n${DRY_RUN_CHANGE_HELP}`)
     .multiOp()
+    .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
@@ -69,7 +71,8 @@ export default function setup() {
         options.path,
         options.stdin,
         options.allowFailures,
-        { yes: options.yes, dryRun: options.dryRun }
+        { yes: options.yes, dryRun: options.dryRun },
+        realmOfRun(command, realm)
       );
       if (!outcome) process.exitCode = 1;
     });

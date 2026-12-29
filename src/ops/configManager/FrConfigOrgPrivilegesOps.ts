@@ -1,6 +1,10 @@
-import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
+import { frodo, FrodoError, type FileSetReader } from '@rockcarver/frodo-lib';
 import { realmList } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
+import {
+  leftAloneRealmsMessage,
+  limitedRealm,
+} from '../../utils/configtree/RealmLimit';
 import { nameInFolder } from '../../utils/ConfigTreePath';
 import { isPrivilegesConfigId } from '../../utils/operation/ReplacedConfig';
 import { OperationRun } from '../../utils/OperationRun';
@@ -49,24 +53,37 @@ const PRIVILEGE_ASSIGNMENTS = 'privilegeAssignments';
 const namedRealm = (realm?: string): string | undefined =>
   realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
 
+/** The id of the configuration of a realm. */
+const idOfRealm = (realm: string): string =>
+  realm === '/' ? 'privileges' : `${realm}OrgPrivileges`;
+
 /**
  * The ids of the configurations that a push of the whole folder may write, as they have always been: the global privilege
  * assignments and the configuration of every realm that the tenant lists (`<realm>OrgPrivileges`, and `privileges` for the root
  * realm of a deployment that is not Identity Cloud, which has none). The library reads no list of realms for this type, so a
  * file of a realm that the tenant does not have would be written, and an IDM `PUT` creates the entity that is not there.
+ * With a realm that is given, only that realm's configuration (and the global assignments) may be written.
+ * @param {string} onlyRealm the realm that was given; default: every realm of the tenant
  * @return {Promise<Set<string>>} the ids
+ * @throws {FrodoError} if the realm that was given is not a realm of the tenant
  */
-async function idsOfTheTenant(): Promise<Set<string>> {
+async function idsOfTheTenant(onlyRealm?: string): Promise<Set<string>> {
   const realms = await realmList();
+  if (onlyRealm !== undefined && !realms.includes(onlyRealm)) {
+    throw new FrodoError(
+      `Realm '${printable(onlyRealm)}' is not a realm of the tenant.`
+    );
+  }
   return new Set([
     PRIVILEGE_ASSIGNMENTS,
     ...realms
+      .filter((realm) => onlyRealm === undefined || realm === onlyRealm)
       .filter(
         (realm) =>
           realm !== '/' ||
           frodo.state.getDeploymentType() !== CLOUD_DEPLOYMENT_TYPE_KEY
       )
-      .map((realm) => (realm === '/' ? 'privileges' : `${realm}OrgPrivileges`)),
+      .map(idOfRealm),
   ]);
 }
 
@@ -76,23 +93,76 @@ const isOfARealm = (id: unknown): id is string =>
   (id === 'privileges' || id.endsWith('OrgPrivileges'));
 
 /**
- * The choice of a push of the whole folder: every file is read but the file of a realm that the tenant does not have, which
- * says so in the verbose output and is never listed, so the library never reads it. A file that holds no id of a realm is left to
- * the library, which refuses it.
- * @param {Set<string>} ids the ids that the tenant owns
+ * Whether a named configuration is that of another realm than the one the run is limited to, which is said and refused:
+ * nothing of another realm is read or written.
+ * @param {string | undefined} name the configuration that is named, if any
+ * @param {string | undefined} onlyRealm the realm that was given, if any
+ * @return {boolean} true if the run must stop
+ */
+function isOfAnotherRealm(name?: string, onlyRealm?: string): boolean {
+  if (!name || onlyRealm === undefined) return false;
+  if (!isOfARealm(name) || name === idOfRealm(onlyRealm)) return false;
+  printMessage(
+    `Organization privileges configuration '${printable(name)}' is not of realm '${printable(onlyRealm)}', which was given.`,
+    'error'
+  );
+  return true;
+}
+
+/**
+ * The choice of a push of the whole folder: every file is read but the file of a realm that the push does not cover (a realm
+ * that the tenant does not have, or another realm than the one that is given), which says so in the verbose output and is
+ * never listed, so the library never reads it. A file that holds no id of a realm is left to the library, which refuses it.
+ * @param {Set<string>} ids the ids that the push may write
+ * @param {string} onlyRealm the realm that was given, if any
  * @return {(configuration: JsonObject) => { keep: boolean; found: boolean }} the choice
  */
 function onlyOfTheTenant(
-  ids: Set<string>
+  ids: Set<string>,
+  onlyRealm?: string
 ): (configuration: JsonObject) => { keep: boolean; found: boolean } {
   return (configuration) => {
     const id = configuration._id;
     if (!isOfARealm(id) || ids.has(id)) return { keep: true, found: false };
     verboseMessage(
-      `Skipping '${printable(id)}': it is not the configuration of a realm of the tenant, nothing to import.`
+      onlyRealm === undefined
+        ? `Skipping '${printable(id)}': it is not the configuration of a realm of the tenant, nothing to import.`
+        : `Skipping '${printable(id)}': it is not the configuration of realm '${printable(onlyRealm)}', nothing to import.`
     );
     return { keep: false, found: false };
   };
+}
+
+/**
+ * The realms whose configuration the folder holds and the push for one realm does not send. The configuration of the root
+ * realm is never one on Cloud, which has none. A file that cannot be read is left to the push, which says why.
+ * @param {FileSetReader} reader the reader that the push is given
+ * @param {Set<string>} ids the ids that the push may write
+ * @returns {Promise<string[]>} the realms, in the order of their names
+ */
+async function realmsOfFilesLeftAlone(
+  reader: FileSetReader,
+  ids: Set<string>
+): Promise<string[]> {
+  const cloud = frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY;
+  const realms = new Set<string>();
+  for (const entry of (await reader.listDirectory(ORG_PRIVILEGES_FOLDER)) ??
+    []) {
+    if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
+    let id: unknown;
+    try {
+      const content = await reader.readFile(
+        `${ORG_PRIVILEGES_FOLDER}/${entry.name}`
+      );
+      id = JSON.parse(String(content))?._id;
+    } catch {
+      continue;
+    }
+    if (!isOfARealm(id) || ids.has(id)) continue;
+    if (id !== 'privileges') realms.add(id.slice(0, -'OrgPrivileges'.length));
+    else if (!cloud) realms.add('/');
+  }
+  return [...realms].sort();
 }
 
 /** A file of the folder that the push would fail for, and why. */
@@ -170,17 +240,19 @@ async function writesOfFolder(
 /**
  * The `preflight` of the `org-privileges` step of `push all-static`: asked before the first step of the run writes.
  * @param {Pick<ReplacementGuard, 'yes'>} guard what the command line said
+ * @param {string} realm the one realm of the run; default: every realm
  * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
  */
 export async function guardPushOfAllOrgPrivileges(
-  guard: Pick<ReplacementGuard, 'yes'>
+  guard: Pick<ReplacementGuard, 'yes'>,
+  realm?: string
 ): Promise<boolean> {
   if (guard.yes) return true;
   try {
     const folder = await writesOfFolder(
       fsFileSetReader(frodo.utils.getWorkingDirectory()),
       undefined,
-      await idsOfTheTenant()
+      await idsOfTheTenant(limitedRealm(realm))
     );
     return (
       folder === undefined ||
@@ -194,10 +266,18 @@ export async function guardPushOfAllOrgPrivileges(
 
 /**
  * What `push all-static --dry-run` shows for the `org-privileges` step.
+ * @param {string} realm the one realm of the run; default: every realm
  * @returns {Promise<boolean>} true when the plan was shown and every file can be used
  */
-export function previewPushOfAllOrgPrivileges(): Promise<boolean> {
-  return configManagerImportOrgPrivileges(undefined, false, { dryRun: true });
+export function previewPushOfAllOrgPrivileges(
+  realm?: string
+): Promise<boolean> {
+  return configManagerImportOrgPrivileges(
+    undefined,
+    false,
+    { dryRun: true },
+    realm
+  );
 }
 
 /**
@@ -255,16 +335,21 @@ export async function configManagerExportOrgPrivileges(
  * or the one configuration that is named. A file has to hold the id of a configuration of the type (`privilegeAssignments`,
  * or one that ends in `OrgPrivileges`), and the name that is given is found by the `_id` that a file holds. Every file is
  * imported even when another one failed, and one summary names the failed ones. Each file replaces its configuration, so the
- * assignments or privileges that it lacks are deleted: with `guard` the command asks first, before anything is sent.
+ * assignments or privileges that it lacks are deleted: with `guard` the command asks first, before anything is sent. With a realm, the files of the configurations
+ * of other realms are left alone: the realm's configuration and the global privilege assignments are imported.
  * @param {string} name Optional id of the organization privileges configuration to import. All files when omitted.
  * @param {boolean} allowFailures True to succeed although some configurations could not be imported (the failures are still summarised)
- * @return {Promise<boolean>} False if the org-privileges folder is missing, the realms cannot be listed (a push of the whole folder), the named configuration has no file, or a file cannot be imported (unless failures are allowed), true otherwise
+ * @param {string} realm The one realm to import; default: every realm
+ * @return {Promise<boolean>} False if the org-privileges folder is missing, the realms cannot be listed (a push of the whole folder), the named configuration has no file or is of another realm than the one that is given, or a file cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportOrgPrivileges(
   name?: string,
   allowFailures: boolean = false,
-  guard?: ReplacementGuard
+  guard?: ReplacementGuard,
+  realm?: string
 ): Promise<boolean> {
+  const onlyRealm = limitedRealm(realm);
+  if (isOfAnotherRealm(name, onlyRealm)) return false;
   try {
     // `.` and `..` name no configuration: the words of a pull
     if (name) nameInFolder(name);
@@ -294,10 +379,23 @@ export async function configManagerImportOrgPrivileges(
         (await reader.listDirectory(ORG_PRIVILEGES_FOLDER)) !== undefined
       ) {
         try {
-          ofTheTenant = await idsOfTheTenant();
+          ofTheTenant = await idsOfTheTenant(onlyRealm);
         } catch (error) {
           listingFailure = { error };
           return [];
+        }
+        if (onlyRealm !== undefined) {
+          const leftAlone = await realmsOfFilesLeftAlone(reader, ofTheTenant);
+          if (leftAlone.length > 0) {
+            printMessage(
+              leftAloneRealmsMessage(
+                leftAlone,
+                onlyRealm,
+                'organization privileges'
+              ),
+              'info'
+            );
+          }
         }
       }
       if (guard && (guard.dryRun || !guard.yes)) {
@@ -323,7 +421,7 @@ export async function configManagerImportOrgPrivileges(
         reader,
         ORG_PRIVILEGES_FOLDER,
         name === undefined
-          ? ofTheTenant && onlyOfTheTenant(ofTheTenant)
+          ? ofTheTenant && onlyOfTheTenant(ofTheTenant, onlyRealm)
           : keepingAll(isNamed),
         seen,
         pushSurroundings().fill,

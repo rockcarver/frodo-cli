@@ -301,6 +301,37 @@ const everythingFileStep = (
     { configFile: { fileName, optional: false, absentMeansAll: true } }
   );
 
+/**
+ * The step of the raw configurations: like a {@link configFileStep} of `raw.json`, which may be absent, with the realm of the
+ * run, which limits the paths of the file that are pulled.
+ */
+const rawFileStep = (): StepRun =>
+  Object.assign(
+    (options: ConfigManagerAllOptions) =>
+      configFileStep(
+        'raw config',
+        'raw.json',
+        (file) =>
+          configManagerExportRaw(
+            file,
+            false,
+            undefined,
+            false,
+            undefined,
+            options.realm
+          ),
+        { optional: true }
+      )(options),
+    // what a step made by configFileStep says about itself, see withConfigFolderCheck
+    {
+      configFile: {
+        fileName: 'raw.json',
+        optional: true,
+        absentMeansAll: false,
+      },
+    }
+  );
+
 /** A deployment type, as the library names it. */
 type Deployment = ConfigTypeInfo['deployments'][number];
 
@@ -489,10 +520,17 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
   'org-privileges': staticSteps('org-privileges', {
     export: (options) =>
       configManagerExportOrgPrivileges(undefined, false, options.realm),
-    import: () => configManagerImportOrgPrivileges(),
+    import: (options) =>
+      configManagerImportOrgPrivileges(
+        undefined,
+        false,
+        undefined,
+        options.realm
+      ),
     reads: readsPaths('org-privileges'),
-    preflight: (options) => guardPushOfAllOrgPrivileges({ yes: options.yes }),
-    dryRun: () => previewPushOfAllOrgPrivileges(),
+    preflight: (options) =>
+      guardPushOfAllOrgPrivileges({ yes: options.yes }, options.realm),
+    dryRun: (options) => previewPushOfAllOrgPrivileges(options.realm),
   }),
   'password-policy': staticSteps('password-policy', {
     export: (options) => configManagerExportPasswordPolicy(options.realm),
@@ -743,12 +781,7 @@ export const OWN_STEPS: (TypeSteps & {
   {
     after: 'password-policy',
     deployments: ['cloud', 'forgeops', 'classic'],
-    all: step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
+    all: step('raw', rawFileStep()),
   },
 ];
 

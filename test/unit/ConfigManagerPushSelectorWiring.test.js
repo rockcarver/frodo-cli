@@ -246,6 +246,13 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete: jest.fn(),
   confirmBulkDelete: jest.fn(),
 }));
+// the realm checks of the commands are proven against a fake tenant (ConfigRealmArgumentFakeTenant)
+jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
+  refusesFileWithoutRealm: () => false,
+  refusesRootRealmOfCloud: () => false,
+  refusesUnknownRealm: async () => false,
+  realmsToTellApart: async () => [],
+}));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),

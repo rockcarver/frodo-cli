@@ -7,6 +7,10 @@ import {
   FrodoError,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
+import {
+  realmsToTellApart,
+  refusesUnknownRealm,
+} from '../ops/configManager/RealmRefusal';
 import type { ReplacementGuard } from '../ops/ReplacementGuard';
 import { causeOf } from '../utils/advice/ErrorCause';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
@@ -15,6 +19,10 @@ import {
   isPushApiVersion,
   type PushApiVersion,
 } from '../utils/configtree/PushApiVersion';
+import {
+  isPathOfOtherRealm,
+  limitedRealm,
+} from '../utils/configtree/RealmLimit';
 import { filesBelow, isThere } from '../utils/configtree/TreeLinks';
 import { pulledFilePath, PulledPaths } from '../utils/ConfigTreePath';
 import {
@@ -75,6 +83,7 @@ function itemsToPull(
  * @param {string} path the API path of the one item to export. When the file lists it, the item of the file is used with its overrides and push API version
  * @param {boolean} stdout True to print the configuration as JSON on standard output instead of writing files: the object itself for a path, one list in the order of the file otherwise
  * @param {PushApiVersion} pushApiVersion the push API version to record in the item of a path, which a later push sends
+ * @param {string} realm the one realm to export: an item of the list whose path is of another realm of AM is left out, and a path of another realm is refused; every item when omitted
  * @returns {boolean} True if each file was successfully exported. An item that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. A list that does not exist, cannot be parsed or is not a list is a failure.
  */
 export async function configManagerExportRaw(
@@ -82,9 +91,25 @@ export async function configManagerExportRaw(
   allowFailures: boolean = false,
   path?: string,
   stdout: boolean = false,
-  pushApiVersion?: PushApiVersion
+  pushApiVersion?: PushApiVersion,
+  realm?: string
 ): Promise<boolean> {
   try {
+    const onlyRealm = limitedRealm(realm);
+    if (
+      path !== undefined &&
+      isPathOfOtherRealm(
+        path,
+        onlyRealm,
+        await realmsToTellApart(onlyRealm, [path])
+      )
+    ) {
+      printMessage(
+        `The path '${path}' is not of realm '${onlyRealm}', which was given.`,
+        'error'
+      );
+      return false;
+    }
     let list: any[] | undefined;
     if (file !== undefined) {
       if (!fs.existsSync(file)) {
@@ -108,6 +133,22 @@ export async function configManagerExportRaw(
       return false;
     }
 
+    const items = itemsToPull(list, path, pushApiVersion);
+    // an item of another realm than the one that was given is not pulled
+    const paths = items.map((item) => item?.path ?? '');
+    const tenantRealms = await realmsToTellApart(onlyRealm, paths);
+    // a typed mistake would leave every path of a realm alone and succeed
+    if (await refusesUnknownRealm(onlyRealm, paths, tenantRealms)) return false;
+    const ofTheRun = items.filter(
+      (item) => !isPathOfOtherRealm(item?.path ?? '', onlyRealm, tenantRealms)
+    );
+    if (ofTheRun.length < items.length) {
+      printMessage(
+        `Only realm '${onlyRealm}' was asked for: ${items.length - ofTheRun.length} of the ${items.length} raw configurations of the list are of other realms and are not pulled.`,
+        'info'
+      );
+    }
+
     // Create export json file for every item to export; the one item of --path is not forgiven
     const run = new OperationRun({
       unit: 'raw config',
@@ -115,7 +156,7 @@ export async function configManagerExportRaw(
     });
     const pulledPaths = new PulledPaths();
     const printed: IdObjectSkeletonInterface[] = [];
-    for (const config of itemsToPull(list, path, pushApiVersion)) {
+    for (const config of ofTheRun) {
       const name = String(config?.path ?? JSON.stringify(config));
       try {
         pulledPaths.owner = String(config?.path);
@@ -244,14 +285,17 @@ async function mayReplace(
  * @param {boolean} stdin True to read config from stdin
  * @param {boolean} allowFailures True to succeed although some files could not be imported (the failures are still summarised)
  * @param {ReplacementGuard} guard `yes` to replace those configurations without asking; `dryRun` to send nothing and say what would be pushed
+ * @param {string} realm the one realm to import: a file whose path is of another realm of AM is left alone, and a path of another realm is refused; every file when omitted
  * @returns {Promise<boolean>} true if each file was successfully imported. A file that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A path that matches no file, and a config folder without a raw folder, fail the command whatever the option says. Standard input is one configuration: if it fails, the result is false whatever the option.
  */
 export async function configManagerImportRaw(
   path?: string,
   stdin = false,
   allowFailures: boolean = false,
-  guard: ReplacementGuard = {}
+  guard: ReplacementGuard = {},
+  realm?: string
 ): Promise<boolean> {
+  const onlyRealm = limitedRealm(realm);
   const dryRun = guard.dryRun === true;
   let indicatorId: string | undefined;
   // drawn once nothing is asked any more: a question and a spinner do not share the terminal
@@ -277,6 +321,14 @@ export async function configManagerImportRaw(
   };
   try {
     if (stdin) {
+      const tenantRealms = await realmsToTellApart(onlyRealm, [path ?? '']);
+      if (isPathOfOtherRealm(path ?? '', onlyRealm, tenantRealms)) {
+        stopIndicator(
+          `The path '${path}' is not of realm '${onlyRealm}', which was given.`,
+          'fail'
+        );
+        return false;
+      }
       const data = readRawConfigFromStdin();
       clearForPush(data);
       const config = replacedConfigOfPath(path);
@@ -319,6 +371,10 @@ export async function configManagerImportRaw(
         .replace(/\.json$/, '')
         .replace(/\\/g, '/');
     const files = filesBelow(rawDir, (name) => name.endsWith('.json'));
+    const tenantRealms = await realmsToTellApart(
+      onlyRealm,
+      files.map((file) => rawPathOf(file.path))
+    );
     // a path that is the path of a file names that object, which is not forgiven; a part of a path selects files, as a filter does
     const named = files.some((file) => rawPathOf(file.path) === path);
     const run = new OperationRun({
@@ -331,6 +387,8 @@ export async function configManagerImportRaw(
       rawPathOf(filePath).startsWith(path) ||
       (!filePath.endsWith('.json') &&
         path.startsWith(`${rawPathOf(filePath)}/`));
+    const isOfOtherRealm = (filePath: string) =>
+      isPathOfOtherRealm(rawPathOf(filePath), onlyRealm, tenantRealms);
     const readForPush = (filePath: string) => {
       // a link that cannot be followed is named as that: the read would say that there is no such file
       isThere(filePath);
@@ -338,6 +396,14 @@ export async function configManagerImportRaw(
       clearForPush(data);
       return data;
     };
+
+    // a typed mistake would leave every file of a realm alone and succeed
+    const selectedPaths = files
+      .filter((file) => isSelected(file.path))
+      .map((file) => rawPathOf(file.path));
+    if (await refusesUnknownRealm(onlyRealm, selectedPaths, tenantRealms)) {
+      return false;
+    }
 
     // before the first write, so that a refusal leaves the tenant as it was: the files that replace one of the two
     // configurations are read once, and what was asked about is what is sent
@@ -349,7 +415,15 @@ export async function configManagerImportRaw(
     for (const { path: filePath, refusal } of files) {
       const rawPath = rawPathOf(filePath);
       const config = replacedConfigOfPath(rawPath);
-      if (refusal || !config || !isSelected(filePath)) continue;
+      // a file of another realm is not pushed, so nothing is asked about it
+      if (
+        refusal ||
+        !config ||
+        !isSelected(filePath) ||
+        isOfOtherRealm(filePath)
+      ) {
+        continue;
+      }
       try {
         const data = readForPush(filePath);
         readBefore.set(filePath, { data });
@@ -368,9 +442,15 @@ export async function configManagerImportRaw(
 
     startIndicator();
     let matched = false;
+    // the files that the path selects, of other realms than the one that was given
+    let ofOtherRealms = 0;
     for (const { path: filePath, refusal } of files) {
       if (!isSelected(filePath)) continue;
       const rawPath = rawPathOf(filePath);
+      if (isOfOtherRealm(filePath)) {
+        ofOtherRealms += 1;
+        continue;
+      }
       matched = true;
 
       try {
@@ -396,8 +476,15 @@ export async function configManagerImportRaw(
     const noMatch = !!path && !matched;
     if (noMatch) {
       printMessage(
-        `No raw config in '${rawDir}' matches the path '${path}'. The path is that of the config in the tenant, for example /openidm/config/cluster.`,
+        ofOtherRealms > 0
+          ? `The raw config that matches the path '${path}' is not of realm '${onlyRealm}', which was given.`
+          : `No raw config in '${rawDir}' matches the path '${path}'. The path is that of the config in the tenant, for example /openidm/config/cluster.`,
         'error'
+      );
+    } else if (ofOtherRealms > 0) {
+      printMessage(
+        `Only realm '${onlyRealm}' was asked for: ${ofOtherRealms} raw config files of other realms are left alone.`,
+        'info'
       );
     }
     const failed = run.hasFailures || noMatch;
