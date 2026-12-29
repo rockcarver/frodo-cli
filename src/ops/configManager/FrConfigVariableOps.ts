@@ -49,8 +49,8 @@ export function formatEnvAssignment(name: string, value: unknown): string {
 const VARIABLES_FOLDER = 'esvs/variables';
 
 // The words of the library that the push reads: the library gives the outcome of a push a message and an id and no code, and the
-// words are not a promise of the library (the functions are experimental), so a row of `ConfigManagerVariablesFakeTenant.test.js`
-// that runs the real library pins them: a reworded message turns that row red.
+// words are not a promise of the library, so a row of `ConfigManagerVariablesFakeTenant.test.js` that runs the real library
+// pins them: a reworded message turns that row red.
 /** The error of the outcome of a push that was given an id, found no file that holds it, and found no file that failed. */
 const NO_FILE_HOLDS_THE_VARIABLE =
   'No file of the folder esvs/variables holds the variable that was selected.';

@@ -17,8 +17,8 @@ import { type SelectionSeen } from './SelectedObjects';
  *
  * The library says that the list has no such object in a finding of a pull, and that nothing holds it in the error of an outcome
  * of a push; it says that it left a file or a folder alone in the reason of an outcome that is skipped. It gives these no code,
- * and the words are not a promise of the library (the functions are experimental), so each is pinned by rows of the tables of
- * the fake tenant that run the real library: a reworded message turns a row red.
+ * and the words are not a promise of the library, so each is pinned by rows of the tables of the fake tenant that run the
+ * real library: a reworded message turns a row red.
  */
 
 /** The start of the message of the `unreadable` finding of a list that was read and holds no object with the id or the name. */

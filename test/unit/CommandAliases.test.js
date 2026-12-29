@@ -599,24 +599,31 @@ describe('the old words of the planned renames (cli#1264)', () => {
       }
     );
 
-    // the experimental label sits on the four verb groups, so export and import keep being stable
-    it('config export and config import stay stable (no label); the four verb groups and every leaf under them are experimental or deprecated', () => {
+    // no label on the four verbs: only the deprecated `oauth2-agents` pair under pull and push carries one
+    it('config export, config import, the four verb groups and every leaf under them carry no stability label, but the deprecated pair', () => {
       const config = groups.find((group) => group.name() === 'config');
+      // the description paragraph of a page, where the label of the command sits (options carry labels of their own)
+      const description = (command) => renderHelp(command).split('\n\n')[1];
+      const label = /^\[(Experimental|Preview|Deprecated)\]/;
       for (const verb of ['export', 'import']) {
         const command = config.commands.find((c) => c.name() === verb);
-        expect(renderHelp(command)).not.toMatch(
-          /\[(Experimental|Deprecated)\]/
-        );
+        expect(description(command)).not.toMatch(label);
       }
+      const deprecated = [];
       for (const verb of ['pull', 'push', 'migrate', 'promote']) {
         const group = config.commands.find((c) => c.name() === verb);
-        expect(renderHelp(group)).toMatch(/\[Experimental\]/);
+        expect(description(group)).not.toMatch(label);
         for (const leaf of allCommands(group).filter(
           (c) => c.commands.length === 0
         )) {
-          expect(renderHelp(leaf)).toMatch(/\[(Experimental|Deprecated)\]/);
+          const found = label.exec(description(leaf));
+          if (found) deprecated.push(`${fullName(leaf)}: ${found[1]}`);
         }
       }
+      expect(deprecated.sort()).toEqual([
+        'frodo config pull oauth2-agents: Deprecated',
+        'frodo config push oauth2-agents: Deprecated',
+      ]);
     });
   });
 

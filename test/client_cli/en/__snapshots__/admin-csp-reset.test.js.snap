@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'admin csp reset' should be expected english 1`] = `
 "Usage: frodo admin csp reset [options] [host] [username] [password]
 
-[Cloud-only] Reset the content security policies to their default.
+[Experimental] [Cloud-only] Reset the content security policies to their
+default.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

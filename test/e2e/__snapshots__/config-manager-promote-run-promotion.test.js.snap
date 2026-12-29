@@ -1,9 +1,26 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`frodo config-manager promote run-promotion "frodo config promote run --full": Should lock both environments, run the promotion and unlock them 1`] = `
+"{ result: 'Promotion process initiated successfully' }
+"
+`;
+
+exports[`frodo config-manager promote run-promotion "frodo config promote run --full": Should lock both environments, run the promotion and unlock them 2`] = `
+"Locking both environments. If this command is stopped now, they may end up locked; this shows it:
+  frodo config promote lock-status https://openam-frodo-dev.forgeblocks.com/am
+✔ Environment lock initiated.
+The lock request was accepted (lock id 5bfae8fb-a6d9-49ad-a05d-6011adbe111f). It can take minutes. If this command is stopped before it has unlocked the environments again, they stay locked: release them with:
+  frodo config promote unlock --id 5bfae8fb-a6d9-49ad-a05d-6011adbe111f https://openam-frodo-dev.forgeblocks.com/am
+✔ Environment locked after 0s
+✔ Promotion completed in 50s with final message: Promotion completed
+✔ Environment unlocked after 0s
+Lock: done. Promotion: done. Unlock: done.
+"
+`;
+
 exports[`frodo config-manager promote run-promotion "frodo config-manager promote run-promotion --wait --timeout 6": Should time out waiting for promotion 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-promotion' is now called 'run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote run'. This feature may change without notice.
 ⚠ Promotion timed out after 6s with final message: Clone repos
 Error promoting configuration
 "
@@ -19,7 +36,6 @@ exports[`frodo config-manager promote run-promotion "frodo config-manager promot
 exports[`frodo config-manager promote run-promotion "frodo config-manager promote run-promotion --wait": Should wait for promotion to complete 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-promotion' is now called 'run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote run'. This feature may change without notice.
 ✔ Promotion completed in 40s with final message: Promotion completed
 "
 `;
@@ -32,7 +48,6 @@ exports[`frodo config-manager promote run-promotion "frodo config-manager promot
 exports[`frodo config-manager promote run-promotion "frodo config-manager promote run-promotion -p provisional-report -uid 'provisional report' -t ticket": Will run promotion with promoter, description, ignoring encrpted secrets, unlocking after, and Zendesk ticket" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-promotion' is now called 'run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote run'. This feature may change without notice.
 ✔ Promotion in progress.
 "
 `;
@@ -45,7 +60,6 @@ exports[`frodo config-manager promote run-promotion "frodo config-manager promot
 exports[`frodo config-manager promote run-promotion "frodo config-manager promote run-promotion": Will run promotion with promoter name" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'run-promotion' is now called 'run'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote run'. This feature may change without notice.
 ✔ Promotion in progress.
 "
 `;

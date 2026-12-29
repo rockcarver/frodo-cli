@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull authz-policies' should be expected english 1`] = `
 "Usage: frodo config pull authz-policies [options] [host] [realm] [username] [password]
 
-[Experimental] Export authorization policies.
+Export authorization policies.
 
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To

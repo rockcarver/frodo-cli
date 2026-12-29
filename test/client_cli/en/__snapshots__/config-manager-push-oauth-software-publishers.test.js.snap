@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push oauth-software-publishers' should be expected english 1`] = `
 "Usage: frodo config push oauth-software-publishers [options] [host] [realm] [username] [password]
 
-[Experimental] Import OAuth2 software publishers from the files
+Import OAuth2 software publishers from the files
 realms/<realm>/realm-config/agents/SoftwarePublisher/<name>.json that "pull
 oauth-software-publishers" writes, from the working directory (-D). A publisher
 that does not exist is created and one that does is replaced by the file. A

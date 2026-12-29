@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push org-privileges' should be expected english 1`] = `
 "Usage: frodo config push org-privileges [options] [host] [realm] [username] [password]
 
-[Experimental] Import organization privileges config.
+Import organization privileges config.
 
 Each file replaces its configuration, so the privilege assignments or privileges
 that it lacks are deleted: when the tenant holds such an assignment or

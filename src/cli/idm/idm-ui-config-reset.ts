@@ -19,6 +19,7 @@ export default function setup() {
 
   program
     .description('Reset the configuration of the hosted UI to its default.')
+    .withStability('experimental')
     .addOption(
       new Option(
         '-d, --dry-run',

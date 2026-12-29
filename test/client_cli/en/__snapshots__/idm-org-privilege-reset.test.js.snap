@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'idm org-privilege reset' should be expected english 1`] = `
 "Usage: frodo idm org-privilege reset [options] [host] [realm] [username] [password]
 
-[Cloud-only] Reset the organization privileges of a realm to their default.
+[Experimental] [Cloud-only] Reset the organization privileges of a realm to
+their default.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

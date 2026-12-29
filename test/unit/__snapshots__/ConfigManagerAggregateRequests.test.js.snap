@@ -2,8 +2,7 @@
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, a named realm and no config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 • Exported 0 alpha realm journeys.
 ✔ Finished exporting scripts.
@@ -80,8 +79,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, with the raw config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 • Exported 0 / realm journeys.
 • Exported 0 alpha realm journeys.
@@ -243,8 +241,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, a named realm and no config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 alpha realm journeys.
@@ -532,8 +529,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, two steps fail: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 Error exporting IDM audit configuration
 Error reading config entity audit
   Network error:
@@ -909,8 +905,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, with the raw and the service objects config files: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 alpha realm journeys.
@@ -1277,8 +1272,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, a named realm and no config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 alpha realm journeys.
@@ -1535,8 +1529,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, with the raw and the service objects config files: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 / realm journeys.
@@ -1917,8 +1910,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant, a named realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.",
   "stdout": "",
@@ -1969,8 +1961,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 / realm journeys.
 • Exported 0 alpha realm journeys.
@@ -2045,8 +2036,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, a named realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+  "stderr": "remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 ✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.",
@@ -2288,8 +2278,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, two steps fail: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-Error exporting IDM audit configuration
+  "stderr": "Error exporting IDM audit configuration
 Error reading config entity audit
   Network error:
     URL: http://127.0.0.1:<port>/openidm/config/audit
@@ -2572,8 +2561,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+  "stderr": "remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 ✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.
@@ -2847,8 +2835,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant, a named realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.",
   "stdout": "",
@@ -3065,8 +3052,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 / realm journeys.
 • Exported 0 alpha realm journeys.

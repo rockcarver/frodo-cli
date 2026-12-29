@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull internal-roles' should be expected english 1`] = `
 "Usage: frodo config pull internal-roles [options] [host] [realm] [username] [password]
 
-[Experimental] Export internal roles.
+Export internal roles.
 
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To

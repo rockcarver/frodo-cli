@@ -2,7 +2,7 @@
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: a language that is not a name that a file can have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -53,7 +53,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -135,7 +135,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: a template in two languages: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -196,7 +196,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: a template with no styles and one language: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -235,8 +235,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-No email templates found to export.",
+  "stderr": "No email templates found to export.",
   "stdout": "",
 }
 `;
@@ -255,8 +254,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 email templates failed:
   - emailTemplate/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -309,8 +307,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/..': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "email templates 'emailTemplate/..': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
   - emailTemplate/..: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -363,8 +360,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object that does not exist: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/no-such-object': the tenant has no email template of this name (HTTP 404)
+  "stderr": "email templates 'emailTemplate/no-such-object': the tenant has no email template of this name (HTTP 404)
 1 of 1 email template failed:
   - emailTemplate/no-such-object: the tenant has no email template of this name (HTTP 404)",
   "stdout": "",
@@ -385,8 +381,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/a/b': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "email templates 'emailTemplate/a/b': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
   - emailTemplate/a/b: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -439,7 +434,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -552,7 +547,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -665,7 +660,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -716,7 +711,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -767,7 +762,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: text with a placeholder and with an escaped one, in the object and in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -819,7 +814,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -872,8 +867,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates
+  "stderr": "Error exporting email templates
 Error writing email-templates/reset/reset.css
   The path 'email-templates/reset' is a file, not a folder.
 Error writing email-templates/reset/reset.en.html
@@ -968,8 +962,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of one object is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates
+  "stderr": "Error exporting email templates
 Error writing email-templates/reset/reset.css
   The path 'email-templates/reset' is a file, not a folder.
 Error writing email-templates/reset/reset.en.html
@@ -1063,7 +1056,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of the type already holds a stray file and the folder of an object that the tenant lacks: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1179,8 +1172,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of the type is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates
+  "stderr": "Error exporting email templates
 Error writing email-templates/invite/invite.css
   The path 'email-templates' is a file, not a folder.
 Error writing email-templates/invite/invite.en.html
@@ -1231,8 +1223,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates
+  "stderr": "Error exporting email templates
 Error reading email templates
   Error reading config entities by type
     Network error:
@@ -1259,8 +1250,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-email templates 'emailTemplate/collide': another object has the same folder name (the name is kept by 'emailTemplate/Collide')
+  "stderr": "email templates 'emailTemplate/collide': another object has the same folder name (the name is kept by 'emailTemplate/Collide')
 1 of 3 email templates failed:
   - emailTemplate/collide: another object has the same folder name",
   "stdout": "",
@@ -1344,7 +1334,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that holds another id than the folder name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1373,8 +1363,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/reset/reset.json
   The file email-templates/reset/reset.json holds no _id that is a text.
 1 of 2 email templates failed:
@@ -1406,8 +1395,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-The file email-templates/broken/broken.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
+  "stderr": "The file email-templates/broken/broken.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -1432,8 +1420,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/broken/broken.json
   Error parsing JSON from email-templates/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1468,8 +1455,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/broken/broken.json
   Error parsing JSON from email-templates/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1497,7 +1483,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1522,8 +1508,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/reset/reset.json
   The file email-templates/reset/reset.json cannot be used: its id does not start with the prefix: not an object of this type.
 1 of 2 email templates failed:
@@ -1555,8 +1540,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a folder with no JSON file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/nojson/nojson.json
   The file email-templates/nojson/nojson.json does not exist.
 1 of 2 email templates failed:
@@ -1585,8 +1569,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a name that is .. is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates to files
+  "stderr": "Error importing email templates to files
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -1617,8 +1600,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a placeholder in the object has no value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/welcome/welcome.json
   No value found for placeholder "ZION_MISSING"
 1 of 1 email template failed:
@@ -1644,7 +1626,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a placeholder in the object is filled from -E: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1668,8 +1650,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a reference that leaves the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/reset/reset.json
   the page number 1 refers to a file that is not inside the folder of the object.
 1 of 2 email templates failed:
@@ -1702,8 +1683,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a reference to a file that is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/reset/reset.json
   The file of the page number 1 does not exist.
 1 of 2 email templates failed:
@@ -1735,7 +1715,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a template in two languages: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1760,8 +1740,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing emailTemplate/welcome
   Error importing email templates
     Error updating email template welcome
@@ -1796,8 +1775,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing emailTemplate/welcome
   Error importing email templates
     Error updating email template welcome
@@ -1838,8 +1816,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a write is refused by the tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing emailTemplate/welcome
   Error importing email templates
     Error updating email template welcome
@@ -1879,7 +1856,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: an escaped placeholder in the object and a placeholder in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1903,7 +1880,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1932,8 +1909,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: an object that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Email template no-such-object not found in ./email-templates.",
+  "stderr": "Email template no-such-object not found in ./email-templates.",
   "stdout": "",
 }
 `;
@@ -1963,7 +1939,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: every object (the tenant holds one of them): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1997,7 +1973,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2026,7 +2002,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2058,7 +2034,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2090,8 +2066,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: the folder of the type holds a folder and nothing else is a template: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/empty/empty.json
   The file email-templates/empty/empty.json does not exist.
 1 of 1 email template failed:
@@ -2114,8 +2089,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: the folder of the type is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-No email template folders found in ./email-templates.",
+  "stderr": "No email template folders found in ./email-templates.",
   "stdout": "",
 }
 `;
@@ -2132,8 +2106,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: the folder of the type is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-No email templates folder found: ./email-templates does not exist.",
+  "stderr": "No email templates folder found: ./email-templates does not exist.",
   "stdout": "",
 }
 `;
@@ -2150,8 +2123,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/twin/twin.json
   Error reading file email-templates/twin/twin.json
     The file email-templates/twin/twin.json holds the same _id as the file email-templates/welcome/welcome.json.
@@ -2187,7 +2159,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a link at the place of the JSON file of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2244,7 +2216,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a name of 100 emoji: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2286,7 +2258,7 @@ return { name: '😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a name that ends in a dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2328,7 +2300,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2370,7 +2342,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a name with a right-to-left override: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2412,7 +2384,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a name with a zero width character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2454,8 +2426,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a named object whose id holds a slash (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/a/b': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "custom endpoints 'endpoint/a/b': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 1 endpoint failed:
   - endpoint/a/b: its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -2476,7 +2447,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2497,7 +2468,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint of Identity Governance is left out: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2528,8 +2499,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint of Identity Governance that is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Endpoint 'iga-api' not found.",
+  "stderr": "Endpoint 'iga-api' not found.",
   "stdout": "",
 }
 `;
@@ -2548,8 +2518,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint without a script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/bare': its script is not a text
+  "stderr": "custom endpoints 'endpoint/bare': its script is not a text
 1 of 2 endpoints failed:
   - endpoint/bare: its script is not a text",
   "stdout": "",
@@ -2582,8 +2551,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 endpoints failed:
   - endpoint/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -2616,8 +2584,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/..': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "custom endpoints 'endpoint/..': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 endpoints failed:
   - endpoint/..: its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -2650,7 +2617,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object named by a name that is also the start of another: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2681,8 +2648,7 @@ return { name: 'zion' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object that does not exist: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Endpoint 'no-such-object' not found.",
+  "stderr": "Endpoint 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -2701,8 +2667,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/a/b': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "custom endpoints 'endpoint/a/b': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 endpoints failed:
   - endpoint/a/b: its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -2735,7 +2700,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: entries that are not custom endpoints (a file on the server, a util context, linkedView, an id without a slash): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2766,7 +2731,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2819,7 +2784,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2872,7 +2837,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2903,7 +2868,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2934,7 +2899,7 @@ return { name: 'zion-echo' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: text with a placeholder and with an escaped one, in the object and in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2966,7 +2931,7 @@ return \`\${1}\`;
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2999,8 +2964,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of an object is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error writing endpoints/zion-echo/zion-echo.js
   The link 'endpoints/zion-echo' leads out of the folder of the file set.
 Error writing endpoints/zion-echo/zion-echo.json
@@ -3054,8 +3018,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error writing endpoints/zion-echo/zion-echo.js
   The path 'endpoints/zion-echo' is a file, not a folder.
 Error writing endpoints/zion-echo/zion-echo.json
@@ -3106,8 +3069,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of one object is a file next to an id that is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting custom endpoints
 Error writing endpoints/zion-echo/zion-echo.js
   The path 'endpoints/zion-echo' is a file, not a folder.
@@ -3159,8 +3121,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of one object is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error writing endpoints/zion-echo/zion-echo.js
   The path 'endpoints/zion-echo' is a file, not a folder.
 Error writing endpoints/zion-echo/zion-echo.json
@@ -3210,8 +3171,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of the one object that is named is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error writing endpoints/zion-echo/zion-echo.js
   The path 'endpoints/zion-echo' is a file, not a folder.
 Error writing endpoints/zion-echo/zion-echo.json
@@ -3238,7 +3198,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of the type already holds a stray file and the folder of an object that the tenant lacks: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3294,8 +3254,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of the type is a file next to an id that is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting custom endpoints
 Error writing endpoints/matrix-groovy/matrix-groovy.groovy
   The path 'endpoints' is a file, not a folder.
@@ -3334,8 +3293,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of the type is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error writing endpoints/matrix-groovy/matrix-groovy.groovy
   The path 'endpoints' is a file, not a folder.
 Error writing endpoints/matrix-groovy/matrix-groovy.json
@@ -3374,8 +3332,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the only object is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 1 endpoint failed:
   - endpoint/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -3396,7 +3353,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the reserved name CON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3438,8 +3395,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the tenant answers with something that is no list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error reading the endpoints: the answer of the tenant holds no list",
   "stdout": "",
 }
@@ -3459,8 +3415,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error reading config entities by type
   Network error:
     URL: http://127.0.0.1:<port>/openidm/config?_queryFilter=_id%20sw%20'endpoint'
@@ -3486,8 +3441,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: three objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/Collide': another object has the same folder name (the name is kept by 'endpoint/COLLIDE')
+  "stderr": "custom endpoints 'endpoint/Collide': another object has the same folder name (the name is kept by 'endpoint/COLLIDE')
 custom endpoints 'endpoint/collide': another object has the same folder name (the name is kept by 'endpoint/COLLIDE')
 2 of 4 endpoints failed:
   - endpoint/Collide: another object has the same folder name
@@ -3533,8 +3487,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-custom endpoints 'endpoint/collide': another object has the same folder name (the name is kept by 'endpoint/Collide')
+  "stderr": "custom endpoints 'endpoint/collide': another object has the same folder name (the name is kept by 'endpoint/Collide')
 1 of 3 endpoints failed:
   - endpoint/collide: another object has the same folder name",
   "stdout": "",
@@ -3578,7 +3531,7 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that holds another id than the folder name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3603,8 +3556,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   The file endpoints/zion-echo/zion-echo.json holds no _id that is a text.
 1 of 2 endpoints failed:
@@ -3632,7 +3584,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that holds the script itself and no reference: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3653,8 +3605,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/broken/broken.json
   Error parsing JSON from endpoints/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -3682,8 +3633,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/broken/broken.json
   Error parsing JSON from endpoints/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -3714,8 +3664,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/broken/broken.json
   Error parsing JSON from endpoints/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -3741,7 +3690,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3764,8 +3713,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   The file endpoints/zion-echo/zion-echo.json cannot be used: its id does not start with the prefix: not an object of this type.
 1 of 2 endpoints failed:
@@ -3793,7 +3741,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a filename filter that leaves out the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3817,7 +3765,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a filename filter that matches a part of the names (~): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3843,7 +3791,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a filename filter that matches nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3867,7 +3815,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a filename filter that names one file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3893,8 +3841,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a folder with no JSON file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/nojson/nojson.json
   The file endpoints/nojson/nojson.json does not exist.
 1 of 2 endpoints failed:
@@ -3921,7 +3868,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a name that ends in a dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3946,8 +3893,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a name that is .. is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -3972,8 +3918,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Endpoint 'ping' not found.",
+  "stderr": "Endpoint 'ping' not found.",
   "stdout": "",
 }
 `;
@@ -3997,7 +3942,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a name with a right-to-left override: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4022,7 +3967,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a name with a zero width character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4047,8 +3992,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, a name that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Endpoint 'no-such-object' not found.",
+  "stderr": "Endpoint 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -4072,7 +4016,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4100,7 +4044,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4126,8 +4070,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Endpoint 'no-such-object' not found.",
+  "stderr": "Endpoint 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -4151,8 +4094,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once filled but has no value for it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   No value found for placeholder "ZION_NUM"
 1 of 2 endpoints failed:
@@ -4182,8 +4124,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once the environment of the process has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Values were taken from these environment variables: ZION_NUM",
+  "stderr": "Values were taken from these environment variables: ZION_NUM",
   "stdout": "",
 }
 `;
@@ -4209,8 +4150,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is no JSON even when filled, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   Error parsing JSON from endpoints/zion-echo/zion-echo.json
     The text is not valid JSON at position 12, counted in the text after its placeholders are filled.
@@ -4238,8 +4178,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour whose JSON is no object, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   The file endpoints/zion-echo/zion-echo.json does not hold an object.
 1 of 2 endpoints failed:
@@ -4266,8 +4205,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a placeholder in the object has no value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-ping/zion-ping.json
   No value found for placeholder "ZION_MISSING"
 1 of 1 endpoint failed:
@@ -4291,7 +4229,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a placeholder in the object is filled from -E: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4313,8 +4251,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a reference that leaves the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   the script refers to a file that is not inside the folder of the object.
 1 of 2 endpoints failed:
@@ -4343,8 +4280,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a reference to a file that is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   The file of the script does not exist.
 1 of 2 endpoints failed:
@@ -4372,8 +4308,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoint/zion-ping
   Error importing idm config entities
     Error importing idm config entity endpoint/zion-ping
@@ -4407,8 +4342,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoint/zion-ping
   Error importing idm config entities
     Error importing idm config entity endpoint/zion-ping
@@ -4446,8 +4380,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a write is refused by the tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoint/zion-ping
   Error importing idm config entities
     Error importing idm config entity endpoint/zion-ping
@@ -4484,7 +4417,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: an endpoint written in Groovy: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4506,7 +4439,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: an escaped placeholder in the object and a placeholder in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4528,7 +4461,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4553,8 +4486,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: an object that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Endpoint 'no-such-object' not found.",
+  "stderr": "Endpoint 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -4578,7 +4510,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: every object (the tenant holds one of them): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4606,7 +4538,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4631,7 +4563,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4657,7 +4589,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4683,8 +4615,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: one object is named and the folder of another is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   Error reading file endpoints/zion-echo/zion-echo.json
     The link 'endpoints/zion-echo' leads out of the folder of the file set.
@@ -4724,8 +4655,7 @@ return { name: 'zion-echo' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the folder of an object is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-echo/zion-echo.json
   Error reading file endpoints/zion-echo/zion-echo.json
     The link 'endpoints/zion-echo' leads out of the folder of the file set.
@@ -4765,7 +4695,7 @@ return { name: 'zion-echo' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the folder of the type is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4782,8 +4712,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the folder of the type is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-No endpoints to import: the folder 'endpoints' does not exist.",
+  "stderr": "No endpoints to import: the folder 'endpoints' does not exist.",
   "stdout": "",
 }
 `;
@@ -4800,7 +4729,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the named object is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4826,7 +4755,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: the reserved name CON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4851,8 +4780,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion-ping/zion-ping.json
   The file endpoints/zion-ping/zion-ping.json holds the same _id as the file endpoints/twin/twin.json.
 1 of 2 endpoints failed:
@@ -4880,7 +4808,7 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a display name that holds a placeholder, named (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4917,7 +4845,7 @@ return { name: 'a\${X}b' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a link at the place of the JSON file of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4992,7 +4920,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a name of 100 emoji: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5046,7 +4974,7 @@ return { name: '😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a name that ends in a dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5100,7 +5028,7 @@ return { name: 'trail.' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5154,7 +5082,7 @@ return { name: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a name with a right-to-left override: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5208,7 +5136,7 @@ return { name: 'a‮b' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a name with a zero width character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5262,8 +5190,7 @@ return { name: 'zero​width' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a named object whose id holds a placeholder (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 1 of 1 custom node failed:
   - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -5284,7 +5211,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5305,8 +5232,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 1 of 2 custom nodes failed:
   - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -5345,8 +5271,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an id that no object has (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Custom node with id 'no-such-id' not found.",
+  "stderr": "Custom node with id 'no-such-id' not found.",
   "stdout": "",
 }
 `;
@@ -5365,8 +5290,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '2e2e0000000000000000000000000000-1': its name is not a name that a folder can have
+  "stderr": "custom nodes '2e2e0000000000000000000000000000-1': its name is not a name that a folder can have
 1 of 2 custom nodes failed:
   - 2e2e0000000000000000000000000000-1: its name is not a name that a folder can have",
   "stdout": "",
@@ -5405,8 +5329,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that does not exist: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error reading custom node no-such-object
+  "stderr": "Error reading custom node no-such-object
   Custom node 'no-such-object' not found",
   "stdout": "",
 }
@@ -5426,8 +5349,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that has no script, named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error reading custom node Bare
+  "stderr": "Error reading custom node Bare
   Custom node 'Bare' not found",
   "stdout": "",
 }
@@ -5447,8 +5369,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that has no script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '42617265000000000000000000000000-1': its script is not a text
+  "stderr": "custom nodes '42617265000000000000000000000000-1': its script is not a text
 1 of 2 custom nodes failed:
   - 42617265000000000000000000000000-1: its script is not a text",
   "stdout": "",
@@ -5487,7 +5408,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5541,7 +5462,7 @@ return { name: 'a/b' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5612,7 +5533,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5683,7 +5604,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: one object by its id (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5720,7 +5641,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5757,7 +5678,7 @@ return { name: 'Matrix Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: text with a placeholder and with an escaped one, in the object and in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5794,7 +5715,7 @@ return \`\${1}\`;
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5833,8 +5754,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of an object is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The link 'custom-nodes/nodes/Matrix Check' leads out of the folder of the file set.
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
@@ -5900,8 +5820,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
@@ -5964,8 +5883,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of one object is a file next to an id that is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
@@ -6029,8 +5947,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of one object is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
@@ -6092,8 +6009,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of the one object that is named is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
@@ -6120,7 +6036,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of the type already holds a stray file and the folder of an object that the tenant lacks: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6194,8 +6110,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of the type is a file next to an id that is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes' is a file, not a folder.
@@ -6234,8 +6149,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of the type is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
   The path 'custom-nodes' is a file, not a folder.
 Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
@@ -6274,8 +6188,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the only object is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom nodes '\${ZION_ID}-1': its id holds a placeholder opener, which an id never holds
 1 of 1 custom node failed:
   - \${ZION_ID}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -6296,7 +6209,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the reserved name CON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6350,8 +6263,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the tenant answers with something that is no list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error reading the custom-nodes: the answer of the tenant holds no list",
   "stdout": "",
 }
@@ -6371,8 +6283,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom nodes
+  "stderr": "Error exporting custom nodes
 Error reading custom nodes
   Network error:
     URL: http://127.0.0.1:<port>/am/json/node-designer/node-type?_queryFilter=true
@@ -6398,8 +6309,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: three objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '436f6c6c696465000000000000000000-1': another object has the same folder name (the name is kept by '434f4c4c494445000000000000000000-1')
+  "stderr": "custom nodes '436f6c6c696465000000000000000000-1': another object has the same folder name (the name is kept by '434f4c4c494445000000000000000000-1')
 custom nodes '636f6c6c696465000000000000000000-1': another object has the same folder name (the name is kept by '434f4c4c494445000000000000000000-1')
 2 of 4 custom nodes failed:
   - 436f6c6c696465000000000000000000-1: another object has the same folder name
@@ -6457,8 +6367,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '636f6c6c696465000000000000000000-1': another object has the same folder name (the name is kept by '436f6c6c696465000000000000000000-1')
+  "stderr": "custom nodes '636f6c6c696465000000000000000000-1': another object has the same folder name (the name is kept by '436f6c6c696465000000000000000000-1')
 1 of 3 custom nodes failed:
   - 636f6c6c696465000000000000000000-1: another object has the same folder name",
   "stdout": "",
@@ -6514,7 +6423,7 @@ return { name: 'Zion Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: two objects with one display name, named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6551,8 +6460,7 @@ return { name: 'Twin' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: two objects with one display name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '7477696e2d6200000000000000000000-1': another object has the same folder name (the name is kept by '7477696e2d6100000000000000000000-1')
+  "stderr": "custom nodes '7477696e2d6200000000000000000000-1': another object has the same folder name (the name is kept by '7477696e2d6100000000000000000000-1')
 1 of 2 custom nodes failed:
   - 7477696e2d6200000000000000000000-1: another object has the same folder name",
   "stdout": "",
@@ -6591,7 +6499,7 @@ return { name: 'Twin' };
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a display name that a pull wrote with an escaped placeholder, named (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6615,7 +6523,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a display name that holds a placeholder that -E fills, named by the filled name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6639,8 +6547,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a display name that holds a placeholder that -E fills, named by the text of the file (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node not found: Zion \${X}",
+  "stderr": "Custom node not found: Zion \${X}",
   "stdout": "",
 }
 `;
@@ -6662,7 +6569,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that holds another id than the folder name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6687,8 +6594,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   The file custom-nodes/nodes/Matrix Check/Matrix Check.json holds no _id that is a text.
 1 of 2 custom nodes failed:
@@ -6716,8 +6622,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/broken/broken.json
   Error parsing JSON from custom-nodes/nodes/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -6745,8 +6650,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/broken/broken.json
   Error parsing JSON from custom-nodes/nodes/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -6777,8 +6681,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/broken/broken.json
   Error parsing JSON from custom-nodes/nodes/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -6804,7 +6707,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6827,8 +6730,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   The file custom-nodes/nodes/Matrix Check/Matrix Check.json cannot be used: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 2 custom nodes failed:
@@ -6856,8 +6758,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a filename filter that leaves out the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node not found: Matrix Check",
+  "stderr": "Custom node not found: Matrix Check",
   "stdout": "",
 }
 `;
@@ -6881,7 +6782,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a filename filter that matches a part of the names (~): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6907,7 +6808,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a filename filter that matches nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6931,7 +6832,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a filename filter that names one file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6957,8 +6858,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a folder with no JSON file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/nojson/nojson.json
   The file custom-nodes/nodes/nojson/nojson.json does not exist.
 1 of 2 custom nodes failed:
@@ -6985,7 +6885,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a name that ends in a dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7010,8 +6910,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a name that is .. is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -7036,8 +6935,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node not found: Check",
+  "stderr": "Custom node not found: Check",
   "stdout": "",
 }
 `;
@@ -7061,7 +6959,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a name with a right-to-left override: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7086,7 +6984,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a name with a zero width character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7111,8 +7009,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once -E has filled it, a name that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node not found: no-such-object",
+  "stderr": "Custom node not found: no-such-object",
   "stdout": "",
 }
 `;
@@ -7136,7 +7033,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once -E has filled it, every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7164,7 +7061,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once -E has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7190,8 +7087,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node not found: no-such-object",
+  "stderr": "Custom node not found: no-such-object",
   "stdout": "",
 }
 `;
@@ -7215,8 +7111,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once filled but has no value for it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   No value found for placeholder "ZION_NUM"
 1 of 2 custom nodes failed:
@@ -7246,8 +7141,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once the environment of the process has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Values were taken from these environment variables: ZION_NUM",
+  "stderr": "Values were taken from these environment variables: ZION_NUM",
   "stdout": "",
 }
 `;
@@ -7273,8 +7167,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is no JSON even when filled, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   Error parsing JSON from custom-nodes/nodes/Matrix Check/Matrix Check.json
     The text is not valid JSON at position 12, counted in the text after its placeholders are filled.
@@ -7302,8 +7195,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour whose JSON is no object, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   The file custom-nodes/nodes/Matrix Check/Matrix Check.json does not hold an object.
 1 of 2 custom nodes failed:
@@ -7330,8 +7222,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a placeholder in the object has no value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Zion Check/Zion Check.json
   No value found for placeholder "ZION_MISSING"
 1 of 1 custom node failed:
@@ -7355,7 +7246,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a placeholder in the object is filled from -E: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7377,7 +7268,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a reference that leaves the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7403,7 +7294,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a reference to a file that is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7428,7 +7319,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a reference to another file than the script of the folder (the reference is not read): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7453,8 +7344,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a script that names an ESV that the tenant lacks is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing 5a696f6e20436865636b000000000000-1
   Error importing custom node 'Zion Check'
     Script text names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).
@@ -7486,7 +7376,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a script that names an ESV that the tenant lacks, with --allow-unresolved-esv: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7511,8 +7401,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing 5a696f6e20436865636b000000000000-1
   Error importing custom node 'Zion Check'
     Network error:
@@ -7544,8 +7433,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing 4d617472697820436865636b00000000-1
   Error importing custom node 'Matrix Check'
     Network error:
@@ -7581,8 +7469,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a write is refused by the tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing 4d617472697820436865636b00000000-1
   Error importing custom node 'Matrix Check'
     Network error:
@@ -7617,7 +7504,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: an escaped placeholder in the object and a placeholder in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7639,7 +7526,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7664,8 +7551,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: an id that no folder holds (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node with id 'no-such-id' not found",
+  "stderr": "Custom node with id 'no-such-id' not found",
   "stdout": "",
 }
 `;
@@ -7689,8 +7575,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: an object that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Custom node not found: no-such-object",
+  "stderr": "Custom node not found: no-such-object",
   "stdout": "",
 }
 `;
@@ -7714,7 +7599,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: an object that the tenant holds is updated: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7740,7 +7625,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: every object (the tenant holds one of them): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7768,7 +7653,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7793,7 +7678,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: one object by its id (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7819,7 +7704,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7845,8 +7730,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: one object is named and the folder of another is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   Error reading file custom-nodes/nodes/Matrix Check/Matrix Check.json
     The link 'custom-nodes/nodes/Matrix Check' leads out of the folder of the file set.
@@ -7893,8 +7777,7 @@ return { name: 'Matrix Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes push: the folder of an object is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
   Error reading file custom-nodes/nodes/Matrix Check/Matrix Check.json
     The link 'custom-nodes/nodes/Matrix Check' leads out of the folder of the file set.
@@ -7941,7 +7824,7 @@ return { name: 'Matrix Check' };
 
 exports[`the types with a folder for each object against a fake tenant nodes push: the folder of the type is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7958,8 +7841,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: the folder of the type is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-No custom nodes to import: the folder './custom-nodes/nodes' does not exist.",
+  "stderr": "No custom nodes to import: the folder './custom-nodes/nodes' does not exist.",
   "stdout": "",
 }
 `;
@@ -7976,7 +7858,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: the named object is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8002,7 +7884,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: the reserved name CON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8027,8 +7909,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/twin/twin.json
   The file custom-nodes/nodes/twin/twin.json holds the same _id as the file custom-nodes/nodes/Zion Check/Zion Check.json.
 1 of 2 custom nodes failed:
@@ -8056,7 +7937,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a link at the place of the JSON file of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8139,7 +8020,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a name of 100 emoji: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8197,7 +8078,7 @@ return { name: '😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a name that ends in a dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8255,7 +8136,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8313,7 +8194,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a name with a right-to-left override: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8371,7 +8252,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a name with a zero width character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8429,8 +8310,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a named object whose id holds a slash (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/a/b': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "schedules 'schedule/a/b': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 1 schedule failed:
   - schedule/a/b: its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -8451,7 +8331,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a schedule that runs a script that is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8487,8 +8367,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-No schedules found to export.",
+  "stderr": "No schedules found to export.",
   "stdout": "",
 }
 `;
@@ -8509,8 +8388,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 schedules failed:
   - schedule/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -8551,8 +8429,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/..': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "schedules 'schedule/..': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 schedules failed:
   - schedule/..: its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -8593,8 +8470,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an object that does not exist: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Schedule 'no-such-object' not found.",
+  "stderr": "Schedule 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -8613,8 +8489,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/a/b': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "schedules 'schedule/a/b': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 schedules failed:
   - schedule/a/b: its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -8655,7 +8530,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8734,7 +8609,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8813,7 +8688,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8852,7 +8727,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8898,8 +8773,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: only the settings of the scheduler: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-No schedules found to export.",
+  "stderr": "No schedules found to export.",
   "stdout": "",
 }
 `;
@@ -8920,7 +8794,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: text with a placeholder and with an escaped one, in the object and in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8960,7 +8834,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9001,8 +8875,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of an object is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error writing schedules/zion-scan/zion-scan.js
   The link 'schedules/zion-scan' leads out of the folder of the file set.
 Error writing schedules/zion-scan/zion-scan.json
@@ -9067,8 +8940,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error writing schedules/zion-scan/zion-scan.js
   The path 'schedules/zion-scan' is a file, not a folder.
 Error writing schedules/zion-scan/zion-scan.json
@@ -9130,8 +9002,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of one object is a file next to an id that is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting schedules
 Error writing schedules/zion-scan/zion-scan.js
   The path 'schedules/zion-scan' is a file, not a folder.
@@ -9194,8 +9065,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of one object is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error writing schedules/zion-scan/zion-scan.js
   The path 'schedules/zion-scan' is a file, not a folder.
 Error writing schedules/zion-scan/zion-scan.json
@@ -9256,8 +9126,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of the one object that is named is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error writing schedules/zion-scan/zion-scan.js
   The path 'schedules/zion-scan' is a file, not a folder.
 Error writing schedules/zion-scan/zion-scan.json
@@ -9284,7 +9153,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of the type already holds a stray file and the folder of an object that the tenant lacks: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9366,8 +9235,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of the type is a file next to an id that is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 Error exporting schedules
 Error writing schedules/zion-plain/zion-plain.json
   The path 'schedules' is a file, not a folder.
@@ -9404,8 +9272,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of the type is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error writing schedules/zion-plain/zion-plain.json
   The path 'schedules' is a file, not a folder.
 Error writing schedules/zion-run/zion-run.js
@@ -9442,7 +9309,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the id of a task scanner schedule written with a placeholder in the scan: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9486,8 +9353,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the only object is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 1 schedule failed:
   - schedule/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -9508,7 +9374,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the reserved name CON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9566,7 +9432,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the settings of the scheduler are in the list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9605,8 +9471,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the tenant answers with something that is no list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error reading the schedules: the answer of the tenant holds no list",
   "stdout": "",
 }
@@ -9626,8 +9491,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules
+  "stderr": "Error exporting schedules
 Error reading config entities by type
   Network error:
     URL: http://127.0.0.1:<port>/openidm/config?_queryFilter=_id%20sw%20'schedule'
@@ -9653,8 +9517,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: three objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/Collide': another object has the same folder name (the name is kept by 'schedule/COLLIDE')
+  "stderr": "schedules 'schedule/Collide': another object has the same folder name (the name is kept by 'schedule/COLLIDE')
 schedules 'schedule/collide': another object has the same folder name (the name is kept by 'schedule/COLLIDE')
 2 of 4 schedules failed:
   - schedule/Collide: another object has the same folder name
@@ -9716,8 +9579,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-schedules 'schedule/collide': another object has the same folder name (the name is kept by 'schedule/Collide')
+  "stderr": "schedules 'schedule/collide': another object has the same folder name (the name is kept by 'schedule/Collide')
 1 of 3 schedules failed:
   - schedule/collide: another object has the same folder name",
   "stdout": "",
@@ -9777,7 +9639,7 @@ return { name: 'zion-run' };
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that holds another id than the folder name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9802,8 +9664,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   The file schedules/zion-scan/zion-scan.json holds no _id that is a text.
 1 of 2 schedules failed:
@@ -9831,7 +9692,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that holds the script itself and no reference: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9852,8 +9713,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/broken/broken.json
   Error parsing JSON from schedules/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -9881,8 +9741,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/broken/broken.json
   Error parsing JSON from schedules/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -9913,8 +9772,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/broken/broken.json
   Error parsing JSON from schedules/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -9939,7 +9797,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9962,8 +9820,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   The file schedules/zion-scan/zion-scan.json cannot be used: its id does not start with the prefix: not an object of this type.
 1 of 2 schedules failed:
@@ -9991,8 +9848,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a filename filter that leaves out the named object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-No schedules found to import in schedules",
+  "stderr": "No schedules found to import in schedules",
   "stdout": "",
 }
 `;
@@ -10015,7 +9871,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a filename filter that matches a part of the names (~): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10041,7 +9897,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a filename filter that matches nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10066,7 +9922,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a filename filter that names one file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10092,7 +9948,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a folder with no JSON file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10115,7 +9971,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a name that ends in a dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10140,8 +9996,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a name that is .. is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -10165,8 +10020,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Schedule 'run' not found in schedules",
+  "stderr": "Schedule 'run' not found in schedules",
   "stdout": "",
 }
 `;
@@ -10189,7 +10043,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a name with a right-to-left override: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10214,7 +10068,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a name with a zero width character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10239,8 +10093,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, a name that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Schedule 'no-such-object' not found in schedules",
+  "stderr": "Schedule 'no-such-object' not found in schedules",
   "stdout": "",
 }
 `;
@@ -10263,7 +10116,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10290,7 +10143,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10315,8 +10168,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Schedule 'no-such-object' not found in schedules",
+  "stderr": "Schedule 'no-such-object' not found in schedules",
   "stdout": "",
 }
 `;
@@ -10339,8 +10191,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once filled but has no value for it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   No value found for placeholder "ZION_NUM"
 1 of 2 schedules failed:
@@ -10369,8 +10220,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once the environment of the process has filled it, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Values were taken from these environment variables: ZION_NUM",
+  "stderr": "Values were taken from these environment variables: ZION_NUM",
   "stdout": "",
 }
 `;
@@ -10395,8 +10245,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is no JSON even when filled, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   Error parsing JSON from schedules/zion-scan/zion-scan.json
     The text is not valid JSON at position 12, counted in the text after its placeholders are filled.
@@ -10424,8 +10273,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour whose JSON is no object, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   The file schedules/zion-scan/zion-scan.json does not hold an object.
 1 of 2 schedules failed:
@@ -10452,8 +10300,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a placeholder in the object has no value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-run/zion-run.json
   No value found for placeholder "ZION_MISSING"
 1 of 1 schedule failed:
@@ -10477,7 +10324,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a placeholder in the object is filled from -E: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10499,8 +10346,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a reference that leaves the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   the script refers to a file that is not inside the folder of the object.
 1 of 2 schedules failed:
@@ -10529,8 +10375,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a reference to a file that is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   The file of the script does not exist.
 1 of 2 schedules failed:
@@ -10558,7 +10403,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a schedule folder that holds no JSON next to one that does: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10581,7 +10426,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a schedule of the task scanner: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10603,7 +10448,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a schedule that runs no script, a filename filter and its name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10628,7 +10473,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a schedule that runs no script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10649,7 +10494,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a schedule whose scan holds an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10671,8 +10516,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedule/zion-run
   Error importing idm config entities
     Error importing idm config entity schedule/zion-run
@@ -10706,8 +10550,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedule/zion-run
   Error importing idm config entities
     Error importing idm config entity schedule/zion-run
@@ -10745,8 +10588,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a write is refused by the tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedule/zion-run
   Error importing idm config entities
     Error importing idm config entity schedule/zion-run
@@ -10783,7 +10625,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: an escaped placeholder in the object and a placeholder in the text file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10805,7 +10647,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10830,8 +10672,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: an object that no folder holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Schedule 'no-such-object' not found in schedules",
+  "stderr": "Schedule 'no-such-object' not found in schedules",
   "stdout": "",
 }
 `;
@@ -10854,7 +10695,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: every object (the tenant holds one of them): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10881,7 +10722,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10906,7 +10747,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10931,7 +10772,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10956,8 +10797,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: one object is named and the folder of another is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   Error reading file schedules/zion-scan/zion-scan.json
     The link 'schedules/zion-scan' leads out of the folder of the file set.
@@ -11012,8 +10852,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the folder of an object is a link that leaves the working folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-scan/zion-scan.json
   Error reading file schedules/zion-scan/zion-scan.json
     The link 'schedules/zion-scan' leads out of the folder of the file set.
@@ -11068,8 +10907,7 @@ return { name: 'zion-scan' };
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the folder of the type is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-No schedules found to import in schedules",
+  "stderr": "No schedules found to import in schedules",
   "stdout": "",
 }
 `;
@@ -11086,8 +10924,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the folder of the type is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Schedules folder not found: schedules",
+  "stderr": "Schedules folder not found: schedules",
   "stdout": "",
 }
 `;
@@ -11104,7 +10941,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the named object is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11129,7 +10966,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: the reserved name CON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11154,8 +10991,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion-run/zion-run.json
   The file schedules/zion-run/zion-run.json holds the same _id as the file schedules/twin/twin.json.
 1 of 2 schedules failed:

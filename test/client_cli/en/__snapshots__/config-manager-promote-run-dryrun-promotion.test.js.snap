@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config promote dry-run' should be expected english 1`] = `
 "Usage: frodo config promote dry-run [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Run a dry-run configuration promotion without
-applying changes. (formerly: run-dryrun-promotion)
+[Cloud-only] Run a dry-run configuration promotion without applying changes.
+(formerly: run-dryrun-promotion)
 
 Arguments:
   host                                AM base URL, e.g.:

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull managed-objects' should be expected english 1`] = `
 "Usage: frodo config pull managed-objects [options] [host] [realm] [username] [password]
 
-[Experimental] Export managed-objects.
+Export managed-objects.
 
 Arguments:
   host                          AM base URL, e.g.:

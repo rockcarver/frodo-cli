@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull ui-config' should be expected english 1`] = `
 "Usage: frodo config pull ui-config [options] [host] [realm] [username] [password]
 
-[Experimental] Export IDM UI configuration objects.
+Export IDM UI configuration objects.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

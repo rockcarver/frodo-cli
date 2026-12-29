@@ -51,10 +51,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const GET_KBA = 'GET /openidm/config/selfservice.kba';
 const PUT_KBA = 'PUT /openidm/config/selfservice.kba';
-const EXPERIMENTAL_PULL =
-  "Experimental feature in use: 'frodo config pull kba'. This feature may change without notice.\n";
-const EXPERIMENTAL_PUSH =
-  "Experimental feature in use: 'frodo config push kba'. This feature may change without notice.\n";
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
 
@@ -239,7 +235,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(EXPERIMENTAL_PULL);
+        expect(stderr).toBe('');
         expect(requestsOf(started)).toEqual([GET_KBA]);
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
         // nothing else is made: no other file, no temporary file left behind
@@ -260,7 +256,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(ALIAS_NOTICE + EXPERIMENTAL_PULL);
+        expect(stderr).toBe(ALIAS_NOTICE);
         expect(requestsOf(started)).toEqual([GET_KBA]);
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
       },
@@ -375,7 +371,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(EXPERIMENTAL_PUSH);
+        expect(stderr).toBe('');
         expect(requestsOf(started)).toEqual([PUT_KBA]);
         expect(bodiesOf(started)).toEqual([JSON.parse(FILE_TEXT)]);
         // the push does not change the folder
@@ -398,7 +394,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(ALIAS_NOTICE + EXPERIMENTAL_PUSH);
+        expect(stderr).toBe(ALIAS_NOTICE);
         expect(requestsOf(started)).toEqual([PUT_KBA]);
         expect(bodiesOf(started)).toEqual([JSON.parse(FILE_TEXT)]);
       },
@@ -778,8 +774,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         expect(code).toBe(1);
         expect(stdout).toBe('');
         expect(stderr).toBe(
-          EXPERIMENTAL_PULL +
-            'Error exporting KBA\n' +
+          'Error exporting KBA\n' +
             "Error writing kba/selfservice.kba.json\n  The path 'kba' is a file, not a folder.\n" +
             "Error creating the folder kba\n  The path 'kba' is a file, not a folder.\n"
         );
@@ -829,7 +824,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(EXPERIMENTAL_PULL);
+        expect(stderr).toBe('');
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
         expect(fs.statSync(fileOf()).mode & 0o777).toBe(0o444);
         expect(listing(work)).toEqual(['kba/selfservice.kba.json']);
@@ -954,7 +949,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         );
         const pushed = await push(started);
         expect(pushed.code).toBe(0);
-        expect(pushed.stderr).toBe(EXPERIMENTAL_PUSH);
+        expect(pushed.stderr).toBe('');
         expect(requestsOf(started)).toEqual([GET_KBA, PUT_KBA]);
         expect(bodiesOf(started)).toEqual([
           { _id: 'selfservice.kba', note: 'a ${KBA_TEXT} b', price: '$5 {x}' },

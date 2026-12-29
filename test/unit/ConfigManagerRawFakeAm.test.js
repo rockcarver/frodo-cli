@@ -343,8 +343,8 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
         expect(stdout).not.toContain('\u001b');
         expect(stdout).toBe(`${JSON.stringify(DEEP, null, 2)}\n`);
         expect(JSON.parse(stdout)).toEqual(DEEP);
-        // the messages go to the other stream
-        expect(stderr).toContain('Experimental feature in use');
+        // the messages go to the other stream (the run uses the old name of the group, which says so)
+        expect(stderr).toContain("'config-manager' is now called 'config'");
         expect(filesBelow(sandbox)).toEqual(['marker.txt']);
       },
       TIMEOUT

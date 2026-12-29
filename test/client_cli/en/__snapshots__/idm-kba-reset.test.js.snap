@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'idm kba reset' should be expected english 1`] = `
 "Usage: frodo idm kba reset [options] [host] [username] [password]
 
-[Cloud-only] Reset the knowledge-based authentication settings to their default.
+[Experimental] [Cloud-only] Reset the knowledge-based authentication settings to
+their default.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

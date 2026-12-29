@@ -5,9 +5,9 @@ import SessionCmd from './dcc-session.js';
 export default function setup() {
   const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
-  const program = new FrodoStubCommand('dcc', [CLOUD_DEPLOYMENT_TYPE_KEY])
-    .withStability('preview')
-    .description('Direct Configuration Control (DCC) commands.');
+  const program = new FrodoStubCommand('dcc', [
+    CLOUD_DEPLOYMENT_TYPE_KEY,
+  ]).description('Direct Configuration Control (DCC) commands.');
 
   program.addCommand(SessionCmd().name('session'));
 

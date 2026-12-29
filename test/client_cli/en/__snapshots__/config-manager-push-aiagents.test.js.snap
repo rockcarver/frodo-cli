@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push aiagents' should be expected english 1`] = `
 "Usage: frodo config push aiagents [options] [host] [realm] [username] [password]
 
-[Experimental] Import AI agents from the files
+Import AI agents from the files
 realms/<realm>/realm-config/agents/AIAgent/<name>.json that "pull aiagents"
 writes, from the working directory (-D). An AI agent that does not exist is
 created and one that does is replaced by the file. Where the tenant has

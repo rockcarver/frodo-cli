@@ -19,6 +19,7 @@ export default function setup() {
 
   program
     .description('Reset the cookie domains of the tenant to their default.')
+    .withStability('experimental')
     .addOption(
       new Option(
         '-d, --dry-run',

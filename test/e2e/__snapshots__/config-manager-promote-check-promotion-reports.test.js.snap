@@ -1,55 +1,201 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -i 9b827cbd-d19b-4a5c-a78e-1d383b811d95": Will check a report by ID" 1`] = `
+exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -i 2b85e196-dd99-4e59-9b92-4ffbf1d6388d": Will check a report by ID" 1`] = `
 "{
-  createdDate: '2026-10-26T15:27:12Z',
-  dryRun: true,
-  promoter: 'test@trivir.com',
-  promotionId: 'ffd23bba-4da0-49a6-b025-f1f0adb573b5',
+  createdDate: '2026-12-28T20:48:27Z',
+  promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
   report: {
     AMConfig: [
       {
-        configChange: { added: [ { name: 'PromotionTest', realm: '/alpha' } ] },
-        configItem: 'Scripts'
+        configChange: {
+          modified: [ { name: 'Authentication Service', realm: '/alpha' } ]
+        },
+        configItem: 'AM Authentication > Settings'
+      },
+      {
+        configChange: {
+          modified: [
+            { name: 'OAuth2 Provider', realm: '/alpha' },
+            { name: 'OAuth2 Provider', realm: '/bravo' }
+          ]
+        },
+        configItem: 'AM Services > OAuth2 Provider Service'
       }
     ],
     IDMConfig: [
       {
-        configChange: { added: [ { name: 'endpoint-PromotionTest' } ] },
-        configItem: 'IDM Custom Endpoints'
+        configChange: {
+          deleted: [
+            { name: 'emailTemplate-forgottenUsername' },
+            { name: 'emailTemplate-registration' },
+            { name: 'emailTemplate-resetPassword' },
+            { name: 'emailTemplate-updatePassword' },
+            { name: 'emailTemplate-welcome' }
+          ]
+        },
+        configItem: 'Email Templates'
+      },
+      {
+        configChange: {
+          deleted: [
+            { name: 'fieldPolicy-alpha_user' },
+            { name: 'fieldPolicy-bravo_user' }
+          ]
+        },
+        configItem: 'Policy > Field Policies'
+      },
+      {
+        configChange: { deleted: [ { name: 'access' } ] },
+        configItem: 'IDM Access'
+      },
+      {
+        configChange: { deleted: [ { name: 'audit' } ] },
+        configItem: 'IDM Audit'
+      },
+      {
+        configChange: { deleted: [ { name: 'authentication' } ] },
+        configItem: 'IDM Authentication'
+      },
+      {
+        configChange: { deleted: [ { name: 'router' } ] },
+        configItem: 'IDM Router'
+      },
+      {
+        configChange: { deleted: [ { name: "We've updated our terms" } ] },
+        configItem: 'IDM Terms And Conditions'
+      },
+      {
+        configChange: { deleted: [ { name: 'alphaOrgPrivileges' } ] },
+        configItem: 'Alpha Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'ui-configuration' } ] },
+        configItem: 'Alpha Realm Group UI Settings'
+      },
+      {
+        configChange: { deleted: [ { name: 'bravoOrgPrivileges' } ] },
+        configItem: 'Bravo Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'Security Questions' } ] },
+        configItem: 'Security'
+      },
+      {
+        configChange: {
+          deleted: [
+            {
+              name: '&{aic.smtp.relay.host|smtp-relay.fr-platform.svc.cluster.local}'
+            }
+          ]
+        },
+        configItem: 'IDM Custom Email Provider'
       }
     ]
   },
-  reportId: '9b827cbd-d19b-4a5c-a78e-1d383b811d95',
-  reportName: 'Report_2026-10-26T15-27+00Z_dryrun=true_ffd23bba-4da0-49a6-b025-f1f0adb573b5',
-  type: 'promotion'
+  reportId: '2b85e196-dd99-4e59-9b92-4ffbf1d6388d',
+  reportName: 'Report_2026-12-28T20-48+00Z_dryrun=false_d2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+  type: 'rollback'
 }
 "
 `;
 
-exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -i 9b827cbd-d19b-4a5c-a78e-1d383b811d95": Will check a report by ID" 2`] = `
+exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -i 2b85e196-dd99-4e59-9b92-4ffbf1d6388d": Will check a report by ID" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'check-promotion-reports' is now called 'report'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote report'. This feature may change without notice.
 "
 `;
 
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -l": Will list all reports avaliable" 1`] = `
 "[
   {
-    createdDate: '2026-10-26T15:52:03Z',
+    createdDate: '2026-12-28T20:48:27Z',
     dryRun: false,
-    promoter: 'test@trivir.com',
-    promotionId: '3f3f8781-b7a2-4ad8-8275-2d790b84c9e7',
-    reportId: '5d24292f-922d-4c63-95c2-3980fb7d7909',
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: '2b85e196-dd99-4e59-9b92-4ffbf1d6388d',
+    type: 'rollback'
+  },
+  {
+    createdDate: '2026-12-28T20:39:16Z',
+    dryRun: false,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: '8be90a11-b837-472f-94af-46ec395a3096',
     type: 'promotion'
   },
   {
-    createdDate: '2026-10-26T15:27:12Z',
+    createdDate: '2026-12-28T20:31:28Z',
+    dryRun: false,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: '61611f69-7593-4530-9a4a-76d09f3c5bec',
+    type: 'rollback'
+  },
+  {
+    createdDate: '2026-12-28T20:20:05Z',
+    dryRun: false,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: 'aab05df1-2024-4757-8d2d-c9dbedd0eefe',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T20:11:20Z',
+    dryRun: false,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: '31a8bbb8-ae5c-44d0-8dbb-54737bdf34ff',
+    type: 'rollback'
+  },
+  {
+    createdDate: '2026-12-28T20:02:26Z',
+    dryRun: false,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: 'af05c204-60e1-46ed-93c8-4e3b5bc65897',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T19:58:08Z',
     dryRun: true,
-    promoter: 'test@trivir.com',
-    promotionId: 'ffd23bba-4da0-49a6-b025-f1f0adb573b5',
-    reportId: '9b827cbd-d19b-4a5c-a78e-1d383b811d95',
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: '527cbe30-b50b-43b3-9de8-8e2e98608c19',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T19:53:52Z',
+    dryRun: true,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: '47be3b57-b8e6-4781-8b3c-9d1a8fd3a370',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T19:49:46Z',
+    dryRun: true,
+    promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+    reportId: 'c5270109-1837-4bf4-96b7-bd28c06ae23d',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T19:31:08Z',
+    dryRun: false,
+    promotionId: 'faba1dcb-fffe-4776-a2f4-7b1e7115692a',
+    reportId: 'daf95c3e-ea8b-4b4e-9a05-f445d62bacdd',
+    type: 'rollback'
+  },
+  {
+    createdDate: '2026-12-28T19:16:13Z',
+    dryRun: false,
+    promotionId: '5bfae8fb-a6d9-49ad-a05d-6011adbe111f',
+    reportId: '6c654ee4-07e4-41dc-9fcf-3a7bec2892e5',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T19:04:24Z',
+    dryRun: true,
+    promotionId: 'f000b573-adf3-46ad-b881-c1c76ac568bd',
+    reportId: 'e806b20e-c452-4e24-b785-b659125aafc8',
+    type: 'promotion'
+  },
+  {
+    createdDate: '2026-12-28T18:38:24Z',
+    dryRun: true,
+    promotionId: 'adf8ccac-3460-47fc-b9f0-dc66832f0230',
+    reportId: 'a87ba3e6-afb1-4520-ad50-e79b9a346220',
     type: 'promotion'
   }
 ]
@@ -59,7 +205,6 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -l": Will list all reports avaliable" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'check-promotion-reports' is now called 'report'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote report'. This feature may change without notice.
 "
 `;
 
@@ -93,13 +238,12 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -p": Will check the provisional promotion report" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'check-promotion-reports' is now called 'report'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote report'. This feature may change without notice.
 "
 `;
 
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -r": Will check the provisional rollback report" 1`] = `
 "{
-  createdDate: '2026-10-26T16:32:29Z',
+  createdDate: '2026-12-28T22:58:29Z',
   promoter: 'provisional-rollback-report',
   promotionDescription: 'Provisional rollback report',
   promotionId: 'provisional-rollback-report',
@@ -107,20 +251,92 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
     AMConfig: [
       {
         configChange: {
-          deleted: [ { name: '0c04af69-f1e7-4288-a0e6-cefbbc1dbdd3' } ]
+          modified: [ { name: 'Authentication Service', realm: '/alpha' } ]
         },
-        configItem: 'Scripts'
+        configItem: 'AM Authentication > Settings'
+      },
+      {
+        configChange: {
+          modified: [
+            { name: 'OAuth2 Provider', realm: '/alpha' },
+            { name: 'OAuth2 Provider', realm: '/bravo' }
+          ]
+        },
+        configItem: 'AM Services > OAuth2 Provider Service'
       }
     ],
     IDMConfig: [
       {
-        configChange: { deleted: [ { name: 'endpoint-PromotionTest' } ] },
-        configItem: 'IDM Custom Endpoints'
+        configChange: {
+          deleted: [
+            { name: 'emailTemplate-forgottenUsername' },
+            { name: 'emailTemplate-registration' },
+            { name: 'emailTemplate-resetPassword' },
+            { name: 'emailTemplate-updatePassword' },
+            { name: 'emailTemplate-welcome' }
+          ]
+        },
+        configItem: 'Email Templates'
+      },
+      {
+        configChange: {
+          deleted: [
+            { name: 'fieldPolicy-alpha_user' },
+            { name: 'fieldPolicy-bravo_user' }
+          ]
+        },
+        configItem: 'Policy > Field Policies'
+      },
+      {
+        configChange: { deleted: [ { name: 'access' } ] },
+        configItem: 'IDM Access'
+      },
+      {
+        configChange: { deleted: [ { name: 'audit' } ] },
+        configItem: 'IDM Audit'
+      },
+      {
+        configChange: { deleted: [ { name: 'authentication' } ] },
+        configItem: 'IDM Authentication'
+      },
+      {
+        configChange: { deleted: [ { name: 'router' } ] },
+        configItem: 'IDM Router'
+      },
+      {
+        configChange: { deleted: [ { name: "We've updated our terms" } ] },
+        configItem: 'IDM Terms And Conditions'
+      },
+      {
+        configChange: { deleted: [ { name: 'alphaOrgPrivileges' } ] },
+        configItem: 'Alpha Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'ui-configuration' } ] },
+        configItem: 'Alpha Realm Group UI Settings'
+      },
+      {
+        configChange: { deleted: [ { name: 'bravoOrgPrivileges' } ] },
+        configItem: 'Bravo Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'Security Questions' } ] },
+        configItem: 'Security'
+      },
+      {
+        configChange: {
+          deleted: [
+            {
+              name: '&{aic.smtp.relay.host|smtp-relay.fr-platform.svc.cluster.local}'
+            }
+          ]
+        },
+        configItem: 'IDM Custom Email Provider'
       }
     ]
   },
-  reportId: '91173390-7c4e-427e-b1dc-e5a9ff0babed',
-  reportName: 'Report_2026-10-26T16-32+00Z_dryrun=false_provisional-rollback-report',
+  reportId: '64198152-4311-4229-8df7-ca1802cf7b18',
+  reportName: 'Report_2026-12-28T22-58+00Z_dryrun=false_provisional-rollback-report',
   type: 'provisional-rollback'
 }
 "
@@ -129,32 +345,104 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports -r": Will check the provisional rollback report" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'check-promotion-reports' is now called 'report'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote report'. This feature may change without notice.
 "
 `;
 
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports": Will check last report" 1`] = `
 "{
-  createdDate: '2026-10-26T15:52:03Z',
-  promoter: 'test@trivir.com',
-  promotionId: '3f3f8781-b7a2-4ad8-8275-2d790b84c9e7',
+  createdDate: '2026-12-28T20:48:27Z',
+  promotionId: 'd2a8dff8-877f-4732-a9e1-f3b2332beb5a',
   report: {
     AMConfig: [
       {
-        configChange: { added: [ { name: 'PromotionTest', realm: '/alpha' } ] },
-        configItem: 'Scripts'
+        configChange: {
+          modified: [ { name: 'Authentication Service', realm: '/alpha' } ]
+        },
+        configItem: 'AM Authentication > Settings'
+      },
+      {
+        configChange: {
+          modified: [
+            { name: 'OAuth2 Provider', realm: '/alpha' },
+            { name: 'OAuth2 Provider', realm: '/bravo' }
+          ]
+        },
+        configItem: 'AM Services > OAuth2 Provider Service'
       }
     ],
     IDMConfig: [
       {
-        configChange: { added: [ { name: 'endpoint-PromotionTest' } ] },
-        configItem: 'IDM Custom Endpoints'
+        configChange: {
+          deleted: [
+            { name: 'emailTemplate-forgottenUsername' },
+            { name: 'emailTemplate-registration' },
+            { name: 'emailTemplate-resetPassword' },
+            { name: 'emailTemplate-updatePassword' },
+            { name: 'emailTemplate-welcome' }
+          ]
+        },
+        configItem: 'Email Templates'
+      },
+      {
+        configChange: {
+          deleted: [
+            { name: 'fieldPolicy-alpha_user' },
+            { name: 'fieldPolicy-bravo_user' }
+          ]
+        },
+        configItem: 'Policy > Field Policies'
+      },
+      {
+        configChange: { deleted: [ { name: 'access' } ] },
+        configItem: 'IDM Access'
+      },
+      {
+        configChange: { deleted: [ { name: 'audit' } ] },
+        configItem: 'IDM Audit'
+      },
+      {
+        configChange: { deleted: [ { name: 'authentication' } ] },
+        configItem: 'IDM Authentication'
+      },
+      {
+        configChange: { deleted: [ { name: 'router' } ] },
+        configItem: 'IDM Router'
+      },
+      {
+        configChange: { deleted: [ { name: "We've updated our terms" } ] },
+        configItem: 'IDM Terms And Conditions'
+      },
+      {
+        configChange: { deleted: [ { name: 'alphaOrgPrivileges' } ] },
+        configItem: 'Alpha Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'ui-configuration' } ] },
+        configItem: 'Alpha Realm Group UI Settings'
+      },
+      {
+        configChange: { deleted: [ { name: 'bravoOrgPrivileges' } ] },
+        configItem: 'Bravo Realm Organization Privileges'
+      },
+      {
+        configChange: { deleted: [ { name: 'Security Questions' } ] },
+        configItem: 'Security'
+      },
+      {
+        configChange: {
+          deleted: [
+            {
+              name: '&{aic.smtp.relay.host|smtp-relay.fr-platform.svc.cluster.local}'
+            }
+          ]
+        },
+        configItem: 'IDM Custom Email Provider'
       }
     ]
   },
-  reportId: '5d24292f-922d-4c63-95c2-3980fb7d7909',
-  reportName: 'Report_2026-10-26T15-52+00Z_dryrun=false_3f3f8781-b7a2-4ad8-8275-2d790b84c9e7',
-  type: 'promotion'
+  reportId: '2b85e196-dd99-4e59-9b92-4ffbf1d6388d',
+  reportName: 'Report_2026-12-28T20-48+00Z_dryrun=false_d2a8dff8-877f-4732-a9e1-f3b2332beb5a',
+  type: 'rollback'
 }
 "
 `;
@@ -162,6 +450,5 @@ exports[`frodo config-manager promote check-promotion-reports "frodo config-mana
 exports[`frodo config-manager promote check-promotion-reports "frodo config-manager promote check-promotion-reports": Will check last report" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
 'check-promotion-reports' is now called 'report'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config promote report'. This feature may change without notice.
 "
 `;
