@@ -42,7 +42,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security baseline update matrix /alpha
    ```
 
-The scan finds the baseline file by itself (see [The baseline file](#the-baseline-file)). It runs the checks that come with frodo and the layers of your own that you give it with `--catalogue`, and it applies the policy that you give it with `--policy` (see [The checks](#the-checks)).
+The scan finds the baseline file by itself (see [The baseline file](#the-baseline-file)). It runs the checks that come with frodo and the layers of your own that you give it with `--catalogue`, and it applies the policy that you give it with `--policy` (see [The checks](#the-checks)). What the policy file holds is in [The policy file](#the-policy-file).
 
 ## How the commands connect
 
@@ -333,7 +333,7 @@ $ frodo security scan --profile pqc-strict matrix
 
 **Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A printed output, that of a scan, `check list -l` or `check status` among them, names the profile only when it is not `nist`; their `--json` output always holds it, and `security profile list -l` shows which profile is in force. A run warns about every check that the profile lowers below `nist` or does not run.
 
-**Policy values.** A threshold or a list of the policy that is loosened drops findings, so a run warns about every value that the profile or the policy file (`--policy`, else `.frodo/security-scan/policy.json`) sets differently from the default, and names it: `WARNING profile matrix.payments sets policy crypto.minRsaBits to 3072, which is not the default`. A stricter value is named too. Keys of your own, under the namespace of a layer, have no default and are not named.
+**Policy values.** A threshold or a list of the policy that is loosened drops findings, so a run warns about every value that the profile or the [policy file](#the-policy-file) sets differently from the default, and names it: `WARNING profile matrix.payments sets policy crypto.minRsaBits to 3072, which is not the default`. A stricter value is named too. Keys of your own, under the namespace of a layer, have no default and are not named.
 
 **A profile of your own** changes one bundled profile. Its id has a dot, and it can replace a schedule, give a check a fixed risk (which ends its dates), select checks and change policy values:
 
@@ -365,12 +365,66 @@ $ frodo security scan --profile pqc-strict matrix
 
 A custom layer can change the risk of a check (`override`), which ends its dates; a scan says so.
 
+## The policy file
+
+The **policy** holds the limits and the algorithm lists that the checks compare the tenant with. Frodo ships a default for each, a [profile](#profiles-and-dates) can change some, and a **policy file** changes them for your own runs.
+
+**Which file.** The file of `--policy <file>`, else `.frodo/security-scan/policy.json` in the working directory (`-D, --directory` moves it), if there is one. `--policy` takes the place of that file: the two are not combined. `scan`, `describe`, `mitigate`, the `baseline` commands that scan and the `check` commands read it. `security profile list` and `security profile describe` have no `--policy` and read `.frodo/security-scan/policy.json`, if there is one. When that file does not hold a JSON object, both end with exit code 1. When a key or a value in it is refused, `profile describe` ends with exit code 1, and `profile list` still lists the profiles and warns that each cannot be used.
+
+**What it holds.** A JSON object with only the values that differ, in the sections `session`, `password` and `crypto`. For example, `security-policy.json`:
+
+```json
+{
+  "password": { "minLength": 14 },
+  "session": { "maxIdleMinutes": 10 },
+  "crypto": { "minRsaBits": 3072 }
+}
+```
+
+```console
+$ frodo security check list --policy ./security-policy.json
+$ frodo security scan --policy ./security-policy.json matrix
+```
+
+The first command needs no connection: it refuses a file that cannot be used, and warns about each value that is not the default:
+
+```text
+WARNING the policy file ./security-policy.json sets policy password.minLength to 14, which is not the default
+WARNING the policy file ./security-policy.json sets policy session.maxIdleMinutes to 10, which is not the default
+WARNING the policy file ./security-policy.json sets policy crypto.minRsaBits to 3072, which is not the default
+```
+
+**The order.** The defaults apply first, then the values of the profile in force, then those of the file, so the file has the last word. A value that the file does not name stays as the defaults and the profile give it.
+
+| Setting | Default | What it is |
+| ------- | ------- | ------------ |
+| `session.maxIdleMinutes` | `15` | The longest idle time of a session, in minutes. |
+| `session.maxSessionMinutes` | `120` | The longest time of a session, in minutes. |
+| `password.minLength` | `12` | The shortest password length that the password policy of a realm has to require. |
+| `crypto.minRsaBits` | `2048` | The smallest RSA key that the OAuth 2.0 provider may publish. |
+| `crypto.jws.quantumVulnerable` | the `RS`, `PS` and `ES` algorithms and `EdDSA` | Signing algorithms that a quantum computer can break. |
+| `crypto.jwe.quantumVulnerable` | the `RSA-OAEP` and `ECDH-ES` algorithms | Key management algorithms that a quantum computer can break. |
+| `crypto.jwe.weak` | `["RSA1_5"]` | Key management algorithms that are weak today. |
+| `crypto.xml.weak` | the SHA-1 algorithms of XML signatures | Weak SAML signature and digest algorithms. |
+| `crypto.keys.quantumVulnerableTypes` | `["RSA", "EC", "OKP", "DSA", "DH"]` | Key types that a quantum computer can break. |
+
+A list in the file takes the place of the whole default list, so name every entry that you want to keep. A scan warns about the default entries that a list leaves out.
+
+**What is refused.** The file is read strictly: a key that is not a key of the policy (`password.minimumLength` instead of `password.minLength`), a value of another type, and a file that does not hold a JSON object (a list or `null`, for example) end the run with exit code 1, with the reason:
+
+```text
+Invalid security policy: policy password.minimumLength is not a key of the policy; a key of your own stands under the namespace of your layer
+```
+
+A [layer of your own](#the-checks) can name values of its own in the file, under the namespace of the layer.
+
 ## The checks
 
 `frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
 - `check list` prints the ids of the checks that a scan runs, bundled and your own, one to a line. With `-l` it shows them in a table, with the risk of today and, in `Next risk`, the next step of the profile in force (`--profile`). Its Mitigation column is the strategy of level 1 of the check, or a dash for a check that has no level 1. What the profile lowers or does not run is warned about on standard error, with and without `-l`.
 - `check describe -i <check id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan. On a terminal, without `-i`, you pick the check from the list of the checks that the command line loads.
+- A mitigation is `assisted` or `manual`. An `assisted` one has a script, from which frodo can work out the changes and show them to the person who approves them; a `manual` one you make by hand. A check of your own is planned like a check that comes with frodo, with a warning and no option to allow it, and `mitigate` changes nothing for it.
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`), and your own profile files.

@@ -122,7 +122,6 @@ export function scanArguments(
     policy: local.policy,
     profile: local.profile,
     asOf: options.asOf,
-    allowCustomAutomatic: local.allowCustomAutomatic,
     checks: options.checks,
     families: options.families,
     readSource: options.readSource,
@@ -327,8 +326,8 @@ async function saveBaseline(
 }
 
 /**
- * A value of a definition as text. The id that the library hands on is what a layer of a person declares, so it may
- * be any JSON value; an object with a member `toString` cannot be made into text by `String`.
+ * A value of a definition as text. An id comes from what a layer of a person declares: the library loads a check only
+ * with a text, and this keeps any other value, an object with a member `toString` included, from ending a command.
  */
 function valueText(value: unknown): string {
   try {
@@ -546,7 +545,6 @@ function componentsWithoutRealm(
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     // the checks that the scan runs, selected as the library selects them
@@ -1350,7 +1348,6 @@ export async function overRealms<Answer extends RealmAnswer>(
       policy: local.policy,
       profile: local.profile,
       asOf: options.asOf,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
   } catch (error) {
@@ -1500,7 +1497,6 @@ function unknownSelection(
     const loaded = frodo.security.checks.load({
       layers: local.layers,
       policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     const knownIds = new Set([
@@ -1886,7 +1882,7 @@ function planSections(finding: SecurityFinding): DocumentPart[] {
   const levels = showsLevels(plans);
   return plans.map((plan) => {
     const rows: Rows = [['Summary', plan.summary]];
-    if (levels) rows.push(['Strategy', plan.strategy]);
+    if (levels) rows.push(['Mitigation', plan.strategy]);
     if (plan.steps.length)
       rows.push([
         'Steps',
@@ -1914,7 +1910,7 @@ function entrySections(entries: SecurityMitigationEntry[]): DocumentPart[] {
   return entries.map((entry) => {
     const rows: Rows = [['Summary', entry.summary]];
     if (levels) {
-      rows.push(['Strategy', entry.strategy]);
+      rows.push(['Mitigation', entry.strategy]);
       if (entry.preconditions?.length)
         rows.push([
           'Preconditions',
@@ -2455,7 +2451,6 @@ export async function findInRealm(
     policy: local.policy,
     profile: local.profile,
     asOf: options.asOf,
-    allowCustomAutomatic: local.allowCustomAutomatic,
     versions: runtimeVersions(options),
     readSource: options.readSource,
     listers: options.listers,
@@ -2565,7 +2560,6 @@ function printCheckIds(
   },
   skipped: boolean | undefined
 ): void {
-  // the library takes a list that reads as an id, such as `["acme.x"]`, for the id of a check
   const ids = loaded.checks.map((check) => oneLine(valueText(check.id)));
   // an entry of the scope `mitigation` is about a check that was loaded
   for (const entry of skipped ? loaded.notLoaded : []) {
@@ -2747,7 +2741,6 @@ export async function validateSecurityChecks(
           layers,
           policy: local.policy,
           profile: entry?.document as SecurityProfile | undefined,
-          allowCustomAutomatic: true,
           versions: runtimeVersions(options),
         })
       );
@@ -2796,7 +2789,6 @@ export async function statusSecurityChecks(
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     if (options.json) printMessage(JSON.stringify(status, null, 2), 'data');

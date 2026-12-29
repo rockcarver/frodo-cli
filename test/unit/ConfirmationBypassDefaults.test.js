@@ -369,8 +369,6 @@ const NOT_A_BYPASS = {
   '--no-deps': 'dependencies of an export or an import: no question exists',
   '--force-login-as-user':
     'which credential the login uses: it answers no question',
-  '--allow-custom-automatic':
-    'lets a security command use the custom mitigation plans that a catalogue layer declares as automatic; left out of TENANT_EFFECT on purpose, because the security commands that declare it write no tenant object: `security mitigate`, which does, does not declare it, and a command that writes and declares it joins the table with it',
   '--no-custom-layer-warning': 'a warning of a run, not a question',
   '--no-preferred-device-flow': 'which login a profile prefers',
   '--preferred-credential <type>': 'which credential later commands use',
@@ -622,13 +620,9 @@ describe('the options that answer a confirmation in advance, in the command tree
         ({ option }) => option.flags
       );
       // the real tree holds options that match the words force, auto and accept, and the list explains them
-      for (const flags of [
-        '--force-login-as-user',
-        '--allow-custom-automatic',
-      ]) {
-        expect(found).toContain(flags);
-        expect(Object.hasOwn(NOT_A_BYPASS, flags)).toBe(true);
-      }
+      const flags = '--force-login-as-user';
+      expect(found).toContain(flags);
+      expect(Object.hasOwn(NOT_A_BYPASS, flags)).toBe(true);
     });
 
     it('are found by the walk, and the list holds nothing that no command declares any more', () => {

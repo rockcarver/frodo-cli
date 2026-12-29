@@ -450,9 +450,9 @@ describe('what the text names exists', () => {
       )
     ).toEqual([]);
     expect(extractExamples(SECURITY_WORKFLOW_HELP)).toEqual([]);
-    // the examples of the scan are its own five
+    // the examples of the scan are its own six
     expect(extractExamples(helpAt(commands.get('scan'), '-hhh'))).toHaveLength(
-      5
+      6
     );
   });
 });

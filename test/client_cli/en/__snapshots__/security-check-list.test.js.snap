@@ -12,22 +12,22 @@ it to read about one check with frodo security check describe, or see frodo
 security check status for the versions.
 
 Options:
-  --allow-custom-automatic  Enable explicitly declared custom automatic
-                            mitigation plans. (default: false)
-  --catalogue <file...>     Customer check or layer JSON files.
-  --json                    Output in JSON format.
-  -l, --long                Long with all fields. (default: false)
-  --policy <file>           Policy override JSON file.
-  --profile <name|file>     Security profile: the id of a bundled profile (nist,
-                            pqc-strict), the id of a profile in
-                            .frodo/security-scan/profiles, or a profile file.
-                            Default: the profile of
-                            .frodo/security-scan/config.json, else nist.
-  --skipped                 Show definitions not loaded and why. (default:
-                            false)
-  -h, --help                Help
-  -hh, --help-more          Help with all options.
-  -hhh, --help-all          Help with all options, environment variables, and
-                            usage examples.
+  --catalogue <file...>  Customer check or layer JSON files.
+  --json                 Output in JSON format.
+  -l, --long             Long with all fields. (default: false)
+  --policy <file>        Policy override JSON file with only the values that
+                         differ, in the sections session, password and crypto.
+                         Order: defaults, profile, this file. Default:
+                         .frodo/security-scan/policy.json, if it exists.
+  --profile <name|file>  Security profile: the id of a bundled profile (nist,
+                         pqc-strict), the id of a profile in
+                         .frodo/security-scan/profiles, or a profile file.
+                         Default: the profile of
+                         .frodo/security-scan/config.json, else nist.
+  --skipped              Show definitions not loaded and why. (default: false)
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
 "
 `;

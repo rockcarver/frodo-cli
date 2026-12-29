@@ -147,7 +147,6 @@ export function securityProfileEntries(
         profile: (entry.origin === 'frodo'
           ? entry.id
           : entry.document) as SecurityProfileInput,
-        allowCustomAutomatic: local.allowCustomAutomatic,
         versions: runtimeVersions(options),
       }).profile;
     } catch (error) {

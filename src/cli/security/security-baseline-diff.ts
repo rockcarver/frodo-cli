@@ -7,6 +7,7 @@ import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import {
   asOfOption,
+  policyOption,
   profileOption,
   realmOnlyOption,
 } from './SecurityCommandOptions.js';
@@ -30,15 +31,9 @@ export default function setup() {
     .addOption(profileOption())
     .addOption(asOfOption())
     .addOption(realmOnlyOption())
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
-    )
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
     )
     .addOption(
       new Option(

@@ -62,6 +62,7 @@ const NOT_A_SECRET = {
   '-t, --node-type <node-type>': 'the type of a node',
   '--timeout <seconds>': 'a time span',
   '--claims-config <file>': 'the path of a file',
+  '--policy <file>': 'the path of a file, its help names the password section',
   '--external-idp-audience <audience>': 'the id of a client',
   '--registered-client-id <client-id>': 'the id of a public client',
   '--oauth-scope <scope...>': 'scopes',
