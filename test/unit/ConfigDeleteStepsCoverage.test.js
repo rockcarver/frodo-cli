@@ -17,7 +17,7 @@ const { DELETE_STEPS, OUT_OF_SCOPE, deploymentMapDelete } =
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 /** The steps that `config pull all` has no type of its own for: a separate command pulls them. */
 const NOT_IN_PULL_ALL = { telemetry: ['cloud'], 'iga-workflows': ['cloud'] };
-/** The types of `config pull all` that a step deletes: the step of the agents deletes two, the OAuth2 agents and the AI agents. */
+/** The types of `config pull all` that a step deletes: the step of the agents deletes two, the agents and the AI agents. */
 const pulledTypes = (step) => [step.pulledAs ?? step.name].flat();
 
 describe('every type of config pull all is classified', () => {
@@ -72,7 +72,7 @@ describe('every type of config pull all is classified', () => {
     }
   });
 
-  test('a type that two steps delete is the one type of config pull all that they share', () => {
+  test('no two steps delete one type of config pull all', () => {
     const byType = new Map();
     for (const step of DELETE_STEPS) {
       for (const type of pulledTypes(step)) {
@@ -81,12 +81,12 @@ describe('every type of config pull all is classified', () => {
     }
     expect(
       [...byType.entries()].filter(([, steps]) => steps.length > 1)
-    ).toEqual([['oauth2-agents', ['oauth-clients', 'agents']]]);
+    ).toEqual([]);
   });
 
   test('the AI agents of config pull all are deleted by the step of the agents, on every deployment type that pulls them', () => {
     const agents = DELETE_STEPS.find((step) => step.name === 'agents');
-    expect(pulledTypes(agents)).toEqual(['oauth2-agents', 'aiagents']);
+    expect(pulledTypes(agents)).toEqual(['agents', 'aiagents']);
     expect(
       DELETE_STEPS.filter((step) => pulledTypes(step).includes('aiagents')).map(
         (step) => step.name

@@ -1,0 +1,20 @@
+{
+  "_id": "frodo-e2e-client",
+  "_type": {
+    "_id": "OAuth2Client",
+    "collection": true,
+    "name": "OAuth2 Clients"
+  },
+  "coreOAuth2ClientConfig": {
+    "clientType": "Public",
+    "redirectionUris": [
+      "https://example.com/callback"
+    ],
+    "scopes": [
+      "openid"
+    ],
+    "grantTypes": [
+      "authorization_code"
+    ]
+  }
+}

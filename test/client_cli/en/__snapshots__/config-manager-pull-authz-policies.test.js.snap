@@ -28,9 +28,10 @@ Options:
   --config-file <file>  A JSON file that lists the policy sets to pull for each
                         realm. ex: "/Documents/policy-sets.json". Without it,
                         every policy set of every realm is pulled. The realm
-                        argument narrows a pull without a file; with a file the
-                        realms of the file are pulled and the realm argument is
-                        not used. Cannot be used with -i or --set-id.
+                        argument (or FRODO_REALM) narrows the pull, also with a
+                        file: the entries of the file for other realms are not
+                        used, and a file that lists nothing for the realm is
+                        refused. Cannot be used with -i or --set-id.
   -i, --policy-id <id>  Policy id. If specified, pulls only that policy, the
                         resource type it uses and the definition of its policy
                         set. Needs a single realm (the realm argument). Cannot

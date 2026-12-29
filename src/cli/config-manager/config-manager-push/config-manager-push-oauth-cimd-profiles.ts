@@ -1,6 +1,7 @@
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportCIMDProfiles } from '../../../ops/CIMDProfileConfigOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { PLACEHOLDER_VALUES_RULE } from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
@@ -62,6 +63,12 @@ export default function setup() {
       );
 
       if (await getTokens()) {
+        if (
+          refusesRootRealmOfCloud(realmOfRun(command, realm), 'CIMD profiles')
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           options.profileId
             ? `Importing CIMD profile "${options.profileId}".`

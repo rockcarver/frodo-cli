@@ -1,6 +1,7 @@
 import * as s from '../../../help/SampleData';
 import { configManagerImportAiAgents } from '../../../ops/AiAgentConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import {
   KEY_SET_PUSH_SENTENCE,
@@ -62,6 +63,10 @@ export default function setup() {
       );
 
       if (await getTokens()) {
+        if (refusesRootRealmOfCloud(realmOfRun(command, realm), 'AI agents')) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           options.aiAgentId
             ? `Importing AI agent "${options.aiAgentId}".`

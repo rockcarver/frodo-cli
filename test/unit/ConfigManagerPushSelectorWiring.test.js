@@ -98,6 +98,12 @@ const WIRING = {
     id: 0,
     name: null,
   },
+  'oauth-clients': {
+    module: 'ops/configManager/FrConfigOAuth2ClientOps',
+    fn: 'configManagerImportOAuth2Clients',
+    id: 2,
+    name: null,
+  },
   'oauth-issuers': {
     module: 'ops/OAuth2TrustedJwtIssuerConfigOps',
     fn: 'configManagerImportTrustedJwtIssuers',
@@ -246,6 +252,14 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete: jest.fn(),
   confirmBulkDelete: jest.fn(),
 }));
+// the realm checks of the commands are proven against a fake tenant (ConfigRealmArgumentFakeTenant)
+jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
+  refusesFileWithoutRealm: () => false,
+  refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
+  refusesUnknownRealm: async () => false,
+  realmsToTellApart: async () => [],
+}));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
@@ -289,7 +303,7 @@ afterEach(() => {
 describe('the selectors of the push commands reach the ops function', () => {
   it('has an entry for every push row of the selectors, and no pull row', () => {
     expect(pushRows.map(typeOf).sort()).toEqual(Object.keys(WIRING).sort());
-    expect(pushRows).toHaveLength(26);
+    expect(pushRows).toHaveLength(27);
   });
 
   it.each(pushRows.map((row) => [typeOf(row), row]))(

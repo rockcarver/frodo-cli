@@ -53,6 +53,7 @@ const KIND_LABEL: Record<OwnedKind, string> = {
 const REALM_BOUND_KINDS: OwnedKind[] = ['oauth2Client', 'saml2Provider'];
 
 /** The config files of the standalone kinds that name objects, found by name in the config folder (as `pull all` finds them). */
+const OAUTH_CLIENTS_CONFIG = 'oauth-clients.json';
 const OAUTH2_AGENTS_CONFIG = 'oauth2-agents.json';
 const SAML_CONFIG = 'saml.json';
 
@@ -235,7 +236,27 @@ async function readTenant(
 // ---------------------------------------------------------------------------
 
 /**
- * Read the config files of `pull oauth2-agents` and `pull saml` from the config
+ * The name of the config file of the OAuth2 clients that the config folder has: `oauth-clients.json`, else the older
+ * `oauth2-agents.json`, which `pull all` reads when the first is not there. With both, the older one is not read, which is
+ * said.
+ * @param {string} configFolder the config folder
+ * @returns {string} the name of the file to read
+ */
+function clientsConfigName(configFolder: string): string {
+  if (!existingConfigFile(configFolder, OAUTH_CLIENTS_CONFIG)) {
+    return OAUTH2_AGENTS_CONFIG;
+  }
+  if (existingConfigFile(configFolder, OAUTH2_AGENTS_CONFIG)) {
+    printMessage(
+      `'${configFolder}' has ${OAUTH_CLIENTS_CONFIG} and ${OAUTH2_AGENTS_CONFIG}: the OAuth2 clients of ${OAUTH2_AGENTS_CONFIG} are not read.`,
+      'warn'
+    );
+  }
+  return OAUTH_CLIENTS_CONFIG;
+}
+
+/**
+ * Read the config files of `pull oauth-clients` (or `pull oauth2-agents`) and `pull saml` from the config
  * folder, when it has them. They are inputs written by the user and are never
  * changed here; they are read to say which of their entries name an object that
  * an application owns.
@@ -252,7 +273,7 @@ function readConfigFiles(configFolder?: string): ConfigFile[] {
     throw new Error(`The config folder '${configFolder}' does not exist.`);
   }
   const files: ConfigFile[] = [];
-  for (const name of [OAUTH2_AGENTS_CONFIG, SAML_CONFIG]) {
+  for (const name of [clientsConfigName(configFolder), SAML_CONFIG]) {
     const file = existingConfigFile(configFolder, name);
     if (!file) {
       verboseMessage(`No ${name} in '${configFolder}'.`);
@@ -304,7 +325,7 @@ function ownedConfigEntries(
   };
   for (const file of files) {
     for (const [realm, config] of Object.entries<any>(file.content ?? {})) {
-      if (file.name === OAUTH2_AGENTS_CONFIG) {
+      if (file.name !== SAML_CONFIG) {
         for (const agent of config?.OAuth2Client ?? []) {
           check(
             file,
@@ -312,7 +333,9 @@ function ownedConfigEntries(
             'oauth2Client',
             agent?.id,
             'the OAuth2 client',
-            'pull oauth2-agents'
+            file.name === OAUTH_CLIENTS_CONFIG
+              ? 'pull oauth-clients'
+              : 'pull oauth2-agents'
           );
         }
       } else {
@@ -602,7 +625,7 @@ function planRemovals(
  * question: the tree is a working copy under version control, and the preview
  * is the safeguard.
  *
- * The config files of `pull oauth2-agents` and `pull saml` are inputs written by
+ * The config files of `pull oauth-clients` (`oauth-clients.json`, or the older `oauth2-agents.json`) and `pull saml` are inputs written by
  * the user and are never changed; entries in them that name an object an
  * application owns are reported, and the pull skips them from then on.
  *
@@ -617,7 +640,7 @@ function planRemovals(
  * @param {string} realm optional realm: move only the applications of that realm. The marker is not written then, because the other realms are not moved. Default: every realm (the root realm of a Cloud tenant has no applications)
  * @param {boolean} dryRun true to show what would be done and do nothing. Default: false
  * @param {boolean} allowFailures true to report operations that failed but still succeed. Default: false
- * @param {string} configFolder optional folder with the config files `oauth2-agents.json` and `saml.json`, to report their entries that name owned objects
+ * @param {string} configFolder optional folder with the config files `oauth-clients.json` (or `oauth2-agents.json`) and `saml.json`, to report their entries that name owned objects
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerMigrateApplications(

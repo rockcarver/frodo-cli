@@ -1536,6 +1536,9 @@ const FILE_SET_FILES = {
   'src/ops/configManager/FrConfigLocalesOps.ts': ['frodo config push locales'],
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': [
     'frodo config push agents',
+    'frodo config push oauth2-agents',
+  ],
+  'src/ops/configManager/FrConfigOAuth2ClientOps.ts': [
     'frodo config push oauth-clients',
     'frodo config push oauth2-agents',
   ],

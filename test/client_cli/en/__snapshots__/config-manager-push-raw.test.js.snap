@@ -15,6 +15,10 @@ that a file would delete, a terminal is asked first, before anything is written,
 and the answer no sends nothing at all; without a terminal the command refuses,
 sends nothing and exits with code 1 (-y goes ahead without asking).
 
+A realm argument (or FRODO_REALM) limits the push to the files whose path is of
+that realm (/am/json/realms/root/realms/<realm>/...) and of no realm; without
+one every file of the raw folder is pushed.
+
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
                     connection profile, just specify a unique substring or

@@ -229,7 +229,61 @@ add(
   },
   {
     // unchanged by the move: a config file is still read realm by realm, a provider at a time
-    id: 'saml pull: --config-file picks providers and circles, names files and replaces values; the realm argument is not used',
+    id: 'saml pull: --config-file picks providers and circles, names files and replaces values',
+    args: ['pull', 'saml', '--config-file', 'saml.json'],
+    realms: ['alpha', 'bravo'],
+    files: {
+      'saml.json': json({
+        alpha: {
+          samlProviders: [
+            {
+              entityId: 'urn:zion:idp',
+              fileName: 'zionIdp',
+              replacements: [
+                {
+                  search: 'https://openam-matrix.example.com/am',
+                  replacement: '${ZION_URL}',
+                },
+              ],
+            },
+            {
+              entityId: 'urn:zion:sp',
+              replacements: [
+                {
+                  search: 'https://openam-matrix.example.com/am',
+                  replacement: '${ZION_URL}',
+                },
+              ],
+            },
+          ],
+          circlesOfTrust: ['zion-cot'],
+        },
+        bravo: { samlProviders: [{ entityId: 'urn:zion:bravo' }] },
+      }),
+    },
+    world: {
+      alpha: {
+        providers: [
+          hosted('urn:zion:idp', {
+            identityProvider: {
+              url: 'https://openam-matrix.example.com/am/idp',
+            },
+          }),
+          remote('urn:zion:sp', {
+            serviceProvider: {
+              url: 'https://openam-matrix.example.com/am/sp',
+              text: '${literal}',
+            },
+          }),
+        ],
+        circles: [cot('zion-cot', ['urn:zion:idp', 'urn:zion:sp'])],
+      },
+      bravo: { providers: [hosted('urn:zion:bravo')] },
+    },
+  },
+  {
+    // a realm that is given limits the providers and circles of the file (they were pulled for every realm of the file)
+    id: 'saml pull: a realm argument limits the providers and circles of a --config-file to that realm',
     args: ['pull', 'saml', 'bravo', '--config-file', 'saml.json'],
     realms: ['alpha', 'bravo'],
     files: {

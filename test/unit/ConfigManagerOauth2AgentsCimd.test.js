@@ -1082,7 +1082,7 @@ describe('push oauth2-agents still handles the other types as before', () => {
     // the library gets a reader of the working directory, and no realm
     for (const push of [pushAgentsConfig, pushOAuth2ClientsConfig]) {
       expect(push).toHaveBeenCalledTimes(1);
-      expect(push.mock.calls[0]).toHaveLength(1);
+      expect(push.mock.calls[0]).toEqual([expect.anything(), undefined]);
     }
     const reader = pushOAuth2ClientsConfig.mock.calls[0][0];
     expect(

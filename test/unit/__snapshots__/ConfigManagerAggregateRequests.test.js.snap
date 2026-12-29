@@ -177,10 +177,11 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realm-config/saml2?_queryFilter=true",
@@ -557,7 +558,7 @@ Error reading config entity ui/configuration
 ✔ Successfully retrieved 0 variables
 • 0 variables exported
 Exported to <work>
-2 of 40 steps failed:
+2 of 41 steps failed:
   - audit
   - ui-config",
   "stdout": "",
@@ -671,8 +672,9 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -1027,8 +1029,9 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -1660,10 +1663,11 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",

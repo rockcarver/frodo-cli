@@ -87,6 +87,7 @@ import {
   guardPushOfAllManagedObjects,
   previewPushOfAllManagedObjects,
 } from './FrConfigManagedObjectsOps';
+import { configManagerExportOAuth2Clients } from './FrConfigOAuth2ClientOps';
 import {
   configManagerExportOrgPrivileges,
   configManagerImportOrgPrivileges,
@@ -301,6 +302,82 @@ const everythingFileStep = (
     { configFile: { fileName, optional: false, absentMeansAll: true } }
   );
 
+/**
+ * The step of the raw configurations: like a {@link configFileStep} of `raw.json`, which may be absent, with the realm of the
+ * run, which limits the paths of the file that are pulled.
+ */
+const rawFileStep = (): StepRun =>
+  Object.assign(
+    (options: ConfigManagerAllOptions) =>
+      configFileStep(
+        'raw config',
+        'raw.json',
+        (file) =>
+          configManagerExportRaw(
+            file,
+            false,
+            undefined,
+            false,
+            undefined,
+            options.realm
+          ),
+        { optional: true }
+      )(options),
+    // what a step made by configFileStep says about itself, see withConfigFolderCheck
+    {
+      configFile: {
+        fileName: 'raw.json',
+        optional: true,
+        absentMeansAll: false,
+      },
+    }
+  );
+
+/** The config file of the pull of both families, which the steps of the two read when their own file is not there. */
+const OLDER_AGENTS_FILE = 'oauth2-agents.json';
+
+/**
+ * A step of `pull all` for one of the two families of the agent files (the agents, the OAuth2 clients): it reads the config
+ * file of the family from the config folder, or, when that is not there, `oauth2-agents.json`, whose entries of the other
+ * family belong to the step of the other family. Without either it pulls everything of its family. When both files are
+ * there, a warning says that the old one is not read for the family.
+ * @param {string} label what the step pulls, in the plural
+ * @param {string} fileName the config file of the family
+ * @param exporter the pull, with the path of the file (null for everything), the options of the run and whether the file is
+ * the older one
+ * @returns {StepRun} the step
+ */
+const familyFileStep = (
+  label: string,
+  fileName: string,
+  exporter: (
+    filePath: string | null,
+    options: ConfigManagerAllOptions,
+    older: boolean
+  ) => Promise<boolean>
+): StepRun =>
+  Object.assign(
+    (options: ConfigManagerAllOptions) => {
+      const own = existingConfigFile(options.configFolder, fileName);
+      const older = existingConfigFile(options.configFolder, OLDER_AGENTS_FILE);
+      if (own && older) {
+        printMessage(
+          `'${options.configFolder}' has ${fileName} and ${OLDER_AGENTS_FILE}: the ${label} of ${OLDER_AGENTS_FILE} are not read.`,
+          'warn'
+        );
+      }
+      const usesOlder = !own && !!older;
+      return configFileStep(
+        label,
+        usesOlder ? OLDER_AGENTS_FILE : fileName,
+        (filePath) => exporter(filePath, options, usesOlder),
+        { absentMeansAll: true }
+      )(options);
+    },
+    // what a step made by configFileStep says about itself, see withConfigFolderCheck
+    { configFile: { fileName, optional: false, absentMeansAll: true } }
+  );
+
 /** A deployment type, as the library names it. */
 type Deployment = ConfigTypeInfo['deployments'][number];
 
@@ -489,10 +566,17 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
   'org-privileges': staticSteps('org-privileges', {
     export: (options) =>
       configManagerExportOrgPrivileges(undefined, false, options.realm),
-    import: () => configManagerImportOrgPrivileges(),
+    import: (options) =>
+      configManagerImportOrgPrivileges(
+        undefined,
+        false,
+        undefined,
+        options.realm
+      ),
     reads: readsPaths('org-privileges'),
-    preflight: (options) => guardPushOfAllOrgPrivileges({ yes: options.yes }),
-    dryRun: () => previewPushOfAllOrgPrivileges(),
+    preflight: (options) =>
+      guardPushOfAllOrgPrivileges({ yes: options.yes }, options.realm),
+    dryRun: (options) => previewPushOfAllOrgPrivileges(options.realm),
   }),
   'password-policy': staticSteps('password-policy', {
     export: (options) => configManagerExportPasswordPolicy(options.realm),
@@ -651,16 +735,35 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
   },
   agents: {
     all: step(
-      'oauth2-agents',
-      everythingFileStep(
-        'OAuth2 agents',
-        'oauth2-agents.json',
-        (file, options) =>
-          configManagerExportOAuth2Agents(
+      'agents',
+      familyFileStep('agents', 'agents.json', (file, options, older) =>
+        configManagerExportOAuth2Agents(
+          file,
+          false,
+          options.applicationLayout,
+          options.realm,
+          undefined,
+          'agents',
+          older
+        )
+      )
+    ),
+  },
+  // the clients are pulled after the agents, as `oauth2-agents` did
+  'oauth-clients': {
+    all: step(
+      'oauth-clients',
+      familyFileStep(
+        'OAuth2 clients',
+        'oauth-clients.json',
+        (file, options, older) =>
+          configManagerExportOAuth2Clients(
             file,
             false,
             options.applicationLayout,
-            options.realm
+            options.realm,
+            undefined,
+            older
           )
       )
     ),
@@ -716,8 +819,6 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
 
 /** The types of the library for which `pull all` has no step of their own, each with the reason. */
 export const NOT_IN_PULL_ALL: Record<string, string> = {
-  'oauth-clients':
-    'the `oauth2-agents` step, of the type `agents`, pulls the OAuth2 clients too',
   'saml-circles-of-trust':
     'the `saml` step, of the type `saml-providers`, pulls the circles of trust too',
   telemetry: 'only `config pull telemetry` pulls it',
@@ -743,12 +844,7 @@ export const OWN_STEPS: (TypeSteps & {
   {
     after: 'password-policy',
     deployments: ['cloud', 'forgeops', 'classic'],
-    all: step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
+    all: step('raw', rawFileStep()),
   },
 ];
 
