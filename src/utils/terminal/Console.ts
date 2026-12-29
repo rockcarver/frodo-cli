@@ -12,6 +12,7 @@ import Table, { Table as TableType } from 'cli-table3';
 import { stderr as logUpdateStderr } from 'log-update';
 import { accessAdviceFor } from '../AccessErrorAdvice';
 import { airGappedHintFor } from '../advice/AirGapHint';
+import { dccHintOnce } from '../advice/DccHint';
 import { esvPlaceholderHintOnce } from '../advice/EsvPlaceholderHint';
 import { clearTransientFrame } from '../interactive/TransientFrame';
 import c from './ColorTheme';
@@ -410,6 +411,13 @@ export function printError(
       printMessage(write(error.message), 'error');
       break;
   }
+  // A write of static configuration that the tenant refused as not editable:
+  // the answer of the platform says what is wrong, the way on is ours.
+  const dccHint = dccHintOnce(
+    error,
+    state.getDirectConfigurationControl?.() === true
+  );
+  if (dccHint) printMessage(dccHint, 'info');
 }
 
 /**

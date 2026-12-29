@@ -1320,7 +1320,7 @@ describe('phase 5 slice 5: prompt trigger flags', () => {
           expect(editor).toMatch(/○   -i, --secret-id/);
           // ...each shared group a COLLAPSED header in the -hh order...
           expect(editor).toMatch(/▸ Authentication options \(9\)/);
-          expect(editor).toMatch(/▸ Connection options \(5\)/);
+          expect(editor).toMatch(/▸ Connection options \(6\)/);
           expect(editor).toMatch(/▸ Output options \(4\)/);
           expect(editor).toMatch(/▸ Runtime options \(7\)/);
           // ...with none of the shared flags visible while collapsed.

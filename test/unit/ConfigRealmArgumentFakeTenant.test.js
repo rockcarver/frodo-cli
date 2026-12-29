@@ -1103,6 +1103,91 @@ suite('no config command with a realm writes another realm', () => {
   );
 
   it(
+    'a push for one realm says which realms of the tree it leaves alone',
+    async () => {
+      const problems = [];
+      const folders = path.join(root, 'left-alone');
+      writeTree(folders, {
+        ...realmFiles(GIVEN),
+        ...realmFiles(OTHER),
+        ...rootFiles(),
+        'org-privileges/privileges.json': { _id: 'privileges', privileges: [] },
+        [`realms/${GIVEN}/sub/realm-config/agents/WebAgent/sub-web.json`]: {
+          _id: 'sub-web',
+          _type: { _id: 'WebAgent' },
+        },
+      });
+      const argsIn = (word, realm) =>
+        pushArgs(word, realm).map((arg) => (arg === tree ? folders : arg));
+      const forgeopsArgs = (word, realm) => {
+        const args = argsIn(word, realm);
+        args.splice(args.indexOf('--type'), 2, '-m', 'forgeops');
+        return args;
+      };
+      const line = (realm, what, realms) =>
+        `Only realm '${realm}' was asked for: the ${what} of the realm ${realms
+          .map((name) => `'${name}'`)
+          .join(', ')} are not pushed.`;
+      const check = (name, output, wanted) => {
+        const said = output
+          .split('\n')
+          .filter((l) => l.includes('are not pushed.'));
+        const unwanted = said.filter((l) => !wanted || !l.includes(wanted));
+        if ((wanted && said.length === 0) || unwanted.length > 0) {
+          problems.push(`${name} said ${JSON.stringify(said)}:\n${output}`);
+        }
+      };
+      // the root realm of a Cloud tenant gets nothing but policies from any push, and it has no sub-realms
+      await inLanes(
+        [
+          ['agents', 'agents', [OTHER]],
+          ['oauth-clients', 'OAuth2 clients', [OTHER]],
+          ['oauth2-agents', 'agents and OAuth2 clients', [OTHER]],
+          ['authz-policies', 'authorization policies', ['/', OTHER]],
+          ['org-privileges', 'organization privileges', [OTHER]],
+          ['all-static', 'organization privileges', [OTHER]],
+        ].flatMap(([word, what, realms]) => [
+          async (lane) => {
+            const { output } = await run(lane, argsIn(word, GIVEN));
+            // the static configuration holds no agents, and its policies are not among its steps
+            check(`push ${word} ${GIVEN}`, output, line(GIVEN, what, realms));
+          },
+          async (lane) => {
+            const { output } = await run(lane, argsIn(word));
+            check(`push ${word}`, output);
+          },
+        ])
+      );
+      const env = {
+        FRODO_SA_ID: '',
+        FRODO_SA_JWK: '',
+        FRODO_USERNAME: 'admin',
+        FRODO_PASSWORD: 'secret',
+        FRODO_TEST: '1',
+      };
+      // one run at a time: the ForgeOps fake has one record file
+      for (const [word, realm, what, realms] of [
+        ['agents', GIVEN, 'agents', ['/', `${GIVEN}/sub`, OTHER]],
+        ['agents', '/', 'agents', [GIVEN, `${GIVEN}/sub`, OTHER]],
+        ['oauth-clients', GIVEN, 'OAuth2 clients', ['/', OTHER]],
+        ['authz-policies', GIVEN, 'authorization policies', ['/', OTHER]],
+        ['org-privileges', GIVEN, 'organization privileges', ['/', OTHER]],
+      ]) {
+        const { output } = await run(forgeopsLane, forgeopsArgs(word, realm), {
+          env,
+        });
+        check(
+          `ForgeOps push ${word} ${realm}`,
+          output,
+          line(realm, what, realms)
+        );
+      }
+      expect(problems.sort()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  it(
     'delete: with --realm-only nothing of another realm is deleted, and without it every realm is planned',
     async () => {
       const problems = [];

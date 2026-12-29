@@ -18,6 +18,7 @@ import {
   getIdLocations,
 } from '../utils/Config';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -841,6 +842,9 @@ export async function importScriptsFromFiles(
       `Cli.ScriptOps.importScriptsFromFiles.onChange: start [initialImport=${initialImport}, path=${path}]`
     );
     try {
+      // the script file that is about to be read: a link out of the folder is not
+      const file = initialImport ? path : scriptPathToJsonMapping[path];
+      if (file?.endsWith('.script.json')) refuseImportLinkOut(file);
       if (initialImport && path.endsWith('.script.json')) {
         debugMessage(
           `Cli.ScriptOps.importScriptsFromFiles.onChange: initial import of ${path}`

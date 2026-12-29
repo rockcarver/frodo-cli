@@ -31,7 +31,7 @@ const QUESTIONS = ['existsSync', 'statSync', 'accessSync'];
 const NOT_OF_A_PUSH = [
   [HELPER, 'existsSync', 2, 'the helper itself'],
   [HELPER, 'statSync', 2, 'the helper itself'],
-  [HELPER, 'withFileTypes', 3, 'the helper itself'],
+  [HELPER, 'withFileTypes', 4, 'the helper itself'],
   [
     'src/configManagerOps/FrConfigRawOps.ts',
     'existsSync',

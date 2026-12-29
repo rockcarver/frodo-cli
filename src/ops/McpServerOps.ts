@@ -60,6 +60,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { z } from 'zod';
 import packageJson from '../../package.json' with { type: 'json' };
+import { dccMcpHintFor } from '../utils/advice/DccHint.js';
 import {
   liveSecrets,
   scrubKnownValues,
@@ -3315,6 +3316,14 @@ export function buildErrorResult(
   // The library states what is wrong; how to fix it is ours
   const hint = errorHintFor(err);
   if (hint) errorText += `\n\n${hint}`;
+  // and so is the way on after a write of static configuration that the tenant
+  // refused as not editable, which the platform words and no code of the
+  // library marks
+  const dccHint = dccMcpHintFor(
+    err,
+    state.getDirectConfigurationControl?.() === true
+  );
+  if (dccHint) errorText += `\n\n${dccHint}`;
 
   // A browser-login session's credential expired with no unattended
   // refresh path (see BaseApi.ts's throwCannotSilentlyRefresh(), which sets

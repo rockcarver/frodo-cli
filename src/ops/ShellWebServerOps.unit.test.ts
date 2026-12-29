@@ -13,6 +13,10 @@ import {
   jest,
 } from '@jest/globals';
 import { frodo } from '@rockcarver/frodo-lib';
+import {
+  resetNeverPromptForTests,
+  setNoPromptOption,
+} from '../utils/interactive/PromptOptOut';
 import { WebEngine } from './ShellWebEngineOps';
 import {
   buildContentSecurityPolicy,
@@ -1134,6 +1138,39 @@ describe('how a tab engine is started', () => {
     });
     expect(run.args).toEqual([]);
     expect(run.env[ENGINE_WORKER_ENV]).toBe('1');
+  });
+});
+
+describe('what an engine is told about prompting', () => {
+  afterEach(() => resetNeverPromptForTests());
+
+  it.each([
+    [true, 'the native binary'],
+    [false, 'node and the worker file'],
+  ])(
+    'with --no-prompt (in the binary: %s), %s is handed FRODO_NO_PROMPT',
+    (inSea) => {
+      setNoPromptOption();
+      const run = tabEngineCommand(inSea, { PATH: '/usr/bin' }, '/w.cjs');
+      expect(run.env.FRODO_NO_PROMPT).toBe('1');
+    }
+  );
+
+  it('keeps the value of FRODO_NO_PROMPT that the console was given', () => {
+    setNoPromptOption();
+    const run = tabEngineCommand(false, { FRODO_NO_PROMPT: 'yes' }, '/w.cjs');
+    expect(run.env.FRODO_NO_PROMPT).toBe('yes');
+  });
+
+  it('is handed nothing when prompting is on', () => {
+    const before = process.env.FRODO_NO_PROMPT;
+    delete process.env.FRODO_NO_PROMPT;
+    try {
+      const run = tabEngineCommand(false, { PATH: '/usr/bin' }, '/w.cjs');
+      expect('FRODO_NO_PROMPT' in run.env).toBe(false);
+    } finally {
+      if (before !== undefined) process.env.FRODO_NO_PROMPT = before;
+    }
   });
 });
 

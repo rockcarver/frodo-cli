@@ -2508,6 +2508,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 {
   "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
 Importing authorization policies...
+Only realm 'alpha' was asked for: the authorization policies of the realm 'bravo' are not pushed.
 ✔ Imported 0 policy sets, 0 policies, and 1 resource types.",
   "stdout": "",
 }

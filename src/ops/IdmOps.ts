@@ -22,6 +22,7 @@ import {
   getExtractedJsonData,
 } from '../utils/Config';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseLinksOutBelow } from '../utils/configtree/TreeLinks';
 import { idPath, nameInStem } from '../utils/ConfigTreePath';
 import { canPrompt } from '../utils/interactive/PromptGateState';
 import { OperationRun } from '../utils/OperationRun';
@@ -3092,6 +3093,8 @@ export async function getIdmImportDataFromIdmDirectory(
   run?: OperationRun
 ): Promise<ConfigEntityExportInterface> {
   const importData = { idm: {} } as ConfigEntityExportInterface;
+  // every file below the directory is read: none through a link that leads out of it
+  refuseLinksOutBelow(directory, directory);
   const idmConfigFiles = await readFiles(directory);
   idmConfigFiles.forEach((f) => (f.path = f.path.replace(/\/$/, '')));
   // a file that cannot be read is one failed item (the entities of a good file are counted when they are imported)

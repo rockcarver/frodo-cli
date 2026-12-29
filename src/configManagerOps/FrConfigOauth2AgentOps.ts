@@ -41,8 +41,10 @@ import { realmList } from '../utils/configtree/FrConfig';
 import { isLinkThatCannotBeFollowed } from '../utils/configtree/FsFileSetReader';
 import {
   entriesOfRealm,
+  leftAloneRealmsMessage,
   leftOutRealmsMessage,
   limitedRealm,
+  realmsLeftAlone,
 } from '../utils/configtree/RealmLimit';
 import { isThere } from '../utils/configtree/TreeLinks';
 import { isOneSafeSegment, realmFolderOf } from '../utils/ConfigTreePath';
@@ -482,6 +484,37 @@ function countJsonFiles(folder: string): number {
   }
 }
 
+/** What the files of each family hold, for the sentence about the realms that a push leaves alone. */
+const FAMILY_PLURALS: Record<AgentFamilySelection, string> = {
+  both: 'agents and OAuth2 clients',
+  'oauth-clients': 'OAuth2 clients',
+  agents: 'agents',
+};
+
+/**
+ * Whether the folder of a realm holds files that a push of the family would send.
+ * @param {string} folder the folder of the realm
+ * @param {AgentFamilySelection} family the family of the push
+ * @returns {boolean} true if a folder of one of its agent types holds a file
+ */
+function holdsFilesOfFamily(
+  folder: string,
+  family: AgentFamilySelection
+): boolean {
+  const agents = `${folder}/realm-config/agents`;
+  let types: string[];
+  try {
+    types = fs.readdirSync(agents);
+  } catch {
+    return false;
+  }
+  return types.some(
+    (type) =>
+      handlesAgentType(family, type) &&
+      countJsonFiles(path.join(agents, type)) > 0
+  );
+}
+
 /** The folder of the agent types of a realm in a file set. */
 const AGENTS_FOLDER = /^realms\/[^/]+\/realm-config\/agents$/;
 
@@ -588,6 +621,24 @@ export async function configManagerImportAgents(
       return false;
     }
     const realms = selected.folders;
+
+    // a realm that is given leaves the folders of the other realms alone: say which of them hold files of the family
+    const leftAlone =
+      onlyRealm === undefined
+        ? []
+        : realmsLeftAlone(realmsDir, onlyRealm, (folder) =>
+            holdsFilesOfFamily(folder, family)
+          );
+    if (leftAlone.length > 0) {
+      printMessage(
+        leftAloneRealmsMessage(
+          leftAlone,
+          onlyRealm as string,
+          FAMILY_PLURALS[family]
+        ),
+        'info'
+      );
+    }
 
     const run = new OperationRun({ unit: words.unit, allowFailures });
     // only an OAuth2 client can be owned by an application; a marker that cannot be read stops the command before anything is pushed

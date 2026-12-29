@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { frodo, state, type FileSetReader } from '@rockcarver/frodo-lib';
 import { causeOf } from '../../utils/advice/ErrorCause';
@@ -5,8 +6,10 @@ import { realmList } from '../../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import {
   entriesOfRealm,
+  leftAloneRealmsMessage,
   leftOutRealmsMessage,
   limitedRealm,
+  realmsLeftAlone,
   realmTreeFolder,
 } from '../../utils/configtree/RealmLimit';
 import {
@@ -648,6 +651,21 @@ export function pushedRealmFolders(
 }
 
 /**
+ * Whether the folder of a realm holds files of OAuth2 clients.
+ * @param {string} folder the folder of the realm
+ * @returns {boolean} true if the folder of the clients holds a file
+ */
+function holdsClientFiles(folder: string): boolean {
+  try {
+    return fs
+      .readdirSync(`${folder}/realm-config/agents/${OAUTH2_CLIENT_AGENT_TYPE}`)
+      .some((name) => name.endsWith('.json'));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Import the OAuth2 clients of the files of the tree, or the one client that is named: see
  * `pushOAuth2ClientsConfig` for what is sent and refused. A client that an application owns is left to `push apps`, which
  * is not a failure. Nothing else of the folders of the other agent types is read.
@@ -696,6 +714,16 @@ export async function configManagerImportOAuth2Clients(
       if (realms.length !== 1) {
         return failed(
           'Error: for a named OAuth2 client, specify a single realm'
+        );
+      }
+    }
+    // a realm that is given leaves the folders of the other realms alone: say which of them hold files of clients
+    if (onlyRealm !== undefined && clientId === undefined) {
+      const leftAlone = realmsLeftAlone(realmsDir, onlyRealm, holdsClientFiles);
+      if (leftAlone.length > 0) {
+        printMessage(
+          leftAloneRealmsMessage(leftAlone, onlyRealm, 'OAuth2 clients'),
+          'info'
         );
       }
     }
