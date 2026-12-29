@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { FrodoError } from '@rockcarver/frodo-lib';
+import { FrodoError, state } from '@rockcarver/frodo-lib';
 import {
   accessAdviceFor,
   hasAccessErrorCode,
@@ -65,6 +65,24 @@ describe('the advice after a scope error of an interactive login', () => {
     browserProfile();
     expect(accessAdviceFor(scopeError())).toBeDefined();
     expect(accessAdviceFor(scopeError())).toBeUndefined();
+  });
+});
+
+describe('the advice for a service account of a saved connection', () => {
+  afterEach(() => state.setServiceAccountScope(undefined));
+
+  test('7: with the saved scope list it signs in with, says to save the connection again', () => {
+    serviceAccountProfile();
+    state.setServiceAccountScope('fr:am:* fr:idm:*');
+    expect(accessAdviceFor(scopeError())).toContain(
+      "save the connection again: 'frodo conn save'"
+    );
+  });
+
+  test('8: an error that is not a missing scope gets none', () => {
+    serviceAccountProfile();
+    state.setServiceAccountScope('fr:am:* fr:idm:*');
+    expect(accessAdviceFor(scopeError('NO_AM_SESSION'))).toBeUndefined();
   });
 });
 

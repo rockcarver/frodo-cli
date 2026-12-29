@@ -58,6 +58,75 @@ export function findSavedProvisioning(host: string): {
   }
 }
 
+/** The service account of a saved profile and the scopes that its logins ask for. */
+export type SavedServiceAccountScopes = {
+  svcacctId: string;
+  scopes: string[];
+};
+
+/**
+ * The service account of the saved profile of a host and the scope list that the profile holds for it, read from the
+ * profiles file without decrypting anything.
+ * @param {string} host Host URL, unique substring or alias of the profile
+ * @returns {SavedServiceAccountScopes | undefined} undefined without a single matching profile, without a service account or without a saved list
+ */
+export function findSavedServiceAccountScopes(
+  host: string
+): SavedServiceAccountScopes | undefined {
+  if (!host) return undefined;
+  try {
+    const filename = getConnectionProfilesPath();
+    if (!fs.existsSync(filename)) return undefined;
+    const found = findConnectionProfiles(
+      JSON.parse(fs.readFileSync(filename, 'utf8')),
+      host
+    );
+    if (found.length !== 1) return undefined;
+    const { svcacctId, svcacctScope } = found[0];
+    if (!svcacctId || !svcacctScope) return undefined;
+    return { svcacctId, scopes: svcacctScope.split(' ').filter(Boolean) };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The line that says how a save changed the saved scope list of a service account.
+ * @param {SavedServiceAccountScopes} before what the profile held before the save
+ * @param {SavedServiceAccountScopes} after what it holds now
+ * @returns {string | undefined} the line; undefined when there is nothing to compare or nothing changed (a list of another account is not compared)
+ */
+export function savedScopeChangeLine(
+  before: SavedServiceAccountScopes | undefined,
+  after: SavedServiceAccountScopes | undefined
+): string | undefined {
+  if (!before || !after || before.svcacctId !== after.svcacctId) {
+    return undefined;
+  }
+  const added = after.scopes.filter((scope) => !before.scopes.includes(scope));
+  const dropped = before.scopes.filter(
+    (scope) => !after.scopes.includes(scope)
+  );
+  const parts = [
+    ...(added.length ? [`added ${added.join(', ')}`] : []),
+    ...(dropped.length ? [`dropped ${dropped.join(', ')}`] : []),
+  ];
+  return parts.length
+    ? `Saved service account scopes changed: ${parts.join('; ')}.`
+    : undefined;
+}
+
+/**
+ * Make the next service account login of this run ask for the default scopes of the account again, in place of the list
+ * that the connection profile saved, and take no cached token for it (see `setRenewServiceAccountScopes` of
+ * frodo-lib). With a library that cannot do so the login asks for the saved list as before.
+ */
+export function renewServiceAccountScopes(): void {
+  (
+    state as { setRenewServiceAccountScopes?: (renew: boolean) => void }
+  ).setRenewServiceAccountScopes?.(true);
+}
+
 /**
  * Find the connection profile that already uses an alias, other than the one
  * a save is for. Lets `conn save` refuse a taken alias before it creates

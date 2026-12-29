@@ -6,8 +6,11 @@ import {
   addExistingServiceAccount,
   findAliasConflict,
   findSavedProvisioning,
+  findSavedServiceAccountScopes,
   headerOverridesToRemove,
   parseHeaderOverrides,
+  renewServiceAccountScopes,
+  savedScopeChangeLine,
 } from '../../ops/ConnectionProfileOps.js';
 import { provisionCreds } from '../../ops/LogOps';
 import { markSecret } from '../../utils/interactive/SecretOptions';
@@ -97,7 +100,10 @@ export default function setup() {
     )
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `Saving a saved connection again asks for all default scopes of its service account, not only for the ones it was ` +
+        `saved with, so a scope that was granted to the account since is picked up: frodo conn save <host or alias>. ` +
+        `--no-validate leaves the saved scopes as they are.\n\n` +
+        `Usage Examples:\n` +
         `  Create a connection profile with a new log API key and secret and a new service account:\n` +
         c.command(
           `  $ frodo conn save ${s.amBaseUrl} ${s.username} '${s.password}'\n`
@@ -222,6 +228,12 @@ export default function setup() {
           );
         }
         const forceLoginAsUser = !needAmsterLogin && (needSa || needLogApiKey);
+        // A saved service account login asks for the scopes that were saved, so
+        // a scope granted since would never be asked for. Saving is the moment
+        // to ask for the whole default list again. What the profile holds now
+        // is read before the login, which may save it already.
+        const scopesBefore = findSavedServiceAccountScopes(host);
+        if (options.validate) renewServiceAccountScopes();
         if (
           (options.validate && (await getTokens(forceLoginAsUser))) ||
           !options.validate
@@ -338,6 +350,11 @@ export default function setup() {
               removeHeaderOverrides: headerOverridesToRemove(options),
             });
             printMessage(`Saved connection profile ${state.getHost()}`);
+            const scopeChange = savedScopeChangeLine(
+              scopesBefore,
+              findSavedServiceAccountScopes(state.getHost())
+            );
+            if (scopeChange) printMessage(scopeChange, 'info');
           } catch (error) {
             printError(error);
             process.exitCode = 1;
