@@ -3,7 +3,7 @@ import * as s from '../../help/SampleData';
 import { listSecurityChecks } from '../../ops/SecurityOps';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
-import { profileOption } from './SecurityCommandOptions.js';
+import { policyOption, profileOption } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION = 'List bundled and custom security checks.';
@@ -23,7 +23,7 @@ export default function setup() {
     )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(profileOption())
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
@@ -48,6 +48,10 @@ export default function setup() {
         `  List checks including a customer layer:\n` +
         c.command(
           `  $ frodo security check list --catalogue ${s.securityCatalogueFile}\n`
+        ) +
+        `  Check a policy file, and see each value of it that is not the default:\n` +
+        c.command(
+          `  $ frodo security check list --policy ${s.securityPolicyFile}\n`
         ) +
         `  List each check with the risk that a profile gives it today:\n` +
         c.command(

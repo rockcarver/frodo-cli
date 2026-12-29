@@ -24,6 +24,10 @@ import {
   updateSecurityBaseline,
   validateSecurityChecks,
 } from '../../src/ops/SecurityOps.ts';
+import {
+  describeSecurityProfile,
+  listSecurityProfiles,
+} from '../../src/ops/SecurityProfileOps.ts';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
@@ -2034,6 +2038,39 @@ describe('local files are read once, before the first request', () => {
     await expect(createSecurityBaseline(run)).resolves.toBe(false);
     await expect(diffSecurityBaseline(run)).resolves.toBe(1);
     expect(asked).toEqual([]);
+  });
+
+  test.each(['null', '[]', '14', '"password"', 'true'])(
+    'a policy file that holds %s is refused with exit 1 and its name',
+    async (text) => {
+      const policy = join(work, 'no-object.json');
+      writeFileSync(policy, text);
+      const asked = [];
+      const run = everyRealm({
+        policy,
+        readRealms: async () => (asked.push('realms'), realmList),
+        readSource: (name) => (asked.push(name), source(name)),
+      });
+      await expect(scanSecurity(run)).resolves.toBe(1);
+      await expect(listSecurityChecks(run)).resolves.toBe(false);
+      await expect(statusSecurityChecks(run)).resolves.toBe(false);
+      expect(
+        count(stderr(), /no-object\.json is not a security policy/g)
+      ).toBe(3);
+      expect(asked).toEqual([]);
+    }
+  );
+
+  test('a default policy file that holds null is refused, by the profile commands too', async () => {
+    state.setDirectory(work);
+    const directory = join(work, '.frodo', 'security-scan');
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, 'policy.json'), 'null');
+    const run = { config: missingConfig, versions: { lib: RUNTIME_LIB } };
+    await expect(listSecurityChecks(run)).resolves.toBe(false);
+    await expect(listSecurityProfiles(run)).resolves.toBe(false);
+    await expect(describeSecurityProfile('nist', run)).resolves.toBe(false);
+    expect(count(stderr(), /policy\.json is not a security policy/g)).toBe(3);
   });
 
   test('the layer and notice warnings of a run over several realms appear once', async () => {

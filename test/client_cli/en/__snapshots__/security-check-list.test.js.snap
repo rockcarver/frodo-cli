@@ -17,7 +17,11 @@ Options:
   --catalogue <file...>     Customer check or layer JSON files.
   --json                    Output in JSON format.
   -l, --long                Long with all fields. (default: false)
-  --policy <file>           Policy override JSON file.
+  --policy <file>           Policy override JSON file with only the values that
+                            differ, in the sections session, password and
+                            crypto. Order: defaults, profile, this file.
+                            Default: .frodo/security-scan/policy.json, if it
+                            exists.
   --profile <name|file>     Security profile: the id of a bundled profile (nist,
                             pqc-strict), the id of a profile in
                             .frodo/security-scan/profiles, or a profile file.
