@@ -12,6 +12,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedData } from '../../../utils/Config';
 import { saveJsonToFile } from '../../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../../utils/configtree/TreeLinks';
 import { nameInFolder, nameInStem } from '../../../utils/ConfigTreePath';
 import {
   previewDeleteAll,
@@ -538,6 +539,7 @@ export async function importWorkflowsFromFiles(
       const imports: WorkflowImport[] = [];
       for (const file of workflowFiles) {
         try {
+          refuseImportLinkOut(getFilePath(file));
           imports.push({ data: getWorkflowExportFromFile(getFilePath(file)) });
         } catch (error) {
           if (guard.dryRun) {
@@ -570,6 +572,7 @@ export async function importWorkflowsFromFiles(
           indicatorId,
           `Importing workflows from file ${file}...`
         );
+        refuseImportLinkOut(getFilePath(file));
         const importData = getWorkflowExportFromFile(getFilePath(file));
         await importWorkflows(
           undefined,

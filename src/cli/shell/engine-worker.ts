@@ -23,11 +23,16 @@
 
 import { createInterface } from 'node:readline';
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { getTokens } from '../../ops/AuthenticateOps';
+import {
+  getTokens,
+  keepFromUserLogin,
+  stopAskingForCodes,
+} from '../../ops/AuthenticateOps';
 import { createWebEngine } from '../../ops/ShellWebEngineOps';
 import type { WebEngine } from '../../ops/ShellWebEngineOps';
 import { createRemoteRegistry } from '../../ops/ShellWebSerializeOps';
 import { ENGINE_WORKER_ENV } from '../../ops/ShellWebServerOps';
+import { promptingOptedOut } from '../../utils/interactive/PromptOptOut';
 
 // First of all: the native binary starts this engine through the variable
 // below. A process that a script of this console starts (a `frodo` command, for
@@ -40,6 +45,12 @@ delete process.env[ENGINE_WORKER_ENV];
 // warning on each connect. The parent's `process.noDeprecation` does not
 // carry into this child process, so set it here, before frodo-lib loads.
 process.noDeprecation = true;
+
+// Standard input is the protocol channel: a code for a second factor read from it would be a line of the protocol, and
+// the read would block the engine. With prompting turned off, no call of this engine goes on to a user login, also not
+// one of a script that signs in with the library itself.
+stopAskingForCodes();
+if (promptingOptedOut()) keepFromUserLogin();
 
 type Request = {
   id?: number;

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../utils/configtree/TreeLinks';
 import {
   countItems,
   recordImportOfFile,
@@ -337,6 +338,7 @@ export async function importAdminFederationProvidersFromFiles(
     for (const file of files) {
       let fileData: AdminFederationExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);

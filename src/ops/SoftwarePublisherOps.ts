@@ -7,6 +7,7 @@ import {
   type SoftwarePublisherSkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import type { KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import {
@@ -485,6 +486,7 @@ export async function importSoftwarePublishersFromFiles(
   for (const file of files) {
     let importData: ImportData;
     try {
+      refuseImportLinkOut(path.join(directory, file));
       importData = readImportFile(path.join(directory, file));
     } catch (error) {
       printError(error);

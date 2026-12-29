@@ -7,6 +7,7 @@ import {
   type ResourceTypeSkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import {
   previewDeleteAll,
   previewDeleteOne,
@@ -661,6 +662,7 @@ export async function importResourceTypesFromFiles(
     for (const file of files) {
       let fileData: ResourceTypeExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);

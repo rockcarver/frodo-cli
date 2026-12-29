@@ -241,6 +241,34 @@ suite('a link in the tree of a push', () => {
     ['journeys-nodes', ...NODE_LINKS[1]],
     ['journeys-nodes', ...NODE_LINKS[5]],
     ['raw', 'raw/openidm', []],
+    // a link to a file is not followed out of the tree either, and neither is the folder that a push starts from
+    ['raw', 'raw/openidm/config/cluster.json', []],
+    ['raw', 'raw', []],
+    // what an application owns is read by the CLI itself: without it the clients of the realm are not sent
+    ['owned-client', OWNER_MARKER, []],
+    ['owned-client', 'realms/alpha/applications', [CLIENT('bravo')]],
+    [
+      'owned-client',
+      `realms/alpha/applications/${APPLICATION}`,
+      [CLIENT('bravo')],
+    ],
+    [
+      'owned-client',
+      `realms/alpha/applications/${APPLICATION}/application.json`,
+      [CLIENT('bravo')],
+    ],
+    // the file of a client is read to ask who owns it, and then by the push, which refuses it
+    [
+      'owned-client',
+      'realms/alpha/realm-config/agents/OAuth2Client/client-alpha.json',
+      [CLIENT('bravo')],
+    ],
+    // an import of a directory reads it as a whole before it writes: nothing is sent
+    ['config-import', 'global', []],
+    ['config-import', 'global/emailTemplate/welcome.template.email.json', []],
+    ['config-import', 'realm', []],
+    ['config-import', 'realm/root-alpha', []],
+    ['config-import', 'realm/root-alpha/script/s1.script.json', []],
   ])(
     '%s: %s leads out of the tree and is not followed',
     (treeName, relative, rest) => fails(treeName, relative, 'out', rest),
