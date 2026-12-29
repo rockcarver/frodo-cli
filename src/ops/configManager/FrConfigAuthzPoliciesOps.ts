@@ -1,3 +1,4 @@
+import fs from 'fs';
 import {
   frodo,
   state,
@@ -10,8 +11,10 @@ import {
 import { realmList } from '../../utils/configtree/FrConfig';
 import {
   entriesOfRealm,
+  leftAloneRealmsMessage,
   leftOutRealmsMessage,
   limitedRealm,
+  realmsLeftAlone,
   realmTreeFolder,
 } from '../../utils/configtree/RealmLimit';
 import { isThere, isThereOrBrokenLink } from '../../utils/configtree/TreeLinks';
@@ -383,6 +386,21 @@ function pushedOf(outcomes: PushOutcome[]): {
 }
 
 /**
+ * Whether the folder of a realm holds files that a push of the policies would send.
+ * @param {string} folder the folder of the realm
+ * @returns {boolean} true if its `authorization` folder holds a file
+ */
+function holdsAuthorizationFiles(folder: string): boolean {
+  try {
+    return fs
+      .readdirSync(`${folder}/authorization`, { recursive: true })
+      .some((name) => String(name).endsWith('.json'));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Import the resource types, policy sets and policies of every realm folder of the working directory, or of the folder of the
  * one realm that is given, in that order. Every file is one operation; when one of the three steps of a realm fails, the later
  * ones of that realm are not tried.
@@ -430,6 +448,25 @@ export async function configManagerImportAuthzPolicies(
         'error'
       );
       return false;
+    }
+    if (onlyRealm !== undefined) {
+      // the library also sends to the root realm of a Cloud tenant, so its folder is one that the realm leaves alone
+      const leftAlone = realmsLeftAlone(
+        realmsDir,
+        onlyRealm,
+        holdsAuthorizationFiles,
+        true
+      );
+      if (leftAlone.length > 0) {
+        printMessage(
+          leftAloneRealmsMessage(
+            leftAlone,
+            onlyRealm,
+            'authorization policies'
+          ),
+          'info'
+        );
+      }
     }
     const run = new OperationRun({ unit: 'object', allowFailures });
     let pushed = { sets: 0, policies: 0, types: 0 };
