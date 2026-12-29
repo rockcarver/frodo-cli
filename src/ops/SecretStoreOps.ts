@@ -6,6 +6,7 @@ import {
   type SecretStoreMappingSkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import {
   previewDeleteAll,
@@ -652,6 +653,7 @@ export async function importSecretStoresFromFiles(
     for (const file of storeFiles) {
       try {
         debugMessage(`importSecretStoresFromFiles: importing ${file}`);
+        refuseImportLinkOut(getFilePath(file));
         const importData = JSON.parse(
           fs.readFileSync(getFilePath(file), 'utf8')
         );

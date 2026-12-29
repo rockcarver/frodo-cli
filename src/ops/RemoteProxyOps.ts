@@ -8,6 +8,7 @@ import {
   type RemoteProxySkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import {
   previewDeleteAll,
@@ -726,6 +727,7 @@ export async function importRemoteProxiesFromFiles(
     for (const file of files) {
       // a file that cannot be read is one failed item; the proxies of a good file are counted when they are imported
       try {
+        refuseImportLinkOut(path.join(directory, file));
         const fileData = JSON.parse(
           fs.readFileSync(path.join(directory, file), 'utf8')
         ) as RemoteProxyExportInterface;

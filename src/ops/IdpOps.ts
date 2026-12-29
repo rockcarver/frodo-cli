@@ -6,6 +6,7 @@ import {
   type SocialIdpSkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -364,6 +365,7 @@ export async function importSocialIdentityProvidersFromFiles(
   for (const file of jsonFiles) {
     let fileData: IdpImportData;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error);

@@ -10,6 +10,7 @@ import {
   type PolicySkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { printDryRunDelete } from '../utils/operation/DeletePreview';
 import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -665,6 +666,7 @@ export async function importPolicySetsFromFiles(
     for (const file of files) {
       let fileData: PolicySetExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);

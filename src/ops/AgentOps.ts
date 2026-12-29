@@ -7,6 +7,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import {
   previewDeleteAll,
   previewDeleteOne,
@@ -216,6 +217,7 @@ async function importAgentsFromSeparateFiles({
     for (const file of files) {
       let importData: AgentExportInterface;
       try {
+        refuseImportLinkOut(getFilePath(file));
         importData = readAgentImportFile(file);
       } catch (error) {
         printError(error, `Error importing ${what} from ${file}`);

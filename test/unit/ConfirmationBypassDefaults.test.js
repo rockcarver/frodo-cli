@@ -131,6 +131,12 @@ const TENANT_EFFECT = [
     many: { atLeast: 390 },
   },
   {
+    attribute: 'dcc',
+    spellings: ['--dcc'],
+    why: 'sends every later write to static configuration to whatever Direct Configuration Control session the tenant has open',
+    many: { atLeast: 390 },
+  },
+  {
     attribute: 'allowFailures',
     spellings: ['--allow-failures'],
     why: 'makes the exit code 0 for operations that failed, so that a script does not see the failure',
@@ -494,6 +500,7 @@ describe('the options that answer a confirmation in advance, in the command tree
         'insecure',
         'allowInsecure',
         'requirePqc',
+        'dcc',
         'allowFailures',
         'allowUnauthenticated',
         'llt',
