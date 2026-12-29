@@ -110,12 +110,12 @@ otherwise stays where it is until something else moves it.
 
 - `package.json` is not changed and nothing is forced, so the exact pin of
   `@rockcarver/frodo-lib` stays. A version that came to `main` within the last 7
-  days is left as it is, so that it is not moved back. A new version that is
+  days is not updated by name and is never moved back. A new version that is
   younger than 7 days is never proposed. npm exempts a held package from the age
   limit by name, so it can take a young version where it resolves that name
   anew. The script then runs npm again with the limit applied to that package.
-  The run fails when a young version is left, or when a held version would move
-  without the exemption.
+  The run fails when a young version is left, or when a held version would be
+  moved back or dropped.
 - The branch is pushed and the pull request opened with `FRODO_CI_PAT`, because
   what `GITHUB_TOKEN` pushes starts no checks. The token needs
   `Contents` and `Pull requests` (read and write). Only the job that runs no

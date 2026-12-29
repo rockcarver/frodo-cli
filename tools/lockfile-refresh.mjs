@@ -7,16 +7,17 @@
  *
  * package.json is not changed and nothing is forced. A package whose locked
  * version came to the branch within those 7 days (a security update, a pin of
- * a fresh release) is left as it is: npm would otherwise move it back to an
- * older version. That is read from the history of the lockfile, so the full
- * history is needed. Every version that is new in the result is looked up in
- * the npm registry, and none that is younger than 7 days is proposed.
+ * a fresh release) is not updated, and that version is never moved back: npm
+ * would otherwise put an older one in its place. That is read from the history
+ * of the lockfile, so the full history is needed. Every version that is new in
+ * the result is looked up in the npm registry, and none that is younger than 7
+ * days is proposed.
  *
  * npm exempts a held package from the age limit by name, so where it resolves
  * that name anew (a package above it moved and brings its own copy) it takes
  * the newest version of all. Such a name then loses the exemption and npm runs
  * again from the same lockfile. The run fails when a young version is left, and
- * when a held version would move without the exemption.
+ * when a place that holds a held version would be gone or hold a lower one.
  *
  * The new lockfile and the text for the pull request are written to <folder>,
  * and only when something changed. `changed` is written to GITHUB_OUTPUT.
@@ -156,6 +157,27 @@ export async function checkAges(packages, cut, fetchImpl = fetch) {
 }
 
 /**
+ * The places of `lock` that hold one of `fresh` and that `refreshed` drops,
+ * gives to another package or gives a lower version.
+ */
+function movedBack(lock, refreshed, fresh) {
+  return Object.entries(lock.packages)
+    .filter(([path, { version }]) =>
+      fresh.some((p) => {
+        if (p.version !== version) return false;
+        if (!path.endsWith(`node_modules/${p.name}`)) return false;
+        const now = refreshed.packages[path];
+        return (
+          !now?.version ||
+          (now.name ?? p.name) !== p.real ||
+          compareVersions(now.version, version) < 0
+        );
+      })
+    )
+    .map(([path, { version }]) => `${path}@${version}`);
+}
+
+/**
  * Runs `update`, which starts npm from `lock` every time, until what it
  * resolved is old enough. `fresh` are the versions that are held.
  */
@@ -177,20 +199,13 @@ export async function refresh(lock, fresh, cut, update, fetchImpl = fetch) {
       exempt = exempt.filter((name) => !young.has(name));
       continue;
     }
-    // Without the exemption npm could move a held version back, so every place
-    // that holds one must still hold it.
-    const unprotected = fresh.filter((p) => !exempt.includes(p.name));
-    const moved = Object.entries(lock.packages).filter(([path, { version }]) =>
-      unprotected.some(
-        (p) =>
-          p.version === version &&
-          path.endsWith(`node_modules/${p.name}`) &&
-          refreshed.packages[path]?.version !== version
-      )
-    );
-    if (moved.length > 0) {
+    // Every held version is checked. The exemption does not stop npm from
+    // moving one back when a newer package above it asks for less, and npm
+    // matches it by the real name, so an alias has none.
+    const back = movedBack(lock, refreshed, fresh);
+    if (back.length > 0) {
       throw new Error(
-        `npm would move what came within ${DAYS} days, so nothing is proposed: ${moved.map(([path, p]) => `${path}@${p.version}`).join(', ')}`
+        `npm would move back or drop what came within ${DAYS} days, so nothing is proposed: ${back.join(', ')}`
       );
     }
     return { held, refreshed };
@@ -229,7 +244,7 @@ export function renderBody(list, held, packageJson) {
       : []),
     ...(held.length > 0
       ? [
-          `Left as they are, because their locked version is newer than ${DAYS} days on \`main\`: ${held.map((n) => `\`${n}\``).join(', ')}.`,
+          `Not updated by name, and never moved back, because their locked version is newer than ${DAYS} days on \`main\`: ${held.map((n) => `\`${n}\``).join(', ')}.`,
           '',
         ]
       : []),
