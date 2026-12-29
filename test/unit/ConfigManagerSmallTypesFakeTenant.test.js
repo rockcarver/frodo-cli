@@ -45,8 +45,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
-const experimental = (command) =>
-  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
 
 /** The requests of a login and a logout: what a run sends before and after its own work. */
 const LOGIN =
@@ -264,8 +262,8 @@ suite(
       fs.readFileSync(at(relative, folder), 'utf8');
     const noStack = (text) => expect(text).not.toMatch(/\n\s+at \S/);
     const count = (text, part) => text.split(part).length - 1;
-    /** The lines of a run without the line that says that the feature is experimental. */
-    const linesOf = (stderr) => stderr.split('\n').slice(1, -1);
+    /** The lines of a run. */
+    const linesOf = (stderr) => stderr.split('\n').slice(0, -1);
 
     describe('csp', () => {
       const PULL = 'frodo config pull csp';
@@ -296,7 +294,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([
               GET_ENFORCED,
               GET_REPORT_ONLY,
@@ -327,7 +325,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(requestsOf(started)).toEqual([
               GET_ENFORCED,
               GET_REPORT_ONLY,
@@ -505,7 +503,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             // the two reads come before the file is read, and nothing else is sent
             expect(requestsOf(started)).toEqual([
               GET_ENFORCED,
@@ -895,7 +893,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([
               PUT_ENFORCED,
               PUT_REPORT_ONLY,
@@ -931,7 +929,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(requestsOf(started)).toEqual([
               PUT_ENFORCED,
               PUT_REPORT_ONLY,
@@ -1201,7 +1199,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual(requests);
             expect(bodiesOf(started)).toEqual(bodies);
           },
@@ -1676,7 +1674,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([GET]);
             for (const { headers } of entriesOf(started)) {
               expect(headers).toEqual({ 'content-type': 'application/json' });
@@ -1702,7 +1700,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(requestsOf(started)).toEqual([GET]);
             expect(listing()).toEqual(Object.keys(FILES).sort());
           },
@@ -2284,7 +2282,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(listing()).toEqual([JSON_FILE]);
             expect(JSON.parse(read(JSON_FILE))).toEqual(written);
           },
@@ -2475,7 +2473,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([PUT]);
             expect(jsonOf(started)).toEqual([SENT]);
             for (const { headers } of writesOf(started)) {
@@ -2516,7 +2514,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(jsonOf(started)).toEqual([SENT]);
           },
           TIMEOUT
@@ -3651,7 +3649,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([GET]);
             expect(queriesOf(started)).toEqual([LIST_QUERY]);
             for (const { headers } of entriesOf(started)) {
@@ -3702,7 +3700,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(requestsOf(started)).toEqual([GET]);
             expect(listing()).toEqual(Object.keys(FILES).sort());
           },
@@ -4110,7 +4108,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([GET]);
             expect(queriesOf(started)).toEqual([LIST_QUERY]);
             expect(read(AUDITOR_FILE)).toBe(FILES[AUDITOR_FILE]);
@@ -4136,7 +4134,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([GET]);
             expect(queriesOf(started)).toEqual([LIST_QUERY]);
             expect(read(ZETA_FILE)).toBe(FILES[ZETA_FILE]);
@@ -4674,7 +4672,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsSorted(started)).toEqual(
               [putOf(AUDITOR_ID), putOf(ZETA_ID)].sort()
             );
@@ -4740,7 +4738,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(jsonSorted(started)).toEqual([AUDITOR_SENT, ZETA_SENT]);
           },
           TIMEOUT
@@ -4759,7 +4757,7 @@ suite(
             ]);
 
             expect(code).toBe(0);
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(jsonSorted(started)).toEqual([AUDITOR_SENT, ZETA_SENT]);
           },
           TIMEOUT
@@ -4925,7 +4923,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([putOf(AUDITOR_ID)]);
             expect(jsonOf(started)).toEqual([AUDITOR_SENT]);
           },
@@ -5285,7 +5283,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([putOf(AUDITOR_ID)]);
           },
           TIMEOUT

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull config-metadata' should be expected english 1`] = `
 "Usage: frodo config pull config-metadata [options] [host] [realm] [username] [password]
 
-[Experimental] Show metadata.
+Show metadata.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

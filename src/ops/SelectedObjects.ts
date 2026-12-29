@@ -15,8 +15,8 @@ import { type NamedPaths } from './ObjectFolderNarrowing';
  *
  * The library says that a realm has no such object in a finding of a pull, in the error of a realm of a push, and that it left
  * a file alone in the reason of an outcome that is skipped. It gives these no code, and the words are not a promise of the
- * library (the functions are experimental), so each is pinned by rows of the tables of the fake tenant that run the real
- * library: a reworded message turns a row red.
+ * library, so each is pinned by rows of the tables of the fake tenant that run the real library: a reworded message turns a
+ * row red.
  */
 
 /** The `unreadable` finding of a realm that was read and has no object with the id that was named (its id ends with `/<id>`). */

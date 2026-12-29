@@ -19,6 +19,7 @@ export default function setup() {
 
   program
     .description('Reset the email provider configuration to its default.')
+    .withStability('experimental')
     .addOption(
       new Option(
         '-d, --dry-run',

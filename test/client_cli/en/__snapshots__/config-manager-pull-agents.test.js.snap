@@ -3,10 +3,10 @@
 exports[`CLI help interface for 'config pull agents' should be expected english 1`] = `
 "Usage: frodo config pull agents [options] [host] [realm] [username] [password]
 
-[Experimental] Export the agents (the gateway, Java, web and policy agents and
-the other agent types listed below, but not the OAuth2 clients) of all realms or
-of one realm to realms/<realm>/realm-config/agents/<type>/<id>.json, one file
-for each. The OAuth2 clients are pulled by "pull oauth-clients".
+Export the agents (the gateway, Java, web and policy agents and the other agent
+types listed below, but not the OAuth2 clients) of all realms or of one realm to
+realms/<realm>/realm-config/agents/<type>/<id>.json, one file for each. The
+OAuth2 clients are pulled by "pull oauth-clients".
 
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To

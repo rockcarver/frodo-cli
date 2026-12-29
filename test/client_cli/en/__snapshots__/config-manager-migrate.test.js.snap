@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config migrate' should be expected english 1`] = `
 "Usage: frodo config migrate [options] [command]
 
-[Experimental] Move a config-manager tree to a newer layout.
+Move a config-manager tree to a newer layout.
 
 Options:
   -h, --help        Help
@@ -16,8 +16,8 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  apps              [Experimental] Move a tree to one folder per application,
-                    with the objects it owns. (formerly: applications)
+  apps              Move a tree to one folder per application, with the objects
+                    it owns. (formerly: applications)
 
 Utilities:
   help              display help for command

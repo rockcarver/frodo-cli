@@ -4,7 +4,6 @@ exports[`frodo config-manager push journeys "frodo config-manager push journeys 
 
 exports[`frodo config-manager push journeys "frodo config-manager push journeys --directory test/e2e/exports/fr-config-manager/forgeops": should import journeys into a specific realm" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
 • Finished importing alpha realm journeys
 "
@@ -14,7 +13,6 @@ exports[`frodo config-manager push journeys "frodo config-manager push journeys 
 
 exports[`frodo config-manager push journeys "frodo config-manager push journeys -D test/e2e/exports/fr-config-manager/forgeops": should import the journeys" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
 • Finished importing alpha realm journeys
 "
@@ -24,7 +22,6 @@ exports[`frodo config-manager push journeys "frodo config-manager push journeys 
 
 exports[`frodo config-manager push journeys "frodo config-manager push journeys -Fd -D test/e2e/exports/fr-config-manager/forgeops": should resolve dependencies when importing" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
 • Finished importing alpha realm journeys
 "
@@ -34,7 +31,6 @@ exports[`frodo config-manager push journeys "frodo config-manager push journeys 
 
 exports[`frodo config-manager push journeys "frodo config-manager push journeys -Fn ConfigManagerPushTest -d -D test/e2e/exports/fr-config-manager/forgeops": should import a journey with dependencies" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
 • Finished importing alpha realm journeys
 "
@@ -44,7 +40,6 @@ exports[`frodo config-manager push journeys "frodo config-manager push journeys 
 
 exports[`frodo config-manager push journeys "frodo config-manager push journeys -d -D test/e2e/exports/fr-config-manager/forgeops": should not resolve dependencies when no changes to scripts" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
 • Finished importing alpha realm journeys
 "
@@ -54,7 +49,6 @@ exports[`frodo config-manager push journeys "frodo config-manager push journeys 
 
 exports[`frodo config-manager push journeys "frodo config-manager push journeys -n ProgressiveProfile -D test/e2e/exports/fr-config-manager/forgeops": should import a specific journey by name" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push journeys'. This feature may change without notice.
 ✔ Resolved all alpha realm dependencies.
 • Finished importing alpha realm journeys
 "

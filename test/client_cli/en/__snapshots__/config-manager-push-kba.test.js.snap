@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push kba' should be expected english 1`] = `
 "Usage: frodo config push kba [options] [host] [realm] [username] [password]
 
-[Experimental] Import kba configuration.
+Import kba configuration.
 
 The file replaces the security questions of the tenant, so the questions that it
 lacks are deleted: when the tenant holds such a question, a terminal is asked

@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config promote report' should be expected english 1`] = `
 "Usage: frodo config promote report [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Retrieve promotion reports. Defaults to the latest
-report if no option is specified. (formerly: check-promotion-reports)
+[Cloud-only] Retrieve promotion reports. Defaults to the latest report if no
+option is specified. (formerly: check-promotion-reports)
 
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To

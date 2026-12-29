@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull all' should be expected english 1`] = `
 "Usage: frodo config pull all [options] [host] [realm] [username] [password]
 
-[Experimental] Export all config.
+Export all config.
 
 Arguments:
   host                                      AM base URL, e.g.: https://cdk.iam.example.com/am. To use a connection profile, just specify a unique substring or alias.

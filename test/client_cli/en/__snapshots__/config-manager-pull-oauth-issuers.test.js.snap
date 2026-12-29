@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config pull oauth-issuers' should be expected english 1`] = `
 "Usage: frodo config pull oauth-issuers [options] [host] [realm] [username] [password]
 
-[Experimental] Export the OAuth2 trusted JWT issuers (the issuers whose signed
-JWTs an OAuth 2.0 provider accepts as grants) of all realms or of one realm to
+Export the OAuth2 trusted JWT issuers (the issuers whose signed JWTs an OAuth
+2.0 provider accepts as grants) of all realms or of one realm to
 realms/<realm>/realm-config/agents/TrustedJwtIssuer/<name>.json, one file for
 each. The file is in the plain shape that "pull agents" writes for the other
 agent types. A key set that holds a private or secret key is not written: the

@@ -3,9 +3,9 @@
 exports[`CLI help interface for 'config pull oauth-cimd-profiles' should be expected english 1`] = `
 "Usage: frodo config pull oauth-cimd-profiles [options] [host] [realm] [username] [password]
 
-[Experimental] Export the CIMD profiles (the allow-list of client ID URL
-patterns for OAuth 2.0 clients that identify themselves with a Client ID
-Metadata Document) of all realms or of one realm to
+Export the CIMD profiles (the allow-list of client ID URL patterns for OAuth 2.0
+clients that identify themselves with a Client ID Metadata Document) of all
+realms or of one realm to
 realms/<realm>/realm-config/agents/CIMDProfile/<name>.json, one file for each.
 The object is written as the server lists it, without its revision; it contains
 no secrets. A realm or a deployment that does not offer CIMD profiles has

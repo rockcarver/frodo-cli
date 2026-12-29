@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push authz-policies' should be expected english 1`] = `
 "Usage: frodo config push authz-policies [options] [host] [realm] [username] [password]
 
-[Experimental] Import authorization policies.
+Import authorization policies.
 
 A realm argument (or FRODO_REALM) limits the push to that realm; without one
 every realm folder of the tree is pushed.

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push connector-servers' should be expected english 1`] = `
 "Usage: frodo config push connector-servers [options] [host] [realm] [username] [password]
 
-[Experimental] Import RCS config.
+Import RCS config.
 
 The file replaces the connector servers, clients and groups of the tenant, so
 what it lacks of them is deleted: when the tenant holds such a definition, a

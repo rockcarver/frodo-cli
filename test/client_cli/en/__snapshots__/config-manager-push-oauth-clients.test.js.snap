@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push oauth-clients' should be expected english 1`] = `
 "Usage: frodo config push oauth-clients [options] [host] [realm] [username] [password]
 
-[Experimental] Import the OAuth2 clients from the files
+Import the OAuth2 clients from the files
 realms/<realm>/realm-config/agents/OAuth2Client/<id>.json that "pull
 oauth-clients" writes, from the working directory (-D). The agents that "push
 agents" handles are not pushed here.

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull aiagents' should be expected english 1`] = `
 "Usage: frodo config pull aiagents [options] [host] [realm] [username] [password]
 
-[Experimental] Export the AI agents of all realms or of one realm to
+Export the AI agents of all realms or of one realm to
 realms/<realm>/realm-config/agents/AIAgent/<name>.json, one file for each. A
 file holds the AI agent in the plain shape that "pull agents" writes for the
 other agent types and, where the tenant has them, the owners and the privileges

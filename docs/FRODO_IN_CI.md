@@ -2,7 +2,7 @@
 
 How to run frodo in a pipeline against PingOne Advanced Identity Cloud: log in, never wait for an answer, keep secrets out of the repository, and push in the right order.
 
-Every `frodo config pull`, `push`, `migrate` and `promote` command is experimental: names, options, output and files can change in any release. Pin one exact version, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
+From 5.0.0, a minor or patch release does not break the `frodo config pull`, `push`, `migrate` and `promote` commands or `frodo dcc`, except to fix a defect. Pin one exact version all the same, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
 
 ## Promotion or DCC
 

@@ -359,9 +359,9 @@ suite('what the commands of the config group print while they run', () => {
       expect(
         output.split("'config-manager' is now called 'config'.").length - 1
       ).toBe(oldGroup ? 1 : 0);
-      // a run that did not start would print nothing that could name a command
+      // a run that did not start would not ask the tenant for anything, and could name no command
       expect(code === null || typeof code === 'number').toBe(true);
-      expect(output.length).toBeGreaterThan(0);
+      expect(fs.readFileSync(record, 'utf8')).not.toBe('');
     },
     TIMEOUT
   );

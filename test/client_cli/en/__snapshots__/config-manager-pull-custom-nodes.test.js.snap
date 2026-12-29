@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull nodes' should be expected english 1`] = `
 "Usage: frodo config pull nodes [options] [host] [realm] [username] [password]
 
-[Experimental] Export custom nodes. (formerly: custom-nodes)
+Export custom nodes. (formerly: custom-nodes)
 
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To

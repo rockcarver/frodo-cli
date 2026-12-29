@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push terms-and-conditions' should be expected english 1`] = `
 "Usage: frodo config push terms-and-conditions [options] [host] [realm] [username] [password]
 
-[Experimental] Import terms and conditions.
+Import terms and conditions.
 
 The file replaces the terms and conditions of the tenant, so the versions that
 it lacks are deleted: when the tenant holds such a version, a terminal is asked

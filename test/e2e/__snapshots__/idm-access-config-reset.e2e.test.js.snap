@@ -3,13 +3,15 @@
 exports[`frodo idm access-config reset "frodo idm access-config reset -d": should say what a reset of the access rules would change 1`] = `""`;
 
 exports[`frodo idm access-config reset "frodo idm access-config reset -d": should say what a reset of the access rules would change 2`] = `
-"Settings access-config: would reset: configs
+"Experimental feature in use: 'frodo idm access-config reset'. This feature may change without notice.
+Settings access-config: would reset: configs
 "
 `;
 
 exports[`frodo idm access-config reset "frodo idm access-config reset": should return the access rules to the default 1`] = `""`;
 
 exports[`frodo idm access-config reset "frodo idm access-config reset": should return the access rules to the default 2`] = `
-"Settings access-config: reset: configs
+"Experimental feature in use: 'frodo idm access-config reset'. This feature may change without notice.
+Settings access-config: reset: configs
 "
 `;

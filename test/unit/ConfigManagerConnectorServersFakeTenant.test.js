@@ -56,8 +56,6 @@ const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
 const REMOTE_NOTICE =
   "'remote-servers' is now called 'connector-servers'. The old name still works and will be removed in a future major release.\n";
-const experimental = (command) =>
-  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
 
 /**
  * The requests of a login and a logout: what a run sends before and after its own work. The two reads of the ESV lists
@@ -391,7 +389,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
+          expect(stderr).toBe('');
           expect(requestsOf(started)).toEqual([GET]);
           expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
           // nothing else is made: no other file, no temporary file left behind
@@ -413,7 +411,7 @@ suite(
           expect(code).toBe(0);
           expect(stdout).toBe('');
           expect(stderr).toBe(
-            ALIAS_NOTICE + REMOTE_NOTICE + experimental(PULL)
+            ALIAS_NOTICE + REMOTE_NOTICE
           );
           expect(requestsOf(started)).toEqual([GET]);
           expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
@@ -549,7 +547,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PUSH));
+          expect(stderr).toBe('');
           expect(requestsOf(started)).toEqual([PUT]);
           expect(bodiesOf(started)).toEqual([JSON.parse(ENTITY_TEXT)]);
           // the push does not change the folder
@@ -574,8 +572,7 @@ suite(
           expect(stdout).toBe('');
           expect(stderr).toBe(
             ALIAS_NOTICE +
-              "'remote-servers' is now called 'connector-servers'. The old name still works and will be removed in a future major release.\n" +
-              experimental(PUSH)
+              "'remote-servers' is now called 'connector-servers'. The old name still works and will be removed in a future major release.\n"
           );
           expect(requestsOf(started)).toEqual([PUT]);
           expect(bodiesOf(started)).toEqual([JSON.parse(ENTITY_TEXT)]);
@@ -883,8 +880,7 @@ suite(
           expect(code).toBe(0);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines.slice(1, -1).sort()).toEqual([
+          expect(lines.slice(0, -1).sort()).toEqual([
             expect.stringMatching(replacedLine('remoteConnectorClients[0].key')),
             expect.stringMatching(
               replacedLine('remoteConnectorServersGroups[0].key')
@@ -1065,8 +1061,7 @@ suite(
           expect(code).toBe(0);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          const warnings = lines.slice(1, -1);
+          const warnings = lines.slice(0, -1);
           expect(warnings.length).toBeGreaterThan(0);
           for (const line of warnings) {
             expect(line).toMatch(
@@ -1112,9 +1107,8 @@ suite(
           expect(code).toBe(1);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toMatch(numberLine());
-          expect(lines.slice(2)).toEqual(['']);
+          expect(lines[0]).toMatch(numberLine());
+          expect(lines.slice(1)).toEqual(['']);
           if (leak !== undefined) expect(stderr).not.toContain(leak);
           expect(requestsOf(started)).toEqual([GET]);
           // no file and no folder
@@ -1166,7 +1160,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
+          expect(stderr).toBe('');
           const written = JSON.parse(fs.readFileSync(fileOf(), 'utf8'));
           expect(written.remoteConnectorServers).toEqual([
             {
@@ -1220,7 +1214,7 @@ suite(
           const { code, stderr } = await pull(started);
 
           expect(code).toBe(0);
-          expect(stderr.split('\n')[1]).toMatch(
+          expect(stderr.split('\n')[0]).toMatch(
             replacedLine('remoteConnectorServers[0].key')
           );
           expect(stderr).not.toContain(MARKER);
@@ -1247,14 +1241,14 @@ suite(
           const { code, stdout, stderr } = await pull(started);
 
           expect(code).toBe(0);
-          expect(stderr.split('\n')[1]).toMatch(
+          expect(stderr.split('\n')[0]).toMatch(
             replacedLine('remoteConnectorServers[0].key')
           );
           // a line feed that is not between two lines, an escape, a bidirectional control, a zero-width character
           for (const text of [stdout, stderr]) {
             expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f\u200b\u202e]/);
           }
-          expect(stderr.split('\n')).toHaveLength(3);
+          expect(stderr.split('\n')).toHaveLength(2);
           expect(stderr).not.toContain(MARKER);
           expect(
             JSON.parse(fs.readFileSync(fileOf(), 'utf8'))
@@ -1295,7 +1289,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
+          expect(stderr).toBe('');
           const written = JSON.parse(fs.readFileSync(fileOf(), 'utf8'));
           expect(written.remoteConnectorServers).toEqual([
             {
@@ -1362,9 +1356,8 @@ suite(
           expect(code).toBe(0);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toMatch(replacedLine(place));
-          expect(lines.slice(2)).toEqual(['']);
+          expect(lines[0]).toMatch(replacedLine(place));
+          expect(lines.slice(1)).toEqual(['']);
           expect(stderr).not.toContain(MARKER);
           expect(requestsOf(started)).toEqual([GET]);
           expect(fs.readFileSync(fileOf(), 'utf8')).not.toContain(MARKER);
@@ -1384,7 +1377,7 @@ suite(
           const { code, stderr } = await pull(started);
 
           expect(code).toBe(1);
-          expect(stderr.split('\n')[1]).toMatch(numberLine('policy.password'));
+          expect(stderr.split('\n')[0]).toMatch(numberLine('policy.password'));
           expect(fs.readdirSync(work)).toEqual([]);
         },
         TIMEOUT
@@ -1422,7 +1415,7 @@ suite(
           expect(code).toBe(1);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[1]).toBe(
+          expect(lines[0]).toBe(
             `connector servers '${ID}': The member "${place}" is not ${expected}, so no file was written for the connector servers: a secret in the clear cannot be ruled out.`
           );
           expect(fs.readdirSync(work)).toEqual([]);
@@ -1648,7 +1641,7 @@ suite(
           );
           const pushed = await push(started);
           expect(pushed.code).toBe(0);
-          expect(pushed.stderr).toBe(experimental(PUSH));
+          expect(pushed.stderr).toBe('');
           expect(requestsOf(started)).toEqual([GET, PUT]);
           expect(bodiesOf(started)).toEqual([
             { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
@@ -1713,8 +1706,8 @@ suite(
 
     // before: the first line of an error was the first error of the library, or `RCS configuration: <id>`
     describe('the first line of an error says what was being exported or imported', () => {
-      /** The lines of a failed run, without the line that says that the feature is experimental. */
-      const linesOf = (stderr) => stderr.split('\n').slice(1);
+      /** The lines of a failed run. */
+      const linesOf = (stderr) => stderr.split('\n');
 
       it(
         'pull: the tenant refuses the read',
@@ -1783,7 +1776,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
+          expect(stderr).toBe('');
           expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
           expect(fs.statSync(fileOf()).mode & 0o777).toBe(0o444);
           expect(listing(work)).toEqual([FILE]);

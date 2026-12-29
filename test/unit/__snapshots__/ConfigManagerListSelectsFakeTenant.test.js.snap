@@ -2,8 +2,7 @@
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant email-templates push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-The file email-templates/oracle/oracle.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
+  "stderr": "The file email-templates/oracle/oracle.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -35,8 +34,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant email-templates push: -i, two folders that hold the named id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error importing email templates
+  "stderr": "Error importing email templates
 Error processing email-templates/copy/copy.json
   The file email-templates/copy/copy.json holds the same _id as the file email-templates/zion/zion.json.
 Error importing email templates
@@ -65,8 +63,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints pull: -i, the folder of the type is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoints
+  "stderr": "Error exporting custom endpoints
 Error writing endpoints/zion/zion.js
   The path 'endpoints' is a file, not a folder.
 Error writing endpoints/zion/zion.json
@@ -94,8 +91,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/oracle/oracle.json
   The file endpoints/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.
 1 of 2 endpoints failed:
@@ -133,8 +129,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints push: -i beside a folder with a placeholder in a member name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/oracle/oracle.json
   The file endpoints/oracle/oracle.json holds a placeholder in the name of a member.
 1 of 2 endpoints failed:
@@ -172,8 +167,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant endpoints push: -i that no folder holds, a broken file beside it, --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoints
+  "stderr": "Error importing custom endpoints
 Error processing endpoints/zion/zion.json
   Error parsing JSON from endpoints/zion/zion.json
     The text is not valid JSON.
@@ -199,7 +193,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles pull: -i of the role that keeps the name of another one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -234,8 +228,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles pull: -n, a second role of that name that the library refuses: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.
-internal roles 'b/2': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "internal roles 'b/2': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 internal roles failed:
   - b/2: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -272,8 +265,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles pull: -n, the folder internal-roles is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.
-Error exporting internal roles
+  "stderr": "Error exporting internal roles
 Error writing internal-roles/zion.json
   The path 'internal-roles' is a file, not a folder.
 1 of 1 internal role failed:
@@ -299,8 +291,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles pull: -n, two roles of that name without privileges: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull internal-roles'. This feature may change without notice.
-Internal role zion has no privileges and is not exported.",
+  "stderr": "Internal role zion has no privileges and is not exported.",
   "stdout": "",
 }
 `;
@@ -321,7 +312,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles push: -i, the named file is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -352,7 +343,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles push: -n, a file whose name a placeholder fills to the named role: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -382,7 +373,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant internal-roles push: -n, the file of another role is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push internal-roles'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -413,8 +404,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales pull: -n, the folder locales is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull locales'. This feature may change without notice.
-Error exporting locales
+  "stderr": "Error exporting locales
 Error writing locales/fr.json
   The path 'locales' is a file, not a folder.
 1 of 1 locale failed:
@@ -440,8 +430,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n beside a file that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr",
+  "stderr": "Updating locale fr",
   "stdout": "",
 }
 `;
@@ -470,8 +459,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, a file whose _id a placeholder fills to the named locale: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr",
+  "stderr": "Updating locale fr",
   "stdout": "",
 }
 `;
@@ -499,8 +487,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, the file of another locale is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr",
+  "stderr": "Updating locale fr",
   "stdout": "",
 }
 `;
@@ -529,8 +516,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, the named file and a second file that a placeholder fills to the same locale: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr
+  "stderr": "Updating locale fr
 Error importing locales
 Error processing locales/fr.json
   The file locales/fr.json holds the same _id as the file locales/a.json.
@@ -565,8 +551,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant locales push: -n, the named file is JSON only once -E has filled it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.
-Updating locale fr",
+  "stderr": "Updating locale fr",
   "stdout": "",
 }
 `;
@@ -595,8 +580,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes pull: -i of a node that the library refuses, --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-custom nodes '\${ZION}-1': its id holds a placeholder opener, which an id never holds
+  "stderr": "custom nodes '\${ZION}-1': its id holds a placeholder opener, which an id never holds
 1 of 1 custom node failed:
   - \${ZION}-1: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -618,7 +602,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes pull: -i of the node that keeps the folder name of another one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -649,8 +633,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes pull: -n of a node that the library refuses, --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error reading custom node Bad
+  "stderr": "Error reading custom node Bad
   Custom node 'Bad' not found",
   "stdout": "",
 }
@@ -671,8 +654,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes push: -i, the named node writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/zion/zion.json
   The file custom-nodes/nodes/zion/zion.json writes a member name twice in one object once its placeholders are filled.
 1 of 1 custom node failed:
@@ -699,8 +681,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant nodes push: -n beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom nodes
+  "stderr": "Error importing custom nodes
 Error processing custom-nodes/nodes/oracle/oracle.json
   The file custom-nodes/nodes/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.
 1 of 2 custom nodes failed:
@@ -738,8 +719,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant schedules push: -i beside a folder that writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/oracle/oracle.json
   The file schedules/oracle/oracle.json writes a member name twice in one object once its placeholders are filled.
 1 of 2 schedules failed:
@@ -782,8 +762,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant schedules push: -i that the filename filter leaves out, a broken file beside it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/oracle/oracle.json
   Error parsing JSON from schedules/oracle/oracle.json
     The text is not valid JSON.
@@ -811,8 +790,7 @@ exports[`what -i and -n name in config pull and push of the list types, against 
 
 exports[`what -i and -n name in config pull and push of the list types, against a fake tenant schedules push: -i, the named schedule writes a member name twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing schedules
+  "stderr": "Error importing schedules
 Error processing schedules/zion/zion.json
   The file schedules/zion/zion.json writes a member name twice in one object once its placeholders are filled.
 1 of 1 schedule failed:

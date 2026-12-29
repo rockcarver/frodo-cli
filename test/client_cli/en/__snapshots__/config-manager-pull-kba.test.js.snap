@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull kba' should be expected english 1`] = `
 "Usage: frodo config pull kba [options] [host] [realm] [username] [password]
 
-[Experimental] Export KBA.
+Export KBA.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

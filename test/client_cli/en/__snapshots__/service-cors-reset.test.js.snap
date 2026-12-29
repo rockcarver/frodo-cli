@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'service cors reset' should be expected english 1`] = `
 "Usage: frodo service cors reset [options] [host] [username] [password]
 
-Reset the IDM CORS filter to its default values.
+[Experimental] Reset the IDM CORS filter to its default values.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
