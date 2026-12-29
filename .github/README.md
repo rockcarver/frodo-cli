@@ -97,6 +97,31 @@ the same console as a local browser page behind a one-time sign-in link.
 
 See [The frodo JS shell](../docs/SHELL.md) for the full guide.
 
+### Direct Configuration Control
+
+On an Identity Cloud environment that has Direct Configuration Control, open a
+session, work in it with `--dcc`, then apply or abort it:
+
+```console
+frodo dcc session init <host>
+frodo dcc session state <host>                       # until the session is initialized
+frodo journey import --dcc -i Login -f Login.journey.json <host>
+frodo config push all-static --dcc -y -D ./config <host>
+frodo dcc session apply <host>
+```
+
+With `--dcc`, frodo sends the header `X-Configuration-Type: mutable` with every
+request to static configuration, reads and writes, and with no other request. A
+read with `--dcc` shows the session's copy of the configuration; a read without
+it shows what the environment serves, which changes when the session is applied.
+The header goes to AM global configuration, realm scripts and realm
+configuration (not agents, OAuth2 clients, SAML providers or circles of trust),
+custom node types, and IDM configuration and schema. The option works with every
+command of an Identity Cloud tenant, so a fix can be made with `journey import`
+or `script import` as well as with a pipeline. Frodo never adds the header by
+itself: it does not look for an open session, and the option is not saved as a
+default.
+
 ### Based on Frodo Library 5.x
 
 [Frodo Library 5.x](https://github.com/rockcarver/frodo-lib?tab=readme-ov-file#frodo-library-5x---rockcarverfrodo-lib)

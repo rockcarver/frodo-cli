@@ -100,6 +100,9 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  *   to a connection profile;
  * - `requirePqc` (`--require-pqc`) refuses every server and proxy that cannot
  *   do the post-quantum key exchange;
+ * - `dcc` (`--dcc`, every command of a Cloud tenant) makes the writes to static
+ *   configuration take effect in the Direct Configuration Control session that
+ *   the tenant has open;
  * - `allowFailures` (`--allow-failures`, every command that runs many
  *   operations) makes the exit code 0 for operations that failed;
  * - `allowUnauthenticated` (`--allow-unauthenticated` of `mcp server start`)
@@ -139,6 +142,7 @@ export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'insecure',
   'allowInsecure',
   'requirePqc',
+  'dcc',
   'allowFailures',
   'allowUnauthenticated',
   'llt',
