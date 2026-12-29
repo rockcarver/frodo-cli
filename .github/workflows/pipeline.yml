@@ -101,7 +101,7 @@ env:
   # built before any `env` exists, so `matrix.shard` of that job lists 1..SHARDS
   # by hand; test/unit/PipelineClassification.test.js fails if the two disagree,
   # because a shard that no job runs silently drops its share of the suites.
-  SHARDS: 4
+  SHARDS: 6
 
 permissions:
   contents: write
@@ -360,9 +360,10 @@ jobs:
     # You must use a Linux environment when using service containers or container jobs
     runs-on: ubuntu-latest
     # A shard that hangs (a PTY child that keeps Jest's worker open) would hold
-    # `Test gate` and the release path for GitHub's default of 360 minutes. The
-    # slowest shard job seen took 13.1 minutes (28 jobs); at 30 a hung shard
-    # fails, the gate goes red, and the other shards still run to the end
+    # `Test gate` and the release path for GitHub's default of 360 minutes. With
+    # four shards the shard jobs of 27 to 29 December 2026 took up to 24.6
+    # minutes as the suites grew, which is why there are six now; at 30 a hung
+    # shard fails, the gate goes red, and the other shards still run to the end
     # because fail-fast is false.
     timeout-minutes: 30
     strategy:
@@ -379,11 +380,11 @@ jobs:
         # The Jest suites are split over one runner per shard (`--shard=i/N`,
         # divided by their recorded duration: tools/TimingSequencer.cjs and
         # test/jest-timings.json), so a pull request waits for the slowest
-        # quarter of the suites instead of all of them. Must be 1..SHARDS
-        # (env at the top of this file). The jobs show up as `Test (26, 1)` to
-        # `Test (26, 4)`; no ruleset names them, `Test gate` reads their
+        # shard instead of all of the suites. Must be 1..SHARDS (env at the
+        # top of this file). The jobs show up as `Test (26, 1)` to
+        # `Test (26, 6)`; no ruleset names them, `Test gate` reads their
         # combined result.
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Checkout repository
@@ -495,7 +496,7 @@ jobs:
       fail-fast: false
       matrix:
         node-version: [26]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Checkout repository
