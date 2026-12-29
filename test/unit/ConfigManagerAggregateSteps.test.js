@@ -136,12 +136,13 @@ const verbose = () => verboseMessage.mock.calls.map(([text]) => text);
 
 /** Every file that a step may read from the config folder. */
 const CONFIG_FILES = [
+  'agents.json',
   'authz-policies.json',
   'csp-overrides.json',
   'oauth-cimd-profiles.json',
+  'oauth-clients.json',
   'oauth-issuers.json',
   'oauth-software-publishers.json',
-  'oauth2-agents.json',
   'raw.json',
   'saml.json',
   'service-objects.json',
@@ -303,12 +304,24 @@ const PULL_ALL_CALLS = {
     false,
     layout,
   ],
-  'oauth2-agents': ({ realm, file, layout }) => [
+  agents: ({ realm, file, layout }) => [
     'configManagerExportOAuth2Agents',
-    file('oauth2-agents.json'),
+    file('agents.json'),
     false,
     layout,
     realm,
+    undefined,
+    'agents',
+    false,
+  ],
+  'oauth-clients': ({ realm, file, layout }) => [
+    'configManagerExportOAuth2Clients',
+    file('oauth-clients.json'),
+    false,
+    layout,
+    realm,
+    undefined,
+    false,
   ],
   'connector-mappings': ({ layout }) => [
     'configManagerExportMappings',
@@ -385,7 +398,8 @@ const PULL_ALL_STEPS = {
     'oauth-issuers',
     'oauth-software-publishers',
     'connectors',
-    'oauth2-agents',
+    'agents',
+    'oauth-clients',
     'connector-mappings',
     'saml',
     'aiagents',
@@ -422,7 +436,8 @@ const PULL_ALL_STEPS = {
     'oauth-issuers',
     'oauth-software-publishers',
     'connectors',
-    'oauth2-agents',
+    'agents',
+    'oauth-clients',
     'connector-mappings',
     'saml',
     'aiagents',
@@ -440,7 +455,8 @@ const PULL_ALL_STEPS = {
     'oauth-cimd-profiles',
     'oauth-issuers',
     'oauth-software-publishers',
-    'oauth2-agents',
+    'agents',
+    'oauth-clients',
     'saml',
     'aiagents',
   ],
@@ -567,8 +583,9 @@ describe.each(TYPES)('pull all on a %s deployment', (type) => {
   const quietlyOf = (where, unusable = false) =>
     steps.flatMap((step) => {
       const everything = {
+        agents: ['agents.json', 'agents'],
         'authz-policies': ['authz-policies.json', 'Authz Policy Sets'],
-        'oauth2-agents': ['oauth2-agents.json', 'OAuth2 agents'],
+        'oauth-clients': ['oauth-clients.json', 'OAuth2 clients'],
         saml: ['saml.json', 'SAML'],
       }[step];
       if (everything) {
@@ -638,7 +655,7 @@ describe.each(TYPES)('pull all on a %s deployment', (type) => {
         ? 'the steps that need a file from it are skipped (service-objects) and '
         : '';
       expect(messages('warn')).toEqual([
-        `The config folder '${configFolder}' ${what}, so ${skipped}the steps that can pull everything without a file do so (authz-policies, oauth2-agents, saml).`,
+        `The config folder '${configFolder}' ${what}, so ${skipped}the steps that can pull everything without a file do so (agents, authz-policies, oauth-clients, saml).`,
       ]);
       expect(verbose()).toEqual(quietlyOf(`'${configFolder}'`, true));
     }
@@ -703,11 +720,12 @@ describe.each(TYPES)('pull all on a %s deployment', (type) => {
       'service-objects.json',
       'service objects',
     ],
+    ['agents', 'configManagerExportOAuth2Agents', 'agents.json', 'agents'],
     [
-      'oauth2-agents',
-      'configManagerExportOAuth2Agents',
-      'oauth2-agents.json',
-      'OAuth2 agents',
+      'oauth-clients',
+      'configManagerExportOAuth2Clients',
+      'oauth-clients.json',
+      'OAuth2 clients',
     ],
     ['saml', 'configManagerExportSaml', 'saml.json', 'SAML'],
   ].filter(([step]) => steps.includes(step));

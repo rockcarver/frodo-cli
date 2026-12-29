@@ -88,7 +88,7 @@ realms/<realm>/
   services/, themes/, ...
 ```
 
-`config pull all` pulls every type except `telemetry` and `iga-workflows`, which have commands of their own. A few types are pulled from a list that you write, such as `service-objects.json`, and are skipped without it (`-C` names its folder).
+`config pull all` pulls every type except `telemetry` and `iga-workflows`, which have commands of their own. A few types are pulled from a list that you write, such as `service-objects.json`, and are skipped without it (`-C` names its folder). The steps `agents` and `oauth-clients` take `agents.json` and `oauth-clients.json` from that folder to choose what they pull; without them they pull everything, and they read the older `oauth2-agents.json` when their own file is absent.
 
 ### Applications
 
@@ -132,6 +132,7 @@ The files of `variables` and `secrets` hold a variable for each value: give the 
 - A confidential client gets `"userpassword": "${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}"`, for example `${APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET}` for `matrix-client` in realm `alpha`. Give the value to each push.
 - A client with a secret label identifier needs no value when it signs in with `client_secret_basic` or `client_secret_post` and signs and encrypts nothing with its secret. The file has no `userpassword`, and a push sends `null`. Map `am.applications.oauth2.client.<identifier>.secret` to an ESV secret in each environment. When no secret store of the realm maps it, the push warns and still exits with `0`, and a new client has no secret.
 - A client that signs in with a key or a certificate gets no variable.
+- `config push oauth-clients -i <client id>` pushes one client, of a single realm.
 - Do not put `&{esv.name}` in `userpassword`. A client is dynamic configuration, and frodo sends the text as it is.
 
 ### SAML providers

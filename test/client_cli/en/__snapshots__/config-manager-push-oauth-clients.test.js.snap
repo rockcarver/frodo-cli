@@ -52,6 +52,9 @@ Options:
                           changes the exit code and never writes a refused
                           script text or configuration file. Never saved as a
                           default.
+  -i, --client-id <id>    OAuth2 client id. If specified, pushes only the client
+                          of the file that holds that id. Needs a single realm
+                          (the realm argument, or a tree with one realm folder).
   -h, --help              Help
   -hh, --help-more        Help with all options.
   -hhh, --help-all        Help with all options, environment variables, and

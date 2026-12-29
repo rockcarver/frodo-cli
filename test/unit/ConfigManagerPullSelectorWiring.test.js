@@ -193,10 +193,10 @@ const WIRING = {
     id: 4,
     name: null,
   },
-  // the same ops function, which has the family of the command as its last parameter
+  // after the file, the failures flag, the layout and the realm
   'oauth-clients': {
-    module: 'configManagerOps/FrConfigOauth2AgentOps',
-    fn: 'configManagerExportOAuth2Agents',
+    module: 'ops/configManager/FrConfigOAuth2ClientOps',
+    fn: 'configManagerExportOAuth2Clients',
     id: 4,
     name: null,
   },
@@ -503,16 +503,15 @@ describe('the second selector, the exclusions and the empty values of saml, auth
 });
 
 /**
- * The three commands of the agent families call one ops function, which takes the family as its
- * last parameter: the deprecated command hands none (it does what it always did, both families),
- * the two new ones hand their own, and the value of `--config-file` and of the realm are in the
- * same positions for all three.
+ * The two commands of the agent types that share one ops function hand it the family as its last
+ * parameter: the deprecated command hands none (it does what it always did, both families), `agents`
+ * hands its own, and the value of `--config-file` and of the realm are in the same positions for
+ * both. `oauth-clients` has a function of its own, with the same positions.
  */
 describe('the family of the agent commands reaches the ops function', () => {
   const FAMILY = 5;
 
   it.each([
-    ['oauth-clients', 'oauth-clients'],
     ['agents', 'agents'],
     ['oauth2-agents', undefined],
   ])('%s hands %p to the position of the family', async (type, family) => {

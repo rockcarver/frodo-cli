@@ -3481,7 +3481,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: the tree of agents with an AI agent folder and a client: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
-Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 ✔ OAuth2 clients import completed."
 `;
 

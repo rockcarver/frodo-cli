@@ -87,7 +87,6 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
   },
   {
     name: 'oauth-clients',
-    pulledAs: 'oauth2-agents',
     label: 'OAuth2 clients',
     phase: 'realm',
     category: 'dynamic',
@@ -98,7 +97,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
   },
   {
     name: 'agents',
-    pulledAs: ['oauth2-agents', 'aiagents'],
+    pulledAs: ['agents', 'aiagents'],
     label: 'agents and AI agents',
     phase: 'realm',
     category: 'dynamic',
