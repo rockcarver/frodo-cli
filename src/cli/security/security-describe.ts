@@ -42,12 +42,6 @@ export default function setup() {
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(
       new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
-    )
-    .addOption(
-      new Option(
         '--no-custom-layer-warning',
         'Silence only run-level custom-layer warnings.'
       )

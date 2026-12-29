@@ -32,12 +32,6 @@ export default function setup() {
         false
       )
     )
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
-    )
     .addHelpText(
       'after',
       `Usage Examples:\n` +

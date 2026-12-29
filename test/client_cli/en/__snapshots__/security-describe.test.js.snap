@@ -35,8 +35,6 @@ Arguments:
   password                   Password.
 
 Options:
-  --allow-custom-automatic   Enable explicitly declared custom automatic
-                             mitigation plans. (default: false)
   --as-of <date>             Preview a later day, YYYY-MM-DD (UTC), today or
                              later: risks, the end of acceptances and the exit
                              code are those of that day.

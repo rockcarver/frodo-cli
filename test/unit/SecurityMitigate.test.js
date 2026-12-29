@@ -270,7 +270,7 @@ describe('a change on a deployment that does not say whether it accepts one', ()
   });
   const report = {
     level: 1,
-    strategy: 'guarded',
+    strategy: 'assisted',
     summary: 'Turn the flag on.',
     params: {},
     steps: [],

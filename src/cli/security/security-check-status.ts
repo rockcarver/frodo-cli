@@ -24,12 +24,6 @@ export default function setup() {
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
-    )
     .addHelpText(
       'after',
       `Usage Examples:\n` +

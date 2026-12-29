@@ -19,53 +19,49 @@ another check reports the journey now, and resolved otherwise. It needs a
 baseline: frodo security baseline create makes one.
 
 Arguments:
-  host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
-                            To use a connection profile, just specify a unique
-                            substring or alias.
-  realm                     Realm. Specify realm as '/' for the root realm or
-                            'realm' or '/parent/child' otherwise. (default:
-                            "alpha" for Identity Cloud tenants, "/" otherwise.)
-  username                  Username to login with. Must be an admin user with
-                            appropriate rights to manage authentication
-                            journeys/trees. If given without a password, and it
-                            matches the username already stored in the
-                            connection profile for the target host, frodo uses
-                            that profile's stored password instead of requiring
-                            it on the command line.
-  password                  Password.
+  host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                         use a connection profile, just specify a unique
+                         substring or alias.
+  realm                  Realm. Specify realm as '/' for the root realm or
+                         'realm' or '/parent/child' otherwise. (default: "alpha"
+                         for Identity Cloud tenants, "/" otherwise.)
+  username               Username to login with. Must be an admin user with
+                         appropriate rights to manage authentication
+                         journeys/trees. If given without a password, and it
+                         matches the username already stored in the connection
+                         profile for the target host, frodo uses that profile's
+                         stored password instead of requiring it on the command
+                         line.
+  password               Password.
 
 Options:
-  --allow-custom-automatic  Enable explicitly declared custom automatic
-                            mitigation plans. (default: false)
-  --as-of <date>            Preview a later day, YYYY-MM-DD (UTC), today or
-                            later: risks, the end of acceptances and the exit
-                            code are those of that day.
-  -b, --baseline <file>     Baseline file to compare. Default:
-                            .frodo/security-scan/<connection alias or
-                            host>.baseline.json, which is refused when it was
-                            made for another host or deployment type; a file
-                            named here only gets a warning.
-  --catalogue <file...>     Customer check or layer JSON files.
-  --json                    Output in JSON format: an array with the report of
-                            each realm that was scanned, or the report itself
-                            when a realm is named. A run that scanned no realm
-                            holds [], whatever stopped it.
-  --policy <file>           Policy override JSON file with only the values that
-                            differ, in the sections session, password and
-                            crypto. Order: defaults, profile, this file.
-                            Default: .frodo/security-scan/policy.json, if it
-                            exists.
-  --profile <name|file>     Security profile: the id of a bundled profile (nist,
-                            pqc-strict), the id of a profile in
-                            .frodo/security-scan/profiles, or a profile file.
-                            Default: the profile of
-                            .frodo/security-scan/config.json, else nist.
-  --realm-only              Leave out the checks that belong to no realm
-                            (Identity Management and Cloud Environment).
-                            (default: false)
-  -h, --help                Help
-  -hh, --help-more          Help with all options.
-  -hhh, --help-all          Help with all options, environment variables, and
-                            usage examples.
+  --as-of <date>         Preview a later day, YYYY-MM-DD (UTC), today or later:
+                         risks, the end of acceptances and the exit code are
+                         those of that day.
+  -b, --baseline <file>  Baseline file to compare. Default:
+                         .frodo/security-scan/<connection alias or
+                         host>.baseline.json, which is refused when it was made
+                         for another host or deployment type; a file named here
+                         only gets a warning.
+  --catalogue <file...>  Customer check or layer JSON files.
+  --json                 Output in JSON format: an array with the report of each
+                         realm that was scanned, or the report itself when a
+                         realm is named. A run that scanned no realm holds [],
+                         whatever stopped it.
+  --policy <file>        Policy override JSON file with only the values that
+                         differ, in the sections session, password and crypto.
+                         Order: defaults, profile, this file. Default:
+                         .frodo/security-scan/policy.json, if it exists.
+  --profile <name|file>  Security profile: the id of a bundled profile (nist,
+                         pqc-strict), the id of a profile in
+                         .frodo/security-scan/profiles, or a profile file.
+                         Default: the profile of
+                         .frodo/security-scan/config.json, else nist.
+  --realm-only           Leave out the checks that belong to no realm (Identity
+                         Management and Cloud Environment). (default: false)
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
 "
 `;

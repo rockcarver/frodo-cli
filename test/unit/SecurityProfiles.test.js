@@ -1101,7 +1101,7 @@ describe('the checks and findings, with their dates and components', () => {
     mitigation: [
       {
         level: 1,
-        strategy: 'automatic',
+        strategy: 'assisted',
         summary: 'Lower the count.',
         reversible: true,
         manual: { console: 'Realm > Authentication > Settings' },
@@ -1169,7 +1169,6 @@ describe('the checks and findings, with their dates and components', () => {
       schema: 1,
       catalogue: 'unit-skipped',
       namespace: 'acme',
-      allowAutomatic: true,
       checks: [
         check('acme.lockout-count'),
         check('acme.future', { requires: { lib: '9.9.9' } }),
@@ -1182,7 +1181,7 @@ describe('the checks and findings, with their dates and components', () => {
         check([{ toString: 1 }]),
         check(['acme.two', 'acme.items']),
         'not a check',
-        // a list that reads as an id is taken for one by the library
+        // a list that reads as an id is no text, so the library does not load the check either
         check(['acme.listed']),
         check([['acme.nested']]),
         // the id of a bundled check, which stays loaded
@@ -1199,7 +1198,8 @@ describe('the checks and findings, with their dates and components', () => {
       return stdout().split('\n');
     };
     const ids = await listed();
-    expect(ids).toEqual(expect.arrayContaining(['acme.listed', 'acme.nested']));
+    expect(ids).not.toContain('acme.listed');
+    expect(ids).not.toContain('acme.nested');
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids).toEqual(
       expect.arrayContaining([LOCKOUT, 'acme.lockout-count', 'acme.future'])
@@ -1207,11 +1207,9 @@ describe('the checks and findings, with their dates and components', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(\.[a-z0-9-]+)+$/);
     expect(
       count(stderr(), 'of unit-skipped that was not loaded has no id')
-    ).toBe(8);
+    ).toBe(10);
     // without --skipped, and as a table, the same layer is no error either
-    expect(await listed({ skipped: false })).toEqual(
-      expect.arrayContaining(['acme.listed', 'acme.nested'])
-    );
+    expect(await listed({ skipped: false })).toContain('acme.lockout-count');
     clear();
     expect(
       await listSecurityChecks(
@@ -1225,50 +1223,24 @@ describe('the checks and findings, with their dates and components', () => {
     );
   });
 
-  it('names a check whose id is a list in what a profile lowers or does not run', async () => {
+  it('does not load a check whose id is a list, and a profile says nothing about it', async () => {
     write('layer.json', {
       schema: 1,
       catalogue: 'unit-listed',
       namespace: 'acme',
-      checks: [
-        check(['acme.listed'], {
-          schedule: 'signatures',
-          requires: { lib: '5.0.0-98' },
-          mitigation: [
-            {
-              level: 1,
-              strategy: 'manual',
-              summary: 'Review the count.',
-              reversible: true,
-              manual: { console: 'Realm > Authentication > Settings' },
-              script: [],
-            },
-          ],
-        }),
-      ],
+      checks: [check(['acme.listed'])],
     });
-    const listed = async (more) => {
-      inFolder(profile(more));
-      clear();
-      expect(
-        await listSecurityChecks(
-          options({ catalogue: ['layer.json'], profile: 'acme.strict' })
-        )
-      ).toBe(true);
-      return stdout().split('\n');
-    };
+    inFolder(profile({ select: { exclude: ['XSK'] } }));
     expect(
-      await listed({ schedules: { signatures: [{ risk: 'info' }] } })
-    ).toContain('acme.listed');
+      await listSecurityChecks(
+        options({ catalogue: ['layer.json'], profile: 'acme.strict' })
+      )
+    ).toBe(true);
+    expect(stdout().split('\n')).not.toContain('acme.listed');
     expect(stderr()).toContain(
-      `WARNING profile acme.strict lowers check acme.listed to low on ${FIRST_STEP}, where nist gives medium`
+      'WARNING check not loaded (no id): invalid definition: (no id): id must be a text'
     );
-    expect(await listed({ select: { exclude: ['XSK'] } })).not.toContain(
-      'acme.listed'
-    );
-    expect(stderr()).toContain(
-      'WARNING profile acme.strict does not run: acme.listed'
-    );
+    expect(stderr()).not.toContain('acme.listed');
   });
 
   it('profile list prints each id once, and nothing for a file without an id', async () => {

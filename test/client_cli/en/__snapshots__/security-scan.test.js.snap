@@ -44,8 +44,6 @@ Arguments:
   password                   Password.
 
 Options:
-  --allow-custom-automatic   Enable explicitly declared custom automatic
-                             mitigation plans. (default: false)
   --allow-failures           Report operations that fail, but still exit with
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and

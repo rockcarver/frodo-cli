@@ -30,7 +30,6 @@ export const DefaultSecurityProfileId = 'nist';
 export interface SecurityCatalogueOptions {
   policy?: string;
   catalogue?: string[];
-  allowCustomAutomatic?: boolean;
   customLayerWarning?: boolean;
   config?: string;
   /** The profile of `--profile`: the id of a profile, or the path of a profile file. */
@@ -41,7 +40,6 @@ export interface SecurityCatalogueOptions {
 
 interface LocalConfiguration {
   customLayerWarnings?: boolean;
-  allowCustomAutomatic?: boolean;
   /** The id or the path of the profile that is in force when `--profile` names none. */
   profile?: unknown;
 }
@@ -231,7 +229,6 @@ export function localOptions(
   /** The file that `policy` was read from. */
   policyFile?: string;
   profile?: SecurityProfileInput;
-  allowCustomAutomatic: boolean;
   customLayerWarnings: boolean;
 } {
   const config = localConfiguration(options);
@@ -250,8 +247,6 @@ export function localOptions(
       profile === undefined
         ? undefined
         : securityProfileInput(profile, options),
-    allowCustomAutomatic:
-      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
     customLayerWarnings:
       options.customLayerWarning !== false &&
       config.customLayerWarnings !== false,
@@ -273,7 +268,6 @@ export function loadSecurityChecks(options: SecurityCatalogueOptions) {
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     }),
     customLayerWarnings: local.customLayerWarnings,

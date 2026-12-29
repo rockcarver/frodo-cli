@@ -37,12 +37,6 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
-    )
-    .addOption(
-      new Option(
         '--json',
         'Output in JSON format: an array with the report of each realm that was scanned, or the report itself when a realm is named. A run that scanned no realm holds [], whatever stopped it.'
       )
