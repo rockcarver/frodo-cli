@@ -2543,6 +2543,32 @@ export async function describeSecurityFinding(
 }
 
 /**
+ * The ids of a list of checks, each once; with `skipped` those of the checks that were not loaded too. A definition
+ * that was not loaded may give no id (none, a number, or the `(no id)` of the library), which is said on stderr.
+ */
+function printCheckIds(
+  loaded: {
+    checks: SecurityCheck[];
+    notLoaded: SecurityScanReport['catalogue']['notLoaded'];
+  },
+  skipped: boolean | undefined
+): void {
+  const ids = loaded.checks.map((check) => oneLine(check.id));
+  // an entry of the scope `mitigation` is about a check that was loaded
+  for (const entry of skipped ? loaded.notLoaded : []) {
+    if (entry.scope !== 'check') continue;
+    const id = typeof entry.id === 'string' ? oneLine(entry.id) : '';
+    if (id && id !== '(no id)') ids.push(id);
+    else
+      printMessage(
+        `WARNING a check of ${oneLine(entry.layer)} that was not loaded has no id and is not listed`,
+        'warn'
+      );
+  }
+  for (const id of new Set(ids)) printMessage(id, 'data');
+}
+
+/**
  * List loaded security checks without contacting a tenant: their ids, one to a line, or with `long` their table.
  * What the profile lowers or does not run, and what was not loaded, is warned about in both.
  */
@@ -2559,11 +2585,7 @@ export async function listSecurityChecks(
       return true;
     }
     if (!options.long) {
-      for (const { id } of [
-        ...loaded.checks,
-        ...(options.skipped ? loaded.notLoaded : []),
-      ])
-        printMessage(oneLine(id), 'data');
+      printCheckIds(loaded, options.skipped);
       return true;
     }
     printProfileName(loaded.profile.id);

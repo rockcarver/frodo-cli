@@ -15,7 +15,7 @@ listed here, is decided by
 
 **Changed: `frodo security check list` and `frodo security profile list` print ids only, and their table with `-l, --long`**, as the other list commands do. `frodo security` is an experimental feature. Earlier 5.0.0 prereleases printed the table without an option.
 
-- **What changed**: without `-l` each command prints one id to a line on standard output, with no header; `check list --skipped` adds the ids of the definitions that were not loaded. Warnings, those about what a profile lowers or does not run among them, stay on standard error. With `-l, --long` they print the table and the lines above it, and in the table of `check list` the column `Strategy` is now called `Mitigation`, with the same values.
+- **What changed**: without `-l` each command prints one id to a line on standard output, with no header, and each id once; `check list --skipped` adds the ids of the checks that were not loaded, and says on standard error when one has no id. Warnings, those about what a profile lowers or does not run among them, stay on standard error. With `-l, --long` they print the table and the lines above it, and in the table of `check list` the column `Strategy` is now called `Mitigation`, with the same values.
 - **What did not change**: `--json` and the exit codes.
 - **What to change**: a script or person that reads the table adds `-l`.
 

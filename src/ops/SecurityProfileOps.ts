@@ -183,7 +183,7 @@ export async function listSecurityProfiles(
     const entries = securityProfileEntries(options);
     for (const entry of entries.filter((entry) => entry.problem))
       printMessage(
-        `WARNING profile ${text(entry.id ?? entry.file)} cannot be used: ${neutralise(entry.problem)}`,
+        `WARNING profile ${text(entry.id?.trim() || entry.file)} cannot be used: ${neutralise(entry.problem)}`,
         'warn'
       );
     if (options.json) {
@@ -191,9 +191,9 @@ export async function listSecurityProfiles(
       return true;
     }
     if (!options.long) {
-      // a file without an id names no profile: the warning above names the file
-      for (const { id } of entries)
-        if (id !== undefined) printMessage(neutralise(id), 'data');
+      // each id once; a file without an id names no profile, and the warning above names the file
+      const ids = entries.map((entry) => neutralise(entry.id ?? '').trim());
+      for (const id of new Set(ids.filter(Boolean))) printMessage(id, 'data');
       return true;
     }
     const files = entries.some((entry) => entry.file);
