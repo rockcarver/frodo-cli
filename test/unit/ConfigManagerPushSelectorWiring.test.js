@@ -250,6 +250,7 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
 jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
   refusesFileWithoutRealm: () => false,
   refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
   refusesUnknownRealm: async () => false,
   realmsToTellApart: async () => [],
 }));

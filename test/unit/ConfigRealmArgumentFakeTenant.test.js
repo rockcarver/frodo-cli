@@ -90,6 +90,48 @@ const PULL_PER_REALM = [
 ];
 
 /**
+ * The pushes that send nothing for the root realm of an Identity Cloud tenant, so they refuse it: the library visits no
+ * such realm (`realmsToVisit` of its file sets, and the applications), and the root realm has no organization privileges.
+ * The other commands with per-realm content do send something for it, or fail without help: `authz-policies` pushes its
+ * policy sets, `raw` its paths, `all-static` the configuration of the tenant, `org-privileges` the global privilege
+ * assignments, and `journeys` already exits with 1.
+ */
+const NOTHING_AT_CLOUD_ROOT = [
+  'agents',
+  'aiagents',
+  'apps',
+  'authn',
+  'oauth-cimd-profiles',
+  'oauth-clients',
+  'oauth-issuers',
+  'oauth-software-publishers',
+  'oauth2-agents',
+  'password-policy',
+  'saml',
+  'scripts',
+  'secretstore-mappings',
+  'services',
+  'themes',
+];
+
+/** The agent types that the fake tenants offer. */
+const AGENT_TYPES = [
+  'OAuth2Client',
+  'WebAgent',
+  'CIMDProfile',
+  'TrustedJwtIssuer',
+  'SoftwarePublisher',
+  'AIAgent',
+];
+
+/** The ways to give the root realm. */
+const ROOT_SPELLINGS = [
+  { name: '/', realm: '/', env: {} },
+  { name: 'root', realm: 'root', env: {} },
+  { name: 'FRODO_REALM=/', env: { FRODO_REALM: '/' } },
+];
+
+/**
  * The commands whose content belongs to the tenant: their files are not in a folder per realm
  * and their objects are not named after one, so there is nothing of another realm to write.
  */
@@ -552,6 +594,12 @@ suite('no config command with a realm writes another realm', () => {
       ...realmFiles(GIVEN),
       ...realmFiles(OTHER),
       ...rootFiles(),
+      // the password policy of the root realm, which only a ForgeOps or Classic deployment has, is named differently
+      'realms/root/password-policy/user-password-policy.json': {
+        _id: 'fieldPolicy/user',
+        type: 'password-policy',
+        validator: [],
+      },
     });
     writeTree(configDir, {
       ...CONFIG_FILES,
@@ -568,14 +616,7 @@ suite('no config command with a realm writes another realm', () => {
         emptyCollections: true,
         realms: [GIVEN, OTHER],
         idmEntities: idmEntities(),
-        agentTypes: [
-          'OAuth2Client',
-          'WebAgent',
-          'CIMDProfile',
-          'TrustedJwtIssuer',
-          'SoftwarePublisher',
-          'AIAgent',
-        ],
+        agentTypes: AGENT_TYPES,
         variables: ['esv-example-proxy-host'],
         secrets: ['esv-example-proxy'],
       });
@@ -591,6 +632,8 @@ suite('no config command with a realm writes another realm', () => {
       acceptWrites: true,
       emptyCollections: true,
       realms: ['/', GIVEN, OTHER],
+      idmEntities: idmEntities(),
+      agentTypes: AGENT_TYPES,
     });
     forgeopsLane = { home, record, fakeAm };
   }, TIMEOUT);
@@ -957,30 +1000,27 @@ suite('no config command with a realm writes another realm', () => {
         path.join(configDir, file),
       ];
       await inLanes([
-        ...[
-          'agents',
-          'oauth-clients',
-          'oauth2-agents',
-          'org-privileges',
-        ].flatMap((word) => [
-          ...['/', 'root'].map(
-            (realm) => (lane) =>
-              failed(
-                lane,
-                `push ${word} ${realm}`,
-                pushArgs(word, realm),
-                noSuch
-              )
+        ...NOTHING_AT_CLOUD_ROOT.flatMap((word) =>
+          ROOT_SPELLINGS.map(
+            ({ name, realm, env }) =>
+              (lane) =>
+                failed(
+                  lane,
+                  `push ${word} ${name}`,
+                  pushArgs(word, realm),
+                  noSuch,
+                  env
+                )
+          )
+        ),
+        // the configuration of a realm cannot be named for the root realm
+        (lane) =>
+          failed(
+            lane,
+            'push org-privileges / -i of a realm',
+            [...pushArgs('org-privileges', '/'), '-i', `${GIVEN}OrgPrivileges`],
+            noSuch
           ),
-          (lane) =>
-            failed(
-              lane,
-              `push ${word} with FRODO_REALM=/`,
-              pushArgs(word),
-              noSuch,
-              { FRODO_REALM: '/' }
-            ),
-        ]),
         // (the config file of the dedicated agent types holds overrides only: it does not select what is pulled)
         ...PULLS_WITH_A_FILE.filter(
           ([word]) => !/^oauth-(cimd|issuers|software)/.test(word)
@@ -1031,8 +1071,22 @@ suite('no config command with a realm writes another realm', () => {
             'is not a realm of the tenant'
           ),
       ]);
-      // no push of these succeeds without doing anything, neither with the root realm of this Cloud tenant nor with a
-      // realm that does not exist
+      // no push succeeds without doing anything with the root realm of this Cloud tenant
+      await inLanes(
+        PUSH_PER_REALM.flatMap((word) =>
+          ROOT_SPELLINGS.map(({ name, realm, env }) => async (lane) => {
+            const { requests, output, code } = await run(
+              lane,
+              pushArgs(word, realm),
+              { env }
+            );
+            if (code === 0 && writesOf(requests).length === 0) {
+              problems.push(`push ${word} ${name} did nothing:\n${output}`);
+            }
+          })
+        )
+      );
+      // nor with a realm that does not exist
       await inLanes(
         [
           'agents',
@@ -1041,62 +1095,182 @@ suite('no config command with a realm writes another realm', () => {
           'authz-policies',
           'org-privileges',
           'raw',
-        ].flatMap((word) => [
-          async (lane) => {
-            const { requests, output, code } = await run(
-              lane,
-              pushArgs(word, '/')
-            );
-            if (code === 0 && writesOf(requests).length === 0) {
-              problems.push(`push ${word} / did nothing:\n${output}`);
-            }
-          },
-          async (lane) => {
-            const { requests, output, code } = await run(
-              lane,
-              pushArgs(word, 'alhpa')
-            );
-            if (code === 0 || pushedOfOther(requests).length > 0) {
-              problems.push(`push ${word} alhpa succeeded:\n${output}`);
-            }
-          },
-        ])
+        ].map((word) => async (lane) => {
+          const { requests, output, code } = await run(
+            lane,
+            pushArgs(word, 'alhpa')
+          );
+          if (code === 0 || pushedOfOther(requests).length > 0) {
+            problems.push(`push ${word} alhpa succeeded:\n${output}`);
+          }
+        })
       );
       // on ForgeOps the root realm is a realm like the others, with a folder of its own, root
-      for (const word of ['agents', 'oauth-clients', 'authz-policies']) {
-        for (const realm of [GIVEN, '/']) {
-          const args = pushArgs(word, realm);
-          args.splice(args.indexOf('--type'), 2, '-m', 'forgeops');
-          const { requests, output, code } = await run(forgeopsLane, args, {
-            env: {
-              FRODO_SA_ID: '',
-              FRODO_SA_JWK: '',
-              FRODO_USERNAME: 'admin',
-              FRODO_PASSWORD: 'secret',
-              FRODO_TEST: '1',
-            },
-          });
-          const writes = writesOf(requests);
-          const ofRoot = writes.filter(
-            ({ url, body }) => url.includes('rootz') || body.includes('rootz')
+      // (the secret mappings are Cloud only; the organization privileges of the tree hold no file of the root realm)
+      const onForgeOps = [
+        ...['agents', 'oauth-clients', 'authz-policies'].map((word) => [
+          word,
+          GIVEN,
+        ]),
+        ...[...NOTHING_AT_CLOUD_ROOT, 'authz-policies']
+          .filter((word) => word !== 'secretstore-mappings')
+          .map((word) => [word, '/']),
+      ];
+      for (const [word, realm] of onForgeOps) {
+        const args = pushArgs(word, realm);
+        args.splice(args.indexOf('--type'), 2, '-m', 'forgeops');
+        const { requests, output, code } = await run(forgeopsLane, args, {
+          env: {
+            FRODO_SA_ID: '',
+            FRODO_SA_JWK: '',
+            FRODO_USERNAME: 'admin',
+            FRODO_PASSWORD: 'secret',
+            FRODO_TEST: '1',
+          },
+        });
+        const writes = writesOf(requests);
+        // a file of the root realm by its name, a URL of the root realm itself, or its password policy
+        const ofRoot = writes.filter(
+          ({ url, body }) =>
+            url.includes('rootz') ||
+            body.includes('rootz') ||
+            /\/am\/json\/realms\/root\/(?!realms\/)|\/openidm\/config\/fieldPolicy\/user\b/.test(
+              url
+            )
+        );
+        // (the themes of every realm are one document of IDM, which holds what the tenant has of the other realms)
+        const ofGiven = writes.filter(({ url, body }) =>
+          url.includes('ui/themerealm')
+            ? body.includes(`${GIVEN}-tree-theme`)
+            : url.includes(GIVEN) || body.includes(GIVEN)
+        );
+        const wanted = realm === '/' ? ofRoot : ofGiven;
+        const unwanted = realm === '/' ? ofGiven : ofRoot;
+        if (
+          code !== 0 ||
+          wanted.length === 0 ||
+          unwanted.length > 0 ||
+          pushedOfOther(requests).length > 0
+        ) {
+          problems.push(
+            `ForgeOps push ${word} ${realm} (exit ${code}, ${wanted.length} wanted and ${unwanted.length} unwanted writes):\n${output}`
           );
-          const ofGiven = writes.filter(
-            ({ url, body }) => url.includes(GIVEN) || body.includes(GIVEN)
+        }
+      }
+      expect(problems.sort()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  it(
+    'the root realm of a Cloud tenant stays open to what belongs to it or to the whole tenant',
+    async () => {
+      const problems = [];
+      const legitimate = path.join(root, 'legitimate');
+      const onlyRealms = path.join(root, 'only-realms');
+      const hook = `raw/am/json/realms/root/realms/${GIVEN}/realm-config/webhooks/${GIVEN}-hook.json`;
+      writeTree(legitimate, {
+        ...rootFiles(),
+        'cors/cors-config.json': fs.readFileSync(
+          'test/e2e/exports/fr-config-manager/forgeops/cors/cors-config.json',
+          'utf8'
+        ),
+        'org-privileges/privilegeAssignments.json':
+          TENANT_FILES['org-privileges/privilegeAssignments.json'],
+        [`org-privileges/${GIVEN}OrgPrivileges.json`]:
+          realmFiles(GIVEN)[`org-privileges/${GIVEN}OrgPrivileges.json`],
+        'raw/am/json/realms/root/realm-config/services/rootService.json': {
+          _id: 'rootService',
+        },
+        'raw/am/json/global-config/services/globalService.json': {
+          _id: 'globalService',
+        },
+        'raw/openidm/config/cluster.json': { _id: 'cluster' },
+        [hook]: { _id: `${GIVEN}-hook` },
+      });
+      writeTree(onlyRealms, {
+        [hook]: { _id: `${GIVEN}-hook` },
+        [`org-privileges/${GIVEN}OrgPrivileges.json`]:
+          realmFiles(GIVEN)[`org-privileges/${GIVEN}OrgPrivileges.json`],
+      });
+      const argsIn = (folder, word, realm) =>
+        pushArgs(word, realm).map((arg) => (arg === tree ? folder : arg));
+      const writtenBy = (requests) =>
+        [
+          ...new Set(
+            writesOf(requests).map(
+              ({ url }) => url.replace(/^https?:\/\/[^/]+/, '').split('?')[0]
+            )
+          ),
+        ].sort();
+      /** The paths that each of these pushes writes for the root realm. */
+      const WRITES = {
+        // the CORS service is global configuration of AM, and the filter one of IDM
+        cors: [
+          '/am/json/global-config/services/CorsService',
+          '/am/json/global-config/services/CorsService/configuration/cors',
+          '/openidm/config/servletfilter/cors',
+        ],
+        'authz-policies': [
+          '/am/json/realms/root/applications/rootz-set',
+          '/am/json/realms/root/policies/rootz-policy',
+          '/am/json/realms/root/resourcetypes/rootz-type',
+        ],
+        raw: [
+          '/am/json/global-config/services/globalService',
+          '/am/json/realms/root/realm-config/services/rootService',
+          '/openidm/config/cluster',
+        ],
+        // the global privilege assignments belong to no realm
+        'org-privileges': ['/openidm/config/privilegeAssignments'],
+      };
+      await inLanes(
+        Object.entries(WRITES).flatMap(([word, expected]) =>
+          ROOT_SPELLINGS.map(({ name, realm, env }) => async (lane) => {
+            const { requests, output, code } = await run(
+              lane,
+              argsIn(legitimate, word, realm),
+              { env }
+            );
+            const written = writtenBy(requests);
+            if (code !== 0 || json(written) !== json(expected)) {
+              problems.push(
+                `push ${word} ${name} (exit ${code}) wrote ${written.join(', ')}:\n${output}`
+              );
+            }
+          })
+        )
+      );
+      await inLanes([
+        // the push of the whole static configuration writes the tenant's, and nothing of another realm
+        async (lane) => {
+          const { requests, output } = await run(
+            lane,
+            pushArgs('all-static', '/')
           );
-          const wanted = realm === '/' ? ofRoot : ofGiven;
-          const unwanted = realm === '/' ? ofGiven : ofRoot;
+          const written = writtenBy(requests);
           if (
-            code !== 0 ||
-            wanted.length === 0 ||
-            unwanted.length > 0 ||
+            !written.includes('/openidm/config/ui/configuration') ||
             pushedOfOther(requests).length > 0
           ) {
             problems.push(
-              `ForgeOps push ${word} ${realm} (exit ${code}, ${wanted.length} wanted and ${unwanted.length} unwanted writes):\n${output}`
+              `push all-static / wrote ${written.join(', ')}:\n${output}`
             );
           }
-        }
-      }
+        },
+        // with nothing of the root realm and nothing of the tenant in the folder, there is nothing to push
+        ...['raw', 'org-privileges'].map((word) => async (lane) => {
+          const { requests, output, code } = await run(
+            lane,
+            argsIn(onlyRealms, word, '/')
+          );
+          if (code !== 1 || writesOf(requests).length > 0) {
+            problems.push(
+              `push ${word} / of a folder of realms (exit ${code}):\n${output}`
+            );
+          }
+        }),
+      ]);
       expect(problems.sort()).toEqual([]);
     },
     TIMEOUT

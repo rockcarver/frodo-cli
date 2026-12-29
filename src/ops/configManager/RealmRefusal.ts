@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
+import { fsFileSetReader } from '../../utils/configtree/FsFileSetReader';
 import {
   areOfOtherRealmsOnly,
   isRealm,
@@ -16,6 +17,19 @@ import { printMessage } from '../../utils/terminal/Console';
  */
 
 /**
+ * Whether the run was given the root realm (`/`, or `root`) of an Identity Cloud tenant.
+ * @param {string} realm the realm of the run, as the command line has it
+ * @returns {boolean} true for the root realm of a Cloud tenant
+ */
+function isRootRealmOfCloud(realm?: string): boolean {
+  return (
+    limitedRealm(realm) === '/' &&
+    frodo.state.getDeploymentType() ===
+      frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
+  );
+}
+
+/**
  * Whether the run was given the root realm of an Identity Cloud tenant for a type that the realm has none of.
  * @param {string} realm the realm of the run, as the command line has it
  * @param {string} what the objects of the type, in the plural
@@ -25,12 +39,7 @@ export function refusesRootRealmOfCloud(
   realm: string | undefined,
   what: string
 ): boolean {
-  if (limitedRealm(realm) !== '/') return false;
-  if (
-    frodo.state.getDeploymentType() !==
-    frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-  )
-    return false;
+  if (!isRootRealmOfCloud(realm)) return false;
   printMessage(
     `The root realm of an Identity Cloud tenant has no ${what}, so nothing would be done. Leave the realm out to cover every realm, or give one of its realms.`,
     'error'
@@ -126,4 +135,53 @@ export async function realmsToTellApart(
   return realm !== undefined && apiPaths.some(needsTenantRealms)
     ? tenantRealmPaths()
     : [];
+}
+
+/** Whether a folder of organization privileges may hold the global privilege assignments, which belong to no realm. */
+async function mayHoldGlobalAssignments(folder: string): Promise<boolean> {
+  const reader = fsFileSetReader(frodo.utils.getWorkingDirectory());
+  try {
+    const entries = await reader.listDirectory(folder);
+    // a folder that is not there is for the push to say
+    if (entries === undefined) return true;
+    for (const entry of entries) {
+      if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
+      const content = await reader.readFile(`${folder}/${entry.name}`);
+      if (JSON.parse(String(content))?._id === 'privilegeAssignments') {
+        return true;
+      }
+    }
+  } catch {
+    // a file that cannot be read may be the one: the push reads it and says why it cannot
+    return true;
+  }
+  return false;
+}
+
+/**
+ * What a push of the organization privileges for the root realm of a Cloud tenant comes to. That realm has no
+ * configuration of its own, and the global privilege assignments belong to no realm: they are pushed, and a run that has
+ * none to push, or that names the configuration of a realm, is refused.
+ * @param {string} realm the realm of the run, as the command line has it
+ * @param {string} name the one configuration that is named, if any
+ * @returns {Promise<boolean>} true if the run must stop
+ */
+export async function refusesRootRealmOrgPrivileges(
+  realm: string | undefined,
+  name?: string
+): Promise<boolean> {
+  if (name === 'privilegeAssignments' || !isRootRealmOfCloud(realm)) {
+    return false;
+  }
+  if (
+    name === undefined &&
+    (await mayHoldGlobalAssignments('org-privileges'))
+  ) {
+    printMessage(
+      'The root realm of an Identity Cloud tenant has no organization privileges of its own: only the global privilege assignments are pushed.',
+      'info'
+    );
+    return false;
+  }
+  return refusesRootRealmOfCloud(realm, 'organization privileges of its own');
 }

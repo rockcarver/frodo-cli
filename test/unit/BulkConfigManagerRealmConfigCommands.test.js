@@ -100,6 +100,7 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
   refusesFileWithoutRealm: () => false,
   refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
   refusesUnknownRealm: async () => false,
   realmsToTellApart: async () => [],
 }));

@@ -94,6 +94,7 @@ const printMessage = jest.fn();
 jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
   refusesFileWithoutRealm: () => false,
   refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
   refusesUnknownRealm: async () => false,
   realmsToTellApart: async () => [],
 }));

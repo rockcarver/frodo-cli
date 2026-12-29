@@ -2,6 +2,7 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportScripts } from '../../../ops/configManager/FrConfigScriptOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -66,6 +67,10 @@ export default function setup() {
 
     const getTokensIsSuccessful = await getTokens();
     if (!getTokensIsSuccessful) {
+      process.exitCode = 1;
+      return;
+    }
+    if (refusesRootRealmOfCloud(realmOfRun(command, realm), 'scripts')) {
       process.exitCode = 1;
       return;
     }

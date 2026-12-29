@@ -66,7 +66,12 @@ const idOfRealm = (realm: string): string =>
  */
 async function idsOfTheTenant(onlyRealm?: string): Promise<Set<string>> {
   const realms = await realmList();
-  if (onlyRealm !== undefined && !realms.includes(onlyRealm)) {
+  // the root realm is one of every tenant, listed or not
+  if (
+    onlyRealm !== undefined &&
+    onlyRealm !== '/' &&
+    !realms.includes(onlyRealm)
+  ) {
     throw new FrodoError(
       `Realm '${printable(onlyRealm)}' is not a realm of the tenant.`
     );
