@@ -591,13 +591,17 @@ Or vice-versa.
 
 To upgrade to latest frodo
 
+Homebrew shows a prerelease of `frodo-cli-next` with `pre.` before its number
+(release `5.0.0-2` is `5.0.0-pre.2`), so that it orders before the final
+`5.0.0`. `frodo -v` and the release page say `5.0.0-2`.
+
 ```console
 $ brew upgrade frodo-cli-next
 ==> Upgrading 1 outdated package:
-rockcarver/frodo-cli/frodo-cli-next 5.0.0-1 -> 5.0.0-2
+rockcarver/frodo-cli/frodo-cli-next 5.0.0-pre.1 -> 5.0.0-pre.2
 ==> Downloading https://github.com/rockcarver/frodo-cli/releases/download/v5.0.0-2/frodo-macos-arm64-5.0.0-2.zip
 ==> Upgrading frodo-cli-next
-  5.0.0-1 -> 5.0.0-2
+  5.0.0-pre.1 -> 5.0.0-pre.2
 ```
 
 ### NPM package

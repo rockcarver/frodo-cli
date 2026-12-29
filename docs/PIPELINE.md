@@ -799,9 +799,19 @@ Node.js toolchain needed. Both formulas are regenerated on every release
 from `tools/update-homebrew-formula.mjs`, which downloads each zip to
 compute its sha256 (the same bytes brew will download, so the pin is
 verified twice) and skips the tap commit if nothing changed. The stable and
-next formulas differ only in their install-time collision guard (stable
+next formulas differ in their install-time collision guard (stable
 refuses to clobber an installed `frodo-cli-next` pre-release and vice
-versa) — both install a binary named `frodo`.
+versa; both install a binary named `frodo`) and in their version lines.
+
+Homebrew orders `5.0.0-49` after `5.0.0`, and `frodo-cli-next` gets the stable
+releases too, so its users would never be upgraded to a final release. In that
+formula the generator therefore writes the release `X.Y.Z-N` as
+`version "X.Y.Z-pre.N"` (a stable release stays `X.Y.Z`). Tags, asset names,
+checksums and `frodo -v` keep `X.Y.Z-N`. The formula also says
+`version_scheme 1`, so that an install of an `X.Y.Z-N` is upgraded although
+`X.Y.Z-pre.M` orders before it. Homebrew needs that line in every later
+`frodo-cli-next` formula: never remove or lower it
+(`test/unit/HomebrewFormula.test.js`). The stable formula has neither.
 
 ## Shipped dependencies (scheduled)
 

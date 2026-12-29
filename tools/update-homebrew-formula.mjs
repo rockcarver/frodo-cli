@@ -76,13 +76,33 @@ function guardBlock(which) {
 `;
 }
 
+/**
+ * The `version` and `version_scheme` lines of a formula. Homebrew orders a
+ * release X.Y.Z-N AFTER X.Y.Z, and frodo-cli-next gets every stable release
+ * too, so its users would never be upgraded from 5.0.0-49 to 5.0.0. That
+ * formula therefore says X.Y.Z-pre.N, which orders before X.Y.Z. The tag, the
+ * URLs and `frodo -v` keep X.Y.Z-N.
+ *
+ * `version_scheme 1` makes installs of an X.Y.Z-N upgrade once, although
+ * X.Y.Z-pre.M orders before it. Homebrew needs it in every later
+ * frodo-cli-next formula: never remove or lower it.
+ */
+function versionLines(which) {
+  if (which === 'stable') {
+    return `  version "${version}"
+  license "MIT"`;
+  }
+  return `  version "${version.replace(/^(\d+\.\d+\.\d+)-(\d+)$/, '$1-pre.$2')}"
+  license "MIT"
+  version_scheme 1`;
+}
+
 function formulaBody(which, urlBlocks) {
   const className = which === 'stable' ? 'FrodoCli' : 'FrodoCliNext';
   return `class ${className} < Formula
   desc "Command-line interface to manage ForgeRock Identity Cloud"
   homepage "https://github.com/rockcarver/frodo-cli#readme"
-  version "${version}"
-  license "MIT"
+${versionLines(which)}
 
   livecheck do
     url :stable
