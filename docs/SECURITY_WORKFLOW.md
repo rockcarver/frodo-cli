@@ -362,7 +362,7 @@ A custom layer can change the risk of a check (`override`), which ends its dates
 
 The **policy** holds the limits and the algorithm lists that the checks compare the tenant with. Frodo ships a default for each, a [profile](#profiles-and-dates) can change some, and a **policy file** changes them for your own runs.
 
-**Which file.** The file of `--policy <file>`, else `.frodo/security-scan/policy.json` in the working directory (`-D, --directory` moves it), if there is one. `--policy` takes the place of that file: the two are not combined. `scan`, `describe`, `mitigate`, the `baseline` commands that scan and the `check` commands read it.
+**Which file.** The file of `--policy <file>`, else `.frodo/security-scan/policy.json` in the working directory (`-D, --directory` moves it), if there is one. `--policy` takes the place of that file: the two are not combined. `scan`, `describe`, `mitigate`, the `baseline` commands that scan and the `check` commands read it. `security profile list` and `security profile describe` have no `--policy` and read `.frodo/security-scan/policy.json`, if there is one. When that file does not hold a JSON object, both end with exit code 1. When a key or a value in it is refused, `profile describe` ends with exit code 1, and `profile list` still lists the profiles and warns that each cannot be used.
 
 **What it holds.** A JSON object with only the values that differ, in the sections `session`, `password` and `crypto`. For example, `security-policy.json`:
 
@@ -403,7 +403,7 @@ WARNING the policy file ./security-policy.json sets policy crypto.minRsaBits to 
 
 A list in the file takes the place of the whole default list, so name every entry that you want to keep. A scan warns about the default entries that a list leaves out.
 
-**What is refused.** The file is read strictly: a key that is not a key of the policy (`password.minimumLength` instead of `password.minLength`), a value of another type, and a file that is not a JSON object end the run with exit code 1, with the reason:
+**What is refused.** The file is read strictly: a key that is not a key of the policy (`password.minimumLength` instead of `password.minLength`), a value of another type, and a file that does not hold a JSON object (a list or `null`, for example) end the run with exit code 1, with the reason:
 
 ```text
 Invalid security policy: policy password.minimumLength is not a key of the policy; a key of your own stands under the namespace of your layer

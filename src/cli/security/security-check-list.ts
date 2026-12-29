@@ -44,13 +44,13 @@ export default function setup() {
         c.command(
           `  $ frodo security check list --catalogue ${s.securityCatalogueFile}\n`
         ) +
-        `  List each check with the risk that a profile gives it today:\n` +
-        c.command(
-          `  $ frodo security check list --profile ${s.securityProfileId}\n`
-        ) +
         `  Check a policy file, and see each value of it that is not the default:\n` +
         c.command(
           `  $ frodo security check list --policy ${s.securityPolicyFile}\n`
+        ) +
+        `  List each check with the risk that a profile gives it today:\n` +
+        c.command(
+          `  $ frodo security check list --profile ${s.securityProfileId}\n`
         )
     )
     .action(async (options, command) => {

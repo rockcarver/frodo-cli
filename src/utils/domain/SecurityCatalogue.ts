@@ -119,6 +119,22 @@ export function readProfileDocument(file: string): SecurityProfile {
   return document as unknown as SecurityProfile;
 }
 
+/**
+ * Reads a policy file. A file that holds `null` would pass for no policy and run on the defaults without a word, so
+ * what is no JSON object is refused.
+ * @param file the file, relative to the working directory or absolute
+ * @returns the values of the file
+ * @throws {FrodoError} if the file cannot be read, is not JSON or holds no JSON object
+ */
+function readPolicyDocument(file: string): Record<string, unknown> {
+  const document = readJson<unknown>(file);
+  if (!isObject(document))
+    throw new FrodoError(
+      `${file} is not a security policy: it holds no JSON object`
+    );
+  return document;
+}
+
 /** The files of the profiles folder. */
 export function localProfileFiles(): LocalProfileFile[] {
   return jsonFilesOf(SecurityProfileDirectory).map((file) => {
@@ -228,7 +244,7 @@ export function localOptions(
       ...jsonFilesOf(DefaultLayerDirectory),
       ...(options.catalogue ?? []),
     ].map((file) => readJson<SecurityCatalogueInput>(file)),
-    policy: policyFile ? readJson(policyFile) : undefined,
+    policy: policyFile ? readPolicyDocument(policyFile) : undefined,
     policyFile,
     profile:
       profile === undefined
