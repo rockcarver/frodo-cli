@@ -8,7 +8,7 @@ applies-to:
   - src/ops/SecurityOps.ts
   - src/ops/SecurityProfileOps.ts
   - src/utils/domain/SecurityCatalogue.ts
-seal: sha256-g1:1a6ca116fe51829a55bd2247d795c67276ccd2c5657f4e08f6da872566768e84
+seal: sha256-g1:3e8b9291e379f43f53c47a98e0d5023410c51663ff1ee80ba1fe0a35aa0b6e0b
 ---
 
 # A security run names one profile, previews no past day, and writes what has no realm for a named realm only when asked
@@ -22,7 +22,7 @@ The library gives every security run a profile and dated risks, and only Access 
 - **Profile.** `--profile <name|file>` on `security scan`, `describe`, `baseline create|update|diff`, `mitigate` and `check list|describe|status`. Without it, the `profile` of `.frodo/security-scan/config.json`, else `nist`. A name is the id of a bundled profile, then the id of a file of `.frodo/security-scan/profiles/`, then a path. What names no usable profile refuses the run: nothing falls back to another profile. `security profile list` and `security profile describe -i <id>` show the profiles, and `check validate -f` also takes a profile file.
 - **Preview.** `--as-of <date>` is an option of `scan`, `describe` and `baseline diff` only. No command that writes the baseline takes it.
 - **No realm.** Without a realm, each realm is scanned for Access Management, and what has no realm is scanned once, after the realms. With a realm, `scan` and `baseline diff` cover both in one run; `baseline create` and `update` write only the findings of the realm and say what they did not write, unless `--include-none-realm` is given. `--realm-only` leaves what has no realm out of a run. The two options cannot be combined. A summary of failures counts realms only: a failure of what has no realm is said beside it, and `--allow-failures` forgives it when a realm was scanned.
-- **Nothing is weakened silently.** The report of a scan and the check list name the profile, and a description names one that is not `nist`. A run warns about every check that the profile lowers below `nist` or does not run, about every policy value that the profile or the policy file sets differently from the default, naming the value, and about entries of the default policy lists that are left out. Keys of a layer of your own have no default and are not named.
+- **A profile and a policy weaken nothing silently.** The report of a scan and the check list name the profile, and a description names one that is not `nist`. A run warns about every check that the profile lowers below `nist` or does not run, about every policy value that the profile or the policy file sets differently from the default, naming the value, and about entries of the default policy lists that are left out. Keys of a layer of your own have no default and are not named.
 - **Never saved.** `--profile`, `--as-of`, `--realm-only` and `--include-none-realm` are never saved as defaults. The configuration file is where a profile is kept.
 
 ## Consequences

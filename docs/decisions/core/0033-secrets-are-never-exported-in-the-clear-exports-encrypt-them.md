@@ -22,14 +22,14 @@ repos:
 
 ## Decision
 
-- **An export never writes a secret in the clear.** A pull writes a variable or a reference for it ([core 0032](0032-secrets-are-said-in-one-library-module-and-every-pull-says-what-it-does-with-them.md)). A classic export encrypts, with frodo's key, every secret that the tenant returns in clear, and whole what no variable can stand for, as `{ "$frodoSecret": { "version", "algorithm", "keyId", "value" } }` in its place. The key is `FRODO_EXPORT_KEY` when it is set, which is used for export files only, else the master key. Without a key the export fails.
-- **An import opens them with whichever of those keys matches and never creates one.** Without it, everything else is written and the tenant's values are kept: a value that the tenant does not have is left out, a new object is created without it, and an object whose file changes where a kept value would be sent is left unchanged, each with a warning.
+- **An export never writes a secret in the clear.** A pull writes a variable or a reference for it ([core 0032](0032-secrets-are-said-in-one-library-module-and-every-pull-says-what-it-does-with-them.md)). A classic export encrypts, with frodo's key, every secret that the tenant returns in clear, and whole what no variable can stand for, as `{ "$frodoSecret": { "version", "algorithm", "keyId", "value" } }` (with `"list": true` for a list) in its place. The key is `FRODO_EXPORT_KEY` when it is set, which is used for export files only, else the master key. Without a key the export fails.
+- **An import opens them with whichever of those keys matches and never creates one.** Without it, everything else is written and the tenant's values are kept: a value that the tenant does not have is left out, a new object is created without it (one whose script or source is encrypted is not created), and an object whose file changes where a kept value would be sent is left unchanged, each with a warning.
 - **No entry is ever written to a tenant, and no MCP call encrypts or opens one.**
 - ESV secret values are exported only encrypted, with the keys of the source environment (the default) or of the target environment. A value that the tenant returns encrypted (`$crypto`) stays as it is, and ESV variables are configuration.
 - Platform passwords and secrets that a tenant does not return are not exported. Administrators use placeholders and ESVs, and may put raw secrets into import data, which is imported.
 - Connection profiles keep passwords, secrets and keys encrypted on disk. The token cache is on by default, tokenised and encrypted on disk, and can be turned off (`FRODO_NO_CACHE`, `--no-cache`).
 - Credential files are created with restrictive permissions on macOS and Linux (on Windows they have the permissions of their folder); the pipeline of frodo-lib runs a test of this on all three.
-- No credentials, keys or tokens in the repositories, including test fixtures and recordings.
+- No real credentials, keys or tokens in the repositories, including test fixtures and recordings.
 
 ## Consequences
 
