@@ -8,6 +8,7 @@ import {
   type ApplicationImportOptions,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { secondsToMilliseconds } from '../utils/operation/SecondsOption';
@@ -660,6 +661,7 @@ export async function importApplicationsFromFiles(
   for (const file of files) {
     let fileData: ApplicationExportInterface;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error);

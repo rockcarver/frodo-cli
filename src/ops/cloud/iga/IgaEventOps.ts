@@ -9,6 +9,7 @@ import {
   type EventSkeleton,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../../utils/configtree/TreeLinks';
 import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import { OperationRun } from '../../../utils/OperationRun';
 import { printable } from '../../../utils/PlainName';
@@ -640,6 +641,7 @@ export async function importEventsFromFiles(
     );
     for (const file of eventFiles) {
       try {
+        refuseImportLinkOut(getFilePath(file));
         const importData = readImportFile(file);
         await importEvents(
           importData,

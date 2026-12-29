@@ -13,6 +13,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
 import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
@@ -648,6 +649,7 @@ export async function importCustomNodesFromFiles(
     );
     for (const file of customNodeFiles) {
       try {
+        refuseImportLinkOut(getFilePath(file));
         const importData = getCustomNodeExportFromFile(getFilePath(file));
         await importCustomNodes(
           undefined,
