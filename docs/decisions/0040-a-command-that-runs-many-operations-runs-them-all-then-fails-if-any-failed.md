@@ -36,6 +36,20 @@ Import, export and config-manager commands are run unattended in pipelines, whic
 - The script export is the model for how an ops function collects failures.
 - Not covered: retries, and the order in which independent operations run.
 
+## Known deviations
+
+### Deviation 1
+
+- date: 2026-12-28
+- case: pull 1838
+- reason: A `config pull` that names one object, and `script import` or `iga event import` with `-i` or `-n`, exit with 1 when that object, or something that it needs, is not delivered, also with `--allow-failures`, which the record says accepts the failures of a run. So does `oauth issuer import` for an issuer stored without a refused attribute, unless it runs with `-a` or `-A`. The rule is in record 0074.
+
+### Deviation 2
+
+- date: 2026-12-28
+- case: pull 1840
+- reason: A `config push` that names one object (`-i`, `-n`, or `raw --path` of one file) exits with 1 when that object, or something that it needs, is not delivered, also with `--allow-failures`. A run that names no object, or that selects by a filter, honours the option as the record says. The rule is in record 0074.
+
 ## Alternatives considered
 
 Stop at the first error: simple, but it hides every later failure and leaves an unknown partial result. Report failures and exit 0 (the behaviour of the swallowing commands): a green pipeline with missing configuration. Make failing late opt-in: the unsafe behaviour would stay the default for unattended runs. Take the opt-out from an environment variable only: invisible in `-h` and in the pipeline file.
