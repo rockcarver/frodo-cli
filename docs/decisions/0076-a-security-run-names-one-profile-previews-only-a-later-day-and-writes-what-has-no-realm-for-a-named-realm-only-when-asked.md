@@ -1,6 +1,6 @@
 ---
-status: accepted
-date: 2026-12-28
+status: proposed
+date: 2026-12-26
 decision-makers:
   - maintainers
 applies-to:
@@ -8,10 +8,9 @@ applies-to:
   - src/ops/SecurityOps.ts
   - src/ops/SecurityProfileOps.ts
   - src/utils/domain/SecurityCatalogue.ts
-seal: sha256-g1:d6676e7c9403e4acc4f3c9364631e65512ecc8455ff652f348f9bed6a1f33269
 ---
 
-# A security run names one profile, previews no past day, and writes what has no realm for a named realm only when asked
+# A security run names one profile, previews only a later day, and writes what has no realm for a named realm only when asked
 
 ## Context and problem statement
 
@@ -19,10 +18,10 @@ The library gives every security run a profile and dated risks, and only Access 
 
 ## Decision
 
-- **Profile.** `--profile <name|file>` on `security scan`, `describe`, `baseline create|update|diff`, `mitigate` and `check list|describe|status`. Without it, the `profile` of `.frodo/security-scan/config.json`, else `nist`. A name is the id of a bundled profile, then the id of a file of `.frodo/security-scan/profiles/`, then a path. What names no usable profile refuses the run: nothing falls back to another profile. `security profile list` and `security profile describe -i <id>` show the profiles, and `check validate -f` also takes a profile file.
+- **Profile.** `--profile <name|file>` on `security scan`, `describe`, `baseline create|update|diff` and `check list|describe|status`. Without it, the `profile` of `.frodo/security-scan/config.json`, else `nist`. A name is the id of a bundled profile, then the id of a file of `.frodo/security-scan/profiles/`, then a path. What names no usable profile refuses the run: nothing falls back to another profile. `security profile list` and `security profile describe -i <id>` show the profiles, and `check validate -f` also takes a profile file.
 - **Preview.** `--as-of <date>` is an option of `scan`, `describe` and `baseline diff` only. No command that writes the baseline takes it.
 - **No realm.** Without a realm, each realm is scanned for Access Management, and what has no realm is scanned once, after the realms. With a realm, `scan` and `baseline diff` cover both in one run; `baseline create` and `update` write only the findings of the realm and say what they did not write, unless `--include-none-realm` is given. `--realm-only` leaves what has no realm out of a run. The two options cannot be combined. A summary of failures counts realms only: a failure of what has no realm is said beside it, and `--allow-failures` forgives it when a realm was scanned.
-- **A profile and a policy weaken nothing silently.** The report of a scan, the check list and the text of a description name a profile that is not `nist`. A run warns about every check that the profile lowers below `nist` or does not run, about every policy value that the profile or the policy file sets differently from the default, naming the value, and about entries of the default policy lists that are left out. Keys of a layer of your own have no default and are not named.
+- **Nothing is weakened silently.** The report of a scan and the check list name the profile, and every other output names one that is not `nist`. A run warns about every check that the profile lowers below `nist` or does not run, about every policy value that the profile or the policy file sets differently from the default, naming the value, and about entries of the default policy lists that are left out. Keys of a layer of your own have no default and are not named.
 - **Never saved.** `--profile`, `--as-of`, `--realm-only` and `--include-none-realm` are never saved as defaults. The configuration file is where a profile is kept.
 
 ## Consequences
