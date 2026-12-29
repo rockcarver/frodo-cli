@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-28
 decision-makers:
   - maintainers
@@ -16,17 +16,18 @@ issues:
   - rockcarver/frodo-cli#1355
 supersedes:
   - 0054
+seal: sha256-g1:3445c15d39e5fa6e63066cdb04138eb981a06abc1a0f38c772c57fff8eda48d4
 ---
 
 # A configuration object has one writer, agent files are plain, and a pull writes no secret
 
 ## Context and problem statement
 
-[The record on agent files](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md) says that `pull oauth2-agents` and `push oauth2-agents` skip every type with a kind of its own, that a pull says how many properties it left out, and that an agent with a password gets a variable named after its id, with a warning when no override gives one. Since then the OAuth2 clients got commands of their own, and [the record that splits the agent types](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0077-one-object-or-type-is-deleted-by-its-own-group-the-configuration-group-deletes-the-whole-configuration-and-what-a-reset-tenant-needs-stays-unless-it-is-named.md) keeps `oauth2-agents` as a command that handles the clients and the agents. The files are written by the library now, which counts nothing that it leaves out and writes no variable for an agent password. This record replaces the older one as a whole, restates what stays changes rules 1, 2, 5, 6 and 7 and adds rule 9.
+[The record on agent files](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md) says that `pull oauth2-agents` and `push oauth2-agents` skip every type with a kind of its own, that a pull says how many properties it left out, and that an agent with a password gets a variable named after its id, with a warning when no override gives one. Since then the OAuth2 clients got commands of their own, and [the record that splits the agent types](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0077-one-object-or-type-is-deleted-by-its-own-group-the-configuration-group-deletes-the-whole-configuration-and-what-a-reset-tenant-needs-stays-unless-it-is-named.md) keeps `oauth2-agents` as a command that handles the clients and the agents. The files are written by the library now, which counts nothing that it leaves out and writes no variable for an agent password. This record replaces the older one as a whole, restates what stays, changes rules 1, 2, 5, 6 and 7 and adds rule 9.
 
 ## Decision
 
-1. **One writer.** A type that has a command of its own is written by it; the deprecated `oauth2-agents` is the exception for the OAuth2 clients and the agents, which it handles as their two commands do. A command over several types leaves a type of the table of rule 2 to its command: nothing of it is read, written or imported and no file of the user changes, and where a config file that it reads, or a file that it would push, is of such a type, one warning per realm and type names that command. A skip is not an operation, so exit codes and `--allow-failures` do not change ([fail late](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
+1. **One writer.** A type that has a command of its own is written by it; the deprecated `oauth2-agents` is the exception for the OAuth2 clients and the agents, which it handles as their two commands do. A command over several types leaves a type of the table of rule 2 to its command: nothing of it is read, written or imported and no file of the user changes, and where an entry of a config file that it reads, or a file that it would push, is of such a type, one warning per realm and type names that command. A skip is not an operation, so exit codes and `--allow-failures` do not change ([fail late](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
 2. **Two families and a table.** The agents (`agents`) and the OAuth2 clients (`oauth-clients`) are types of their own. The other agent types with a command of their own are listed once, in `src/ops/DedicatedAgentKinds.ts`; OAuth2 clients are not in that table. A test fails when an entry has no `pull` and no `push` command of that name.
 3. **A command per type**, opened when the maintainers order it. There is no single discovery kind for all agent types.
 4. **Dynamic.** Agent types are dynamic configuration: they are in `pull all`, as a step each (`agents`, `oauth-clients` and one for each type of the table), and not in `pull all-static`. Changing that for a type is a decision of its own.
