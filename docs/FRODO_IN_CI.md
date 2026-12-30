@@ -107,7 +107,7 @@ A pull adds and overwrites files. It does not remove the file of an object that 
 A push writes what the tree holds and does not delete an object because the tree lacks it, with these exceptions. Each replaces a configuration that holds a list, so what the tree lacks of the list is deleted:
 
 - `push managed-objects` without `-i`: managed object types.
-- `push connector-mappings` without `-i`: connector mappings.
+- `push connector-mappings` without `-i`: connector mappings. A tree that keeps [applications](#applications) in folders is the exception: its mappings are written one at a time, and none is deleted.
 - `push kba`: security questions.
 - `push terms-and-conditions`: versions of the terms and conditions.
 - `push connector-servers`: remote connector servers, clients and their groups.
@@ -186,7 +186,7 @@ A [sandbox](https://docs.pingidentity.com/pingoneaic/tenants/environments-sandbo
 3. Read the diff and open a pull request. The pull takes all that the sandbox holds, experiments included.
 4. After the merge, the pipeline pushes `main` to development.
 
-To bring a sandbox up to `main`, push `main` to it with the commands of [the job](#a-github-actions-example-for-development). A push does not remove what others removed: delete that in your sandbox too, or [rebuild it](#rebuild-a-sandbox), or your next pull brings it back. Without a sandbox, authors work in development and pull from it, and the chain starts there.
+To bring a sandbox up to `main`, push `main` to it with the commands of [the job](#a-github-actions-example-for-development), but without the `-y` of `push all-static`: at a terminal frodo then says what `push all-static` would delete in your sandbox and asks, and on a no that command sends nothing. Apart from those list entries, a push does not remove what others removed: delete that in your sandbox too, or [rebuild it](#rebuild-a-sandbox), or your next pull brings it back. Without a sandbox, authors work in development and pull from it, and the chain starts there.
 
 ### What differs between environments
 
@@ -233,7 +233,7 @@ $ git diff --no-index --name-status --diff-filter=D config ../fresh
 
 Each line is a file of the tree that the sandbox no longer has. Trust the list only when the pull exits with `0` and you pulled every kind that the tree holds: `telemetry` and `iga-workflows` have commands of their own, and a type that is pulled from a list needs the list. Then `git rm` those files, or the job pushes the objects again.
 
-Then delete those objects in development by name. Write the commands into `removals.sh` in the same pull request; the job runs the file when a push to `main` changes it:
+Then delete those objects in development by name. Write the commands into `removals.sh` in the same pull request; the job runs the file when a push to `main` changes it. Leave out what [the push of the job deletes](#a-github-actions-example-for-development): a delete of what is not there fails.
 
 ```bash
 frodo journey delete -i matrix "$FRODO_HOST" alpha
@@ -266,7 +266,9 @@ Then push `main` as to a new environment, in the [push order](#push-order).
 
 ### A GitHub Actions example for development
 
-It pushes `config/` after every merge to `main`, then runs `removals.sh` if the merge changed it. Keep the steps of the types that your tree holds, and give each step the values of the variables in its files. For a new environment or a new secret label, use the [push order](#push-order).
+It pushes `config/` after every merge to `main`, then runs `removals.sh` if the merge changed it. Keep the steps of the types that your tree holds, and give each step the values of the variables in its files. For a new environment or a new secret label, use the [push order](#push-order), with `-y` on `push all-static` as here; `--allow-failures` does not replace it.
+
+The merged tree is what development is meant to hold, so an entry that was removed from one of its [lists](#deletions-and-differences) is to be removed from development too: `push all-static` gets `-y, --yes`. Without it the job, which has no terminal, stops at that step when something would be deleted: the step sends nothing, and `removals.sh` does not run. With it the step deletes, without asking, what development holds of the following and the tree lacks, also what somebody added in development itself: managed object types, security questions, versions of the terms and conditions, remote connector servers, clients and their groups, organization privileges and their assignments, and, in a tree without application folders, connector mappings. `frodo config push all-static -D config --dry-run` shows what would go.
 
 ```yaml
 name: Deliver to development
@@ -299,7 +301,7 @@ jobs:
       - run: frodo config push variables -D config
       - run: frodo config push secrets -D config
       - run: frodo esv apply -y
-      - run: frodo config push all-static -D config
+      - run: frodo config push all-static -D config -y
       - name: Push the dynamic configuration
         env:
           APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET }}
