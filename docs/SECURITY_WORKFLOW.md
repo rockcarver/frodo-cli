@@ -331,6 +331,8 @@ $ frodo security profile describe -i pqc-strict
 $ frodo security scan --profile pqc-strict matrix
 ```
 
+`profile list -l` (column `Applies to`) and `profile describe` (row `Applies to`) say what a profile applies to: the checks whose dates or risk it sets, such as `cryptography (11 checks)`. For a profile of your own they say what the one that it extends applies to, and what it changes besides. The number is that of the checks of your command line, a layer of your own included.
+
 **Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A printed output, that of a scan, `check list -l` or `check status` among them, names the profile only when it is not `nist`; their `--json` output always holds it, and `security profile list -l` shows which profile is in force. A run warns about every check that the profile lowers below `nist` or does not run.
 
 **Policy values.** A threshold or a list of the policy that is loosened drops findings, so a run warns about every value that the profile or the [policy file](#the-policy-file) sets differently from the default, and names it: `WARNING profile matrix.payments sets policy crypto.minRsaBits to 3072, which is not the default`. A stricter value is named too. Keys of your own, under the namespace of a layer, have no default and are not named.
@@ -428,7 +430,7 @@ A [layer of your own](#the-checks) can name values of its own in the file, under
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`), and your own profile files.
-- `frodo security profile list` prints the ids of the profiles (with `-l`, their titles and which one is in force), and `frodo security profile describe -i <id>` shows one.
+- `frodo security profile list` prints the ids of the profiles (with `-l`, their titles, what they apply to and which one is in force), and `frodo security profile describe -i <id>` shows one.
 
 The families are `ATH` Authentication, `FED` Federation (SAML), `IDM` Identity management, `JRN` Journeys, `KEY` Keys and certificates, `OA2` OAuth 2.0 and OpenID Connect, `PWD` Password policy and `SES` Session; `--families` takes their codes.
 

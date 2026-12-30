@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import {
   afterEach,
   beforeEach,
@@ -1300,6 +1301,119 @@ describe('the checks and findings, with their dates and components', () => {
     expect(stdout().split('\n')).toEqual(['nist', 'pqc-strict', 'acme.strict']);
     for (const file of ['four.json', 'five.json', 'six.json'])
       expect(stderr()).toContain(file);
+  });
+
+  /** The ids of the checks that follow dates, as the library loads them. */
+  const followDates = () =>
+    frodo.security.checks
+      .load({ versions: VERSIONS })
+      .checks.filter((check) => check.schedule)
+      .map((check) => check.id);
+  /** The row of a profile in the table of the profile list, without colours. */
+  const profileRow = (id) =>
+    stripVTControlCharacters(stdout())
+      .split('\n')
+      .find((line) => line.split('│')[0].trim() === id);
+
+  it('profile list -l and describe say what a profile applies to, and that one is in force at a time', async () => {
+    const ids = followDates();
+    const appliesTo = `cryptography (${ids.length} checks)`;
+    expect(ids.length).toBeGreaterThan(1);
+    expect(await listSecurityProfiles(options({ long: true }))).toBe(true);
+    expect(stdout()).toContain('Applies to');
+    for (const id of ['nist', 'pqc-strict'])
+      expect(profileRow(id)).toContain(appliesTo);
+    expect(stdout().split('\n').at(-1)).toBe(
+      'One profile is in force at a time.'
+    );
+    clear();
+    await listSecurityProfiles(options({ json: true }));
+    for (const entry of JSON.parse(stdout()))
+      expect(entry.appliesTo).toEqual({ cryptography: ids, other: [] });
+    clear();
+    await describeSecurityProfile('pqc-strict', options());
+    expect(stdout()).toMatch(/In force\s+│no \(one profile is in force at a time\)/);
+    expect(stdout()).toContain(`Applies to│${appliesTo}`);
+    clear();
+    await describeSecurityProfile('nist', options({ json: true }));
+    expect(JSON.parse(stdout()).appliesTo).toEqual({
+      cryptography: ids,
+      other: [],
+    });
+  });
+
+  it('say of a profile of a person what its base applies to and what it changes besides', async () => {
+    const ids = followDates();
+    const sessions = frodo.security.checks
+      .load({ versions: VERSIONS })
+      .checks.filter((check) => check.family === 'SES').length;
+    inFolder(
+      profile({
+        risk: { [LOCKOUT]: 'low', [DATED]: 'high' },
+        select: { exclude: ['SES'] },
+        policy: { crypto: { minRsaBits: 3072 } },
+      })
+    );
+    inFolder(
+      profile({
+        profile: 'acme.plain',
+        extends: 'pqc-strict',
+        schedules: undefined,
+      }),
+      'plain'
+    );
+    const changed = `cryptography (${ids.length} checks) from nist; also changes: dates of signatures, fixed risk of 2 checks, ${sessions} checks not run, 1 policy value`;
+    const plain = `cryptography (${ids.length} checks) from pqc-strict; changes nothing besides`;
+    await listSecurityProfiles(options({ long: true }));
+    expect(profileRow('acme.strict')).toContain(changed);
+    expect(profileRow('acme.plain')).toContain(plain);
+    clear();
+    await describeSecurityProfile('acme.strict', options());
+    expect(stdout()).toContain(`Applies to│${changed}`);
+    clear();
+    await describeSecurityProfile('acme.strict', options({ json: true }));
+    // what the profile as a whole sets the dates or the risk of
+    expect(JSON.parse(stdout()).appliesTo).toEqual({
+      cryptography: ids,
+      other: [LOCKOUT],
+    });
+  });
+
+  it('count a dated check of a layer, and not one whose risk a layer sets', async () => {
+    const ids = followDates();
+    write('layer.json', {
+      schema: 1,
+      catalogue: 'unit-applies',
+      namespace: 'acme',
+      checks: [
+        check('acme.signing-count', {
+          schedule: 'signatures',
+          requires: { lib: '5.0.0-98' },
+        }),
+        check('acme.lockout-count'),
+      ],
+      override: { [DATED]: { risk: 'low' } },
+    });
+    await listSecurityProfiles(
+      options({ json: true, catalogue: ['layer.json'] })
+    );
+    const [nist] = JSON.parse(stdout());
+    expect(nist.appliesTo.cryptography).toContain('acme.signing-count');
+    expect(nist.appliesTo.cryptography).not.toContain(DATED);
+    expect(nist.appliesTo.cryptography).toHaveLength(ids.length);
+    expect(nist.appliesTo.other).toEqual([]);
+  });
+
+  it('say of no profile that cannot be used what it applies to, whatever its file says', async () => {
+    inFolder(profile({ appliesTo: 'everything' }));
+    await listSecurityProfiles(options({ json: true }));
+    const entry = JSON.parse(stdout()).at(-1);
+    expect(entry.problem).toContain('appliesTo');
+    expect(entry).not.toHaveProperty('appliesTo');
+    clear();
+    await listSecurityProfiles(options({ long: true }));
+    expect(profileRow('acme.strict')).toMatch(/│-\s+│\.frodo/);
+    expect(stdout()).not.toContain('everything │');
   });
 
   it('check list -l shows the risk of today and the next step of the profile', async () => {

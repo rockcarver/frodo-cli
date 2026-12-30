@@ -43,6 +43,12 @@ listed here, is decided by
 
 **Changed: `frodo security check list` and `frodo security profile list` print ids only, and their table with `-l, --long`**, as the other list commands do. `frodo security` is an experimental feature. Earlier 5.0.0 prereleases printed the table without an option.
 
+**Changed: `frodo security profile list -l` and `profile describe` say what a profile applies to, and that one profile is in force at a time**. `frodo security` is an experimental feature.
+
+- **What changed**: the table of `profile list -l` has a column `Applies to` after `In force`, and a line `One profile is in force at a time.` under it. `profile describe` has a row `Applies to`, and its row `In force` reads `yes (one profile is in force at a time)` or `no (...)`. For a bundled profile it reads, for example, `cryptography (11 checks)`: the checks whose dates or risk it sets. For a profile of your own it says what the profile that it extends applies to, and what it changes besides. `--json` of both commands has a member `appliesTo` with the ids of those checks (`cryptography` for the ones that follow dates, `other` for the rest).
+- **What did not change**: `profile list` without `-l` prints the ids alone.
+- **What to change**: nothing, unless a script reads the table or the rows by their position.
+
 - **What changed**: without `-l` each command prints one id to a line on standard output, with no header, and each id once; `check list --skipped` adds the ids of the checks that were not loaded, and says on standard error when one has no id. Warnings, those about what a profile lowers or does not run among them, stay on standard error. With `-l, --long` they print the table and the lines above it, and in the table of `check list` the column `Strategy` is now called `Mitigation`, with the same values.
 - **What did not change**: `--json` and the exit codes.
 - **What to change**: a script or person that reads the table adds `-l`.
