@@ -680,7 +680,7 @@ A connection profile encrypts its passwords and keys with the master key, and by
 
 Ways to work with such a tenant:
 
-- **Sign in with your browser** and save the connection without credentials: `frodo login --browser --save <url>` (`--device` on a machine without a browser). The session is cached until it ends, encrypted with the master key; `--no-cache` keeps none.
+- **Sign in with your browser** and save the connection without credentials: `frodo login --browser --save <url>` (`--device` on a machine without a browser). The session is cached until it ends, encrypted with the master key; `--no-cache` keeps none. A browser session reaches only AM, IDM, ESVs and monitoring; with `--device` it cannot reach AM either.
 - **Keep the master key elsewhere.** Give its value in `FRODO_MASTER_KEY`, for example from a secret manager, or mount it as a file in a memory file system and name that file in `FRODO_MASTER_KEY_PATH` (Linux tmpfs or ramfs, as Kubernetes and Docker swarm mount secrets; a plain Docker Compose secret is a file of the host and counts as on the disk). Either way, no copy of the key may stay on the disk: once it is kept there, remove the copy in `~/.frodo/masterkey.key` and in any other file.
 - **Accept it** with `--allow-local-master-key` on `frodo conn save`, `conn set`, `conn service-account add`, `login --save`, `log key create --save` or a log command that creates a log API key. At a terminal you type the tenant URL to confirm; without one the option alone is enough. The connection records it and later saves do not ask.
 

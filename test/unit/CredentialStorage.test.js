@@ -179,16 +179,14 @@ suite('saving the credentials of a Cloud environment', () => {
 
       expect(status).toBe(1);
       expect(output).toContain(
-        `Not saved: the admin password, the service account private key and the log API key and secret of ${host()}.`
+        [
+          `Refused to save the admin password, the service account private key and the log API key and secret of the upper environment 'uat2' (${host()}). They would be encrypted with a master key stored on the same disk, which is not recommended. Use --allow-local-master-key to save the credentials anyway.`,
+          'Safer ways:',
+          '  - Keep the master key elsewhere. Store your current key in a secret manager and give it to frodo in FRODO_MASTER_KEY, or mount it as a file in a memory file system (Linux tmpfs) and name that file in FRODO_MASTER_KEY_PATH. Then delete every copy on this disk, including ~/.frodo/masterkey.key.',
+          `  - Sign in with your browser, which saves no password or key: frodo login --browser --save ${host()}. Limited access: such a session reaches only AM, IDM, ESVs and monitoring, not for example IGA. With --device (no browser on this machine) it cannot reach AM either.`,
+          'Nothing was saved or created in the tenant.',
+        ].join('\n')
       );
-      expect(output).toContain("is 'uat2'");
-      expect(output).toContain(
-        'by default the key that encrypts the data is stored with it'
-      );
-      expect(output).toContain(`frodo login --browser --save ${host()}`);
-      expect(output).toContain('FRODO_MASTER_KEY');
-      expect(output).toContain('--allow-local-master-key');
-      expect(output).toContain('Nothing was saved or created in the tenant.');
       expect(output).not.toContain('made-up-password');
       expect(savedProfile()).toBeUndefined();
       expect(creations()).toEqual([]);
@@ -253,7 +251,9 @@ suite('saving the credentials of a Cloud environment', () => {
       });
 
       expect(status).toBe(1);
-      expect(output).toContain('remove the copy in ~/.frodo/masterkey.key');
+      expect(output).toContain(
+        'delete every copy on this disk, including ~/.frodo/masterkey.key'
+      );
       expect(savedProfile()).toBeUndefined();
     },
     TIMEOUT
@@ -275,7 +275,7 @@ suite('saving the credentials of a Cloud environment', () => {
       ]);
 
       expect(status).toBe(1);
-      expect(output).toContain("is 'production'");
+      expect(output).toContain("upper environment 'production'");
       expect(savedProfile()?.encodedPassword).toBeUndefined();
     },
     TIMEOUT
@@ -334,7 +334,9 @@ suite('saving the credentials of a Cloud environment', () => {
 
       const unread = run(saveArgs('--no-sa', '--no-log-api'));
       expect(unread.status).toBe(1);
-      expect(unread.output).toContain('could not be determined');
+      expect(unread.output).toContain(
+        `Refused to save the admin password of ${host()}, whose environment could not be determined, so it is treated as an upper environment. It would be encrypted`
+      );
 
       const offline = run(saveArgs('--no-validate', '--no-sa', '--no-log-api'));
       expect(offline.status).toBe(1);
@@ -388,7 +390,9 @@ suite('saving the credentials of a Cloud environment', () => {
         'another-made-up-password',
       ]);
       expect(newPassword.status).toBe(1);
-      expect(newPassword.output).toContain('Not saved: the admin password of');
+      expect(newPassword.output).toContain(
+        'Refused to save the admin password of'
+      );
 
       // a set after a sign-in stores the name of the environment
       expect(run(['conn', 'set', host(), '--alias', 'zion']).status).toBe(0);
@@ -412,9 +416,9 @@ suite('saving the credentials of a Cloud environment', () => {
       const refused = setPassword();
       expect(refused.status).toBe(1);
       expect(refused.output).toContain(
-        `Not saved: the admin password of ${host()}.`
+        `Refused to save the admin password of the upper environment 'production' (${host()}). It would be encrypted`
       );
-      expect(refused.output).toContain("is 'production'");
+      expect(refused.output).toContain("upper environment 'production'");
       expect(refused.output).toContain('--allow-local-master-key');
       expect(refused.output).toContain(
         'Nothing was saved or created in the tenant.'
@@ -463,9 +467,11 @@ suite('saving the credentials of a Cloud environment', () => {
       );
       expect(savedProfile().allowLocalMasterKey).toBeUndefined();
       if (saves) return;
-      expect(set.output).toContain('Not saved: the admin password of');
+      expect(set.output).toContain('Refused to save the admin password of');
       expect(set.output).toContain(
-        stored ? `is '${stored}'` : 'could not be determined'
+        stored
+          ? `upper environment '${stored}'`
+          : 'could not be determined'
       );
 
       const accepted = setPassword('--no-validate', '--allow-local-master-key');
@@ -488,13 +494,17 @@ suite('saving the credentials of a Cloud environment', () => {
       const create = run(['log', 'key', 'create', '--save', host()]);
       expect(create.status).toBe(1);
       expect(create.output).toContain(
-        'Not saved: the log API key and secret of'
+        'Refused to save the log API key and secret of'
       );
-      expect(create.output).toContain('FRODO_LOG_KEY');
+      // one name, but a key and a secret
+      expect(create.output).toContain('They would be encrypted');
+      expect(create.output).toContain(
+        '  - Give the command a log API key that you hold.'
+      );
 
       const list = run(['log', 'list', host()]);
       expect(list.status).toBe(1);
-      expect(list.output).toContain('Not saved: the log API key and secret of');
+      expect(list.output).toContain('Refused to save the log API key and secret of');
 
       const tail = run(['log', 'tail', host()]);
       expect(tail.status).toBe(1);
@@ -522,7 +532,7 @@ suite('saving the credentials of a Cloud environment', () => {
 
       const refused = run(login);
       expect(refused.status).toBe(1);
-      expect(refused.output).toContain('Not saved: the admin password of');
+      expect(refused.output).toContain('Refused to save the admin password of');
       expect(savedProfile()?.encodedPassword).toBeUndefined();
 
       const accepted = run([...login, '--allow-local-master-key']);

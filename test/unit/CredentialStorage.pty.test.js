@@ -166,7 +166,7 @@ suite('the typed confirmation of --allow-local-master-key', () => {
     const run = setPassword([{ type: 'wait_exit', timeoutMs: 60000 }]);
 
     expect(run.exitCode).toBe(1);
-    expect(run.plainOutput).toContain('Not saved: the admin password of');
+    expect(run.plainOutput).toContain('Refused to save the admin password of');
     expect(run.plainOutput).not.toContain('Type the tenant URL');
     expect(savedProfile()).toEqual(before);
   }, 120000);

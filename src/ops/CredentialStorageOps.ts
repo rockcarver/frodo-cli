@@ -51,22 +51,23 @@ function printRefusal(policy: CredentialStoragePolicy, logApi: boolean): void {
   const what = [names.slice(0, -1).join(', the '), names.at(-1)]
     .filter(Boolean)
     .join(' and the ');
-  const reason = policy.environment
-    ? `The environment of ${policy.tenant} is '${policy.environment}'. Only development and sandbox environments store credentials freely, and by default the key that encrypts the data is stored with it.`
-    : `The environment of ${policy.tenant} could not be determined, so it is treated as an upper environment, and by default the key that encrypts the data is stored with it.`;
+  // the log API key and secret are two things, any other single credential is one
+  const pronoun =
+    names.length === 1 && policy.credentials[0] !== 'logApi' ? 'It' : 'They';
+  const subject = policy.environment
+    ? `the upper environment '${policy.environment}' (${policy.tenant}).`
+    : `${policy.tenant}, whose environment could not be determined, so it is treated as an upper environment.`;
   printMessage(
     [
-      `Not saved: the ${what} of ${policy.tenant}.`,
-      reason,
+      `Refused to save the ${what} of ${subject} ${pronoun} would be encrypted with a master key stored on the same disk, which is not recommended. Use --allow-local-master-key to save the credentials anyway.`,
       'Safer ways:',
-      `  - Sign in with your browser, which saves no password or key: frodo login --browser --save ${policy.tenant} (--device on a machine without a browser). The session is cached until it ends, or not at all with --no-cache.`,
-      '  - Keep the master key elsewhere: give its value in FRODO_MASTER_KEY from a secret manager, or mount it as a file in a memory file system (Linux tmpfs) and name that file in FRODO_MASTER_KEY_PATH. Either way no copy of the key may stay on this disk: once it is kept there, remove the copy in ~/.frodo/masterkey.key and in any other file.',
+      '  - Keep the master key elsewhere. Store your current key in a secret manager and give it to frodo in FRODO_MASTER_KEY, or mount it as a file in a memory file system (Linux tmpfs) and name that file in FRODO_MASTER_KEY_PATH. Then delete every copy on this disk, including ~/.frodo/masterkey.key.',
+      `  - Sign in with your browser, which saves no password or key: frodo login --browser --save ${policy.tenant}. Limited access: such a session reaches only AM, IDM, ESVs and monitoring, not for example IGA. With --device (no browser on this machine) it cannot reach AM either.`,
       ...(logApi
         ? [
-            '  - Give the command a log API key that you hold, as the user name and password arguments or in FRODO_LOG_KEY and FRODO_LOG_SECRET.',
+            '  - Give the command a log API key that you hold. Pass it as the user name and password arguments, or in FRODO_LOG_KEY and FRODO_LOG_SECRET.',
           ]
         : []),
-      '  - Or save them anyway with --allow-local-master-key.',
       ...otherDeploymentLine(policy),
       'Nothing was saved or created in the tenant.',
     ].join('\n'),
