@@ -13,6 +13,10 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: saving a saved connection again picks up scopes that its service account was granted since**: `frodo conn save <host or alias>`. A login of a saved service account asks only for the scopes the profile holds, so a scope granted to the account later was not in its token, also after the connection was saved again. When the service account signs in for `conn save`, it now asks for all default scopes of the account, without taking a cached token, saves what the platform grants and says which scopes were added or dropped. It does not sign in with `--no-validate`, with a user name and password on the command line, or when the profile prefers another credential (`--credential svcacct` makes it sign in): the saved scopes then stay as they are, and the command says so. Scopes that the account is refused are left out, as at any login, and every other command asks for the saved list as before.
+
+- **What to change**: after granting a scope to the service account of a saved connection, run `frodo conn save` with its host or alias. A saved list that holds a scope outside the default list (a read-only variant added by hand, for example) loses it.
+
 **Changed: a mitigation of `frodo security` is `assisted` or `manual`, and a check of your own needs no option (frodo-lib 5.0.0-105)** ([the strategies are `assisted` and `manual`](https://github.com/rockcarver/frodo-lib/pull/1537)). `frodo security` is an experimental feature.
 
 - **What changed**: the option `--allow-custom-automatic` of `security scan`, `describe`, `check list`, `check describe`, `check status`, `baseline create`, `baseline diff` and `baseline update` is removed, with no replacement: a command line that gives it ends with `unknown option` and exit code 1. The key `allowCustomAutomatic` of `.frodo/security-scan/config.json` is not read any more, and neither is the member `allowAutomatic` of a layer. The mitigation of a check of your own is planned like that of a check that comes with frodo, with a warning.

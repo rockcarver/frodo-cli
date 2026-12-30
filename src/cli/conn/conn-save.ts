@@ -6,8 +6,10 @@ import {
   addExistingServiceAccount,
   findAliasConflict,
   findSavedProvisioning,
+  findSavedServiceAccountScopes,
   headerOverridesToRemove,
   parseHeaderOverrides,
+  savedScopeChangeLine,
 } from '../../ops/ConnectionProfileOps.js';
 import { provisionCreds } from '../../ops/LogOps';
 import { markSecret } from '../../utils/interactive/SecretOptions';
@@ -97,7 +99,12 @@ export default function setup() {
     )
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `Saving a saved connection again picks up scopes that were granted to its service account since it was saved: ` +
+        `frodo conn save <host or alias>.\n` +
+        `The service account then signs in and asks for all its default scopes, not only for the saved ones. It does not ` +
+        `sign in with --no-validate, with a user name and password, or when the profile prefers another credential ` +
+        `(--credential svcacct makes it sign in): the saved scopes then stay as they are, and the command says so.\n\n` +
+        `Usage Examples:\n` +
         `  Create a connection profile with a new log API key and secret and a new service account:\n` +
         c.command(
           `  $ frodo conn save ${s.amBaseUrl} ${s.username} '${s.password}'\n`
@@ -222,6 +229,12 @@ export default function setup() {
           );
         }
         const forceLoginAsUser = !needAmsterLogin && (needSa || needLogApiKey);
+        // A saved service account login asks for the scopes that were saved, so
+        // a scope granted since would never be asked for. Saving is the moment
+        // to ask for the whole default list again. What the profile holds now
+        // is read before the login, which may save it already.
+        const scopesBefore = findSavedServiceAccountScopes(host);
+        if (options.validate) state.setRenewServiceAccountScopes(true);
         if (
           (options.validate && (await getTokens(forceLoginAsUser))) ||
           !options.validate
@@ -338,6 +351,24 @@ export default function setup() {
               removeHeaderOverrides: headerOverridesToRemove(options),
             });
             printMessage(`Saved connection profile ${state.getHost()}`);
+            const scopeChange = savedScopeChangeLine(
+              scopesBefore,
+              findSavedServiceAccountScopes(state.getHost())
+            );
+            if (scopeChange) printMessage(scopeChange, 'info');
+            // The library turns the setting off when the service account has
+            // signed in: a saved list that was not asked anew is said.
+            if (scopesBefore && !options.validate) {
+              printMessage(
+                '--no-validate signs in with nothing, so the saved scopes of the service account were not renewed.',
+                'info'
+              );
+            } else if (scopesBefore && state.getRenewServiceAccountScopes()) {
+              printMessage(
+                'The service account did not sign in for this save, so its saved scopes were not renewed. To renew them, save again with only the host or alias and --credential svcacct.',
+                'warn'
+              );
+            }
           } catch (error) {
             printError(error);
             process.exitCode = 1;
