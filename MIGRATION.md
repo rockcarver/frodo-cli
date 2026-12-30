@@ -13,6 +13,12 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking: a published frodo cannot record or replay HTTP traffic (`FRODO_MOCK`)** ([core 0038](docs/decisions/core/0038-published-packages-have-no-runtime-dependencies-and-do-not-contain-record-and-replay.md), proposed):
+
+- **What changed**: the npm package, the Docker image and the release binaries (Homebrew installs one) no longer hold the recorder. With `FRODO_MOCK` set, every request is refused with `FRODO_MOCK is set, but record and replay is not available ...`, nothing is sent and the command fails.
+- **What did not change**: a clone of frodo-cli records and replays as before (`npm ci` brings the packages), and nothing changes when `FRODO_MOCK` is not set.
+- **What to change**: unset `FRODO_MOCK`. To keep recording or replaying, use the npm package with the three packages installed beside it (`npm install -g @pollyjs/core@6 @pollyjs/adapter-node-http@6 @pollyjs/persister-fs@6` for a global install), or a clone. A binary cannot load installed packages.
+
 **Changed: saving a saved connection again picks up scopes that its service account was granted since**: `frodo conn save <host or alias>`. A login of a saved service account asks only for the scopes the profile holds, so a scope granted to the account later was not in its token, also after the connection was saved again. When the service account signs in for `conn save`, it now asks for all default scopes of the account, without taking a cached token, saves what the platform grants and says which scopes were added or dropped. It does not sign in with `--no-validate`, with a user name and password on the command line, or when the profile prefers another credential (`--credential svcacct` makes it sign in): the saved scopes then stay as they are, and the command says so. Scopes that the account is refused are left out, as at any login, and every other command asks for the saved list as before.
 
 - **What to change**: after granting a scope to the service account of a saved connection, run `frodo conn save` with its host or alias. A saved list that holds a scope outside the default list (a read-only variant added by hand, for example) loses it.

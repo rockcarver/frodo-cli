@@ -49,6 +49,9 @@ jobs:
       # Both bundles with source maps: dist/ is the npm package, dist-sea/ is
       # what the binaries are made of.
       - name: Build
+        env:
+          # As the release jobs build a binary: without record and replay.
+          FRODO_RELEASE_BUILD: '1'
         run: |
           npx tsdown
           npx tsdown --config tsdown.sea.config.mts --sourcemap

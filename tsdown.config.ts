@@ -24,6 +24,16 @@ const devDeps = [
   'typescript',
 ];
 
+// Record and replay of HTTP traffic (FRODO_MOCK) is not part of the npm package
+// (core record 0038): these are loaded from node_modules, and only by a process
+// that sets FRODO_MOCK, so a clone has them and an installed package does not.
+// Keep in step with tsdown.sea.config.mts (test/unit/ReleaseWithoutReplay.test.js).
+const recordReplayPackages = [
+  '@pollyjs/adapter-node-http',
+  '@pollyjs/core',
+  '@pollyjs/persister-fs',
+];
+
 export default defineConfig({
   entry: [
     'src/app.ts',
@@ -52,7 +62,7 @@ export default defineConfig({
   // break the SEA binary (no node_modules to resolve against) and reopen
   // the npm audit surface the zero-dep design deliberately keeps empty.
   deps: {
-    neverBundle: devDeps,
+    neverBundle: [...devDeps, ...recordReplayPackages],
     onlyBundle: false,
   },
 });

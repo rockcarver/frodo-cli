@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +57,19 @@ const COLLECTOR = path.join(ROOT, 'test/utils/RecordingIdentityCollector');
 const LIB = path.join(ROOT, 'node_modules/@rockcarver/frodo-lib');
 
 /**
+ * The files of the installed Polly that hold its part of the identity code:
+ * `@pollyjs/core` and the `@sindresorhus/fnv1a` that it uses, resolved as a
+ * build of the CLI resolves them.
+ */
+function recorderSource() {
+  const core = createRequire(path.join(ROOT, 'package.json')).resolve(
+    '@pollyjs/core'
+  );
+  const fnv1a = createRequire(core).resolve('@sindresorhus/fnv1a');
+  return [fnv1a, core].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+}
+
+/**
  * The e2e test files that carry a pin on every command they run: the
  * `config-manager` tests, the three heritage files, and the tests of the delete
  * commands whose recordings were copied from the tests of the per-type delete
@@ -65,10 +79,12 @@ const PINNED_FILE =
   /^(config-manager-.+\.test\.js|service-import\.e2e\.test\.js|config-import\.e2e\.test\.js|iga-workflow-delete\.e2e\.test\.js|(email-template|idm-endpoint|idm-locale|idm-schedule|idm-terms-and-conditions|log-exporter|oauth-cimd|oauth-issuer|oauth-publisher)-delete\.e2e\.test\.js|(node|theme|script|esv-secret|esv-variable|secretstore-mapping)-delete-copied-recordings\.e2e\.test\.js)$/;
 
 /**
- * The fingerprint of frodo-lib's identity code (see libIdentityHash), read from
- * the version named here. When the installed library changes that code, the
- * check below fails: read getFrodoArgsId and getFrodoCommand of the new
- * library, adapt test/utils/RecordingIdentity.js to them, then update this.
+ * The fingerprint of the identity code of frodo-lib and Polly (see
+ * libIdentityHash), read from the library version named here. When the installed
+ * library or Polly changes that code, the check below fails: read
+ * getFrodoArgsId and getFrodoCommand of the new library and guidForRecording of
+ * @pollyjs/core, adapt test/utils/RecordingIdentity.js to them, then update
+ * this.
  *
  * It is the fingerprint of the six functions, not of the file, and it is read
  * from `dist/index.mjs`, the one build the library ships from 5.0.0-50 on
@@ -93,10 +109,21 @@ const PINNED_FILE =
  * `ObjectOption`, the expanded help). The replays of the recordings prove the
  * names stay what they were. The fingerprint was 84c8be3f1cf85e8bd3c1b5799ceee3d05884bf520d9dc5ce348bba8dc5c535ac
  * for 5.0.0-50.
+ *
+ * From the library version that leaves record and replay out of its build
+ * (core record 0038), the four functions of Polly are read from the installed
+ * packages (@pollyjs/core 6.0.6 and the @sindresorhus/fnv1a that it uses), and
+ * the two of the library from its bundle as before. Against the copies that the
+ * bundle of 5.0.0-105 holds, three of the four are equal and fnv1a writes 0x7F
+ * where that bundle writes 127, so a recording is named the same way. The
+ * library's two differ between that bundle and the one without Polly only in
+ * the prefix `import_pollyjs_utils.` of MODES.RECORD, which the fingerprint
+ * ignores. It was 46aeede557b20548e22474e8c7c15ede1b66af02dac328c056238b2cf0bcd8f1
+ * when all six were read from the bundle.
  */
 const LIB_IDENTITY = {
-  version: '5.0.0-51',
-  sha256: '46aeede557b20548e22474e8c7c15ede1b66af02dac328c056238b2cf0bcd8f1',
+  version: '5.0.0-105',
+  sha256: '63dcb2134eb222395c819cc4dbd3cb7947e58802d20ee4e04c3b94e9ccb72adc',
 };
 
 /** Fewer files or commands than this means the collector found too little. */
@@ -375,6 +402,34 @@ describe('derivation', () => {
       differ(
         { args: 'return `${ { a: 1 }.a }}` + 1;' },
         { args: 'return `${ { a: 1 }.a }}` + 2;' }
+      );
+    });
+
+    it('does not tell an imported name from the prefix that the bundler gives it', () => {
+      const plain = functions({ args: 'return MODES.RECORD;' });
+      expect(
+        libIdentityHash(
+          plain.replace('MODES.', 'import_pollyjs_utils.MODES.')
+        )
+      ).toBe(libIdentityHash(plain));
+      expect(
+        libIdentityHash(plain.replace('MODES.', 'other.MODES.'))
+      ).not.toBe(libIdentityHash(plain));
+    });
+
+    it('takes the functions of Polly from a text of its own', () => {
+      const all = functions();
+      const split = all.indexOf('function fnv1a(');
+      const library = all.slice(0, split);
+      const recorder = all.slice(split);
+      expect(() => libIdentityHash(library)).toThrow(
+        /bundle layout changed.*fnv1a.*Polly/
+      );
+      expect(libIdentityHash(library, recorder)).toBe(
+        libIdentityHash(library, recorder.replace(/ {2,}/g, '\n\t'))
+      );
+      expect(libIdentityHash(library, recorder)).not.toBe(
+        libIdentityHash(library, recorder.replace('return 1;', 'return 2;'))
       );
     });
 
@@ -1522,10 +1577,10 @@ describe('pins', () => {
       fs.readFileSync(path.join(LIB, 'package.json'), 'utf8')
     ).version;
     const bundle = fs.readFileSync(path.join(LIB, 'dist/index.mjs'), 'utf8');
-    const sha256 = libIdentityHash(bundle);
+    const sha256 = libIdentityHash(bundle, recorderSource());
     if (sha256 !== LIB_IDENTITY.sha256) {
       throw new Error(
-        `frodo-lib ${version} changed its identity code (sha256 ${sha256}, checked with ${LIB_IDENTITY.version}: ${LIB_IDENTITY.sha256}): re-read getFrodoArgsId and getFrodoCommand in its dist/index.mjs, adapt test/utils/RecordingIdentity.js, then update LIB_IDENTITY in test/unit/E2eRecordingIdentity.test.js`
+        `the identity code of frodo-lib ${version} or of Polly changed (sha256 ${sha256}, checked with ${LIB_IDENTITY.version}: ${LIB_IDENTITY.sha256}): re-read getFrodoArgsId and getFrodoCommand in frodo-lib's dist/index.mjs and guidForRecording in @pollyjs/core, adapt test/utils/RecordingIdentity.js, then update LIB_IDENTITY in test/unit/E2eRecordingIdentity.test.js`
       );
     }
   });

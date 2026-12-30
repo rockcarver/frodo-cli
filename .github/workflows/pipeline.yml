@@ -341,6 +341,7 @@ jobs:
             THIRD-PARTY-NOTICES.txt
             tools/shipped-dependencies.mjs
             tools/third-party-notices.mjs
+            tools/check-release-build.mjs
 
     outputs:
       newTag: ${{ steps.version-bump.outputs.newTag }}
@@ -973,6 +974,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only'
     needs: [build, test]
     runs-on: macos-15
+    env:
+      # A release binary holds no record and replay of HTTP traffic (core record
+      # 0038): tsdown.sea.config.mts reads this.
+      FRODO_RELEASE_BUILD: '1'
     timeout-minutes: 15
     steps:
       - name: Install the Apple certificate
@@ -1069,6 +1074,9 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: 'Check that the binary holds no record and replay'
+        run: node tools/check-release-build.mjs dist-sea/frodo
+
       - name: Write the third-party notices
         env:
           # Only a release fails without them; every other run warns.
@@ -1094,6 +1102,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only'
     needs: [build, test]
     runs-on: macos-15
+    env:
+      # A release binary holds no record and replay of HTTP traffic (core record
+      # 0038): tsdown.sea.config.mts reads this.
+      FRODO_RELEASE_BUILD: '1'
     timeout-minutes: 15
     steps:
       - name: Install the Apple certificate
@@ -1163,6 +1175,9 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: 'Check that the binary holds no record and replay'
+        run: node tools/check-release-build.mjs dist-sea/frodo
+
       - name: Write the third-party notices
         env:
           # Only a release fails without them; every other run warns.
@@ -1194,6 +1209,10 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
+    env:
+      # A release binary holds no record and replay of HTTP traffic (core record
+      # 0038): tsdown.sea.config.mts reads this.
+      FRODO_RELEASE_BUILD: '1'
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1205,6 +1224,11 @@ jobs:
           node-version: ${{ env.SEA_NODE_VERSION }}
           check-latest: true
           cache: 'npm'
+
+      # dist/ of the build artifact is what npm-release publishes, and it needs
+      # this job: check it before the build below writes dist/ again.
+      - name: 'Check that the npm package holds no record and replay'
+        run: node tools/check-release-build.mjs dist/launch.cjs
 
       - name: Install dependencies
         run: npm ci
@@ -1220,6 +1244,9 @@ jobs:
           ./dist-sea/frodo -v
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
+
+      - name: 'Check that the binary holds no record and replay'
+        run: node tools/check-release-build.mjs dist-sea/frodo
 
       - name: Write the third-party notices
         env:
@@ -1242,6 +1269,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only'
     needs: [build, test]
     runs-on: ubuntu-24.04-arm
+    env:
+      # A release binary holds no record and replay of HTTP traffic (core record
+      # 0038): tsdown.sea.config.mts reads this.
+      FRODO_RELEASE_BUILD: '1'
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1269,6 +1300,9 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: 'Check that the binary holds no record and replay'
+        run: node tools/check-release-build.mjs dist-sea/frodo
+
       - name: Write the third-party notices
         env:
           # Only a release fails without them; every other run warns.
@@ -1288,6 +1322,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only'
     needs: [build, test]
     runs-on: windows-2022
+    env:
+      # A release binary holds no record and replay of HTTP traffic (core record
+      # 0038): tsdown.sea.config.mts reads this.
+      FRODO_RELEASE_BUILD: '1'
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1324,6 +1362,9 @@ jobs:
           ./dist-sea/frodo.exe -v
           ./dist-sea/frodo.exe journey -h
           ./dist-sea/frodo.exe journey export -h
+
+      - name: 'Check that the binary holds no record and replay'
+        run: node tools/check-release-build.mjs dist-sea/frodo.exe
 
       - name: Write the third-party notices
         env:
