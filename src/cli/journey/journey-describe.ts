@@ -23,7 +23,7 @@ export default function setup() {
 
   program
     .description(
-      'If -h is supplied, describe the journey/tree indicated by -i, or all journeys/trees in the realm if no -i is supplied, otherwise describe the journey/tree export file indicated by -f.'
+      'Describe the journey/tree that -i names, or every journey/tree of the realm without -i. With -f, describe a journey export file instead, without a tenant.'
     )
     .addOption(
       new Option(
@@ -47,7 +47,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-o, --override-version <version>',
-        "Override version. Notation: '<major>.<minor>.<patch>' e.g. '7.2.0'. Override detected version with any version. This is helpful in order to check if journeys in one environment would be compatible running in another environment (e.g. in preparation of migrating from on-prem to ForgeRock Identity Cloud."
+        "Override version. Notation: '<major>.<minor>.<patch>' e.g. '7.2.0'. Override detected version with any version. This is helpful in order to check if journeys in one environment would be compatible running in another environment (e.g. in preparation of migrating from on-prem to ForgeRock Identity Cloud)."
       )
     )
     .addHelpText(
