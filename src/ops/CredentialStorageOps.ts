@@ -37,7 +37,7 @@ function printRefusal(policy: CredentialStoragePolicy, logApi: boolean): void {
       reason,
       'Safer ways:',
       `  - Sign in with your browser, which saves no password or key: frodo login --browser --save ${policy.tenant} (--device on a machine without a browser). The session is cached until it ends, or not at all with --no-cache.`,
-      '  - Keep the master key elsewhere: give its value in FRODO_MASTER_KEY from a secret manager, with no copy of it in ~/.frodo/masterkey.key, or mount it as a file in a memory file system (Linux tmpfs) and name that file in FRODO_MASTER_KEY_PATH.',
+      '  - Keep the master key elsewhere: give its value in FRODO_MASTER_KEY from a secret manager, or mount it as a file in a memory file system (Linux tmpfs) and name that file in FRODO_MASTER_KEY_PATH. Either way no copy of the key may stay on this disk: once it is kept there, remove the copy in ~/.frodo/masterkey.key and in any other file.',
       ...(logApi
         ? [
             '  - Give the command a log API key that you hold, as the user name and password arguments or in FRODO_LOG_KEY and FRODO_LOG_SECRET.',

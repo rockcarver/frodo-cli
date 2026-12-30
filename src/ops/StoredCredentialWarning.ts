@@ -19,7 +19,7 @@ export async function warnStoredCredentials(
     if (!exposure) return;
     const { tenant, environment } = exposure;
     printMessage(
-      `Warning: credentials of the upper environment ${tenant} (${environment ?? 'environment unknown'}) are saved on this computer, next to the master key that encrypts them. Remove them with 'frodo conn delete ${tenant}'.`,
+      `Warning: credentials of the upper environment ${tenant} (${environment ?? 'environment unknown'}) are saved on this computer, next to the master key that encrypts them. 'frodo conn delete ${tenant}' removes the saved connection with them.`,
       'warn'
     );
   } catch {

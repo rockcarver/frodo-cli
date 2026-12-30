@@ -19,15 +19,17 @@ process.env['FRODO_MASTER_KEY_PATH'] =
 const hasUsableMasterKey = checkMasterKeyUsable();
 const env = getEnv(c, { preserveProfilePaths: true });
 const classicEnv = getEnv(cc, { preserveProfilePaths: true });
-// The key is given by its value, so it is held elsewhere: a save without a
-// sign-in is not refused (the rule on upper environments). With the value in
-// the key file only, a `--no-validate` save of an unknown environment is.
+// The key is given by its value and no file of it is named, so it is held
+// elsewhere: a save without a sign-in is not refused (the rule on upper
+// environments). With a key file on the disk, a `--no-validate` save of an
+// unknown environment is.
 if (hasUsableMasterKey) {
   for (const { env: variables } of [env, classicEnv]) {
     variables.FRODO_MASTER_KEY ||= readFileSync(
       variables.FRODO_MASTER_KEY_PATH,
       'utf8'
     );
+    delete variables.FRODO_MASTER_KEY_PATH;
   }
 }
 

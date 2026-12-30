@@ -108,10 +108,10 @@ export default function setup() {
         `sign in with --no-validate, with a user name and password, or when the profile prefers another credential ` +
         `(--credential svcacct makes it sign in): the saved scopes then stay as they are, and the command says so.\n\n` +
         `Storing credentials: a PingOne Advanced Identity Cloud environment other than development or sandbox (and one ` +
-        `that cannot be determined, as with --no-validate) does not save a password, a service account key, a log API key ` +
-        `or an Amster key while the master key is a file on this computer. Nothing is then saved or created in the tenant. ` +
-        `Give the key in FRODO_MASTER_KEY or in a memory file system, sign in with 'frodo login --browser --save', or add ` +
-        `--allow-local-master-key.\n\n` +
+        `that cannot be determined, as with --no-validate of a new connection) does not save a password, a service account ` +
+        `key, a log API key or an Amster key while the master key is a file on this computer. Nothing is then saved or ` +
+        `created in the tenant. Give the key in FRODO_MASTER_KEY or in a memory file system, with no copy of it on the ` +
+        `disk, sign in with 'frodo login --browser --save', or add --allow-local-master-key.\n\n` +
         `Usage Examples:\n` +
         `  Create a connection profile with a new log API key and secret and a new service account:\n` +
         c.command(
@@ -307,7 +307,7 @@ export default function setup() {
             cloud && options.sa && needSa && !state.getServiceAccountId();
           // what this save would store is judged before anything is made in the tenant
           if (
-            !(await allowCredentialStorage(host, {
+            !(await allowCredentialStorage(host || state.getHost(), {
               adding: [
                 ...(createSa ? ['svcacct' as const] : []),
                 ...(cloud && needLogApiKey ? ['logApi' as const] : []),

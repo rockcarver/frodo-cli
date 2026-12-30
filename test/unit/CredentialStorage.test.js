@@ -203,6 +203,47 @@ suite('saving the credentials of a Cloud environment', () => {
     TIMEOUT
   );
 
+  it(
+    'refuses when the file that FRODO_MASTER_KEY_PATH names on the disk holds the given key',
+    async () => {
+      await startTenant(environment('production'));
+      const file = path.join(home, 'named.key');
+      fs.writeFileSync(file, 'made-up-test-master-key');
+
+      const { status, output } = run(saveArgs('--no-sa', '--no-log-api'), {
+        FRODO_MASTER_KEY: 'made-up-test-master-key',
+        FRODO_MASTER_KEY_PATH: file,
+      });
+
+      expect(status).toBe(1);
+      expect(output).toContain('remove the copy in ~/.frodo/masterkey.key');
+      expect(savedProfile()).toBeUndefined();
+    },
+    TIMEOUT
+  );
+
+  it.each(['classic', 'forgeops'])(
+    'does not let the declared type %s lift the rule for a host that answers as a Cloud environment',
+    async (type) => {
+      await startTenant(environment('production'));
+
+      const { status, output } = run([
+        'conn',
+        'save',
+        host(),
+        'someone',
+        'made-up-password',
+        '-m',
+        type,
+      ]);
+
+      expect(status).toBe(1);
+      expect(output).toContain("is 'production'");
+      expect(savedProfile()?.encodedPassword).toBeUndefined();
+    },
+    TIMEOUT
+  );
+
   it.each(['development', 'other'])(
     'saves the credentials of the environment %s',
     async (name) => {
@@ -257,7 +298,7 @@ suite('saving the credentials of a Cloud environment', () => {
 
       const login = run(['login', host()]);
       expect(login.status).toBe(0);
-      const warning = `Warning: credentials of the upper environment ${host()} (uat2) are saved on this computer, next to the master key that encrypts them. Remove them with 'frodo conn delete ${host()}'.`;
+      const warning = `Warning: credentials of the upper environment ${host()} (uat2) are saved on this computer, next to the master key that encrypts them. 'frodo conn delete ${host()}' removes the saved connection with them.`;
       expect(login.output.split(warning)).toHaveLength(2);
 
       const renamed = run([

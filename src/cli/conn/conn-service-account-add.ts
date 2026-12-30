@@ -71,7 +71,9 @@ export default function setup() {
     .addOption(allowLocalMasterKeyOption)
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `To learn the environment of a connection that does not hold its name yet, the connection is signed in once ` +
+        `(a browser login when it prefers one).\n\n` +
+        `Usage Examples:\n` +
         `  Add a named additional service account to an existing connection profile:\n` +
         c.command(
           `  $ frodo conn service-account add --service-account-name readonly-sa --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
