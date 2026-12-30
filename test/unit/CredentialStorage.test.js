@@ -335,7 +335,7 @@ suite('saving the credentials of a Cloud environment', () => {
       const unread = run(saveArgs('--no-sa', '--no-log-api'));
       expect(unread.status).toBe(1);
       expect(unread.output).toContain(
-        `Refused to save the admin password of ${host()}, whose environment could not be determined, so it is treated as an upper environment. They would be encrypted`
+        `Refused to save the admin password of ${host()}, whose environment could not be determined, so it is treated as an upper environment. It would be encrypted`
       );
 
       const offline = run(saveArgs('--no-validate', '--no-sa', '--no-log-api'));
@@ -416,7 +416,7 @@ suite('saving the credentials of a Cloud environment', () => {
       const refused = setPassword();
       expect(refused.status).toBe(1);
       expect(refused.output).toContain(
-        `Refused to save the admin password of the upper environment 'production' (${host()}).`
+        `Refused to save the admin password of the upper environment 'production' (${host()}). It would be encrypted`
       );
       expect(refused.output).toContain("upper environment 'production'");
       expect(refused.output).toContain('--allow-local-master-key');
@@ -496,6 +496,8 @@ suite('saving the credentials of a Cloud environment', () => {
       expect(create.output).toContain(
         'Refused to save the log API key and secret of'
       );
+      // one name, but a key and a secret
+      expect(create.output).toContain('They would be encrypted');
       expect(create.output).toContain(
         '  - Give the command a log API key that you hold.'
       );

@@ -51,12 +51,15 @@ function printRefusal(policy: CredentialStoragePolicy, logApi: boolean): void {
   const what = [names.slice(0, -1).join(', the '), names.at(-1)]
     .filter(Boolean)
     .join(' and the ');
+  // the log API key and secret are two things, any other single credential is one
+  const pronoun =
+    names.length === 1 && policy.credentials[0] !== 'logApi' ? 'It' : 'They';
   const subject = policy.environment
     ? `the upper environment '${policy.environment}' (${policy.tenant}).`
     : `${policy.tenant}, whose environment could not be determined, so it is treated as an upper environment.`;
   printMessage(
     [
-      `Refused to save the ${what} of ${subject} They would be encrypted with a master key stored on the same disk, which is not recommended. Use --allow-local-master-key to save the credentials anyway.`,
+      `Refused to save the ${what} of ${subject} ${pronoun} would be encrypted with a master key stored on the same disk, which is not recommended. Use --allow-local-master-key to save the credentials anyway.`,
       'Safer ways:',
       '  - Keep the master key elsewhere. Store your current key in a secret manager and give it to frodo in FRODO_MASTER_KEY, or mount it as a file in a memory file system (Linux tmpfs) and name that file in FRODO_MASTER_KEY_PATH. Then delete every copy on this disk, including ~/.frodo/masterkey.key.',
       `  - Sign in with your browser, which saves no password or key: frodo login --browser --save ${policy.tenant}. Limited access: such a session reaches only AM, IDM, ESVs and monitoring, not for example IGA. With --device (no browser on this machine) it cannot reach AM either.`,
