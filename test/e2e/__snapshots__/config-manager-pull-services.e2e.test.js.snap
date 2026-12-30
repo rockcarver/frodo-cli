@@ -300,7 +300,7 @@ exports[`frodo config-manager pull services "frodo config-manager pull services 
       "urn:ietf:params:oauth:grant-type:token-exchange",
       "urn:ietf:params:oauth:grant-type:jwt-bearer",
     ],
-    "hashSalt": "3FQf76iBRzr9nfmqoSz4tLc7E6Wii2Cc",
+    "hashSalt": "<redacted>",
     "includeClientIdClaimInStatelessTokens": true,
     "includeSubnameInTokenClaims": true,
     "macaroonTokenFormat": "V2",

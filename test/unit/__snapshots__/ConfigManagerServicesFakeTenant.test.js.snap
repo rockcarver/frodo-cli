@@ -6567,7 +6567,7 @@ exports[`config pull and push of services against a fake tenant services push: t
       },
     },
     {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #42db46e6a3": {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #57f4e5ee9e": {
         "_id": "",
         "_type": {
           "_id": "oauth-oidc",
@@ -6600,7 +6600,7 @@ exports[`config pull and push of services against a fake tenant services push: t
             "authorization_code",
             "urn:ietf:params:oauth:grant-type:uma-ticket",
           ],
-          "hashSalt": "3FQf76iBRzr9nfmqoSz4tLc7E6Wii2Cc",
+          "hashSalt": "<redacted>",
           "includeClientIdClaimInStatelessTokens": true,
           "includeSubnameInTokenClaims": true,
           "macaroonTokenFormat": "V2",
@@ -7070,7 +7070,7 @@ exports[`config pull and push of services against a fake tenant services push: t
     "PUT /json/realms/root/realms/alpha/realm-config/services/baseurl #a7980062c3",
     "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #342b26f894",
     "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForForgeRockIAM/OpenDJ #c76bf00df1",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #42db46e6a3",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #57f4e5ee9e",
     "PUT /json/realms/root/realms/alpha/realm-config/services/policyconfiguration #ab32e94546",
     "PUT /json/realms/root/realms/alpha/realm-config/services/pushNotification #941d304c37",
     "PUT /json/realms/root/realms/alpha/realm-config/services/selfServiceTrees #bdd39f3a4a",
@@ -7385,7 +7385,7 @@ exports[`config pull and push of services against a fake tenant services push: t
       },
     },
     {
-      "PUT /json/realms/root/realms/bravo/realm-config/services/oauth-oidc #42db46e6a3": {
+      "PUT /json/realms/root/realms/bravo/realm-config/services/oauth-oidc #57f4e5ee9e": {
         "_id": "",
         "_type": {
           "_id": "oauth-oidc",
@@ -7418,7 +7418,7 @@ exports[`config pull and push of services against a fake tenant services push: t
             "authorization_code",
             "urn:ietf:params:oauth:grant-type:uma-ticket",
           ],
-          "hashSalt": "3FQf76iBRzr9nfmqoSz4tLc7E6Wii2Cc",
+          "hashSalt": "<redacted>",
           "includeClientIdClaimInStatelessTokens": true,
           "includeSubnameInTokenClaims": true,
           "macaroonTokenFormat": "V2",
@@ -7878,7 +7878,7 @@ exports[`config pull and push of services against a fake tenant services push: t
     "PUT /json/realms/root/realms/bravo/realm-config/services/baseurl #a7980062c3",
     "PUT /json/realms/root/realms/bravo/realm-config/services/id-repositories #342b26f894",
     "PUT /json/realms/root/realms/bravo/realm-config/services/id-repositories/LDAPv3ForForgeRockIAM/OpenDJ #8b8dc0bcd8",
-    "PUT /json/realms/root/realms/bravo/realm-config/services/oauth-oidc #42db46e6a3",
+    "PUT /json/realms/root/realms/bravo/realm-config/services/oauth-oidc #57f4e5ee9e",
     "PUT /json/realms/root/realms/bravo/realm-config/services/policyconfiguration #ab32e94546",
     "PUT /json/realms/root/realms/bravo/realm-config/services/selfServiceTrees #bdd39f3a4a",
     "PUT /json/realms/root/realms/bravo/realm-config/services/SocialIdentityProviders #10582bccd3",
