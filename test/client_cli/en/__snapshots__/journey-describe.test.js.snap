@@ -3,9 +3,8 @@
 exports[`CLI help interface for 'journey describe' should be expected english 1`] = `
 "Usage: frodo journey describe [options] [host] [realm] [username] [password]
 
-If -h is supplied, describe the journey/tree indicated by -i, or all
-journeys/trees in the realm if no -i is supplied, otherwise describe the
-journey/tree export file indicated by -f.
+Describe the journey/tree that -i names, or every journey/tree of the realm
+without -i. With -f, describe a journey export file instead, without a tenant.
 
 Arguments:
   host                              AM base URL, e.g.:
@@ -42,7 +41,7 @@ Options:
                                     journeys in one environment would be
                                     compatible running in another environment
                                     (e.g. in preparation of migrating from
-                                    on-prem to ForgeRock Identity Cloud.
+                                    on-prem to ForgeRock Identity Cloud).
   -O, --output-file <file>          Name of the file to write the output to.
   -h, --help                        Help
   -hh, --help-more                  Help with all options.

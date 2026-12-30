@@ -23,6 +23,8 @@ listed here, is decided by
 
 - **What to change**: after granting a scope to the service account of a saved connection, run `frodo conn save` with its host or alias. A saved list that holds a scope outside the default list (a read-only variant added by hand, for example) loses it.
 
+**Changed: a service account that frodo creates also gets `fr:idc:gateway:*`, where the tenant offers it (frodo-lib 5.0.0-107)**. It is in the default scopes now, so a login with the default list asks for it; an account that was not granted it costs one more token request for every fresh token, as for any default scope that an account lacks. A saved connection keeps its saved list until you save it again.
+
 **Changed: a mitigation of `frodo security` is `assisted` or `manual`, and a check of your own needs no option (frodo-lib 5.0.0-105)** ([the strategies are `assisted` and `manual`](https://github.com/rockcarver/frodo-lib/pull/1537)). `frodo security` is an experimental feature.
 
 - **What changed**: the option `--allow-custom-automatic` of `security scan`, `describe`, `check list`, `check describe`, `check status`, `baseline create`, `baseline diff` and `baseline update` is removed, with no replacement: a command line that gives it ends with `unknown option` and exit code 1. The key `allowCustomAutomatic` of `.frodo/security-scan/config.json` is not read any more, and neither is the member `allowAutomatic` of a layer. The mitigation of a check of your own is planned like that of a check that comes with frodo, with a warning.
