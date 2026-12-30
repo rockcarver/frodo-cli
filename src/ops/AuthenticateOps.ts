@@ -45,6 +45,7 @@ import {
 } from '../utils/terminal/Console';
 import { printErrorHint } from '../utils/terminal/ErrorCodeHints';
 import { isMachineOutput } from '../utils/terminal/MachineOutput';
+import { warnStoredCredentials } from './StoredCredentialWarning';
 
 export type { CredentialOverrideType };
 
@@ -391,6 +392,7 @@ async function login(
       state.getRealm() ? state.getRealm() : 'root'
     }] as ${tokens.subject}`
   );
+  await warnStoredCredentials();
   // A browser or device login runs as whoever is signed in to the browser,
   // which the command line does not say, so always name the account.
   // Other logins keep the verbose line above: their account is the one
@@ -671,6 +673,7 @@ export async function getTokensInteractive(
         state.getRealm() ? state.getRealm() : 'root'
       }] as ${tokens.subject}`
     );
+    await warnStoredCredentials();
     return tokens;
   } catch (error) {
     printError(error);

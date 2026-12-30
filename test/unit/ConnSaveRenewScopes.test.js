@@ -15,6 +15,7 @@ const HOST = 'https://openam-example.forgeblocks.com/am';
 
 const getTokens = jest.fn();
 const saveConnectionProfile = jest.fn();
+const allowCredentialStorage = jest.fn(async () => true);
 const printMessage = jest.fn();
 let workDir;
 
@@ -65,7 +66,11 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     }
   },
   preferredCredentialOption: new Option('--preferred-credential <type>'),
+  allowLocalMasterKeyOption: new Option('--allow-local-master-key'),
   SecretOption: class extends Option {},
+}));
+jest.unstable_mockModule('../../src/ops/CredentialStorageOps', () => ({
+  allowCredentialStorage,
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
@@ -131,6 +136,7 @@ beforeEach(() => {
   workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'conn-save-scopes-'));
   getTokens.mockImplementation(serviceAccountLogin);
   saveConnectionProfile.mockResolvedValue(true);
+  allowCredentialStorage.mockResolvedValue(true);
 });
 
 afterEach(() => {

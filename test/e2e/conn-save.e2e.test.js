@@ -3,7 +3,7 @@ import path from 'path';
 import { getEnv, testif, normalizeSnapshotText, exec } from './utils/TestUtils';
 import { checkMasterKeyUsable } from './utils/MasterKeyGate';
 import { connection as c, amster_connection as cc } from './utils/TestConfig';
-import { writeFileSync, rmSync } from 'fs';
+import { readFileSync, writeFileSync, rmSync } from 'fs';
 
 
 const connectionsSaveFile = './test/e2e/env/ConnectionsSave.json';
@@ -19,6 +19,19 @@ process.env['FRODO_MASTER_KEY_PATH'] =
 const hasUsableMasterKey = checkMasterKeyUsable();
 const env = getEnv(c, { preserveProfilePaths: true });
 const classicEnv = getEnv(cc, { preserveProfilePaths: true });
+// The key is given by its value and no file of it is named, so it is held
+// elsewhere: a save without a sign-in is not refused (the rule on upper
+// environments). With a key file on the disk, a `--no-validate` save of an
+// unknown environment is.
+if (hasUsableMasterKey) {
+  for (const { env: variables } of [env, classicEnv]) {
+    variables.FRODO_MASTER_KEY ||= readFileSync(
+      variables.FRODO_MASTER_KEY_PATH,
+      'utf8'
+    );
+    delete variables.FRODO_MASTER_KEY_PATH;
+  }
+}
 
 const jwkFile = 'test/fs_tmp/conn-save-jwk.json';
 const pkFile = 'test/fs_tmp/conn-save-pk';

@@ -17,16 +17,18 @@ const held = {
   setLogApiSecret: (value) => (held.logApiSecret = value),
 };
 const saveConnectionProfile = jest.fn(async () => true);
+const createLogApiKey = jest.fn(async () => ({
+  api_key_id: 'made-up-key',
+  api_key_secret: 'made-up-secret',
+}));
+const allowCredentialStorage = jest.fn(async () => true);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
     cloud: {
       log: {
         getLogApiKeys: async () => [],
-        createLogApiKey: async () => ({
-          api_key_id: 'made-up-key',
-          api_key_secret: 'made-up-secret',
-        }),
+        createLogApiKey,
       },
     },
     conn: {
@@ -54,6 +56,9 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
+jest.unstable_mockModule('../../src/ops/CredentialStorageOps', () => ({
+  allowCredentialStorage,
+}));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens: jest.fn(async () => true),
 }));
@@ -70,4 +75,23 @@ test('the save of a created log API key is one that nobody asked for', async () 
     'https://openam-matrix.example.com/am',
     { automatic: true }
   );
+});
+
+test('no log API key is made when it may not be saved, and the caller is told that this was said', async () => {
+  held.username = undefined;
+  held.password = undefined;
+  held.logApiKey = undefined;
+  held.logApiSecret = undefined;
+  createLogApiKey.mockClear();
+  saveConnectionProfile.mockClear();
+  allowCredentialStorage.mockResolvedValueOnce(false);
+
+  await expect(ensureLogApiCredentials([])).resolves.toBe(null);
+
+  expect(allowCredentialStorage).toHaveBeenLastCalledWith(
+    'https://openam-matrix.example.com/am',
+    { adding: ['logApi'], allowLocalMasterKey: undefined, logApi: true }
+  );
+  expect(createLogApiKey).not.toHaveBeenCalled();
+  expect(saveConnectionProfile).not.toHaveBeenCalled();
 });

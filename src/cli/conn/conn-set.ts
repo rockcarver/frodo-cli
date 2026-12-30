@@ -6,12 +6,14 @@ import {
   headerOverridesToRemove,
   parseHeaderOverrides,
 } from '../../ops/ConnectionProfileOps';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import type { CredentialOverrideType } from '../../utils/interactive/ConnectionProfilePickers';
 import { positionalValue } from '../../utils/interactive/PositionalArgs';
 import { markSecret } from '../../utils/interactive/SecretOptions';
 import c from '../../utils/terminal/ColorTheme';
 import { printError, printMessage } from '../../utils/terminal/Console';
 import {
+  allowLocalMasterKeyOption,
   FrodoCommand,
   preferredCredentialOption,
   SecretOption,
@@ -83,6 +85,7 @@ export default function setup() {
       )
     )
     .addOption(preferredCredentialOption)
+    .addOption(allowLocalMasterKeyOption)
     .addOption(
       new Option(
         '--preferred-device-flow',
@@ -213,6 +216,14 @@ export default function setup() {
         !needValidate
       ) {
         try {
+          if (
+            !(await allowCredentialStorage(state.getHost(), {
+              allowLocalMasterKey: options.allowLocalMasterKey,
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
+          }
           await saveConnectionProfile(state.getHost(), {
             removeHeaderOverrides: headerOverridesToRemove(options),
           });

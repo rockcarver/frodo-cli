@@ -64,6 +64,8 @@ suite('conn save of a saved connection whose account got more scopes', () => {
         USERPROFILE: home,
         FRODO_CONNECTION_PROFILES_PATH: profilesFile(),
         FRODO_TOKEN_CACHE_PATH: path.join(home, 'TokenCache.json'),
+        // the key is given, so it is held elsewhere and nothing is refused
+        FRODO_MASTER_KEY: 'made-up-test-master-key',
         FRODO_NO_PROMPT: '1',
         NO_COLOR: '1',
       },

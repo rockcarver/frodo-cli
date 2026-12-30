@@ -13,6 +13,7 @@ const HOST = 'https://openam-example.forgeblocks.com/am';
 
 const addNewServiceAccount = jest.fn();
 const saveConnectionProfile = jest.fn();
+const allowCredentialStorage = jest.fn(async () => true);
 const getTokens = jest.fn();
 const provisionCreds = jest.fn();
 const printMessage = jest.fn();
@@ -65,7 +66,11 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     }
   },
   preferredCredentialOption: new Option('--preferred-credential <type>'),
+  allowLocalMasterKeyOption: new Option('--allow-local-master-key'),
   SecretOption: class extends Option {},
+}));
+jest.unstable_mockModule('../../src/ops/CredentialStorageOps', () => ({
+  allowCredentialStorage,
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({ getTokens }));
 jest.unstable_mockModule('../../src/ops/LogOps', () => ({ provisionCreds }));
@@ -116,6 +121,7 @@ beforeEach(() => {
   );
   getTokens.mockResolvedValue(true);
   saveConnectionProfile.mockResolvedValue(true);
+  allowCredentialStorage.mockResolvedValue(true);
   addNewServiceAccount.mockResolvedValue({ name: 'frodo-new', _id: 'new-id' });
   provisionCreds.mockResolvedValue({
     api_key_id: 'new-key-id',
@@ -178,5 +184,28 @@ describe('frodo conn save creates only what the saved profile lacks', () => {
 
     expect(addNewServiceAccount).not.toHaveBeenCalled();
     expect(provisionCreds).not.toHaveBeenCalled();
+  });
+});
+
+describe('frodo conn save judges what it would store before it makes anything', () => {
+  test('a new profile says both that it would create', async () => {
+    await save();
+
+    expect(allowCredentialStorage).toHaveBeenCalledWith(HOST, {
+      adding: ['svcacct', 'logApi'],
+      allowLocalMasterKey: undefined,
+    });
+  });
+
+  test('a refusal creates nothing, saves nothing and exits 1', async () => {
+    allowCredentialStorage.mockResolvedValue(false);
+
+    await save();
+
+    expect(addNewServiceAccount).not.toHaveBeenCalled();
+    expect(provisionCreds).not.toHaveBeenCalled();
+    expect(saveConnectionProfile).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+    process.exitCode = 0;
   });
 });

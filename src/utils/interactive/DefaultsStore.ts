@@ -141,6 +141,7 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
 export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'insecure',
   'allowInsecure',
+  'allowLocalMasterKey',
   'requirePqc',
   'dcc',
   'allowFailures',

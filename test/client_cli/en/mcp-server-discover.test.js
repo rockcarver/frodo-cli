@@ -65,6 +65,9 @@ async function withServer(setup, body) {
     FRODO_NO_UPDATE_CHECK: '1',
     FRODO_NO_CACHE: '1',
     FRODO_TOKEN_CACHE_PATH: path.join(testDirectory, 'TokenCache.json'),
+    // the key is given, so it is held elsewhere: a save without a sign-in is
+    // not refused (the rule on upper environments)
+    FRODO_MASTER_KEY: 'made-up-test-master-key',
     FRODO_MASTER_KEY_PATH: path.join(testDirectory, 'masterkey.key'),
     FRODO_CONNECTION_PROFILES_PATH: path.join(
       testDirectory,

@@ -24,6 +24,7 @@ import {
   showSpinner,
   succeedSpinner,
 } from '../utils/terminal/Console';
+import { warnStoredCredentials } from './StoredCredentialWarning';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { remoteProxy } = frodo.idm;
@@ -152,6 +153,7 @@ async function openTenant(target: string): Promise<Tenant> {
       error
     );
   }
+  await warnStoredCredentials(tenant, tenant.state.getHost());
   return tenant;
 }
 

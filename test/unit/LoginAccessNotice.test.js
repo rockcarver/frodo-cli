@@ -34,6 +34,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   },
   AUTHENTICATION_OPTIONS_HEADING: 'Authentication Options',
   preferredCredentialOption: new Option('--preferred-credential <type>'),
+  allowLocalMasterKeyOption: new Option('--allow-local-master-key'),
+}));
+jest.unstable_mockModule('../../src/ops/CredentialStorageOps', () => ({
+  allowCredentialStorage: jest.fn(async () => true),
 }));
 jest.unstable_mockModule('../../src/cli/login/login-setup.js', () => ({
   default: () => new Command('setup'),

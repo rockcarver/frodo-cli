@@ -159,6 +159,7 @@ export function listConnectionProfiles(long: boolean = false): void {
         const table = createTable([
           'Host',
           'Alias',
+          'Tier',
           'Service Account',
           'Username',
           'Log API Key',
@@ -168,6 +169,7 @@ export function listConnectionProfiles(long: boolean = false): void {
           table.push([
             removeUserInfo(c),
             connectionsData[c].alias,
+            connectionsData[c].tierDisplayName,
             connectionsData[c].svcacctName || connectionsData[c].svcacctId,
             connectionsData[c].username,
             connectionsData[c].logApiKey,

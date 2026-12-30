@@ -2,6 +2,8 @@ import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
+import { getTokens } from '../../ops/AuthenticateOps';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import c from '../../utils/terminal/ColorTheme';
 import {
   failSpinner,
@@ -10,11 +12,16 @@ import {
   showSpinner,
   succeedSpinner,
 } from '../../utils/terminal/Console';
-import { FrodoCommand, hostArgument, requirePqcOption } from '../FrodoCommand';
+import {
+  allowLocalMasterKeyOption,
+  FrodoCommand,
+  hostArgument,
+  requirePqcOption,
+} from '../FrodoCommand';
 import { withOptionAlias } from '../OptionAlias';
 
 const { validateServiceAccount } = frodo.cloud.serviceAccount;
-const { loadConnectionProfileByHost } = frodo.conn;
+const { loadConnectionProfileByHost, readCredentialStoragePolicy } = frodo.conn;
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -61,9 +68,12 @@ export default function setup() {
     )
     // a local command that does connect: the validation logs the service account in
     .addOption(requirePqcOption)
+    .addOption(allowLocalMasterKeyOption)
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `To learn the environment of a connection that does not hold its name yet, the connection is signed in once ` +
+        `(a browser login when it prefers one).\n\n` +
+        `Usage Examples:\n` +
         `  Add a named additional service account to an existing connection profile:\n` +
         c.command(
           `  $ frodo conn service-account add --service-account-name readonly-sa --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
@@ -80,9 +90,9 @@ export default function setup() {
         // at all and reads `state.getHost()` directly, so an unresolved
         // alias reached it as a literal string and failed to parse as a
         // URL. Resolving here first (the same step `getTokens()` would
-        // otherwise do as a side effect, which this command deliberately
-        // never calls -- it validates a *different* credential than the
-        // profile's own primary one) fixes that for every ambient-state
+        // otherwise do as a side effect, which this command calls only to
+        // learn the environment -- it validates a *different* credential than
+        // the profile's own primary one) fixes that for every ambient-state
         // read below, not just this one.
         await loadConnectionProfileByHost(host);
         const jwk = JSON.parse(fs.readFileSync(options.saJwkFile, 'utf8'));
@@ -97,6 +107,21 @@ export default function setup() {
           succeedSpinner(
             `Successfully validated service account ${options.saId}.`
           );
+        }
+        const adding = ['svcacct' as const];
+        // a profile that an older version saved does not hold the name of its environment: its own sign-in reads it
+        if (options.validate) {
+          const policy = await readCredentialStoragePolicy(host, { adding });
+          if (policy.refused && !policy.environment) await getTokens();
+        }
+        if (
+          !(await allowCredentialStorage(host, {
+            adding,
+            allowLocalMasterKey: options.allowLocalMasterKey,
+          }))
+        ) {
+          process.exitCode = 1;
+          return;
         }
         await frodo.conn.addAdditionalServiceAccount(
           host,

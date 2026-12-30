@@ -19,6 +19,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     }
     handleDefaultArgsAndOpts() {}
   },
+  allowLocalMasterKeyOption: new Option('--allow-local-master-key'),
 }));
 jest.unstable_mockModule('../../src/cli/log/log', () => ({
   sourcesOptionM: new Option('-c, --sources <sources>').default('am-core'),

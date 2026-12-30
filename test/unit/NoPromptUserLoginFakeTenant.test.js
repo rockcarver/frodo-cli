@@ -171,6 +171,8 @@ suite('a saved connection whose service account lacks a scope', () => {
     FRODO_CONNECTION_PROFILES_PATH: profiles,
     FRODO_NO_CACHE: 'true',
     FRODO_NO_UPDATE_CHECK: '1',
+    // the key is given, so it is held elsewhere and a save without a sign-in is not refused
+    FRODO_MASTER_KEY: 'made-up-test-master-key',
     NODE_OPTIONS: '',
     NO_COLOR: '1',
     ...extra,

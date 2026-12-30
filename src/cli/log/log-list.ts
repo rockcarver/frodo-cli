@@ -4,13 +4,14 @@ import {
   type ConnectionProfileInterface,
 } from '@rockcarver/frodo-lib';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import { provisionCreds } from '../../ops/LogOps';
 import {
   printError,
   printMessage,
   verboseMessage,
 } from '../../utils/terminal/Console';
-import { FrodoCommand } from '../FrodoCommand';
+import { allowLocalMasterKeyOption, FrodoCommand } from '../FrodoCommand';
 
 const { getConnectionProfile, saveConnectionProfile } = frodo.conn;
 const { getLogSources } = frodo.cloud.log;
@@ -27,6 +28,7 @@ export default function setup() {
   );
   program
     .description('List available ID Cloud log sources.')
+    .addOption(allowLocalMasterKeyOption)
     .action(async (host, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(host, user, password, options, command);
 
@@ -78,6 +80,16 @@ export default function setup() {
         state.setUsername(conn.username);
         state.setPassword(conn.password);
         if (await getTokens(true, true, deploymentTypes)) {
+          if (
+            !(await allowCredentialStorage(state.getHost(), {
+              adding: ['logApi'],
+              allowLocalMasterKey: options.allowLocalMasterKey,
+              logApi: true,
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
+          }
           const creds = await provisionCreds();
           state.setLogApiKey(creds.api_key_id as string);
           state.setLogApiSecret(creds.api_key_secret as string);

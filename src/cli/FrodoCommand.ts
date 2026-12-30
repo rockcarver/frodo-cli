@@ -969,6 +969,17 @@ export const preferredCredentialOption = withHelpGroup(
   OptionCategory.Authentication
 );
 
+// Only on the commands that can save a credential. It turns off a safeguard, so
+// it is never saved as a default (TENANT_EFFECT_ATTRIBUTES).
+export const allowLocalMasterKeyOption = withHelpGroup(
+  new Option(
+    '--allow-local-master-key',
+    'Save the credentials of an upper environment (any but development and sandbox) on this computer although the master key that encrypts them is a file on its disk. At a terminal the tenant URL has to be typed. The connection profile records it, so later saves do not ask.'
+  ),
+  AUTHENTICATION_OPTIONS_HEADING,
+  OptionCategory.Authentication
+);
+
 // Deprecated in favor of the more general --credential above (equivalent to
 // --credential user) — kept working for backward compatibility, planned for
 // removal at the next major release.
@@ -4757,6 +4768,10 @@ export class FrodoCommand extends FrodoStubCommand {
     state.setAllowUnresolvedEsvPlaceholders(
       options?.[ALLOW_UNRESOLVED_ESV_ATTRIBUTE] === true
     );
+    // `--allow-local-master-key` is for one command, which turns the switch on
+    // after its question (allowCredentialStorage): never inherited from a
+    // command that ran before in the same process.
+    state.setAllowLocalMasterKey(false);
 
     // FRODO_CURLIRIZE_SECRETS does what --curlirize-secrets does, for the
     // commands that have the option. Only the library setting changes: nothing

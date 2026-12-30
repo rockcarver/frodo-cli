@@ -80,9 +80,12 @@ export default function setup() {
             tlsCipher: 'TLS Cipher',
             tlsKeyExchangeGroup: 'Key Exchange Group',
           };
+          // a UAT reports the tier `staging`: its display name says which it is
+          const tier = info.promotionTierInfo?.tierDisplayName || info.tier;
           const table = createObjectTable(
             {
               ...info,
+              ...(tier && { tier }),
               ...(tls && { tlsVersion: tls.protocol, tlsCipher: tls.cipher }),
               ...(tls?.keyExchangeGroup && {
                 tlsKeyExchangeGroup: tls.keyExchangeGroup,

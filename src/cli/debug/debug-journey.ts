@@ -6,7 +6,7 @@ import { ensureLogApiCredentials } from '../../ops/LogOps';
 import { runJourneyDebugPrompt } from '../../utils/interactive/JourneyDebugPrompt';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage } from '../../utils/terminal/Console';
-import { FrodoCommand } from '../FrodoCommand';
+import { allowLocalMasterKeyOption, FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
@@ -22,6 +22,7 @@ export default function setup() {
     .description(
       'Interactively debug journey/tree executions — a live, self-updating list of in-flight/recent journey executions (detected from the log stream) to drill into.'
     )
+    .addOption(allowLocalMasterKeyOption)
     .addOption(
       new Option(
         '-i, --journey-id <journeyId>',
@@ -51,7 +52,14 @@ export default function setup() {
     .action(async (host, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(host, user, password, options, command);
 
-      const foundCredentials = await ensureLogApiCredentials(deploymentTypes);
+      const foundCredentials = await ensureLogApiCredentials(deploymentTypes, {
+        allowLocalMasterKey: options.allowLocalMasterKey,
+      });
+      // a refusal to save new ones has been said
+      if (foundCredentials === null) {
+        process.exitCode = 1;
+        return;
+      }
       if (!foundCredentials) {
         printMessage('No log api credentials found!', 'error');
         process.exitCode = 1;

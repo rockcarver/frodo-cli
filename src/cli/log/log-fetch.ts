@@ -1,6 +1,7 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import { fetchLogs, provisionCreds } from '../../ops/LogOps';
 import * as config from '../../utils/Config';
 import {
@@ -8,7 +9,7 @@ import {
   printMessage,
   verboseMessage,
 } from '../../utils/terminal/Console';
-import { FrodoCommand } from '../FrodoCommand';
+import { allowLocalMasterKeyOption, FrodoCommand } from '../FrodoCommand';
 import { sourcesOptionM } from './log';
 
 const { resolveLevel } = frodo.cloud.log;
@@ -34,6 +35,7 @@ export default function setup() {
   WARNING: depending on filters and time period specified, this could take substantial time to complete.'
     )
     .addOption(sourcesOptionM)
+    .addOption(allowLocalMasterKeyOption)
     .addOption(
       new Option(
         '-l, --level <level>',
@@ -125,6 +127,16 @@ export default function setup() {
         state.setUsername(conn.username);
         state.setPassword(conn.password);
         if (await getTokens(true, true, deploymentTypes)) {
+          if (
+            !(await allowCredentialStorage(state.getHost(), {
+              adding: ['logApi'],
+              allowLocalMasterKey: options.allowLocalMasterKey,
+              logApi: true,
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
+          }
           const creds = await provisionCreds();
           state.setLogApiKey(creds.api_key_id as string);
           state.setLogApiSecret(creds.api_key_secret as string);
