@@ -238,6 +238,8 @@ When the label is mapped already, make the new secret its active alias instead o
 $ frodo secretstore mapping alias create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing --activate matrix /alpha
 ```
 
+Without such a secret, `mitigate` shows no plan and asks nothing: it says why and shows these commands. With `-i` the run fails for that finding; with `-a` the finding is reported as left as it is, which is no failure.
+
 The check needs a session that may read ESV secrets (scope `fr:idc:esv:read`).
 
 ```console

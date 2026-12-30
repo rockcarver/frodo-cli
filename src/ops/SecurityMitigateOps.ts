@@ -745,7 +745,21 @@ export async function mitigateSecurityFindings(
         run.recordFailure(item.finding.id, item.reason);
         continue;
       }
-      printPlan(item);
+      // a change that would be refused: with `-a` it is left to the person, as every other change that frodo cannot make
+      if (
+        options.all &&
+        item.outcome === 'not-done' &&
+        ownSecretHint(item.reason, item.finding.realm)
+      ) {
+        printMessage(
+          `Left as it is: ${item.finding.id} (${item.finding.check}), realm ${realmLabel(item.finding.realm)}: ${item.reason}`,
+          'info'
+        );
+        printMessage(ownSecretHint(item.reason, item.finding.realm), 'info');
+        continue;
+      }
+      // only a change that would be made is shown: of any other, only why it is not made and what to do
+      if (item.outcome === 'ready') printPlan(item);
       if (!options.all && item.finding.status === 'acknowledged')
         printMessage(
           `Note: the baseline holds ${item.finding.id} as accepted. -i names it, so it is treated like any other finding.`,
@@ -765,6 +779,16 @@ export async function mitigateSecurityFindings(
           item.reason,
           item.finding.realm
         );
+        // a level that the finding does not have: which ones it has is what a person can do about it
+        const levels = item.plan?.levels;
+        if (
+          levels?.length &&
+          !levels.some((level) => isOfLevel(level, options.level ?? 1))
+        )
+          printMessage(
+            `Levels of this finding: ${levelsText(levels)}.`,
+            'info'
+          );
         run.recordFailure(item.finding.id, item.reason);
         continue;
       }

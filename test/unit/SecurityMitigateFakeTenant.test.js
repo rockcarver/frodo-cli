@@ -394,37 +394,55 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
-    test(
-      'the change to HS256 without a secret of the realm is refused, with the commands that create and map one',
-      async () => {
-        const fake = await tenant({
-          answerRequests: [
-            {
-              method: 'GET',
-              path: '/realm-config/services/oauth-oidc',
-              body: {
-                _id: '',
-                advancedOAuth2Config: {
-                  tokenSigningAlgorithm: 'RS256',
-                  codeVerifierEnforced: 'true',
-                },
-                coreOAuth2Config: { statelessTokensEnabled: true },
-              },
-            },
-          ],
-        });
-        const ids = await findingIds(fake);
-        const id = ids['oauth2.access-token-signing-quantum-vulnerable'];
-        const result = await frodo('mitigate', fake, ['-i', id, '-d']);
+    /** An OAuth2 provider whose access token signing is to change, in a realm without an HMAC secret of its own. */
+    const RS256_PROVIDER = {
+      method: 'GET',
+      path: '/realm-config/services/oauth-oidc',
+      body: {
+        _id: '',
+        advancedOAuth2Config: {
+          tokenSigningAlgorithm: 'RS256',
+          codeVerifierEnforced: 'true',
+        },
+        coreOAuth2Config: { statelessTokensEnabled: true },
+      },
+    };
+    const SIGNING = 'oauth2.access-token-signing-quantum-vulnerable';
+    const CREATE =
+      'frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>';
+    const MAP =
+      'frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing <connection> /alpha';
+
+    test.each([[['-d']], [['-y']]])(
+      'the change to HS256 without a secret of the realm shows only why and the commands, with %p',
+      async (args) => {
+        const fake = await tenant({ answerRequests: [RS256_PROVIDER] });
+        const id = (await findingIds(fake))[SIGNING];
+        const result = await frodo('mitigate', fake, ['-i', id, ...args]);
         expect(result.code).toBe(1);
         expect(result.stderr).toContain('publicly known demo key');
-        expect(result.stderr).toContain(
-          'frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>'
+        expect(result.stderr).toContain(CREATE);
+        expect(result.stderr).toContain(MAP);
+        expect(result.stdout + result.stderr).not.toContain(
+          'Before you approve'
         );
-        expect(result.stderr).toContain(
-          'frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing <connection> /alpha'
-        );
+        expect(result.stdout).not.toContain('tokenSigningAlgorithm');
         expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test.each([[['-d']], [['-y']]])(
+      '-a leaves the change to HS256 without a secret of the realm as it is, which is no failure, with %p',
+      async (args) => {
+        const fake = await tenant({ answerRequests: [RS256_PROVIDER] });
+        const id = (await findingIds(fake))[SIGNING];
+        const result = await frodo('mitigate', fake, ['-a', ...args]);
+        expect(result.stderr).toContain(`Left as it is: ${id} (${SIGNING})`);
+        expect(result.stderr).toContain(MAP);
+        expect(result.code).toBe(0);
+        expect(result.stderr).not.toContain('failed');
+        expect(result.stdout).not.toContain('tokenSigningAlgorithm');
       },
       TIMEOUT
     );
@@ -544,7 +562,11 @@ suite('security mitigate and security revert against a fake tenant', () => {
           ['-i', id],
         ]) {
           const result = await frodo('mitigate', fake, [...selection, '-d']);
-          expect(result.stdout).toContain('innerTreeOnly: false -> true');
+          // this fake does not answer what names a journey, so the change is refused: why is said, and no plan
+          expect(result.stderr).toContain(
+            `${id}: What names the journey could not be read, so nothing is changed`
+          );
+          expect(result.stdout).not.toContain('innerTreeOnly');
           expect(result.stderr).not.toContain('only with --level');
         }
         expect(fake.writes()).toEqual([]);
@@ -610,7 +632,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
         expect(first.stderr).toContain(
           'This check has no mitigation at this level'
         );
-        expect(first.stdout).toContain('2, hard stop');
+        expect(first.stderr).toContain('Levels of this finding: 2, hard stop.');
         expect(fake.writes()).toEqual([]);
         expect(journalPath()).toBeUndefined();
       },

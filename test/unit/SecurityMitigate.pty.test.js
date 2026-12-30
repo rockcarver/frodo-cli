@@ -156,6 +156,47 @@ suite('security mitigate and security revert ask before each change', () => {
   );
 
   test(
+    'a change that would be refused shows only why and the commands: no plan and no question',
+    async () => {
+      await tenant({
+        realms: ['alpha'],
+        answerRequests: [
+          {
+            method: 'GET',
+            path: '/environment/info',
+            body: { immutable: false, locked: false },
+          },
+          {
+            method: 'GET',
+            path: '/realm-config/services/oauth-oidc',
+            body: {
+              _id: '',
+              advancedOAuth2Config: {
+                tokenSigningAlgorithm: 'RS256',
+                codeVerifierEnforced: 'true',
+              },
+              coreOAuth2Config: { statelessTokensEnabled: true },
+            },
+          },
+        ],
+      });
+      // `-a` names the finding that it leaves as it is
+      const listed = await run('mitigate', ['-a', '-d'], []);
+      const [, id] = listed.plainOutput.match(
+        /Left as it is: (SEC-\S+) \(oauth2\.access-token-signing/
+      );
+      const result = await run('mitigate', ['-i', id], []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain('publicly known demo key');
+      expect(result.plainOutput).toContain('frodo esv secret create');
+      expect(result.plainOutput).not.toContain('Before you approve');
+      expect(result.plainOutput).not.toContain(APPLY);
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
     'each finding is asked about on its own: a no for the first and a yes for the second writes only the second',
     async () => {
       await tenant();
