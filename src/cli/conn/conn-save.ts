@@ -9,7 +9,6 @@ import {
   findSavedServiceAccountScopes,
   headerOverridesToRemove,
   parseHeaderOverrides,
-  renewServiceAccountScopes,
   savedScopeChangeLine,
 } from '../../ops/ConnectionProfileOps.js';
 import { provisionCreds } from '../../ops/LogOps';
@@ -100,9 +99,11 @@ export default function setup() {
     )
     .addHelpText(
       'after',
-      `Saving a saved connection again asks for all default scopes of its service account, not only for the ones it was ` +
-        `saved with, so a scope that was granted to the account since is picked up: frodo conn save <host or alias>. ` +
-        `--no-validate leaves the saved scopes as they are.\n\n` +
+      `Saving a saved connection again picks up scopes that were granted to its service account since it was saved: ` +
+        `frodo conn save <host or alias>.\n` +
+        `The service account then signs in and asks for all its default scopes, not only for the saved ones. It does not ` +
+        `sign in with --no-validate, with a user name and password, or when the profile prefers another credential ` +
+        `(--credential svcacct makes it sign in): the saved scopes then stay as they are, and the command says so.\n\n` +
         `Usage Examples:\n` +
         `  Create a connection profile with a new log API key and secret and a new service account:\n` +
         c.command(
@@ -233,7 +234,7 @@ export default function setup() {
         // to ask for the whole default list again. What the profile holds now
         // is read before the login, which may save it already.
         const scopesBefore = findSavedServiceAccountScopes(host);
-        if (options.validate) renewServiceAccountScopes();
+        if (options.validate) state.setRenewServiceAccountScopes(true);
         if (
           (options.validate && (await getTokens(forceLoginAsUser))) ||
           !options.validate
@@ -355,6 +356,19 @@ export default function setup() {
               findSavedServiceAccountScopes(state.getHost())
             );
             if (scopeChange) printMessage(scopeChange, 'info');
+            // The library turns the setting off when the service account has
+            // signed in: a saved list that was not asked anew is said.
+            if (scopesBefore && !options.validate) {
+              printMessage(
+                '--no-validate signs in with nothing, so the saved scopes of the service account were not renewed.',
+                'info'
+              );
+            } else if (scopesBefore && state.getRenewServiceAccountScopes()) {
+              printMessage(
+                'The service account did not sign in for this save, so its saved scopes were not renewed. To renew them, save again with only the host or alias and --credential svcacct.',
+                'warn'
+              );
+            }
           } catch (error) {
             printError(error);
             process.exitCode = 1;

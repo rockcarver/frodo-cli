@@ -25,6 +25,26 @@ const {
 } = frodo.conn;
 
 /**
+ * The one saved profile that matches a host, as the profiles file holds it: read without decrypting anything.
+ * @param {string} host Host URL, unique substring or alias of the profile
+ * @returns the profile; undefined when there is no single matching one or the file cannot be read
+ */
+function findSavedProfile(host: string) {
+  if (!host) return undefined;
+  try {
+    const filename = getConnectionProfilesPath();
+    if (!fs.existsSync(filename)) return undefined;
+    const found = findConnectionProfiles(
+      JSON.parse(fs.readFileSync(filename, 'utf8')),
+      host
+    );
+    return found.length === 1 ? found[0] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * What the saved profile for a host already holds of what `conn save`
  * provisions in the tenant. Read from the profiles file without decrypting
  * anything, so it works for the login paths that never load the profile (a
@@ -39,23 +59,11 @@ export function findSavedProvisioning(host: string): {
   serviceAccount: boolean;
   logApiKey: boolean;
 } {
-  const none = { serviceAccount: false, logApiKey: false };
-  if (!host) return none;
-  try {
-    const filename = getConnectionProfilesPath();
-    if (!fs.existsSync(filename)) return none;
-    const found = findConnectionProfiles(
-      JSON.parse(fs.readFileSync(filename, 'utf8')),
-      host
-    );
-    if (found.length !== 1) return none;
-    return {
-      serviceAccount: !!found[0].svcacctId,
-      logApiKey: !!found[0].logApiKey,
-    };
-  } catch {
-    return none;
-  }
+  const profile = findSavedProfile(host);
+  return {
+    serviceAccount: !!profile?.svcacctId,
+    logApiKey: !!profile?.logApiKey,
+  };
 }
 
 /** The service account of a saved profile and the scopes that its logins ask for. */
@@ -65,29 +73,19 @@ export type SavedServiceAccountScopes = {
 };
 
 /**
- * The service account of the saved profile of a host and the scope list that the profile holds for it, read from the
- * profiles file without decrypting anything.
+ * The service account of the saved profile of a host and the scope list that the profile holds for it.
  * @param {string} host Host URL, unique substring or alias of the profile
  * @returns {SavedServiceAccountScopes | undefined} undefined without a single matching profile, without a service account or without a saved list
  */
 export function findSavedServiceAccountScopes(
   host: string
 ): SavedServiceAccountScopes | undefined {
-  if (!host) return undefined;
-  try {
-    const filename = getConnectionProfilesPath();
-    if (!fs.existsSync(filename)) return undefined;
-    const found = findConnectionProfiles(
-      JSON.parse(fs.readFileSync(filename, 'utf8')),
-      host
-    );
-    if (found.length !== 1) return undefined;
-    const { svcacctId, svcacctScope } = found[0];
-    if (!svcacctId || !svcacctScope) return undefined;
-    return { svcacctId, scopes: svcacctScope.split(' ').filter(Boolean) };
-  } catch {
-    return undefined;
-  }
+  const profile = findSavedProfile(host);
+  if (!profile?.svcacctId || !profile.svcacctScope) return undefined;
+  return {
+    svcacctId: profile.svcacctId,
+    scopes: String(profile.svcacctScope).split(' ').filter(Boolean),
+  };
 }
 
 /**
@@ -114,17 +112,6 @@ export function savedScopeChangeLine(
   return parts.length
     ? `Saved service account scopes changed: ${parts.join('; ')}.`
     : undefined;
-}
-
-/**
- * Make the next service account login of this run ask for the default scopes of the account again, in place of the list
- * that the connection profile saved, and take no cached token for it (see `setRenewServiceAccountScopes` of
- * frodo-lib). With a library that cannot do so the login asks for the saved list as before.
- */
-export function renewServiceAccountScopes(): void {
-  (
-    state as { setRenewServiceAccountScopes?: (renew: boolean) => void }
-  ).setRenewServiceAccountScopes?.(true);
 }
 
 /**

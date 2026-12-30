@@ -7,8 +7,9 @@ import { Command, Option } from 'commander';
 // A login of a saved service account asks for the scope list that the
 // connection profile holds, so a scope that the account was granted later was
 // never asked for. `frodo conn save` makes its login ask for the default list
-// again (the library does that when it is told to), and says in one line how
-// the saved list changed.
+// again (the library does that when it is told to, and turns the setting off
+// when the service account has signed in), says in one line how the saved list
+// changed, and says so when the list was not asked anew.
 
 const HOST = 'https://openam-example.forgeblocks.com/am';
 
@@ -100,6 +101,17 @@ async function save(host, options = {}) {
   await program._actionHandler.call(program, [host, undefined, undefined]);
 }
 
+/** A login of the service account: the library turns the setting off. */
+const serviceAccountLogin = async () => {
+  store.RenewServiceAccountScopes = false;
+  return true;
+};
+
+const linesLike = (text) =>
+  printMessage.mock.calls.filter(([message]) =>
+    String(message).includes(text)
+  );
+
 const writeProfile = (profile) =>
   fs.writeFileSync(profilesFile(), JSON.stringify({ [HOST]: profile }));
 
@@ -117,7 +129,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   for (const key of Object.keys(store)) delete store[key];
   workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'conn-save-scopes-'));
-  getTokens.mockResolvedValue(true);
+  getTokens.mockImplementation(serviceAccountLogin);
   saveConnectionProfile.mockResolvedValue(true);
 });
 
@@ -132,7 +144,7 @@ describe('frodo conn save of a saved service account connection', () => {
     let renewAtLogin;
     getTokens.mockImplementation(async () => {
       renewAtLogin = store.RenewServiceAccountScopes;
-      return true;
+      return serviceAccountLogin();
     });
 
     await save('openam-example');
@@ -159,7 +171,7 @@ describe('frodo conn save of a saved service account connection', () => {
     writeProfile(saved('fr:am:*'));
     getTokens.mockImplementation(async () => {
       writeProfile(saved('fr:am:* fr:idm:*'));
-      return true;
+      return serviceAccountLogin();
     });
 
     await save('openam-example');
@@ -190,12 +202,52 @@ describe('frodo conn save of a saved service account connection', () => {
     expect(changeLines()).toEqual([]);
   });
 
-  test('5: --no-validate logs in with nothing, so it leaves the setting off', async () => {
+  test('5: --no-validate logs in with nothing: the setting stays off and the save says that nothing was renewed', async () => {
     writeProfile(saved('fr:am:*'));
 
     await save('openam-example', { validate: false });
 
     expect(store.RenewServiceAccountScopes).toBeUndefined();
     expect(getTokens).not.toHaveBeenCalled();
+    expect(linesLike('not renewed')).toEqual([
+      [expect.stringContaining('--no-validate'), 'info'],
+    ]);
   });
+
+  test('6: a login that is not the service account is said, with what renews the scopes', async () => {
+    writeProfile(saved('fr:am:*'));
+    // another credential signs in: the setting is still on
+    getTokens.mockResolvedValue(true);
+
+    await save('openam-example');
+
+    expect(saveConnectionProfile).toHaveBeenCalledTimes(1);
+    expect(linesLike('not renewed')).toEqual([
+      [expect.stringContaining('--credential svcacct'), 'warn'],
+    ]);
+  });
+
+  test('7: nothing is said when the service account signed in', async () => {
+    writeProfile(saved('fr:am:*'));
+
+    await save('openam-example');
+
+    expect(linesLike('not renewed')).toEqual([]);
+  });
+
+  test.each([
+    ['no service account', {}],
+    ['a service account without a saved list', saved(undefined)],
+  ])(
+    '8: a profile with %s has no list to renew, so nothing is said',
+    async (_name, profile) => {
+      writeProfile(profile);
+      getTokens.mockResolvedValue(true);
+
+      await save('openam-example', { sa: false });
+
+      expect(process.exitCode).toBe(0);
+      expect(linesLike('not renewed')).toEqual([]);
+    }
+  );
 });

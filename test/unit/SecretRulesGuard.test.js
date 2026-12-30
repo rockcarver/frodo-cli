@@ -59,7 +59,6 @@ const ALLOWED = {
   },
   // the members of a connection profile that `conn describe` shows as they are or masked
   'ops/ConnectionProfileOps.ts': {
-    logApiKey: 1,
     'password,logApiKey,logApiSecret,svcacctJwk,amsterPrivateKey,defaultCredential': 1,
   },
   // names of arguments, options, environment variables and fields of the program's own screens
