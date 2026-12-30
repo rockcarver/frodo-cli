@@ -818,7 +818,7 @@ describe('a check that lists levels', () => {
         customLayerWarning: false,
       })
     ).resolves.toBe(true);
-    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['assisted']]);
+    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['manual']]);
     expect(mitigationTitles(stdout())).toEqual([
       'Mitigation (level 2)',
       'Mitigation (hard stop)',
@@ -843,7 +843,7 @@ describe('a check that lists levels', () => {
     ]);
     expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
       ['Summary', ['Turn the lockout on.']],
-      ['Mitigation', ['assisted']],
+      ['Mitigation', ['manual']],
       ['Preconditions', ['confirm: Ask the owner of the realm.']],
       ['Via REST', ['PUT the realm authentication settings']],
     ]);
@@ -2095,9 +2095,9 @@ describe('local files are read once, before the first request', () => {
       await expect(scanSecurity(run)).resolves.toBe(1);
       await expect(listSecurityChecks(run)).resolves.toBe(false);
       await expect(statusSecurityChecks(run)).resolves.toBe(false);
-      expect(
-        count(stderr(), /no-object\.json is not a security policy/g)
-      ).toBe(3);
+      expect(count(stderr(), /no-object\.json is not a security policy/g)).toBe(
+        3
+      );
       expect(asked).toEqual([]);
     }
   );
@@ -2609,7 +2609,7 @@ describe('what describe prints is one document', () => {
     'Check         │acme.lockout-levels',
     'Family        │Custom (XAT)',
     'Risk          │LOW',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Custom (customer-provided)',
     'Subject       │authn-settings/alpha',
     'Severity      │A missing lockout makes guessing a password a matter of time,',
@@ -2651,7 +2651,7 @@ describe('what describe prints is one document', () => {
     'Check         │acme.lockout-levels',
     'Family        │Custom (XAT)',
     'Risk          │LOW',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Custom (customer-provided)',
     'Subject       │authn-settings/alpha',
     'Severity      │A missing lockout makes guessing a password a matter of time, not of skill.',
@@ -2690,7 +2690,7 @@ describe('what describe prints is one document', () => {
     'Check         │acme.lockout-levels',
     'Family        │Custom (XAT)',
     'Risk          │LOW',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Custom (customer-provided)',
     'Subject       │authn-settings/alpha',
     'Severity      │A missing lockout makes guessing a password a matter of time, not of skill.',
@@ -2788,7 +2788,7 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 2)',
     'Summary       │Turn the lockout on.',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
     'Preconditions │confirm: Ask the owner of the realm.',
     'Via REST      │PUT the realm authentication settings',
@@ -2841,7 +2841,7 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Mitigation          │assisted',
+    'Mitigation          │manual',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
@@ -2878,7 +2878,7 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Mitigation          │assisted',
+    'Mitigation          │manual',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
@@ -4929,6 +4929,8 @@ describe('the verbs that read only local files say each thing once', () => {
     expect(stdout()).toMatch(
       /^(\d+)\/\1 inline tests passed; 0 definition problems$/m
     );
+    // a script alone does not make a check of your own assisted, and it is said
+    expect(stderr()).toContain('have a script and read `manual`: ');
   });
 
   test.each([
@@ -5238,6 +5240,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         'Enable lockout. With the duration left at 0 this is persistent lockout, which the guide recommends (a positive duration of at least 15 minutes is the alternative).',
       preconditions: [
         'Persistent lockout sets the account to inactive until an administrator unlocks it. Is the helpdesk process ready?',
+        'A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that were locked in the meantime stay inactive until an administrator reactivates each of them; with a lockout duration, they unlock when it ends.',
         'Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
       ],
       console: 'Realm > Authentication > Settings > Account Lockout',
@@ -5398,6 +5401,10 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │assert: accountlockout.loginFailureLockoutMode eq true',
     'Preconditions │confirm: Persistent lockout sets the account to inactive until',
     '              │an administrator unlocks it. Is the helpdesk process ready?',
+    '              │confirm: A revert turns lockout off again. With persistent',
+    '              │lockout (lockout duration 0), accounts that were locked in the',
+    '              │meantime stay inactive until an administrator reactivates each',
+    '              │of them; with a lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user',
     '              │out with failed attempts. Decide whether a duration lockout fits',
     '              │better.',
@@ -5438,6 +5445,9 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │assert: accountlockout.loginFailureLockoutMode eq true',
     'Preconditions │confirm: Persistent lockout sets the account to inactive until an administrator unlocks it. Is the',
     '              │helpdesk process ready?',
+    '              │confirm: A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that',
+    '              │were locked in the meantime stay inactive until an administrator reactivates each of them; with a',
+    '              │lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether',
     '              │a duration lockout fits better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
@@ -5472,6 +5482,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
     '              │assert: accountlockout.loginFailureLockoutMode eq true',
     'Preconditions │confirm: Persistent lockout sets the account to inactive until an administrator unlocks it. Is the helpdesk process ready?',
+    '              │confirm: A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that were locked in the meantime stay inactive until an administrator reactivates each of them; with a lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
     '',
@@ -5575,7 +5586,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │oauth2.client.implicit-grant',
     'Family        │OAuth 2.0 / OpenID Connect (OA2)',
     'Risk          │MEDIUM',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │oauth2-client/c1',
     'Severity      │The grant creates a weaker delivery path for bearer tokens, but',
@@ -5615,7 +5626,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │oauth2.client.implicit-grant',
     'Family        │OAuth 2.0 / OpenID Connect (OA2)',
     'Risk          │MEDIUM',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │oauth2-client/c1',
     'Severity      │The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the',
@@ -5650,7 +5661,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │oauth2.client.implicit-grant',
     'Family        │OAuth 2.0 / OpenID Connect (OA2)',
     'Risk          │MEDIUM',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │oauth2-client/c1',
     'Severity      │The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the client and its token lifetimes and browser environment.',

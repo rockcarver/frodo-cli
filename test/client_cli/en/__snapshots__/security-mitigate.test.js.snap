@@ -8,14 +8,24 @@ and asked about before it is made, is written only when the tenant still holds
 what was shown, and is recorded in a journal. The changes are made after the
 last question is answered.
 
-Frodo can change two things today, each on a Cloud tenant that accepts direct
+Frodo can make these changes today, each on a Cloud tenant that accepts direct
 changes. It makes the sign-in cookie of a realm HttpOnly (check
-authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*),
-level 1 makes the journey inner tree only, so that it can no longer be started
-by its name, and the hard stop disables it. Level 2 of the journey checks (no
-session) is shown and refused, and so is every other change, which you make by
-hand. With -a a journey is changed only when --level is given: without it the
-journey findings are listed and left as they are.
+authn.tree-cookie-not-httponly), turns account lockout on (check
+authn.lockout-disabled), requires PKCE (check oauth2.pkce-not-enforced) and
+signs access tokens with HS256 instead of an algorithm that a quantum computer
+can break (check oauth2.access-token-signing-quantum-vulnerable). HS256 is
+applied only when the realm has an ESV secret of its own, with the encoding
+base64hmac and not used in placeholders, mapped to the secret label
+am.services.oauth2.stateless.signing.HMAC; without one mitigate says so and
+shows the commands that create and map it, with no plan and no question; -a
+leaves such a finding as it is, which is no failure. For a finding of a journey
+check (journey.*), level 1 makes the journey inner tree only, so that it can no
+longer be started by its name, and the hard stop disables it. Level 2 of the
+journey checks (no session) and every other change are manual: mitigate says
+that frodo cannot make them, asks nothing about them, and security describe -i
+<finding-id> shows how you make them by hand. With -a a journey is changed only
+when --level is given: without it the journey findings are listed and left as
+they are.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.

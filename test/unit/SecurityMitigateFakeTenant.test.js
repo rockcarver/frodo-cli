@@ -26,8 +26,7 @@ const TIMEOUT = 180000;
 
 const COOKIE_CHECK = 'authn.tree-cookie-not-httponly';
 const FLAG = 'authenticationTreeCookieHttpOnly';
-const NOT_LISTED =
-  'The check is not on the list of checks that the library may write';
+const CANNOT = 'frodo cannot make this change';
 
 /** The authentication settings of a realm: the cookie flag off, and members that a write must send back as they are. */
 const settings = ({ lockout = true } = {}) => ({
@@ -46,6 +45,13 @@ const serviceAccountJwk = JSON.stringify(
 
 const SUCCESS = '70e691a5-1e33-4ac3-a356-e7b6d60d92e0';
 const COLLECTOR = '00000001-0000-4000-8000-000000000000';
+
+/** The session service of a realm with an idle time that is too long: a change that frodo cannot make. */
+const LONG_IDLE = {
+  method: 'GET',
+  path: '/realm-config/services/session',
+  body: { dynamic: { maxIdleTime: 60, maxSessionTime: 120 } },
+};
 
 /** A journey that takes a username and ends in success: a session for whoever typed the name. */
 const USERNAME_ONLY = {
@@ -358,23 +364,25 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'a change that the library cannot make is shown, refused with its reason, and fails like a run of it would, in a dry run too',
+      'a change that frodo cannot make is said at once, with no plan and no question, and fails, in a dry run too',
       async () => {
-        const fake = await tenant({ lockout: false });
+        const fake = await tenant({ answerRequests: [LONG_IDLE] });
         const ids = await findingIds(fake);
-        const lockout = ids['authn.lockout-disabled'];
+        const idle = ids['session.idle-timeout-long'];
         for (const args of [['-d'], ['-y']]) {
-          const result = await frodo('mitigate', fake, [
-            '-i',
-            lockout,
-            ...args,
-          ]);
+          const result = await frodo('mitigate', fake, ['-i', idle, ...args]);
           expect(result.code).toBe(1);
-          expect(result.stdout).toContain('accountlockout');
-          expect(result.stderr).toContain(NOT_LISTED);
+          expect(result.stderr).toContain(CANNOT);
+          expect(result.stderr).toContain(
+            `security describe -i ${idle} shows how to make it by hand.`
+          );
+          expect(result.stdout + result.stderr).not.toContain(
+            'Before you approve'
+          );
+          expect(result.stdout).not.toContain('maxIdleTime');
           const forgiven = await frodo('mitigate', fake, [
             '-i',
-            lockout,
+            idle,
             ...args,
             '--allow-failures',
           ]);
@@ -386,14 +394,67 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
+    /** An OAuth2 provider whose access token signing is to change, in a realm without an HMAC secret of its own. */
+    const RS256_PROVIDER = {
+      method: 'GET',
+      path: '/realm-config/services/oauth-oidc',
+      body: {
+        _id: '',
+        advancedOAuth2Config: {
+          tokenSigningAlgorithm: 'RS256',
+          codeVerifierEnforced: 'true',
+        },
+        coreOAuth2Config: { statelessTokensEnabled: true },
+      },
+    };
+    const SIGNING = 'oauth2.access-token-signing-quantum-vulnerable';
+    const CREATE =
+      'frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>';
+    const MAP =
+      'frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing <connection> /alpha';
+
+    test.each([[['-d']], [['-y']]])(
+      'the change to HS256 without a secret of the realm shows only why and the commands, with %p',
+      async (args) => {
+        const fake = await tenant({ answerRequests: [RS256_PROVIDER] });
+        const id = (await findingIds(fake))[SIGNING];
+        const result = await frodo('mitigate', fake, ['-i', id, ...args]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('publicly known demo key');
+        expect(result.stderr).toContain(CREATE);
+        expect(result.stderr).toContain(MAP);
+        expect(result.stdout + result.stderr).not.toContain(
+          'Before you approve'
+        );
+        expect(result.stdout).not.toContain('tokenSigningAlgorithm');
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test.each([[['-d']], [['-y']]])(
+      '-a leaves the change to HS256 without a secret of the realm as it is, which is no failure, with %p',
+      async (args) => {
+        const fake = await tenant({ answerRequests: [RS256_PROVIDER] });
+        const id = (await findingIds(fake))[SIGNING];
+        const result = await frodo('mitigate', fake, ['-a', ...args]);
+        expect(result.stderr).toContain(`Left as it is: ${id} (${SIGNING})`);
+        expect(result.stderr).toContain(MAP);
+        expect(result.code).toBe(0);
+        expect(result.stderr).not.toContain('failed');
+        expect(result.stdout).not.toContain('tokenSigningAlgorithm');
+      },
+      TIMEOUT
+    );
+
     test(
       '-a leaves out what frodo cannot change: the run succeeds and makes the one change',
       async () => {
-        const fake = await tenant({ lockout: false });
+        const fake = await tenant({ answerRequests: [LONG_IDLE] });
         const result = await frodo('mitigate', fake, ['-a', '-y']);
         expect(result.code).toBe(0);
         expect(result.stderr).toContain(COOKIE_CHECK);
-        expect(result.stdout).not.toContain('accountlockout');
+        expect(result.stdout).not.toContain('maxIdleTime');
         expect(fake.writes()).toHaveLength(1);
       },
       TIMEOUT
@@ -433,9 +494,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
           '-y',
         ]);
         expect(named.code).toBe(1);
-        expect(named.stderr).toContain(
-          'The change has not been shown to work on this type of deployment'
-        );
+        expect(named.stderr).toContain(CANNOT);
         expect(fake.writes()).toEqual([]);
       },
       TIMEOUT
@@ -503,9 +562,47 @@ suite('security mitigate and security revert against a fake tenant', () => {
           ['-i', id],
         ]) {
           const result = await frodo('mitigate', fake, [...selection, '-d']);
-          expect(result.stdout).toContain('innerTreeOnly: false -> true');
+          // this fake does not answer what names a journey, so the change is refused: why is said, and no plan
+          expect(result.stderr).toContain(
+            `${id}: What names the journey could not be read, so nothing is changed`
+          );
+          expect(result.stdout).not.toContain('innerTreeOnly');
           expect(result.stderr).not.toContain('only with --level');
         }
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test.each([[['-d']], [['-y']]])(
+      'a journey that is refused for what names it shows why and the holders, and no plan or approval, with %p',
+      async (args) => {
+        const fake = await tenant({
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/openidm/config/ui/themerealm',
+              body: { _id: 'ui/themerealm', realm: { alpha: [] } },
+            },
+          ],
+          options: {
+            journeyStore: { alpha: EVALUATED },
+            authnSettings: { alpha: { core: { orgConfig: 'Sample' } } },
+          },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+        const result = await frodo('mitigate', fake, ['-i', id, ...args]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain(
+          `${id}: Something that is not a journey needs this journey`
+        );
+        expect(result.stderr).toContain(
+          'What names the journey:\n  Default journey settings of the realm that name it (1): '
+        );
+        const shown = result.stdout + result.stderr;
+        expect(shown).not.toContain('Before you approve');
+        expect(shown).not.toContain('before you approve');
+        expect(shown).not.toContain('confirm:');
         expect(fake.writes()).toEqual([]);
       },
       TIMEOUT
@@ -539,7 +636,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'the levels of a journey finding are shown, and each is refused on a deployment that is not Cloud: the library writes a journey on a Cloud tenant only',
+      'each level of a journey finding is one that frodo cannot make on a deployment that is not Cloud: the library writes a journey on a Cloud tenant only',
       async () => {
         // the library reads what names a journey before it plans a change of it; the fake answers that for Classic
         const fake = await tenant({
@@ -548,9 +645,9 @@ suite('security mitigate and security revert against a fake tenant', () => {
         });
         const ids = await findingIds(fake);
         const id = ids['journey.session-not-gated'];
-        for (const [level, change] of [
-          ['2', 'noSession: false -> true'],
-          ['hard-stop', 'enabled: true -> false'],
+        for (const [level, which] of [
+          ['2', 'the change of level 2'],
+          ['hard-stop', 'the hard stop'],
         ]) {
           const result = await frodo('mitigate', fake, [
             '-i',
@@ -560,10 +657,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
             level,
           ]);
           expect(result.code).toBe(1);
-          expect(result.stdout).toContain(change);
-          expect(result.stderr).toContain(
-            'The change has not been shown to work on this type of deployment'
-          );
+          expect(result.stderr).toContain(`frodo cannot make ${which}`);
+          expect(result.stdout).not.toContain('Before you approve');
         }
         // no journey calls this one, so it has no level 1, and no higher level is taken in its place
         const first = await frodo('mitigate', fake, ['-i', id, '-y']);
@@ -571,7 +666,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
         expect(first.stderr).toContain(
           'This check has no mitigation at this level'
         );
-        expect(first.stdout).toContain('2, hard stop');
+        expect(first.stderr).toContain('Levels of this finding: 2, hard stop.');
         expect(fake.writes()).toEqual([]);
         expect(journalPath()).toBeUndefined();
       },

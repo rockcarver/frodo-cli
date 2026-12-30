@@ -457,9 +457,77 @@ async function selectAll(
 interface Planned {
   finding: SecurityComparedFinding;
   plan?: SecurityWritePlan;
-  /** `ready`: the library would write it now; `gone`: nothing is left to do; anything else: it is not done. */
-  outcome: 'ready' | 'gone' | 'not-done' | 'unreadable';
+  /**
+   * `ready`: the library would write it now; `gone`: nothing is left to do; `cannot`: frodo makes no such change, so
+   * no plan of it is shown and nothing is asked; anything else: it is not done.
+   */
+  outcome: 'ready' | 'gone' | 'cannot' | 'not-done' | 'unreadable';
   reason?: string;
+}
+
+/** What is said of a change that frodo cannot make, and where the steps to make it by hand are. */
+function cannotChange(
+  finding: SecurityComparedFinding,
+  mitigation: { level: number; hardStop?: boolean }
+): Planned {
+  const which =
+    finding.mitigation.length === 1
+      ? 'this change'
+      : mitigation.hardStop
+        ? 'the hard stop'
+        : `the change of level ${mitigation.level}`;
+  return {
+    finding,
+    outcome: 'cannot',
+    reason: `frodo cannot make ${which} (${finding.check}, realm ${realmLabel(finding.realm)}). security describe -i ${finding.id} shows how to make it by hand.`,
+  };
+}
+
+const HMAC_LABEL = 'am.services.oauth2.stateless.signing.HMAC';
+const HMAC_SECRET = 'esv-oauth2-token-signing';
+
+/**
+ * The commands that give a realm the secret of its own that the change to HS256 needs, when the refusal of the library
+ * says that it has none: the library names no command. A refusal because it could not be read gets none.
+ */
+function ownSecretHint(
+  reason: string | undefined,
+  realm: string | undefined
+): string | undefined {
+  if (
+    !reason?.includes(HMAC_LABEL) ||
+    !reason.startsWith('Nothing was changed: the ')
+  )
+    return undefined;
+  const mapping = `-i ESV -s ${HMAC_LABEL} -a ${HMAC_SECRET}`;
+  const target = `<connection> ${realmLabel(realm)}`;
+  return [
+    `To give realm ${realmLabel(realm)} a secret of its own, make a file with a long random key in base64, then create the ESV secret from it and map it:`,
+    `  openssl rand -base64 64 | tr -d '\\n' > <key-file>`,
+    `  frodo esv secret create -i ${HMAC_SECRET} --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>`,
+    `  frodo secretstore mapping create ${mapping} ${target}`,
+    'If the label is mapped already, run this instead of the last command:',
+    `  frodo secretstore mapping alias create ${mapping} --activate ${target}`,
+    'Delete the key file afterwards.',
+  ].join('\n');
+}
+
+/**
+ * What names the journey of a plan that is not made, as the library lists it among the conditions of the plan: one line
+ * for each type of holder, with their number and ids. The other conditions ask for an approval, so they are not shown.
+ */
+function holderLines({ finding, plan }: Planned): string[] {
+  if (finding.subject.type !== 'journey') return [];
+  return (plan?.report?.preconditions ?? [])
+    .map((precondition) => printable(precondition.message))
+    .filter((message) => / \(\d+\): /.test(message));
+}
+
+/** Says why a change of a finding is not made, and what a person can do about it where frodo knows it. */
+function printRefusal(message: string, reason: string, realm?: string): void {
+  printMessage(message, 'error');
+  const hint = ownSecretHint(reason, realm);
+  if (hint) printMessage(hint, 'info');
 }
 
 /** Plans one finding, and asks the library whether it would write that plan, without writing it. */
@@ -476,19 +544,17 @@ async function planFinding(
       outcome: 'not-done',
       reason: 'The finding belongs to no realm: frodo makes no change of it',
     };
+  // the library says `manual` for a change that it cannot make: nothing is planned, shown or asked
+  const asked = finding.mitigation.find((item) =>
+    isOfLevel(item, options.level ?? 1)
+  );
+  if (asked?.strategy === 'manual') return cannotChange(finding, asked);
   const settings = writeSettings(options, local, params, finding.realm);
   const [plan] = await frodo.security.mitigate.plan([finding], settings);
   if (plan.status === 'gone')
     return { finding, plan, outcome: 'gone', reason: plan.reason };
   if (plan.status === 'unreadable')
     return { finding, plan, outcome: 'unreadable', reason: plan.reason };
-  if (plan.status === 'manual')
-    return {
-      finding,
-      plan,
-      outcome: 'not-done',
-      reason: 'This change is made by hand: frodo does not make it',
-    };
   if (plan.status !== 'ready')
     return { finding, plan, outcome: 'not-done', reason: plan.reason };
   const rehearsal = rehearsalHook();
@@ -607,9 +673,10 @@ function printResult(
       'info'
     );
   else
-    printMessage(
+    printRefusal(
       `${id}: ${result.status}${result.reason ? `: ${result.reason}` : ''}`,
-      'error'
+      result.reason,
+      realm
     );
   if (result.differences?.length)
     printMessage(
@@ -684,7 +751,26 @@ export async function mitigateSecurityFindings(
     const approved: Planned[] = [];
     let declined = false;
     for (const item of planned) {
-      printPlan(item);
+      if (item.outcome === 'cannot') {
+        printMessage(`${item.finding.id}: ${item.reason}`, 'error');
+        run.recordFailure(item.finding.id, item.reason);
+        continue;
+      }
+      // a change that would be refused: with `-a` it is left to the person, as every other change that frodo cannot make
+      if (
+        options.all &&
+        item.outcome === 'not-done' &&
+        ownSecretHint(item.reason, item.finding.realm)
+      ) {
+        printMessage(
+          `Left as it is: ${item.finding.id} (${item.finding.check}), realm ${realmLabel(item.finding.realm)}: ${item.reason}`,
+          'info'
+        );
+        printMessage(ownSecretHint(item.reason, item.finding.realm), 'info');
+        continue;
+      }
+      // only a change that would be made is shown: of any other, only why it is not made and what to do
+      if (item.outcome === 'ready') printPlan(item);
       if (!options.all && item.finding.status === 'acknowledged')
         printMessage(
           `Note: the baseline holds ${item.finding.id} as accepted. -i names it, so it is treated like any other finding.`,
@@ -699,7 +785,29 @@ export async function mitigateSecurityFindings(
         continue;
       }
       if (item.outcome !== 'ready') {
-        printMessage(`${item.finding.id}: ${item.reason}`, 'error');
+        printRefusal(
+          `${item.finding.id}: ${item.reason}`,
+          item.reason,
+          item.finding.realm
+        );
+        const holders = holderLines(item);
+        if (holders.length)
+          printMessage(
+            ['What names the journey:', ...holders.map((l) => `  ${l}`)].join(
+              '\n'
+            ),
+            'info'
+          );
+        // a level that the finding does not have: which ones it has is what a person can do about it
+        const levels = item.plan?.levels;
+        if (
+          levels?.length &&
+          !levels.some((level) => isOfLevel(level, options.level ?? 1))
+        )
+          printMessage(
+            `Levels of this finding: ${levelsText(levels)}.`,
+            'info'
+          );
         run.recordFailure(item.finding.id, item.reason);
         continue;
       }

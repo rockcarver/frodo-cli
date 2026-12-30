@@ -201,7 +201,7 @@ suite('frodo security describe, through the CLI against a fake tenant', () => {
         'Impact',
       ]);
       expect(rowsOf(lines).find(([name]) => name === 'Mitigation')[1]).toEqual([
-        'assisted',
+        'manual',
       ]);
       expect(rowsOf(lines.slice(2, 4))).toEqual([
         ['Check', ['authn.lockout-disabled']],

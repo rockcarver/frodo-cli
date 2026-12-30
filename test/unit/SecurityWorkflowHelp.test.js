@@ -1,6 +1,9 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import setupSecretCreate from '../../src/cli/esv/esv-secret-create.ts';
+import setupAliasCreate from '../../src/cli/secretstore/secretstore-mapping-alias-create.ts';
+import setupMappingCreate from '../../src/cli/secretstore/secretstore-mapping-create.ts';
 import setupSecurity from '../../src/cli/security/security.ts';
 import {
   SECURITY_COMMAND_KEYS,
@@ -586,10 +589,38 @@ describe('the page of docs', () => {
     expect(problemsOfLine('frodo security scan matrix /alpha')).toEqual([]);
   });
 
+  it('gives commands for an own HMAC secret whose options exist', () => {
+    const commandsOfOtherGroups = {
+      'frodo esv secret create': setupSecretCreate(),
+      'frodo secretstore mapping create': setupMappingCreate(),
+      'frodo secretstore mapping alias create': setupAliasCreate(),
+    };
+    const lines = page()
+      .split('\n')
+      .filter((line) => /^\$ frodo (esv|secretstore) /.test(line));
+    expect(lines).toHaveLength(3);
+    for (const line of lines) {
+      const [path, command] = Object.entries(commandsOfOtherGroups).find(
+        ([path]) => line.startsWith(`$ ${path} `)
+      );
+      const known = command.options.flatMap((option) => [
+        option.short,
+        option.long,
+      ]);
+      const used = line
+        .slice(path.length + 2)
+        .split(' ')
+        .filter((word) => word.startsWith('-'));
+      expect(used.filter((flag) => !known.includes(flag))).toEqual([]);
+    }
+  });
+
   it('names only commands and options that exist, in its text as well', () => {
     const prose = page()
       .split('\n')
       .filter((line) => !/^\s*```/.test(line))
+      // the commands of other groups that give a realm its own HMAC secret are checked in the next test
+      .filter((line) => !/^\$ frodo (esv|secretstore) /.test(line))
       .join('\n');
     const optionsOfTheGroup = new Set(
       [...commands.values()].flatMap((command) =>

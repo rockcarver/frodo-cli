@@ -14,7 +14,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` looks the finding up again by its id, reading only what that finding needs instead of the whole realm (the lists, its subject and, for a journey, what else of the journeys it depends on), and shows it in full: what it is, the evidence, and how to deal with it. Below the risk, the row `Mitigation` says whether the first level that the finding has a plan for is `assisted` or `manual` (`check describe` says it for the first level of the check). A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans. Then either fix the finding in the tenant (by hand, or with [`mitigate`](#fix-a-finding-with-mitigate-and-revert-it) for the findings that frodo can change), or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` looks the finding up again by its id, reading only what that finding needs instead of the whole realm (the lists, its subject and, for a journey, what else of the journeys it depends on), and shows it in full: what it is, the evidence, and how to deal with it. Below the risk, the row `Mitigation` says whether the first level that the finding has a plan for is `assisted` or `manual` (`check describe` says it for the first level of the check). `assisted` is a change that frodo can make on this kind of deployment; a command with no connection, such as `check list`, says `assisted` when frodo can make it on some kind of deployment. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans. Then either fix the finding in the tenant (by hand, or with [`mitigate`](#fix-a-finding-with-mitigate-and-revert-it) for the findings that frodo can change), or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
@@ -214,9 +214,33 @@ An acceptance does not last for ever: the finding is `reopened` the day after `-
 | Check | What `mitigate` can do |
 | - | - |
 | `authn.tree-cookie-not-httponly` | Level 1 makes the sign-in cookie of a realm HttpOnly. |
+| `authn.lockout-disabled` | Turns account lockout on for a realm. With a lockout duration of 0, a locked account stays inactive until an administrator reactivates it, also after a revert. |
+| `oauth2.pkce-not-enforced` | Requires PKCE (a code verifier) in the OAuth 2.0 provider of a realm: a client of the authorization code grant that sends none then fails. |
+| `oauth2.access-token-signing-quantum-vulnerable` | Signs the access tokens of a realm with HS256, only with [a secret of your own](#a-secret-of-your-own-for-hs256). Resource servers that verify tokens with the published keys then reject them. |
 | `journey.session-not-gated`, `journey.gate-outcome-reaches-success`, `journey.session-not-gated-no-subject` | Level 1 makes the journey inner tree only: it can no longer be started by its name, and a journey that evaluates it keeps working. The platform may take about two minutes to refuse a start by name. The hard stop (`--level hard-stop`) disables the journey: within seconds a start by name is refused and a journey that evaluates it fails. |
 
-Level 2 of the journey checks (no session) is shown and refused, and so is every other change, which you make by hand. A finding of the first two journey checks on a journey that no journey calls has no level 1. On a ForgeOps or Classic deployment no change is made. The platform checks no revision of a journey, so a change that somebody else makes to it while it is written is lost without notice; what was written is read back.
+Level 2 of the journey checks (no session) and every other change are `manual`: `mitigate` says that frodo cannot make them and asks nothing about them, and `security describe -i <finding-id>` shows how you make them by hand. A finding of the first two journey checks on a journey that no journey calls has no level 1. On a ForgeOps or Classic deployment no change is made. The platform checks no revision of a journey, so a change that somebody else makes to it while it is written is lost without notice; what was written is read back.
+
+### A secret of your own for HS256
+
+HS256 signs with a shared secret. `mitigate` makes the change only when the realm has an ESV secret of its own, with the encoding `base64hmac`, not used in placeholders and with an enabled version, mapped to the secret label `am.services.oauth2.stateless.signing.HMAC`; without one AM may sign with its publicly known demo key. Frodo checks the mapping and never creates, changes or reads the secret. To create and map one:
+
+```console
+$ openssl rand -base64 64 | tr -d '\n' > hmac.key
+$ frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f hmac.key matrix
+$ frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing matrix /alpha
+$ rm hmac.key
+```
+
+When the label is mapped already, make the new secret its active alias instead of creating the mapping:
+
+```console
+$ frodo secretstore mapping alias create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing --activate matrix /alpha
+```
+
+Without such a secret, `mitigate` shows no plan and asks nothing: it says why and shows these commands. With `-i` the run fails for that finding; with `-a` the finding is reported as left as it is, which is no failure.
+
+The check needs a session that may read ESV secrets (scope `fr:idc:esv:read`).
 
 ```console
 $ frodo security mitigate -a -d matrix
@@ -426,7 +450,7 @@ A [layer of your own](#the-checks) can name values of its own in the file, under
 
 - `check list` prints the ids of the checks that a scan runs, bundled and your own, one to a line. With `-l` it shows them in a table, with the risk of today and, in `Next risk`, the next step of the profile in force (`--profile`). Its Mitigation column is the strategy of level 1 of the check, or a dash for a check that has no level 1. What the profile lowers or does not run is warned about on standard error, with and without `-l`.
 - `check describe -i <check id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan. On a terminal, without `-i`, you pick the check from the list of the checks that the command line loads.
-- A mitigation is `assisted` or `manual`. An `assisted` one has a script, from which frodo can work out the changes and show them to the person who approves them; a `manual` one you make by hand. A check of your own is planned like a check that comes with frodo, with a warning and no option to allow it, and `mitigate` changes nothing for it.
+- A mitigation is `assisted` or `manual`. An `assisted` one is a change that frodo can make for the person who approves it; a `manual` one you make by hand. In a check file, `assisted` says that the mitigation has a script, and a script alone does not make it `assisted`: frodo writes only what is on its own list of writes. A check of your own is therefore always `manual`: `describe` shows the changes of its script, with a warning, `check validate` says so, and `mitigate` changes nothing for it.
 - A check may give a route in the console for a mitigation (`manual.console`). The checks that come with Frodo give none: the summary of a mitigation names the setting, and the guides link the documentation. `describe` writes a placeholder in it such as `<journey>` or `<client>` as the name of the subject of the finding, and `<realm>` as its realm; `check describe` has no finding and prints it as it is.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate -f <file...>` checks your own layer files before a scan uses them (`--catalogue`), and your own profile files.
