@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-50] - 2026-12-30
+
+### Added
+- Saving a connection again now updates the scopes that its service account has gained since the last save. (PR #1924)
+
+### Removed
+- Record and replay functionality has been removed from the published `frodo-cli`. (PR #1927)
+
+### Fixed
+- Resolved an issue where a security policy file was incorrectly referenced multiple times in profile commands; it now provides a single, clear message. (PR #1928)
+- Homebrew can now correctly upgrade `frodo-cli-next` from a prerelease to the final release version. (PR #1923)
+- Fixed a crash occurring when a security check ID was not a text string. (commit b078c2a67)
+
+### Security
+- Security check list and profile list now print IDs unless the `-l` flag is used. Additionally, security outputs only name a profile if it is not the default. (PR #1916)
+- The `security scan` summary no longer names the default profile, clarifying its role in evaluations. (PR #1916)
+- Credentials for upper environments are no longer saved next to a local master key file, enhancing security for PingOne Advanced Identity Cloud users. (PR #1929)
+- Updated `frodo-lib` to version 5.0.0-107, which excludes record and replay from its build, improving security and performance. (PR #1927)
+
 ## [v5.0.0-49] - 2026-12-29
 
 ### Added
@@ -3672,6 +3691,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-50]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-49...v5.0.0-50
 [v5.0.0-49]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-48...v5.0.0-49
 [v5.0.0-48]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-47...v5.0.0-48
 [v5.0.0-47]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-46...v5.0.0-47
