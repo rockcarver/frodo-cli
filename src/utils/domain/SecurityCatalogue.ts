@@ -30,7 +30,6 @@ export const DefaultSecurityProfileId = 'nist';
 export interface SecurityCatalogueOptions {
   policy?: string;
   catalogue?: string[];
-  allowCustomAutomatic?: boolean;
   customLayerWarning?: boolean;
   config?: string;
   /** The profile of `--profile`: the id of a profile, or the path of a profile file. */
@@ -41,7 +40,6 @@ export interface SecurityCatalogueOptions {
 
 interface LocalConfiguration {
   customLayerWarnings?: boolean;
-  allowCustomAutomatic?: boolean;
   /** The id or the path of the profile that is in force when `--profile` names none. */
   profile?: unknown;
 }
@@ -117,6 +115,22 @@ export function readProfileDocument(file: string): SecurityProfile {
       `${file} is not a security profile: it holds no JSON object`
     );
   return document as unknown as SecurityProfile;
+}
+
+/**
+ * Reads a policy file. A file that holds `null` would pass for no policy and run on the defaults without a word, so
+ * what is no JSON object is refused.
+ * @param file the file, relative to the working directory or absolute
+ * @returns the values of the file
+ * @throws {FrodoError} if the file cannot be read, is not JSON or holds no JSON object
+ */
+function readPolicyDocument(file: string): Record<string, unknown> {
+  const document = readJson<unknown>(file);
+  if (!isObject(document))
+    throw new FrodoError(
+      `${file} is not a security policy: it holds no JSON object`
+    );
+  return document;
 }
 
 /** The files of the profiles folder. */
@@ -215,7 +229,6 @@ export function localOptions(
   /** The file that `policy` was read from. */
   policyFile?: string;
   profile?: SecurityProfileInput;
-  allowCustomAutomatic: boolean;
   customLayerWarnings: boolean;
 } {
   const config = localConfiguration(options);
@@ -228,14 +241,12 @@ export function localOptions(
       ...jsonFilesOf(DefaultLayerDirectory),
       ...(options.catalogue ?? []),
     ].map((file) => readJson<SecurityCatalogueInput>(file)),
-    policy: policyFile ? readJson(policyFile) : undefined,
+    policy: policyFile ? readPolicyDocument(policyFile) : undefined,
     policyFile,
     profile:
       profile === undefined
         ? undefined
         : securityProfileInput(profile, options),
-    allowCustomAutomatic:
-      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
     customLayerWarnings:
       options.customLayerWarning !== false &&
       config.customLayerWarnings !== false,
@@ -257,7 +268,6 @@ export function loadSecurityChecks(options: SecurityCatalogueOptions) {
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     }),
     customLayerWarnings: local.customLayerWarnings,

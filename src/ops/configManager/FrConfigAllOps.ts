@@ -9,6 +9,8 @@ import {
   isThereOrBrokenLink,
 } from '../../utils/configtree/TreeLinks';
 import { realmFolderOf } from '../../utils/ConfigTreePath';
+import { canPrompt } from '../../utils/interactive/PromptGateState';
+import type { ReplacedConfig } from '../../utils/operation/ReplacedConfig';
 import { OperationRun } from '../../utils/OperationRun';
 import {
   decideApplicationLayout,
@@ -19,6 +21,10 @@ import { configManagerExportAiAgents } from '../AiAgentConfigOps';
 import { configManagerExportApplications } from '../ApplicationConfigOps';
 import { configManagerExportCIMDProfiles } from '../CIMDProfileConfigOps';
 import { pullToFolder, pushFromFolder } from '../FileSetRuns';
+import {
+  guardPushOfConfigFile,
+  previewPushOfConfigFile,
+} from '../IdmReplacementGuard';
 import { configManagerExportTrustedJwtIssuers } from '../OAuth2TrustedJwtIssuerConfigOps';
 import {
   configManagerExportRemoteProxies,
@@ -78,10 +84,15 @@ import {
 import {
   configManagerExportManagedObjects,
   configManagerImportManagedObjects,
+  guardPushOfAllManagedObjects,
+  previewPushOfAllManagedObjects,
 } from './FrConfigManagedObjectsOps';
+import { configManagerExportOAuth2Clients } from './FrConfigOAuth2ClientOps';
 import {
   configManagerExportOrgPrivileges,
   configManagerImportOrgPrivileges,
+  guardPushOfAllOrgPrivileges,
+  previewPushOfAllOrgPrivileges,
 } from './FrConfigOrgPrivilegesOps';
 import {
   configManagerExportPasswordPolicy,
@@ -167,10 +178,10 @@ export interface AllStep {
   reads?: (options: ConfigManagerAllOptions) => string[];
   /**
    * What `push all-static` asks before the first step writes, for a step that would do something the person running the command
-   * must agree to (the connector mappings step deletes the mappings that the folder lacks). It runs once, after the tree has
-   * been checked and before any step of the run writes, and only when the step is to run (a step that is skipped asks nothing).
-   * Answers false when the push must not start: it has printed why, nothing was sent and the command fails. A refusal is not a
-   * failed step, so `allowFailures` does not turn it into a success.
+   * must agree to (the managed objects step deletes the types that the folder lacks, the connector mappings step the mappings).
+   * It runs once, after the tree has been checked and before any step of the run writes, and only when the step is to run (a
+   * step that is skipped asks nothing). Answers false when the push must not start: it has printed why, nothing was sent and the
+   * command fails. A refusal is not a failed step, so `allowFailures` does not turn it into a success.
    */
   preflight?: (options: ConfigManagerAllOptions) => Promise<boolean>;
   /**
@@ -235,6 +246,33 @@ const mappingsReplacementGuard = (
 ): Promise<boolean> => guardPushOfAllMappings({ yes: options.yes });
 
 /**
+ * The `preflight` of the `managed-objects` step: a push of all the types replaces the configuration `managed` of the tenant and
+ * so deletes the types that the folder lacks, so the run asks before the first step writes, as for the connector mappings.
+ * @param {ConfigManagerAllOptions} options what the command was given
+ * @returns {Promise<boolean>} false after the reason was printed when the push must not start
+ */
+const managedReplacementGuard = (
+  options: ConfigManagerAllOptions
+): Promise<boolean> => guardPushOfAllManagedObjects({ yes: options.yes });
+
+/**
+ * The `preflight` and the `dryRun` of a step that pushes one file that replaces a configuration which holds a list (the
+ * security questions, the terms and conditions, the connector servers): the run asks before the first step writes, as for the
+ * managed objects.
+ * @param {ReplacedConfig} config the configuration
+ * @param {string} file the file that the step pushes
+ * @returns {Pick<AllStep, 'preflight' | 'dryRun'>} the two functions of the step
+ */
+const replacingFile = (
+  config: ReplacedConfig,
+  file: string
+): Pick<AllStep, 'preflight' | 'dryRun'> => ({
+  preflight: (options) =>
+    guardPushOfConfigFile(config, file, { yes: options.yes }),
+  dryRun: () => previewPushOfConfigFile(config, file),
+});
+
+/**
  * A step that reads a file from the config folder, like {@link configFileStep}, and pulls everything
  * when the file is not there: the file selects what is pulled, and without it the exporter gets
  * `null`. The exporter also gets the options of the run: the realm that narrows a pull without a
@@ -260,6 +298,82 @@ const everythingFileStep = (
           absentMeansAll: true,
         }
       )(options),
+    // what a step made by configFileStep says about itself, see withConfigFolderCheck
+    { configFile: { fileName, optional: false, absentMeansAll: true } }
+  );
+
+/**
+ * The step of the raw configurations: like a {@link configFileStep} of `raw.json`, which may be absent, with the realm of the
+ * run, which limits the paths of the file that are pulled.
+ */
+const rawFileStep = (): StepRun =>
+  Object.assign(
+    (options: ConfigManagerAllOptions) =>
+      configFileStep(
+        'raw config',
+        'raw.json',
+        (file) =>
+          configManagerExportRaw(
+            file,
+            false,
+            undefined,
+            false,
+            undefined,
+            options.realm
+          ),
+        { optional: true }
+      )(options),
+    // what a step made by configFileStep says about itself, see withConfigFolderCheck
+    {
+      configFile: {
+        fileName: 'raw.json',
+        optional: true,
+        absentMeansAll: false,
+      },
+    }
+  );
+
+/** The config file of the pull of both families, which the steps of the two read when their own file is not there. */
+const OLDER_AGENTS_FILE = 'oauth2-agents.json';
+
+/**
+ * A step of `pull all` for one of the two families of the agent files (the agents, the OAuth2 clients): it reads the config
+ * file of the family from the config folder, or, when that is not there, `oauth2-agents.json`, whose entries of the other
+ * family belong to the step of the other family. Without either it pulls everything of its family. When both files are
+ * there, a warning says that the old one is not read for the family.
+ * @param {string} label what the step pulls, in the plural
+ * @param {string} fileName the config file of the family
+ * @param exporter the pull, with the path of the file (null for everything), the options of the run and whether the file is
+ * the older one
+ * @returns {StepRun} the step
+ */
+const familyFileStep = (
+  label: string,
+  fileName: string,
+  exporter: (
+    filePath: string | null,
+    options: ConfigManagerAllOptions,
+    older: boolean
+  ) => Promise<boolean>
+): StepRun =>
+  Object.assign(
+    (options: ConfigManagerAllOptions) => {
+      const own = existingConfigFile(options.configFolder, fileName);
+      const older = existingConfigFile(options.configFolder, OLDER_AGENTS_FILE);
+      if (own && older) {
+        printMessage(
+          `'${options.configFolder}' has ${fileName} and ${OLDER_AGENTS_FILE}: the ${label} of ${OLDER_AGENTS_FILE} are not read.`,
+          'warn'
+        );
+      }
+      const usesOlder = !own && !!older;
+      return configFileStep(
+        label,
+        usesOlder ? OLDER_AGENTS_FILE : fileName,
+        (filePath) => exporter(filePath, options, usesOlder),
+        { absentMeansAll: true }
+      )(options);
+    },
     // what a step made by configFileStep says about itself, see withConfigFolderCheck
     { configFile: { fileName, optional: false, absentMeansAll: true } }
   );
@@ -431,6 +545,7 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
     import: () =>
       pushFromFolder((reader) => frodo.idm.config.pushKbaConfig(reader), 'KBA'),
     reads: readsPaths('kba/selfservice.kba.json'),
+    ...replacingFile('kba', 'kba/selfservice.kba.json'),
   }),
   locales: staticSteps('locales', {
     export: () => configManagerExportLocales(),
@@ -445,12 +560,23 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
         : configManagerExportManagedObjects(),
     import: () => configManagerImportManagedObjects(),
     reads: readsPaths('managed-objects'),
+    preflight: managedReplacementGuard,
+    dryRun: previewPushOfAllManagedObjects,
   }),
   'org-privileges': staticSteps('org-privileges', {
     export: (options) =>
       configManagerExportOrgPrivileges(undefined, false, options.realm),
-    import: () => configManagerImportOrgPrivileges(),
+    import: (options) =>
+      configManagerImportOrgPrivileges(
+        undefined,
+        false,
+        undefined,
+        options.realm
+      ),
     reads: readsPaths('org-privileges'),
+    preflight: (options) =>
+      guardPushOfAllOrgPrivileges({ yes: options.yes }, options.realm),
+    dryRun: (options) => previewPushOfAllOrgPrivileges(options.realm),
   }),
   'password-policy': staticSteps('password-policy', {
     export: (options) => configManagerExportPasswordPolicy(options.realm),
@@ -475,6 +601,10 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
         'connector servers'
       ),
     reads: readsPaths(
+      'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
+    ),
+    ...replacingFile(
+      'connectorServers',
       'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
     ),
   }),
@@ -519,6 +649,7 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
       ),
     import: () => configManagerImportTermsAndConditions(),
     reads: readsPaths('terms-conditions/terms-conditions.json'),
+    ...replacingFile('terms', 'terms-conditions/terms-conditions.json'),
   }),
   themes: staticSteps('themes', {
     export: (options) => configManagerExportThemes(options.realm),
@@ -604,16 +735,35 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
   },
   agents: {
     all: step(
-      'oauth2-agents',
-      everythingFileStep(
-        'OAuth2 agents',
-        'oauth2-agents.json',
-        (file, options) =>
-          configManagerExportOAuth2Agents(
+      'agents',
+      familyFileStep('agents', 'agents.json', (file, options, older) =>
+        configManagerExportOAuth2Agents(
+          file,
+          false,
+          options.applicationLayout,
+          options.realm,
+          undefined,
+          'agents',
+          older
+        )
+      )
+    ),
+  },
+  // the clients are pulled after the agents, as `oauth2-agents` did
+  'oauth-clients': {
+    all: step(
+      'oauth-clients',
+      familyFileStep(
+        'OAuth2 clients',
+        'oauth-clients.json',
+        (file, options, older) =>
+          configManagerExportOAuth2Clients(
             file,
             false,
             options.applicationLayout,
-            options.realm
+            options.realm,
+            undefined,
+            older
           )
       )
     ),
@@ -669,8 +819,6 @@ export const TYPE_STEPS: Record<string, TypeSteps> = {
 
 /** The types of the library for which `pull all` has no step of their own, each with the reason. */
 export const NOT_IN_PULL_ALL: Record<string, string> = {
-  'oauth-clients':
-    'the `oauth2-agents` step, of the type `agents`, pulls the OAuth2 clients too',
   'saml-circles-of-trust':
     'the `saml` step, of the type `saml-providers`, pulls the circles of trust too',
   telemetry: 'only `config pull telemetry` pulls it',
@@ -696,12 +844,7 @@ export const OWN_STEPS: (TypeSteps & {
   {
     after: 'password-policy',
     deployments: ['cloud', 'forgeops', 'classic'],
-    all: step(
-      'raw',
-      configFileStep('raw config', 'raw.json', configManagerExportRaw, {
-        optional: true,
-      })
-    ),
+    all: step('raw', rawFileStep()),
   },
 ];
 
@@ -789,9 +932,9 @@ export interface ConfigManagerAllOptions {
   /** Report failed steps but succeed anyway (`--allow-failures`, decision record 0040). */
   allowFailures?: boolean;
   /**
-   * `-y, --yes` of a push: go ahead without asking before the connector mappings step replaces the `sync` configuration of the
-   * tenant and deletes the mappings that the folder lacks. Without it the run asks first (see `preflight` of the step), and
-   * refuses when nobody can be asked.
+   * `-y, --yes` of a push: go ahead without asking before the managed objects step replaces the `managed` configuration of the
+   * tenant and the connector mappings step its `sync` configuration, which deletes the types and the mappings that the folder
+   * lacks. Without it the run asks first (see `preflight` of the steps), and refuses when nobody can be asked.
    */
   yes?: boolean;
   /**
@@ -996,9 +1139,15 @@ async function runSteps(
       return dryRunOfSteps(planned, toRun, stepOptions, run);
     }
     // before the first step writes: a refusal leaves the tenant as it was
+    let refused = false;
     for (const s of toRun) {
-      if (s.preflight && !(await s.preflight(stepOptions))) return false;
+      if (!s.preflight || (await s.preflight(stepOptions))) continue;
+      refused = true;
+      // a person who said no is not asked again; when nobody can be asked, each step says what it would delete, so that
+      // nobody answers for one of them with -y without having seen the others
+      if (canPrompt()) break;
     }
+    if (refused) return false;
   }
   for (const s of toRun) {
     await run.run(s.name, () => s[operation](stepOptions));

@@ -2,12 +2,15 @@ import { configManagerImportAgents } from '../../../configManagerOps/FrConfigOau
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { PUSH_REALM_SENTENCE } from '../../../utils/configtree/RealmLimit';
 import {
   CLIENT_SECRET_PUSH_SENTENCE,
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
 } from '../../../utils/domain/PlaceholderValues';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -30,7 +33,7 @@ export default function setup() {
       'Deprecated: pushes what "push oauth-clients" and "push agents" push together.'
     )
     .description(
-      'Deprecated: pushes what "push oauth-clients" and "push agents" push together.'
+      `Deprecated: pushes what "push oauth-clients" and "push agents" push together.\n\n${PUSH_REALM_SENTENCE}`
     )
     .withStability(
       'deprecated',
@@ -64,6 +67,7 @@ export default function setup() {
     )
     .addHelpText('after', ownedObjectsPushHelp('OAuth2 clients'))
     .multiOp()
+    .usesRealm()
     .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
@@ -81,8 +85,18 @@ export default function setup() {
         return;
       }
 
+      const pushedTo = realmOfRun(command, realm);
+      if (refusesRootRealmOfCloud(pushedTo, 'agents or OAuth2 clients')) {
+        process.exitCode = 1;
+        return;
+      }
+
       verboseMessage('Importing agents.');
-      const outcome = await configManagerImportAgents(options.allowFailures);
+      const outcome = await configManagerImportAgents(
+        options.allowFailures,
+        'both',
+        pushedTo
+      );
       if (!outcome) process.exitCode = 1;
     });
 

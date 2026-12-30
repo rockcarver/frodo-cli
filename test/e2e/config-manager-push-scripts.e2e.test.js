@@ -7,7 +7,7 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_REALM=/ FRODO_TEST_NAME=0_Ff_D frodo config-manager push scripts -F --filenameFilter 'Debug,~Next' -D test/e2e/exports/fr-config-manager/forgeops
 */
 
-import { getEnv, testSuccess } from './utils/TestUtils';
+import { getEnv, testFail, testSuccess } from './utils/TestUtils';
 import { connection as c } from './utils/TestConfig';
 
 process.env['FRODO_MOCK'] ||= '1';
@@ -21,9 +21,9 @@ describe('frodo config-manager push scripts', () => {
         const CMD = `frodo config-manager push scripts -FD ${allDirectory}`;
         await testSuccess(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_FD' } });
     });
-    test(`"frodo config-manager push scripts --directory ${allDirectory}": should not import the scripts when no changes made`, async () => {
+    test(`"frodo config-manager push scripts --directory ${allDirectory}": should refuse the root realm of a Cloud tenant`, async () => {
         const CMD = `frodo config-manager push scripts --directory ${allDirectory}`;
-        await testSuccess(CMD, {
+        await testFail(CMD, {
             env: {
                 ...env.env,
                 FRODO_TEST_NAME: '0_directory',
@@ -41,9 +41,9 @@ describe('frodo config-manager push scripts', () => {
             }
         });
     });
-    test(`"frodo config-manager push scripts -Ff 'Debug,~Next' -D ${allDirectory}": should import the scripts`, async () => {
+    test(`"frodo config-manager push scripts -Ff 'Debug,~Next' -D ${allDirectory}": should refuse the root realm of a Cloud tenant`, async () => {
         const CMD = `frodo config-manager push scripts -F --filenameFilter 'Debug,~Next' -D ${allDirectory}`;
-        await testSuccess(CMD, {
+        await testFail(CMD, {
             env: {
                 ...env.env,
                 FRODO_TEST_NAME: '0_Ff_D',

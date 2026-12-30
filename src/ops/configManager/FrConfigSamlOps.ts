@@ -11,6 +11,11 @@ import {
 import { causeOf } from '../../utils/advice/ErrorCause';
 import { realmList, replaceAllInJson } from '../../utils/configtree/FrConfig';
 import {
+  entriesOfRealm,
+  leftOutRealmsMessage,
+  limitedRealm,
+} from '../../utils/configtree/RealmLimit';
+import {
   folderNamesOf,
   isThere,
   isThereOrBrokenLink,
@@ -240,8 +245,8 @@ async function pullCircles(
  * Without a file (`null`) everything is exported: every provider and every circle of trust of
  * the realm that was given, or of every realm of the tenant (the root realm of an Identity Cloud
  * tenant has no SAML configuration and is left out); an entity id or the id of a circle of trust
- * narrows that to the one object, in a single realm. With a file, the file selects what is exported
- * and the realm is not used.
+ * narrows that to the one object, in a single realm. With a file, the file selects what is exported,
+ * and a realm that is given limits it to that realm.
  * In a tree that uses the application layout ([one folder per application](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md)) a provider that an
  * application owns is not exported here: `pull apps` writes it into the folder of the
  * application. It is named and skipped, which is not a failure, and the config file is not
@@ -280,7 +285,16 @@ export async function configManagerExportSaml(
     if (file !== null && !objects) return false;
     let realms: string[];
     if (objects) {
-      realms = Object.keys(objects);
+      // a realm that is given limits the providers and circles of trust of the file, which lists them for each realm
+      const limit = limitedRealm(onlyRealm);
+      const { kept, leftOut } = entriesOfRealm(
+        objects as Record<string, unknown>,
+        limit
+      );
+      if (leftOut.length > 0) {
+        printMessage(leftOutRealmsMessage(leftOut, limit), 'info');
+      }
+      realms = Object.keys(kept);
     } else {
       realms =
         onlyRealm && onlyRealm !== DEFAULT_REALM_KEY

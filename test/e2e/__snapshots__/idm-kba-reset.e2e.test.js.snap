@@ -3,20 +3,23 @@
 exports[`frodo idm kba reset "frodo idm kba reset -d": should say what a reset of the knowledge-based authentication settings would change 1`] = `""`;
 
 exports[`frodo idm kba reset "frodo idm kba reset -d": should say what a reset of the knowledge-based authentication settings would change 2`] = `
-"Settings kba: already at the default
+"Experimental feature in use: 'frodo idm kba reset'. This feature may change without notice.
+Settings kba: already at the default
 "
 `;
 
 exports[`frodo idm kba reset "frodo idm kba reset": should return the knowledge-based authentication settings to the default 1`] = `""`;
 
 exports[`frodo idm kba reset "frodo idm kba reset": should return the knowledge-based authentication settings to the default 2`] = `
-"Settings kba: already at the default
+"Experimental feature in use: 'frodo idm kba reset'. This feature may change without notice.
+Settings kba: already at the default
 "
 `;
 
 exports[`frodo idm kba reset "frodo idm kba reset": should write the default over a changed value 1`] = `""`;
 
 exports[`frodo idm kba reset "frodo idm kba reset": should write the default over a changed value 2`] = `
-"Settings kba: reset: questions.99
+"Experimental feature in use: 'frodo idm kba reset'. This feature may change without notice.
+Settings kba: reset: questions.99
 "
 `;

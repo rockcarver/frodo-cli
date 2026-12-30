@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'frodo dcc session state' should be expected english 1`] = `
 "Usage: frodo dcc session state [options] [host] [realm] [username] [password]
 
-[Preview] [Cloud-only] Retrieve the state of the direct configuration session.
+[Cloud-only] Retrieve the state of the direct configuration session.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -31,12 +31,27 @@ Options:
 
 Not available with --browser or --device: needs a service account (Direct configuration session). See https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md#what-a-browser-or-device-login-can-do
 
-Direct Configuration Changes (DCC) applies to an immutable environment that has
+Direct Configuration Control (DCC) applies to an immutable environment that has
 it enabled. On a tenant that takes direct changes, or without DCC, this command
 says so and exits 0; with --json it prints editable (false), applicable (false),
 reason (direct-changes or not-enabled) and message. Frodo reads the environment
 features to tell, which needs the scope fr:idc:feature:read; without it the
 command is tried anyway.
+
+The statuses of a session, and what they mean:
+  NO_SESSION          none is open; the last one was aborted
+  SESSION_APPLIED     none is open; the last one was applied
+  SESSION_INITIALISE_REQUESTED, SESSION_INITIALISING
+                      one is being initialized
+  SESSION_INITIALISED one is open and takes changes
+  MUTABLE_COMMIT_*, MUTABLE_RESTART_*, USERSTORE_COMMIT_*,
+  SESSION_APPLY_REQUESTED, SESSION_APPLYING
+                      it is being applied
+  SESSION_ABORT_REQUESTED, SESSION_ABORT_PROGRESSING, SESSION_ABORTING
+                      it is being aborted
+  MISSING_ESV         the apply failed for ESVs that the tenant lacks
+  ERROR               the session failed; abort it and start a new one
+The command exits 0 whatever the status is.
 
 "
 `;

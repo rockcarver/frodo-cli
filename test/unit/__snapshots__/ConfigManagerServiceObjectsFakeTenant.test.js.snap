@@ -2,7 +2,7 @@
 
 exports[`config pull and push of the service objects service objects pull: a ForgeOps tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -34,8 +34,7 @@ exports[`config pull and push of the service objects service objects pull: a For
 
 exports[`config pull and push of the service objects service objects pull: a config file that is a list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object: the selection is not an object that holds a list of searches for each managed object type",
+  "stderr": "service object: the selection is not an object that holds a list of searches for each managed object type",
   "stdout": "",
 }
 `;
@@ -55,8 +54,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a config file that is a number: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object: the selection is not an object that holds a list of searches for each managed object type",
+  "stderr": "service object: the selection is not an object that holds a list of searches for each managed object type",
   "stdout": "",
 }
 `;
@@ -76,8 +74,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a config file that is not JSON fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service-objects
+  "stderr": "Error exporting service-objects
 Error parsing JSON from service-objects.json
   Expected property name or '}' in JSON at position 2 (line 1 column 3)",
   "stdout": "",
@@ -99,8 +96,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a config file that is not there fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service-objects
+  "stderr": "Error exporting service-objects
 Error reading file service-objects.json
   ENOENT: no such file or directory, open 'service-objects.json'",
   "stdout": "",
@@ -120,8 +116,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a config file that is null: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object: the selection is not an object that holds a list of searches for each managed object type",
+  "stderr": "service object: the selection is not an object that holds a list of searches for each managed object type",
   "stdout": "",
 }
 `;
@@ -141,7 +136,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a config file without a type, and a type without a search, write nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -161,8 +156,7 @@ exports[`config pull and push of the service objects service objects pull: a con
 
 exports[`config pull and push of the service objects service objects pull: a failure that --allow-failures forgives: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/nobody': 0 entries found, expected 1
+  "stderr": "service object 'alpha_user/nobody': 0 entries found, expected 1
 1 of 2 service objects failed:
   - alpha_user/nobody: 0 entries found, expected 1
 The exit code stays 0 because --allow-failures was given.",
@@ -197,7 +191,7 @@ exports[`config pull and push of the service objects service objects pull: a fai
 
 exports[`config pull and push of the service objects service objects pull: a file that the pull does not write stays where it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -230,8 +224,7 @@ exports[`config pull and push of the service objects service objects pull: a fil
 
 exports[`config pull and push of the service objects service objects pull: a folder of a type that cannot be written and holds the file already: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object
+  "stderr": "Error exporting service object
 Error writing service-objects/alpha_user/kirk.json
   EACCES: permission denied, open './service-objects/alpha_user/kirk.json'
 1 of 1 service object failed:
@@ -258,8 +251,7 @@ exports[`config pull and push of the service objects service objects pull: a fol
 
 exports[`config pull and push of the service objects service objects pull: a folder of a type that is a link to the folder of another type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object
+  "stderr": "Error exporting service object
 Error writing service-objects/alpha_user/kirk.json
   The path 'service-objects/alpha_user/kirk.json' is the same file as 'service-objects/alpha_role/kirk.json' on this file system.
 1 of 2 service objects failed:
@@ -295,8 +287,7 @@ exports[`config pull and push of the service objects service objects pull: a fol
 
 exports[`config pull and push of the service objects service objects pull: a folder that cannot be written fails every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object
+  "stderr": "Error exporting service object
 Error writing service-objects/alpha_user/kirk.json
   EACCES: permission denied, mkdir './service-objects/alpha_user'
 Error writing service-objects/alpha_user/spock.json
@@ -326,8 +317,7 @@ exports[`config pull and push of the service objects service objects pull: a fol
 
 exports[`config pull and push of the service objects service objects pull: a login that fails fails the command before any search: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -356,8 +346,7 @@ exports[`config pull and push of the service objects service objects pull: a log
 
 exports[`config pull and push of the service objects service objects pull: a property with the name of a secret in the clear, an encrypted value and a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': The value of password is not written: the file has \${SERVICE_OBJECTS_ALPHA_USER_KIRK_PASSWORD_28D77D9B} in its place, and a push fills it from the variable of that name.
+  "stderr": "service object 'alpha_user/kirk': The value of password is not written: the file has \${SERVICE_OBJECTS_ALPHA_USER_KIRK_PASSWORD_28D77D9B} in its place, and a push fills it from the variable of that name.
 service object 'alpha_user/crypto': it holds an encrypted value at kbaInfo[0].answer.$crypto, which is never written to a file
 1 of 3 service objects failed:
   - alpha_user/crypto: it holds an encrypted value at kbaInfo[0].answer.$crypto, which is never written to a file",
@@ -404,8 +393,7 @@ exports[`config pull and push of the service objects service objects pull: a pro
 
 exports[`config pull and push of the service objects service objects pull: a quote and a backslash in the value of a search: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/x" or userName pr or "y': 0 entries found, expected 1
+  "stderr": "service object 'alpha_user/x" or userName pr or "y': 0 entries found, expected 1
 service object 'alpha_user/back\\slash': 0 entries found, expected 1
 2 of 3 service objects failed:
   - alpha_user/x" or userName pr or "y: 0 entries found, expected 1
@@ -442,8 +430,7 @@ exports[`config pull and push of the service objects service objects pull: a quo
 
 exports[`config pull and push of the service objects service objects pull: a search field and a field that are not names of properties: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': its searchField is not the name of a property
+  "stderr": "service object 'alpha_user/kirk': its searchField is not the name of a property
 service object 'alpha_user/kirk': its fields are not a list of names of properties
 service object 'alpha_user/spock': its fields are not a list of names of properties
 3 of 3 service objects failed:
@@ -469,8 +456,7 @@ exports[`config pull and push of the service objects service objects pull: a sea
 
 exports[`config pull and push of the service objects service objects pull: a search that finds nothing is a failure of that entry and the others are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/nobody': 0 entries found, expected 1
+  "stderr": "service object 'alpha_user/nobody': 0 entries found, expected 1
 1 of 3 service objects failed:
   - alpha_user/nobody: 0 entries found, expected 1",
   "stdout": "",
@@ -514,8 +500,7 @@ exports[`config pull and push of the service objects service objects pull: a sea
 
 exports[`config pull and push of the service objects service objects pull: a search that finds two entries is a failure of that entry: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/two': 2 entries found, expected 1
+  "stderr": "service object 'alpha_user/two': 2 entries found, expected 1
 1 of 2 service objects failed:
   - alpha_user/two: 2 entries found, expected 1",
   "stdout": "",
@@ -549,8 +534,7 @@ exports[`config pull and push of the service objects service objects pull: a sea
 
 exports[`config pull and push of the service objects service objects pull: a search that the tenant refuses is a failure of that entry and the others are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': the search failed (HTTP 500)
+  "stderr": "service object 'alpha_user/kirk': the search failed (HTTP 500)
 1 of 2 service objects failed:
   - alpha_user/kirk: the search failed (HTTP 500)",
   "stdout": "",
@@ -584,8 +568,7 @@ exports[`config pull and push of the service objects service objects pull: a sea
 
 exports[`config pull and push of the service objects service objects pull: a search value that is not text, that is empty, and an entry that names none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user': search 1 of its type has no searchValue that is a text
+  "stderr": "service object 'alpha_user': search 1 of its type has no searchValue that is a text
 service object 'alpha_user/': its searchValue is empty or is not text
 service object 'alpha_user': search 3 of its type has no searchValue that is a text
 3 of 4 service objects failed:
@@ -622,7 +605,7 @@ exports[`config pull and push of the service objects service objects pull: a sea
 
 exports[`config pull and push of the service objects service objects pull: a search value that is too long for a file name is shortened: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -654,8 +637,7 @@ exports[`config pull and push of the service objects service objects pull: a sea
 
 exports[`config pull and push of the service objects service objects pull: a set that cannot be written at all fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object
+  "stderr": "Error exporting service object
 The path '<work>/afile' is not a folder.",
   "stdout": "",
 }
@@ -679,8 +661,7 @@ exports[`config pull and push of the service objects service objects pull: a set
 
 exports[`config pull and push of the service objects service objects pull: a tenant that is classic is refused before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Command does not support deployment type 'classic'",
+  "stderr": "Command does not support deployment type 'classic'",
   "stdout": "",
 }
 `;
@@ -700,8 +681,7 @@ exports[`config pull and push of the service objects service objects pull: a ten
 
 exports[`config pull and push of the service objects service objects pull: a type that is named like a member of every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object '__proto__/kirk': 0 entries found, expected 1
+  "stderr": "service object '__proto__/kirk': 0 entries found, expected 1
 service object 'constructor/spock': 0 entries found, expected 1
 2 of 2 service objects failed:
   - __proto__/kirk: 0 entries found, expected 1
@@ -728,8 +708,7 @@ exports[`config pull and push of the service objects service objects pull: a typ
 
 exports[`config pull and push of the service objects service objects pull: a type that is not one name is not searched: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object '../config/kirk': its managed object type is not one name
+  "stderr": "service object '../config/kirk': its managed object type is not one name
 service object 'alpha_user;x/spock': its managed object type is not one name
 2 of 3 service objects failed:
   - ../config/kirk: its managed object type is not one name
@@ -765,8 +744,7 @@ exports[`config pull and push of the service objects service objects pull: a typ
 
 exports[`config pull and push of the service objects service objects pull: a type whose searches are not a list is a failed object and the other types are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_role': the searches of its type are not a list
+  "stderr": "service object 'alpha_role': the searches of its type are not a list
 1 of 3 service objects failed:
   - alpha_role: the searches of its type are not a list",
   "stdout": "",
@@ -809,8 +787,7 @@ exports[`config pull and push of the service objects service objects pull: a typ
 
 exports[`config pull and push of the service objects service objects pull: a type whose searches are not a list is a failure that --allow-failures forgives: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_role': the searches of its type are not a list
+  "stderr": "service object 'alpha_role': the searches of its type are not a list
 1 of 3 service objects failed:
   - alpha_role: the searches of its type are not a list
 The exit code stays 0 because --allow-failures was given.",
@@ -854,8 +831,7 @@ exports[`config pull and push of the service objects service objects pull: a typ
 
 exports[`config pull and push of the service objects service objects pull: an answer with a cookie for more entries: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': 1 or more entries found, expected 1
+  "stderr": "service object 'alpha_user/kirk': 1 or more entries found, expected 1
 1 of 1 service object failed:
   - alpha_user/kirk: 1 or more entries found, expected 1",
   "stdout": "",
@@ -879,8 +855,7 @@ exports[`config pull and push of the service objects service objects pull: an an
 
 exports[`config pull and push of the service objects service objects pull: an entry that cannot be searched for is a failure that --allow-failures forgives: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': its searchField is not the name of a property
+  "stderr": "service object 'alpha_user/kirk': its searchField is not the name of a property
 service object 'alpha_user': search 2 of its type has no searchValue that is a text
 2 of 3 service objects failed:
   - alpha_user/kirk: its searchField is not the name of a property
@@ -916,8 +891,7 @@ exports[`config pull and push of the service objects service objects pull: an en
 
 exports[`config pull and push of the service objects service objects pull: an entry that is null: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user': search 2 of its type is not an object
+  "stderr": "service object 'alpha_user': search 2 of its type is not an object
 1 of 3 service objects failed:
   - alpha_user: search 2 of its type is not an object",
   "stdout": "",
@@ -960,8 +934,7 @@ exports[`config pull and push of the service objects service objects pull: an en
 
 exports[`config pull and push of the service objects service objects pull: an object whose id is not one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "service object 'alpha_user/kirk': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 service objects failed:
   - alpha_user/kirk: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -995,8 +968,7 @@ exports[`config pull and push of the service objects service objects pull: an ob
 
 exports[`config pull and push of the service objects service objects pull: answers whose id is not a text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/number': the entry that was found is not an object that holds an id that is a text
+  "stderr": "service object 'alpha_user/number': the entry that was found is not an object that holds an id that is a text
 service object 'alpha_user/null': the entry that was found is not an object that holds an id that is a text
 service object 'alpha_user/object': the entry that was found is not an object that holds an id that is a text
 service object 'alpha_user/missing': the entry that was found is not an object that holds an id that is a text
@@ -1032,8 +1004,7 @@ exports[`config pull and push of the service objects service objects pull: answe
 
 exports[`config pull and push of the service objects service objects pull: lone surrogates as search values: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/�': its searchValue is empty or is not text
+  "stderr": "service object 'alpha_user/�': its searchValue is empty or is not text
 service object 'alpha_user/�': its searchValue is empty or is not text
 2 of 3 service objects failed:
   - alpha_user/�: its searchValue is empty or is not text
@@ -1068,7 +1039,7 @@ exports[`config pull and push of the service objects service objects pull: lone 
 
 exports[`config pull and push of the service objects service objects pull: one search for each entry, in the order of the file, and one file for each: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1117,8 +1088,7 @@ exports[`config pull and push of the service objects service objects pull: one s
 
 exports[`config pull and push of the service objects service objects pull: search values that are paths are file names: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/..': its searchValue leaves no file name
+  "stderr": "service object 'alpha_user/..': its searchValue leaves no file name
 1 of 4 service objects failed:
   - alpha_user/..: its searchValue leaves no file name",
   "stdout": "",
@@ -1171,8 +1141,7 @@ exports[`config pull and push of the service objects service objects pull: searc
 
 exports[`config pull and push of the service objects service objects pull: searches of a type that are a text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user': the searches of its type are not a list
+  "stderr": "service object 'alpha_user': the searches of its type are not a list
 1 of 1 service object failed:
   - alpha_user: the searches of its type are not a list
 The exit code stays 0 because --allow-failures was given.",
@@ -1195,7 +1164,7 @@ exports[`config pull and push of the service objects service objects pull: searc
 
 exports[`config pull and push of the service objects service objects pull: the file of an object that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1233,7 +1202,7 @@ exports[`config pull and push of the service objects service objects pull: the f
 
 exports[`config pull and push of the service objects service objects pull: the files are written below -D and the config file is read from the working directory: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1265,8 +1234,7 @@ exports[`config pull and push of the service objects service objects pull: the f
 
 exports[`config pull and push of the service objects service objects pull: the folder of a type that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-Error exporting service object
+  "stderr": "Error exporting service object
 Error writing service-objects/alpha_user/kirk.json
   The link 'service-objects/alpha_user' leads out of the folder of the file set.
 1 of 1 service object failed:
@@ -1303,8 +1271,7 @@ exports[`config pull and push of the service objects service objects pull: the f
 
 exports[`config pull and push of the service objects service objects pull: the hostile spellings of a search value are one name of a file each, or none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/..': its searchValue leaves no file name
+  "stderr": "service object 'alpha_user/..': its searchValue leaves no file name
 service object 'alpha_user/.': its searchValue leaves no file name
 2 of 25 service objects failed:
   - alpha_user/..: its searchValue leaves no file name
@@ -1492,8 +1459,7 @@ b"&_pageSize=1000&_fields=userName,givenName,sn",
 
 exports[`config pull and push of the service objects service objects pull: the managed system object types are not searched: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'svcacct/kirk': its managed object type is a managed system object type, which this does not read
+  "stderr": "service object 'svcacct/kirk': its managed object type is a managed system object type, which this does not read
 service object 'teammember/spock': its managed object type is a managed system object type, which this does not read
 2 of 3 service objects failed:
   - svcacct/kirk: its managed object type is a managed system object type, which this does not read
@@ -1528,7 +1494,7 @@ exports[`config pull and push of the service objects service objects pull: the m
 
 exports[`config pull and push of the service objects service objects pull: the overrides are merged in, a placeholder in them stays one and a dollar brace of the tenant is escaped: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1569,8 +1535,7 @@ exports[`config pull and push of the service objects service objects pull: the o
 
 exports[`config pull and push of the service objects service objects pull: two entries with one search value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/kirk': another search has the same file (the name is kept by 'alpha_user/kirk')
+  "stderr": "service object 'alpha_user/kirk': another search has the same file (the name is kept by 'alpha_user/kirk')
 1 of 2 service objects failed:
   - alpha_user/kirk: another search has the same file",
   "stdout": "",
@@ -1605,8 +1570,7 @@ exports[`config pull and push of the service objects service objects pull: two e
 
 exports[`config pull and push of the service objects service objects pull: two search values that differ in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/KIRK': another search has the same file (the name is kept by 'alpha_user/kirk')
+  "stderr": "service object 'alpha_user/KIRK': another search has the same file (the name is kept by 'alpha_user/kirk')
 1 of 2 service objects failed:
   - alpha_user/KIRK: another search has the same file",
   "stdout": "",
@@ -1641,8 +1605,7 @@ exports[`config pull and push of the service objects service objects pull: two s
 
 exports[`config pull and push of the service objects service objects pull: two searches that find one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/Kirk': another search has the same file (the name is kept by 'alpha_user/kirk')
+  "stderr": "service object 'alpha_user/Kirk': another search has the same file (the name is kept by 'alpha_user/kirk')
 1 of 2 service objects failed:
   - alpha_user/Kirk: another search has the same file",
   "stdout": "",
@@ -1677,8 +1640,7 @@ exports[`config pull and push of the service objects service objects pull: two s
 
 exports[`config pull and push of the service objects service objects pull: two searches with different file names that find one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.
-service object 'alpha_user/James': another search found the same object (the name is kept by 'alpha_user/kirk')
+  "stderr": "service object 'alpha_user/James': another search found the same object (the name is kept by 'alpha_user/kirk')
 1 of 2 service objects failed:
   - alpha_user/James: another search found the same object",
   "stdout": "",
@@ -1713,7 +1675,7 @@ exports[`config pull and push of the service objects service objects pull: two s
 
 exports[`config pull and push of the service objects service objects pull: without fields and overrides every field is asked for: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1745,8 +1707,7 @@ exports[`config pull and push of the service objects service objects pull: witho
 
 exports[`config pull and push of the service objects service objects push: --allow-failures does not write a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing alpha_user/b1-kirk
   Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.zion-missing}.
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -1786,7 +1747,7 @@ exports[`config pull and push of the service objects service objects push: --all
 
 exports[`config pull and push of the service objects service objects push: a ForgeOps tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1818,8 +1779,7 @@ exports[`config pull and push of the service objects service objects push: a For
 
 exports[`config pull and push of the service objects service objects push: a JSON file that lies in no folder of a type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 The file "loose.json" lies in the folder service-objects and in no folder of a managed object type.
 1 of 2 service objects failed:
   - service-objects/loose.json: The file "loose.json" lies in the folder service-objects and in no folder of a managed object type.",
@@ -1854,8 +1814,7 @@ exports[`config pull and push of the service objects service objects push: a JSO
 
 exports[`config pull and push of the service objects service objects push: a file that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/linked.json
   Error reading file service-objects/alpha_user/linked.json
     The link 'service-objects/alpha_user/linked.json' leads out of the folder of the file set.
@@ -1898,8 +1857,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file that is not JSON fails alone: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/broken.json
   Error parsing JSON from service-objects/alpha_user/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1936,8 +1894,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing alpha_user/b1-kirk
   Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.zion-missing}.
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -1976,7 +1933,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file that names an ESV that the tenant holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2007,8 +1964,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file that starts with a byte order mark and has carriage returns: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/kirk.json
   Error parsing JSON from service-objects/alpha_user/kirk.json
     The text is not valid JSON.
@@ -2033,7 +1989,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file whose name does not end in .json: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2054,8 +2010,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a file whose name holds a backslash or a line break: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/k\\x.json
   The reader listed a file of the folder service-objects/alpha_user whose name is not one name of a file: "k\\x.json".
 Error importing service object
@@ -2085,8 +2040,7 @@ x.json",
 
 exports[`config pull and push of the service objects service objects push: a file without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/kirk.json
   The file service-objects/alpha_user/kirk.json holds no _id.
 1 of 2 service objects failed:
@@ -2122,8 +2076,7 @@ exports[`config pull and push of the service objects service objects push: a fil
 
 exports[`config pull and push of the service objects service objects push: a folder of a type that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error listing the folder service-objects/alpha_role
   The link 'service-objects/alpha_role' leads out of the folder of the file set.
 1 of 2 service objects failed:
@@ -2165,8 +2118,7 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a folder of a type that is a link that leads nowhere: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error listing the folder service-objects/alpha_role
   The link 'service-objects/alpha_role' leads nowhere.
 1 of 2 service objects failed:
@@ -2202,7 +2154,7 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a folder of a type that is a link to a folder inside the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2243,8 +2195,7 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a folder of a type whose name is not one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 The reader listed a folder whose name is not the name of a managed object type: "alpha_user;x".
 1 of 2 service objects failed:
   - service-objects/alpha_user;x: The reader listed a folder whose name is not the name of a managed object type: "alpha_user;x".",
@@ -2279,7 +2230,7 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a folder of a type without a file is a success: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2297,8 +2248,7 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a folder that is spelled in another case is refused, whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service objects
+  "stderr": "Error importing service objects
 The folder 'Service-Objects' is spelled otherwise than 'service-objects', which is what is read: rename it.",
   "stdout": "",
 }
@@ -2319,8 +2269,7 @@ exports[`config pull and push of the service objects service objects push: a fol
 
 exports[`config pull and push of the service objects service objects push: a login that fails fails the command before any write: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -2349,8 +2298,7 @@ exports[`config pull and push of the service objects service objects push: a log
 
 exports[`config pull and push of the service objects service objects push: a placeholder in a member name that changes the id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/kirk.json
   The file service-objects/alpha_user/kirk.json holds a placeholder in the name of a member.
 1 of 1 service object failed:
@@ -2374,7 +2322,7 @@ exports[`config pull and push of the service objects service objects push: a pla
 
 exports[`config pull and push of the service objects service objects push: a placeholder is filled from -E and the env file, also inside a text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2406,7 +2354,7 @@ exports[`config pull and push of the service objects service objects push: a pla
 
 exports[`config pull and push of the service objects service objects push: a placeholder that stands for a whole value, without quotes: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2445,8 +2393,7 @@ exports[`config pull and push of the service objects service objects push: a pla
 
 exports[`config pull and push of the service objects service objects push: a placeholder without a value: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/kirk.json
   No value found for placeholder "NOT_GIVEN"
 1 of 2 service objects failed:
@@ -2482,7 +2429,7 @@ exports[`config pull and push of the service objects service objects push: a pla
 
 exports[`config pull and push of the service objects service objects push: a value with a quote and a backslash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2511,8 +2458,7 @@ exports[`config pull and push of the service objects service objects push: a val
 
 exports[`config pull and push of the service objects service objects push: a write that fails is a failure that --allow-failures forgives: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing alpha_user/a2-spock
   Network error:
     URL: http://127.0.0.1:<port>/openidm/managed/alpha_user/a2-spock
@@ -2579,8 +2525,7 @@ exports[`config pull and push of the service objects service objects push: a wri
 
 exports[`config pull and push of the service objects service objects push: a write that the tenant refuses fails alone: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing alpha_user/a2-spock
   Network error:
     URL: http://127.0.0.1:<port>/openidm/managed/alpha_user/a2-spock
@@ -2646,7 +2591,7 @@ exports[`config pull and push of the service objects service objects push: a wri
 
 exports[`config pull and push of the service objects service objects push: an empty service-objects folder is a success: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2664,8 +2609,7 @@ exports[`config pull and push of the service objects service objects push: an em
 
 exports[`config pull and push of the service objects service objects push: an id that is not one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/a.json
   The file service-objects/alpha_user/a.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 Error importing service object
@@ -2706,7 +2650,7 @@ exports[`config pull and push of the service objects service objects push: an id
 
 exports[`config pull and push of the service objects service objects push: each file is put to its type and id, without the revision and the reference properties of the object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2763,7 +2707,7 @@ exports[`config pull and push of the service objects service objects push: each 
 
 exports[`config pull and push of the service objects service objects push: files that are no object of a type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2798,8 +2742,7 @@ exports[`config pull and push of the service objects service objects push: files
 
 exports[`config pull and push of the service objects service objects push: files whose id is not a text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/a-number.json
   The file service-objects/alpha_user/a-number.json holds an _id that is empty or not a text.
 Error importing service object
@@ -2838,8 +2781,7 @@ exports[`config pull and push of the service objects service objects push: files
 
 exports[`config pull and push of the service objects service objects push: no service-objects folder fails whatever --allow-failures says: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-No service objects to import: the folder 'service-objects/' does not exist.",
+  "stderr": "No service objects to import: the folder 'service-objects/' does not exist.",
   "stdout": "",
 }
 `;
@@ -2857,8 +2799,7 @@ exports[`config pull and push of the service objects service objects push: no se
 
 exports[`config pull and push of the service objects service objects push: no service-objects folder fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-No service objects to import: the folder 'service-objects/' does not exist.",
+  "stderr": "No service objects to import: the folder 'service-objects/' does not exist.",
   "stdout": "",
 }
 `;
@@ -2876,8 +2817,7 @@ exports[`config pull and push of the service objects service objects push: no se
 
 exports[`config pull and push of the service objects service objects push: service-objects that is a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service objects
+  "stderr": "Error importing service objects
 The path 'service-objects' is a file, not a directory.",
   "stdout": "",
 }
@@ -2898,8 +2838,7 @@ exports[`config pull and push of the service objects service objects push: servi
 
 exports[`config pull and push of the service objects service objects push: service-objects that is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service objects
+  "stderr": "Error importing service objects
 The link 'service-objects' leads out of the folder of the file set.",
   "stdout": "",
 }
@@ -2926,7 +2865,7 @@ exports[`config pull and push of the service objects service objects push: servi
 
 exports[`config pull and push of the service objects service objects push: the id is the one that the file holds, not the name of the file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2963,8 +2902,7 @@ exports[`config pull and push of the service objects service objects push: the i
 
 exports[`config pull and push of the service objects service objects push: the managed system object types are not written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing svcacct/x
   svcacct is a managed system object type. Use the frodo.idm.managedSystem functions for this type, for example frodo.idm.managedSystem.readManagedSystemObject; the MCP capability of that name, idm.managedSystem.readManagedSystemObject, is offered by the admin policy only.
 Error importing service object
@@ -3005,7 +2943,7 @@ exports[`config pull and push of the service objects service objects push: the m
 
 exports[`config pull and push of the service objects service objects push: the same file with --allow-unresolved-esv: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3044,8 +2982,7 @@ exports[`config pull and push of the service objects service objects push: the s
 
 exports[`config pull and push of the service objects service objects push: two files with one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push service-objects'. This feature may change without notice.
-Error importing service object
+  "stderr": "Error importing service object
 Error processing service-objects/alpha_user/spock.json
   The file service-objects/alpha_user/spock.json holds the same _id as the file service-objects/alpha_user/spock-copy.json.
 1 of 2 service objects failed:

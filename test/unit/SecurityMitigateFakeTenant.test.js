@@ -826,7 +826,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'the option of custom automatic mitigations is not one of mitigate',
+      'the removed option of custom automatic mitigations is unknown',
       async () => {
         const fake = await tenant();
         const result = await frodo('mitigate', fake, [

@@ -830,12 +830,12 @@ describe('the paragraph about ESV placeholders in the help of a command that wri
       });
       // what the list of its group prints, as commander renders it
       const group = leaf.parent ?? { createHelp: () => leaf.createHelp() };
-      // the experimental commands of `config push` carry a label (a Cloud-only one a second, a deprecated one its own) in front of the text, and a renamed one a note
+      // a Cloud-only command of `config push` carries a label and a deprecated one its own in front of the text, and a renamed one a note
       // of its old name behind it
       const listing = group
         .createHelp()
         .subcommandDescription(leaf)
-        .replace(/^\[(Experimental|Deprecated)\] (\[Cloud-only\] )?/, '');
+        .replace(/^(\[(Experimental|Deprecated)\] )?(\[Cloud-only\] )?/, '');
       expect({ name, listing: listing.slice(0, listed.length) }).toEqual({
         name,
         listing: listed,
@@ -1515,11 +1515,6 @@ const FILE_SET_FILES = {
     ['frodo config push email-provider'],
   'src/cli/config-manager/config-manager-push/config-manager-push-idm-authentication.ts':
     ['frodo config push idm-authentication'],
-  'src/cli/config-manager/config-manager-push/config-manager-push-kba.ts': [
-    'frodo config push kba',
-  ],
-  'src/cli/config-manager/config-manager-push/config-manager-push-remote-servers.ts':
-    ['frodo config push connector-servers'],
   'src/cli/config-manager/config-manager-push/config-manager-push-ui-config.ts':
     ['frodo config push ui-config'],
   'src/ops/configManager/FrConfigAllOps.ts': ['frodo config push all-static'],
@@ -1527,6 +1522,10 @@ const FILE_SET_FILES = {
   'src/ops/configManager/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
   'src/ops/configManager/FrConfigEndpointsOps.ts': [
     'frodo config push endpoints',
+  ],
+  'src/ops/configManager/FrConfigGuardedPush.ts': [
+    'frodo config push connector-servers',
+    'frodo config push kba',
   ],
   'src/ops/configManager/FrConfigInternalRolesOps.ts': [
     'frodo config push internal-roles',
@@ -1537,6 +1536,9 @@ const FILE_SET_FILES = {
   'src/ops/configManager/FrConfigLocalesOps.ts': ['frodo config push locales'],
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': [
     'frodo config push agents',
+    'frodo config push oauth2-agents',
+  ],
+  'src/ops/configManager/FrConfigOAuth2ClientOps.ts': [
     'frodo config push oauth-clients',
     'frodo config push oauth2-agents',
   ],

@@ -24,6 +24,10 @@ import {
   updateSecurityBaseline,
   validateSecurityChecks,
 } from '../../src/ops/SecurityOps.ts';
+import {
+  describeSecurityProfile,
+  listSecurityProfiles,
+} from '../../src/ops/SecurityProfileOps.ts';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
@@ -496,7 +500,7 @@ describe('describe prints the plan of every level of a finding', () => {
     expect(mitigationTitles(output)).toEqual(['Mitigation']);
     const rows = sectionRows(output, 'Mitigation');
     expect(rows[0]).toEqual(['Summary', ['Summary of level one.']]);
-    expect(rows.map(([label]) => label)).not.toContain('Strategy');
+    expect(rows.map(([label]) => label)).not.toContain('Mitigation');
     expect(output).not.toContain('Mitigation (');
   });
 
@@ -513,7 +517,7 @@ describe('describe prints the plan of every level of a finding', () => {
         ...plan,
         level: 2,
         summary: 'Summary of level two.',
-        strategy: 'guarded',
+        strategy: 'assisted',
         steps: [],
         preconditions: [
           { kind: 'confirm', message: 'Ask the owner of the realm first.' },
@@ -529,11 +533,11 @@ describe('describe prints the plan of every level of a finding', () => {
     ]);
     expect(sectionRows(output, 'Mitigation (level 1)').slice(0, 2)).toEqual([
       ['Summary', ['Summary of level one.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
     ]);
     expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
       ['Summary', ['Summary of level two.']],
-      ['Strategy', ['guarded']],
+      ['Mitigation', ['assisted']],
       ['Preconditions', ['confirm: Ask the owner of the realm first.']],
       ['In the console', ['Realm > Authentication > Settings']],
     ]);
@@ -570,7 +574,7 @@ describe('describe prints the plan of every level of a finding', () => {
     // the plan of the library of the check also has its manual route: not what this test asks
     expect(sectionRows(output, 'Mitigation (hard stop)').slice(0, 3)).toEqual([
       ['Summary', ['Summary of the hard stop.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
       ['Preconditions', [`confirm: ${sentence}`]],
     ]);
     expect(output).not.toContain('level 3');
@@ -660,7 +664,7 @@ describe('describe prints the plan of every level of a finding', () => {
   });
 });
 
-/** A check of a customer layer that lists three levels: a manual one, a guarded one, and a manual hard stop. */
+/** A check of a customer layer that lists three levels: a manual one, an assisted one, and a manual hard stop. */
 const writeLevelsLayer = () => {
   const layerFile = join(work, 'levels.json');
   writeFileSync(
@@ -697,7 +701,7 @@ const writeLevelsLayer = () => {
             },
             {
               level: 2,
-              strategy: 'guarded',
+              strategy: 'assisted',
               summary: 'Turn the lockout on.',
               reversible: true,
               preconditions: [
@@ -747,15 +751,19 @@ describe('a check that lists levels', () => {
     customLayerWarning: false,
   });
 
-  test('check list shows the strategy of level 1 in its Strategy column', async () => {
-    await expect(listSecurityChecks(levelsOptions())).resolves.toBe(true);
+  test('check list shows the strategy of level 1 in its Mitigation column', async () => {
+    await expect(
+      listSecurityChecks({ ...levelsOptions(), long: true })
+    ).resolves.toBe(true);
+    expect(stdout()).toContain('Mitigation');
+    expect(stdout()).not.toContain('Strategy');
     const row = stdout()
       .split('\n')
       .find((line) => line.includes('acme.lockout-levels'));
     expect(row).toBeDefined();
-    // level 1 is manual, level 2 is guarded: the column shows the first, not the last or both
+    // level 1 is manual, level 2 is assisted: the column shows the first, not the last or both
     expect(row).toContain('manual');
-    expect(row).not.toContain('guarded');
+    expect(row).not.toContain('assisted');
   });
 
   test('check list shows a dash for a check that has no mitigation at level 1', async () => {
@@ -768,13 +776,14 @@ describe('a check that lists levels', () => {
         ...options(),
         catalogue: [layerFile],
         customLayerWarning: false,
+        long: true,
       })
     ).resolves.toBe(true);
     const row = stdout()
       .split('\n')
       .find((line) => line.includes('acme.lockout-levels'));
     expect(row).toBeDefined();
-    expect(row).not.toContain('guarded');
+    expect(row).not.toContain('assisted');
     expect(row).not.toContain('manual');
     expect(row).toMatch(/│-\s+│/);
   });
@@ -791,18 +800,18 @@ describe('a check that lists levels', () => {
     ]);
     expect(sectionRows(output, 'Mitigation (level 1)')).toEqual([
       ['Summary', ['Review the lockout setting.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
       ['In the console', ['Realm > Authentication > Settings']],
     ]);
     expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
       ['Summary', ['Turn the lockout on.']],
-      ['Strategy', ['guarded']],
+      ['Mitigation', ['assisted']],
       ['Preconditions', ['confirm: Ask the owner of the realm.']],
       ['Via REST', ['PUT the realm authentication settings']],
     ]);
     expect(sectionRows(output, 'Mitigation (hard stop)')).toEqual([
       ['Summary', ['Stop the use of the setting.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
       ['Preconditions', ['traffic: Do it outside office hours.']],
       ['In the console', ['Realm > Authentication > Hard stop']],
     ]);
@@ -834,7 +843,7 @@ describe('a check that lists levels', () => {
     expect(rows[0][0]).toBe('Summary');
     expect(rows[0][1][0]).toMatch(/^Enable lockout/);
     // no level and no strategy: the lines of a check that has one level did not change
-    expect(rows.map(([label]) => label)).not.toContain('Strategy');
+    expect(rows.map(([label]) => label)).not.toContain('Mitigation');
     expect(stdout()).not.toContain('Mitigation (');
   });
 
@@ -867,6 +876,7 @@ describe('a check that lists levels', () => {
         catalogue: [layerFile],
         customLayerWarning: false,
         skipped: true,
+        long: true,
       })
     ).resolves.toBe(true);
     const row = stdout()
@@ -2030,6 +2040,39 @@ describe('local files are read once, before the first request', () => {
     expect(asked).toEqual([]);
   });
 
+  test.each(['null', '[]', '14', '"password"', 'true'])(
+    'a policy file that holds %s is refused with exit 1 and its name',
+    async (text) => {
+      const policy = join(work, 'no-object.json');
+      writeFileSync(policy, text);
+      const asked = [];
+      const run = everyRealm({
+        policy,
+        readRealms: async () => (asked.push('realms'), realmList),
+        readSource: (name) => (asked.push(name), source(name)),
+      });
+      await expect(scanSecurity(run)).resolves.toBe(1);
+      await expect(listSecurityChecks(run)).resolves.toBe(false);
+      await expect(statusSecurityChecks(run)).resolves.toBe(false);
+      expect(
+        count(stderr(), /no-object\.json is not a security policy/g)
+      ).toBe(3);
+      expect(asked).toEqual([]);
+    }
+  );
+
+  test('a default policy file that holds null is refused, by the profile commands too', async () => {
+    state.setDirectory(work);
+    const directory = join(work, '.frodo', 'security-scan');
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, 'policy.json'), 'null');
+    const run = { config: missingConfig, versions: { lib: RUNTIME_LIB } };
+    await expect(listSecurityChecks(run)).resolves.toBe(false);
+    await expect(listSecurityProfiles(run)).resolves.toBe(false);
+    await expect(describeSecurityProfile('nist', run)).resolves.toBe(false);
+    expect(count(stderr(), /policy\.json is not a security policy/g)).toBe(3);
+  });
+
   test('the layer and notice warnings of a run over several realms appear once', async () => {
     const layerFile = join(work, 'custom-layer.json');
     writeFileSync(
@@ -2411,9 +2454,9 @@ const writeDescribedLayer = (change = () => {}) => {
 };
 
 /** A level of the mitigation that writes: a step, an assertion, a precondition and both routes by hand. */
-const guardedLevel = () => ({
+const assistedLevel = () => ({
   level: 1,
-  strategy: 'guarded',
+  strategy: 'assisted',
   summary:
     'Turn the lockout on for the realm, and set the number of failed logins after which an account is locked. Tell the helpdesk before you do.',
   reversible: true,
@@ -2515,7 +2558,7 @@ const withWarning = (warning) => (finding) => ({
 describe('what describe prints is one document', () => {
   const singleLevel = () =>
     writeDescribedLayer((check) => {
-      check.mitigation = [guardedLevel()];
+      check.mitigation = [assistedLevel()];
     });
 
   /** The finding of the layer above, as the pinned outputs show it. */
@@ -2695,19 +2738,19 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 1)',
     'Summary       │Review the lockout setting.',
-    'Strategy      │manual',
+    'Mitigation    │manual',
     'In the console│Realm > Authentication > Settings',
     '',
     'Mitigation (level 2)',
     'Summary       │Turn the lockout on.',
-    'Strategy      │guarded',
+    'Mitigation    │assisted',
     'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
     'Preconditions │confirm: Ask the owner of the realm.',
     'Via REST      │PUT the realm authentication settings',
     '',
     'Mitigation (hard stop)',
     'Summary       │Stop the use of the setting.',
-    'Strategy      │manual',
+    'Mitigation    │manual',
     'Preconditions │confirm: Stand-in for the sentence of the library.',
     '              │traffic: Do it outside office hours.',
     'In the console│Realm > Authentication > Hard stop',
@@ -2747,18 +2790,18 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 1)',
     'Summary             │Review the lockout setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'In the console      │Realm > Authentication > Settings',
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Strategy            │guarded',
+    'Mitigation          │assisted',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
     'Mitigation (hard stop)',
     'Summary             │Stop the use of the setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'Preconditions       │traffic: Do it outside office hours.',
     'In the console      │Realm > Authentication > Hard stop',
     '',
@@ -2783,18 +2826,18 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 1)',
     'Summary             │Review the lockout setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'In the console      │Realm > Authentication > Settings',
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Strategy            │guarded',
+    'Mitigation          │assisted',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
     'Mitigation (hard stop)',
     'Summary             │Stop the use of the setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'Preconditions       │traffic: Do it outside office hours.',
     'In the console      │Realm > Authentication > Hard stop',
     '',
@@ -2898,7 +2941,7 @@ describe('what describe prints keeps its promises', () => {
     /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/u;
   const singleLevel = () =>
     writeDescribedLayer((check) => {
-      check.mitigation = [guardedLevel()];
+      check.mitigation = [assistedLevel()];
     });
 
   const long = 'W'.repeat(300);
@@ -3915,15 +3958,15 @@ describe('what describe prints', () => {
 describe('the local verbs', () => {
   test('check list shows the definitions that were not loaded only when it is asked to', async () => {
     const old = { config: missingConfig, versions: { lib: '5.0.0-70' } };
-    await expect(listSecurityChecks({ ...old, skipped: true })).resolves.toBe(
-      true
-    );
+    await expect(
+      listSecurityChecks({ ...old, skipped: true, long: true })
+    ).resolves.toBe(true);
     expect(stdout()).toContain('not loaded (check)');
     expect(stdout()).toContain('needs frodo-lib >= 5.0.0-71');
     clear();
-    await expect(listSecurityChecks({ ...old, skipped: false })).resolves.toBe(
-      true
-    );
+    await expect(
+      listSecurityChecks({ ...old, skipped: false, long: true })
+    ).resolves.toBe(true);
     expect(stdout()).not.toContain('not loaded (check)');
   });
 
@@ -4789,7 +4832,7 @@ describe('the verbs that read only local files say each thing once', () => {
         mitigation: [
           {
             level: 1,
-            strategy: 'automatic',
+            strategy: 'assisted',
             summary: 'Lower the count.',
             reversible: true,
             manual: { console: 'Realm > Authentication > Settings' },
@@ -4822,28 +4865,63 @@ describe('the verbs that read only local files say each thing once', () => {
   };
   const local = { config: undefined, versions: { lib: '5.0.0-71' } };
 
-  test('check validate accepts a layer that declares allowAutomatic, and refuses the same layer without it, naming the problem once', async () => {
+  /** The layer with another word for the strategy of its check. */
+  const writeStrategy = (strategy) => {
+    const layer = customLayer();
+    layer.checks[0].mitigation[0].strategy = strategy;
+    const file = join(work, 'strategy-layer.json');
+    writeFileSync(file, JSON.stringify(layer));
+    return file;
+  };
+
+  test('check validate accepts an assisted mitigation of a check of your own, with no opt-in', async () => {
     local.config = missingConfig;
-    await expect(
-      validateSecurityChecks([writeLayer({ allowAutomatic: true })], local)
-    ).resolves.toBe(0);
+    await expect(validateSecurityChecks([writeLayer()], local)).resolves.toBe(
+      0
+    );
     expect(stdout()).toMatch(
       /^(\d+)\/\1 inline tests passed; 0 definition problems$/m
     );
-    expect(stderr()).not.toContain('allowAutomatic');
-    clear();
-    await expect(
-      validateSecurityChecks([writeLayer({ allowAutomatic: false })], local)
-    ).resolves.toBe(1);
-    const problem =
-      'acme.lockout-count: custom automatic mitigations require allowAutomatic on the layer';
-    expect(count(stderr(), new RegExp(problem, 'g'))).toBe(1);
-    expect(stdout()).toContain('1 definition problems');
+  });
+
+  test.each([
+    ['guarded', 'the strategy "guarded" is now "assisted"'],
+    [
+      'automatic',
+      'the strategy "automatic" was removed, the strategies are "assisted" and "manual"',
+    ],
+  ])(
+    'check validate refuses the old strategy %s, naming the word to write, once',
+    async (strategy, reason) => {
+      local.config = missingConfig;
+      await expect(
+        validateSecurityChecks([writeStrategy(strategy)], local)
+      ).resolves.toBe(1);
+      expect(count(stderr(), new RegExp(reason, 'g'))).toBe(1);
+      expect(stdout()).toContain('1 definition problems');
+    }
+  );
+
+  test('the key allowCustomAutomatic of the configuration is not read', async () => {
+    const status = jest.spyOn(frodo.security.checks, 'status');
+    try {
+      const config = join(work, 'config.json');
+      writeFileSync(config, JSON.stringify({ allowCustomAutomatic: true }));
+      await expect(statusSecurityChecks({ ...local, config })).resolves.toBe(
+        true
+      );
+      expect(status).toHaveBeenCalledTimes(1);
+      expect(status.mock.calls[0][0]).not.toHaveProperty(
+        'allowCustomAutomatic'
+      );
+    } finally {
+      status.mockRestore();
+    }
   });
 
   test('check validate says a definition that was not loaded once', async () => {
     local.config = missingConfig;
-    const layer = writeLayer({ allowAutomatic: true });
+    const layer = writeLayer();
     await expect(
       validateSecurityChecks([layer], {
         ...local,
@@ -4854,7 +4932,7 @@ describe('the verbs that read only local files say each thing once', () => {
   });
 
   test('check status warns about a custom layer, unless the configuration silences the warning', async () => {
-    const layer = writeLayer({ allowAutomatic: true });
+    const layer = writeLayer();
     await expect(
       statusSecurityChecks({
         ...local,
@@ -5640,7 +5718,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
 describe('the evidence, the steps, the guides and the check of a description', () => {
   const singleLevel = () =>
     writeDescribedLayer((check) => {
-      check.mitigation = [guardedLevel()];
+      check.mitigation = [assistedLevel()];
     });
 
   const describeWith = async (shape, columns) => {
@@ -6564,8 +6642,8 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
     ).resolves.toBe(1);
     expect(stdout()).toBe(
       [
-        'Security scan: /alpha',
-        '  Profile nist, evaluated ' + new Date().toISOString().slice(0, 10),
+        'Security scan: /alpha, evaluated ' +
+          new Date().toISOString().slice(0, 10),
         '  Outcome: 1 finding(s), 1 new, 0 reopened, 0 resolved',
         '  Coverage: 3 checks run, 0 not loaded, 0 not applicable, 0 sources unreadable',
         'Journey issues a session without a gate or a subject (journey.session-not-gated-no-subject) — 1 finding',
@@ -6719,7 +6797,9 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
         scanJourneys([journey([`${'n'.repeat(70)}[PageNode]outcome`])])
       );
       const realm = '/al\\x0apha\\x1b[2K\\u{202e}';
-      expect(lines()[0]).toBe(`Security scan: ${realm}`);
+      expect(lines()[0]).toBe(
+        `Security scan: ${realm}, evaluated ${new Date().toISOString().slice(0, 10)}`
+      );
       expect(lines().filter((line) => line.includes('<connection> '))).toEqual([
         expect.stringMatching(/^ {4}Whole path: /),
         expect.stringMatching(/^ {2}Describe: /),

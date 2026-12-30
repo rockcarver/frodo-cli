@@ -43,21 +43,23 @@ export default function setup() {
       'The config folder is the one given with -C. Without -C it is the working directory (-D),\n' +
         'so a pipeline that keeps the config files where it exports to needs no option.\n\n' +
         'The following entities read a config file from the config folder to know what to export:\n' +
+        '- agents\n' +
         '- authz-policies\n' +
-        '- oauth2-agents\n' +
+        '- oauth-clients\n' +
         '- saml\n' +
         '- service-objects\n\n' +
-        'authz-policies, oauth2-agents and saml need no config file: when the config\n' +
-        'folder has authz-policies.json, oauth2-agents.json or saml.json, the file\n' +
-        'selects what is exported; when it does not, everything is exported, for the\n' +
-        'realm that was given or for every realm. The command "pull oauth2-agents" is\n' +
-        'deprecated, but its step here still pulls both the OAuth2 clients ("pull\n' +
-        'oauth-clients") and the other agents ("pull agents"). service-objects cannot export\n' +
-        'anything without its file: it is skipped with a warning when\n' +
-        'service-objects.json is not in the config folder, and the others are still\n' +
-        'exported. A config file that exists but cannot be read is a failed step. A\n' +
-        'config folder that does not exist is said once: service-objects is skipped\n' +
-        'and the other three are exported in full.\n\n' +
+        'agents, authz-policies, oauth-clients and saml need no config file: when the\n' +
+        'config folder has agents.json, authz-policies.json, oauth-clients.json or\n' +
+        'saml.json, the file selects what is exported; when it does not, everything is\n' +
+        'exported, for the realm that was given or for every realm. A realm that is\n' +
+        'given limits the entries of a file, too. agents and oauth-clients also read the\n' +
+        'file of the deprecated "pull oauth2-agents", oauth2-agents.json, when their own\n' +
+        'is not there; with both, the old one is not read for that step, and a warning\n' +
+        'says so. service-objects cannot export anything without its file: it is skipped\n' +
+        'with a warning when service-objects.json is not in the config folder, and the\n' +
+        'others are still exported. A config file that exists but cannot be read is a\n' +
+        'failed step. A config folder that does not exist is said once: service-objects\n' +
+        'is skipped and the other four are exported in full.\n\n' +
         'oauth-cimd-profiles, oauth-issuers and oauth-software-publishers need no\n' +
         'config file. If the config folder has an oauth-cimd-profiles.json, an\n' +
         'oauth-issuers.json or an oauth-software-publishers.json, its overrides are\n' +

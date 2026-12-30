@@ -52,8 +52,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
-const experimental = (command) =>
-  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
 
 /** The requests of a login and a logout: what a run sends before and after its own work. */
 const LOGIN =
@@ -402,7 +400,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(experimental(PULL));
+              expect(stderr).toBe('');
               expect(requestsOf(started)).toEqual([get(type)]);
               expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
               // nothing else is made: no other file, no temporary file left behind
@@ -423,7 +421,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+              expect(stderr).toBe(ALIAS_NOTICE);
               expect(requestsOf(started)).toEqual([get(type)]);
               expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
             },
@@ -549,7 +547,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(experimental(PUSH));
+              expect(stderr).toBe('');
               expect(requestsOf(started)).toEqual([put(type)]);
               expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
               // the push does not change the folder
@@ -572,7 +570,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+              expect(stderr).toBe(ALIAS_NOTICE);
               expect(requestsOf(started)).toEqual([put(type)]);
               expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
             },
@@ -1026,7 +1024,7 @@ suite(
             const pushed = await push(type, started);
             expect(pushed.code).toBe(0);
             expect(pushed.stderr).toBe(
-              experimental(`frodo config push ${type.command}`)
+              ''
             );
             expect(requestsOf(started)).toEqual([get(type), put(type)]);
             expect(bodiesOf(started)).toEqual([
@@ -1108,8 +1106,8 @@ suite(
       // before: the first line of an error was the first error of the library, or another text of the command, and a push
       // of the cookie domains had no `Error processing`
       describe('the first line of an error says what was being exported or imported', () => {
-        /** The lines of a failed run, without the line that says that the feature is experimental. */
-        const linesOf = (stderr) => stderr.split('\n').slice(1);
+        /** The lines of a failed run. */
+        const linesOf = (stderr) => stderr.split('\n');
         const PUSH_HEADER = `Error importing ${type.label}`;
 
         it(
@@ -1213,7 +1211,7 @@ suite(
             expect(code).toBe(0);
             expect(stdout).toBe('');
             expect(stderr).toBe(
-              experimental(`frodo config pull ${type.command}`)
+              ''
             );
             expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
             expect(fs.statSync(fileOf(type)).mode & 0o777).toBe(0o444);
@@ -1570,8 +1568,7 @@ suite(
           expect(code).toBe(0);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          const warnings = lines.slice(1, -1);
+          const warnings = lines.slice(0, -1);
           expect(warnings.length).toBeGreaterThan(0);
           for (const line of warnings) {
             expect(line).toMatch(replacedLine('rsFilter.clientSecret'));
@@ -1608,9 +1605,8 @@ suite(
           expect(code).toBe(1);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toMatch(numberLine());
-          expect(lines.slice(2)).toEqual(['']);
+          expect(lines[0]).toMatch(numberLine());
+          expect(lines.slice(1)).toEqual(['']);
           if (leak !== undefined) expect(stderr).not.toContain(leak);
           expect(requestsOf(started)).toEqual([get(authentication)]);
           // no file and no folder
@@ -1644,7 +1640,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
+          expect(stderr).toBe('');
           const written = JSON.parse(
             fs.readFileSync(fileOf(authentication), 'utf8')
           );
@@ -1688,7 +1684,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr.split('\n')[1]).toMatch(replacedLine(place));
+          expect(stderr.split('\n')[0]).toMatch(replacedLine(place));
           expect(stderr).not.toContain(MARKER);
           expect(
             fs.readFileSync(fileOf(authentication), 'utf8')
@@ -1709,7 +1705,7 @@ suite(
           const { code, stderr } = await pull(authentication, started);
 
           expect(code).toBe(1);
-          expect(stderr.split('\n')[1]).toMatch(
+          expect(stderr.split('\n')[0]).toMatch(
             numberLine('rsFilter.policy.password')
           );
           expect(fs.readdirSync(work)).toEqual([]);

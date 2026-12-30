@@ -92,6 +92,8 @@ export interface SecurityOptions extends SecurityCatalogueOptions {
   /** The realm to look at. Without one (or with the default that stands for none), every realm is. */
   realm?: string;
   skipped?: boolean;
+  /** `-l, --long`: a list command prints its table, not only the ids. */
+  long?: boolean;
   allowFailures?: boolean;
   references?: boolean;
   /** The day of `--as-of`: the risks and the acceptances are read as they are then, and nothing is written. */
@@ -120,7 +122,6 @@ export function scanArguments(
     policy: local.policy,
     profile: local.profile,
     asOf: options.asOf,
-    allowCustomAutomatic: local.allowCustomAutomatic,
     checks: options.checks,
     families: options.families,
     readSource: options.readSource,
@@ -324,6 +325,18 @@ async function saveBaseline(
   return file;
 }
 
+/**
+ * A value of a definition as text. An id comes from what a layer of a person declares: the library loads a check only
+ * with a text, and this keeps any other value, an object with a member `toString` included, from ending a command.
+ */
+function valueText(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return JSON.stringify(value);
+  }
+}
+
 function printCatalogueWarnings(
   catalogue: Pick<
     SecurityScanReport['catalogue'],
@@ -356,7 +369,7 @@ function printCatalogueWarnings(
   }
   for (const entry of catalogue.notLoaded) {
     printMessage(
-      `WARNING ${entry.scope} not loaded ${entry.id}: ${entry.reason}`,
+      `WARNING ${entry.scope} not loaded ${valueText(entry.id)}: ${entry.reason}`,
       'warn'
     );
   }
@@ -377,13 +390,13 @@ function printProfileNotes(
   const asked = (id: string) => only === undefined || id === only;
   for (const entry of profile.lowered.filter((entry) => asked(entry.check)))
     printMessage(
-      `WARNING profile ${profile.id} lowers check ${oneLine(entry.check)} to ${entry.risk} on ${entry.on}, where nist gives ${entry.nist}`,
+      `WARNING profile ${profile.id} lowers check ${oneLine(valueText(entry.check))} to ${entry.risk} on ${entry.on}, where nist gives ${entry.nist}`,
       'warn'
     );
   const notRun = profile.notRun.filter(asked);
   if (notRun.length)
     printMessage(
-      `WARNING profile ${profile.id} does not run: ${notRun.map(oneLine).join(', ')}`,
+      `WARNING profile ${profile.id} does not run: ${notRun.map((id) => oneLine(valueText(id))).join(', ')}`,
       'warn'
     );
 }
@@ -532,7 +545,6 @@ function componentsWithoutRealm(
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     // the checks that the scan runs, selected as the library selects them
@@ -976,19 +988,43 @@ function printGoneRecords(records: SecurityScanReport['gone']): void {
   for (const record of records) printMessage(`  ${goneLine(record)}`, 'data');
 }
 
+/** The line that names the profile of an output; the default profile is not named. */
+function printProfileName(profile: string, indent = ''): void {
+  if (profile !== DefaultSecurityProfileId)
+    printMessage(`${indent}Profile: ${oneLine(profile)}`, 'data');
+}
+
 /**
- * The days on which findings of a report rise, the next one first, and how to see them as they will be then.
+ * The days on which findings of a report rise, the next one first, and how to see them as they will be then. Only
+ * checks of cryptography follow dates. The dates of the default profile are those of a standard, which its title
+ * names; another profile has dates of its own, so no standard is named then.
  */
-function printUpcoming(report: SecurityScanReport): void {
+function printDeadlines(report: SecurityScanReport): void {
   const steps = report.upcoming;
   if (!steps.length) return;
-  const next = steps[0].on;
-  for (const step of steps)
-    printMessage(
-      `  ${step.on === next ? 'Next' : 'Later'}: ${step.findings} ${step.findings === 1 ? 'finding rises' : 'findings rise'} to ${step.risk} on ${step.on}`,
-      'data'
+  const standard =
+    report.profile.id === DefaultSecurityProfileId
+      ? ` (${report.profile.title.replace(/ transition dates$/, '')})`
+      : '';
+  // "55 findings become medium on <day>, high on <day>" speaks of the same findings twice: only when the second
+  // count is the first one again and no finding first rises on the second day
+  const sameAgain =
+    steps.length === 2 &&
+    steps[0].findings === steps[1].findings &&
+    !report.findings.some(
+      (finding) => finding.schedule?.next?.on === steps[1].on
     );
-  if (!report.preview) printMessage(`  Preview: --as-of ${next}`, 'data');
+  const deadlines = steps.map((step, index) => {
+    const deadline = `${step.risk} on ${step.on}`;
+    if (index && sameAgain) return deadline;
+    return `${step.findings} ${step.findings === 1 ? 'finding becomes' : 'findings become'} ${deadline}`;
+  });
+  printMessage(
+    `  Cryptography deadlines${standard}: ${deadlines.join(', ')}`,
+    'data'
+  );
+  if (!report.preview)
+    printMessage(`  Preview: --as-of ${steps[0].on}`, 'data');
 }
 
 /**
@@ -1004,13 +1040,12 @@ function printScanReport(
   const path = oneLine(report.environment.realms.join(', '));
   const inRealm = !isNoRealmReport(report);
   printMessage(
-    c.realmHeading(`Security scan: ${inRealm ? path : noRealmTitle(report)}`),
+    c.realmHeading(
+      `Security scan: ${inRealm ? path : noRealmTitle(report)}, evaluated ${report.evaluatedOn}${report.preview ? ' (a preview: nothing is written)' : ''}`
+    ),
     'data'
   );
-  printMessage(
-    `  Profile ${report.profile.id}, evaluated ${report.evaluatedOn}${report.preview ? ' (a preview: nothing is written)' : ''}`,
-    'data'
-  );
+  printProfileName(report.profile.id, '  ');
   printMessage(
     `  Outcome: ${report.summary.total} finding(s), ${comparisonCounts((status) => report.summary.byStatus[status])}`,
     'data'
@@ -1056,7 +1091,7 @@ function printScanReport(
       'data'
     );
   }
-  printUpcoming(report);
+  printDeadlines(report);
 
   const groups = new Map<string, SecurityComparedFinding[]>();
   for (const finding of report.findings) {
@@ -1313,7 +1348,6 @@ export async function overRealms<Answer extends RealmAnswer>(
       policy: local.policy,
       profile: local.profile,
       asOf: options.asOf,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
   } catch (error) {
@@ -1463,7 +1497,6 @@ function unknownSelection(
     const loaded = frodo.security.checks.load({
       layers: local.layers,
       policy: local.policy,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     const knownIds = new Set([
@@ -1849,7 +1882,7 @@ function planSections(finding: SecurityFinding): DocumentPart[] {
   const levels = showsLevels(plans);
   return plans.map((plan) => {
     const rows: Rows = [['Summary', plan.summary]];
-    if (levels) rows.push(['Strategy', plan.strategy]);
+    if (levels) rows.push(['Mitigation', plan.strategy]);
     if (plan.steps.length)
       rows.push([
         'Steps',
@@ -1877,7 +1910,7 @@ function entrySections(entries: SecurityMitigationEntry[]): DocumentPart[] {
   return entries.map((entry) => {
     const rows: Rows = [['Summary', entry.summary]];
     if (levels) {
-      rows.push(['Strategy', entry.strategy]);
+      rows.push(['Mitigation', entry.strategy]);
       if (entry.preconditions?.length)
         rows.push([
           'Preconditions',
@@ -2418,7 +2451,6 @@ export async function findInRealm(
     policy: local.policy,
     profile: local.profile,
     asOf: options.asOf,
-    allowCustomAutomatic: local.allowCustomAutomatic,
     versions: runtimeVersions(options),
     readSource: options.readSource,
     listers: options.listers,
@@ -2517,7 +2549,36 @@ export async function describeSecurityFinding(
   }
 }
 
-/** List loaded security checks without contacting a tenant. */
+/**
+ * The ids of a list of checks, each once; with `skipped` those of the checks that were not loaded too. A definition
+ * that was not loaded may give no id (none, a number, or the `(no id)` of the library), which is said on stderr.
+ */
+function printCheckIds(
+  loaded: {
+    checks: SecurityCheck[];
+    notLoaded: SecurityScanReport['catalogue']['notLoaded'];
+  },
+  skipped: boolean | undefined
+): void {
+  const ids = loaded.checks.map((check) => oneLine(valueText(check.id)));
+  // an entry of the scope `mitigation` is about a check that was loaded
+  for (const entry of skipped ? loaded.notLoaded : []) {
+    if (entry.scope !== 'check') continue;
+    const id = typeof entry.id === 'string' ? oneLine(entry.id) : '';
+    if (id && id !== '(no id)') ids.push(id);
+    else
+      printMessage(
+        `WARNING a check of ${oneLine(entry.layer)} that was not loaded has no id and is not listed`,
+        'warn'
+      );
+  }
+  for (const id of new Set(ids)) printMessage(id, 'data');
+}
+
+/**
+ * List loaded security checks without contacting a tenant: their ids, one to a line, or with `long` their table.
+ * What the profile lowers or does not run, and what was not loaded, is warned about in both.
+ */
 export async function listSecurityChecks(
   options: SecurityOptions
 ): Promise<boolean> {
@@ -2530,10 +2591,12 @@ export async function listSecurityChecks(
       printMessage(JSON.stringify(loaded, null, 2), 'data');
       return true;
     }
-    printMessage(
-      `Profile ${loaded.profile.id}, evaluated ${loaded.evaluatedOn}`,
-      'data'
-    );
+    if (!options.long) {
+      printCheckIds(loaded, options.skipped);
+      return true;
+    }
+    printProfileName(loaded.profile.id);
+    printMessage(`Evaluated: ${loaded.evaluatedOn}`, 'data');
     const table = createTable([
       'Name',
       'Id',
@@ -2541,7 +2604,7 @@ export async function listSecurityChecks(
       'Risk',
       'Next risk',
       'Origin',
-      'Strategy',
+      'Mitigation',
       'Min lib',
     ]);
     for (const check of loaded.checks) {
@@ -2678,7 +2741,6 @@ export async function validateSecurityChecks(
           layers,
           policy: local.policy,
           profile: entry?.document as SecurityProfile | undefined,
-          allowCustomAutomatic: true,
           versions: runtimeVersions(options),
         })
       );
@@ -2727,17 +2789,14 @@ export async function statusSecurityChecks(
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     if (options.json) printMessage(JSON.stringify(status, null, 2), 'data');
     else {
       printMessage(`Catalogue: ${status.version}`, 'data');
       printMessage(`Tool: ${JSON.stringify(status.versions)}`, 'data');
-      printMessage(
-        `Profile: ${status.profile.id}, evaluated ${status.evaluatedOn}`,
-        'data'
-      );
+      printProfileName(status.profile.id);
+      printMessage(`Evaluated: ${status.evaluatedOn}`, 'data');
       for (const layer of status.layers) {
         printMessage(
           `${layer.name} (${layer.origin}): ${layer.checks}/${layer.declared} checks; sha256 ${layer.sha256}`,

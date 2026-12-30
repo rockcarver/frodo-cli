@@ -77,7 +77,7 @@ const dependenciesOf = (dependencies: boolean): ('journeys' | 'scripts')[] =>
   dependencies ? ['journeys', 'scripts'] : [];
 
 // The words of the library that the commands read. The library gives a finding of a pull and an outcome of a push a message and an
-// id and no code, and the words are not a promise of the library (the functions are experimental), so each is pinned by a row of
+// id and no code, and the words are not a promise of the library, so each is pinned by a row of
 // `ConfigManagerJourneysFakeTenant.test.js` that runs the real library: a reworded message turns that row red.
 
 /** The `unreadable` finding of a realm that was read and has no journey with the id that was named (its id ends with `/<id>`). */

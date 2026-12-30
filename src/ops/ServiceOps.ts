@@ -7,6 +7,7 @@ import {
   type ServiceImportOptions,
 } from '@rockcarver/frodo-lib';
 import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import {
@@ -403,6 +404,7 @@ export async function importServicesFromFiles(
     for (const file of serviceFiles) {
       let importData: ServiceExportInterface;
       try {
+        refuseImportLinkOut(getFilePath(file));
         importData = JSON.parse(
           fs.readFileSync(getFilePath(file), 'utf8')
         ) as ServiceExportInterface;

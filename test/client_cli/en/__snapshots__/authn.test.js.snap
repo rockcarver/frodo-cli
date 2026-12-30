@@ -19,8 +19,8 @@ Commands:
   describe          Describe authentication settings.
   export            Export authentication settings.
   import            Import authentication settings.
-  reset             [Cloud-only] Reset the authentication settings of a realm to
-                    their default.
+  reset             [Experimental] [Cloud-only] Reset the authentication
+                    settings of a realm to their default.
 
 Utilities:
   help              display help for command

@@ -2,7 +2,7 @@
 
 How to run frodo in a pipeline against PingOne Advanced Identity Cloud: log in, never wait for an answer, keep secrets out of the repository, and push in the right order.
 
-Every `frodo config pull`, `push`, `migrate` and `promote` command is experimental: names, options, output and files can change in any release. Pin one exact version, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
+From 5.0.0, a minor or patch release does not break the `frodo config pull`, `push`, `migrate` and `promote` commands or `frodo dcc`, except to fix a defect. Pin one exact version all the same, and read [MIGRATION.md](../MIGRATION.md) before you move to another.
 
 ## The delivery chain
 
@@ -42,7 +42,7 @@ Set these variables for the job. No connection profile and no password are neede
 
 Without `FRODO_NO_CACHE`, frodo keeps its tokens, encrypted, below `~/.frodo`, and the steps of a job share one login.
 
-The first argument of a command is the host. `FRODO_HOST` stands in for it, but a realm can only follow a host: `frodo config pull all -D config "$FRODO_HOST" alpha`. Without a realm, `pull` and `push` work on every realm.
+The first argument of a command is the host. `FRODO_HOST` stands in for it, but a realm can only follow a host: `frodo config pull all -D config "$FRODO_HOST" alpha`. Without a realm, `pull` and `push` work on every realm. With a realm, or `FRODO_REALM`, they read and write that realm only, also when a config file of a `pull` lists other realms; a command whose files belong to no realm, such as `push cors`, is not limited by it.
 
 ### Scopes
 
@@ -68,7 +68,8 @@ Grant the `:*` scopes. With these variables frodo asks for the full scope of eac
 Commands that delete, restart or promote ask first. Without a terminal they refuse, unless you pass `-y, --yes`. Among them:
 
 - `config promote run`, `dry-run` and `rollback`
-- `config push connector-mappings`, and `push all-static`, when the tenant holds connector mappings that the tree lacks (`--dry-run` lists them)
+- a push or an import that would delete something of a list that it replaces as a whole ([which ones](#deletions-and-differences); `--dry-run` shows what would go)
+- `iga workflow import` and `config import`, when the import of workflows would remove request form assignments
 - `config push secrets --prune` and `config push restart`
 - `config delete`, and the `delete` commands that delete many objects
 - `esv apply`, when it finds updates to apply: it restarts services
@@ -93,7 +94,7 @@ realms/<realm>/
   services/, themes/, ...
 ```
 
-`config pull all` pulls every type except `telemetry` and `iga-workflows`, which have commands of their own. A few types are pulled from a list that you write, such as `service-objects.json`, and are skipped without it (`-C` names its folder).
+`config pull all` pulls every type except `telemetry` and `iga-workflows`, which have commands of their own. A few types are pulled from a list that you write, such as `service-objects.json`, and are skipped without it (`-C` names its folder). The steps `agents` and `oauth-clients` take `agents.json` and `oauth-clients.json` from that folder to choose what they pull; without them they pull everything, and they read the older `oauth2-agents.json` when their own file is absent.
 
 ### Applications
 
@@ -103,10 +104,16 @@ realms/<realm>/
 
 A pull adds and overwrites files. It does not remove the file of an object that is gone from the tenant; only `pull journeys --clean` removes stale journeys and nodes. To see what is gone, pull into an empty folder (copy `frodo-config-manager.json` into it first) and compare the two. Files keep some server data, such as `_rev` and the `lastModifiedDate` of a script, so two environments differ in more than their configuration.
 
-A push writes what the tree holds and does not delete an object because the tree lacks it, with two exceptions:
+A push writes what the tree holds and does not delete an object because the tree lacks it, with these exceptions. Each replaces a configuration that holds a list, so what the tree lacks of the list is deleted:
 
-- `push managed-objects` without `-i`, also as a step of `push all-static`, replaces the managed configuration. A type that the tree lacks is deleted, without a question.
-- `push connector-mappings` without `-i` (also a step of `push all-static`) replaces the sync configuration, after the confirmation above.
+- `push managed-objects` without `-i`: managed object types.
+- `push connector-mappings` without `-i`: connector mappings.
+- `push kba`: security questions.
+- `push terms-and-conditions`: versions of the terms and conditions.
+- `push connector-servers`: remote connector servers, clients and their groups.
+- `push org-privileges`: the privilege assignments and privileges that a file lacks.
+
+Each is also a step of `push all-static`. `push raw` does the same with a file of one of these configurations, or of `ui/themerealm` (themes), and `idm import`, `idm schema object import` and `config import` with what they import. All of them ask first when the tenant holds something that would be deleted, as [above](#exit-codes-and-confirmations).
 
 ### Static and dynamic configuration
 
@@ -131,6 +138,7 @@ The files of `variables` and `secrets` hold a variable for each value: give the 
 - A confidential client gets `"userpassword": "${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}"`, for example `${APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET}` for `matrix-client` in realm `alpha`. Give the value to each push.
 - A client with a secret label identifier needs no value when it signs in with `client_secret_basic` or `client_secret_post` and signs and encrypts nothing with its secret. The file has no `userpassword`, and a push sends `null`. Map `am.applications.oauth2.client.<identifier>.secret` to an ESV secret in each environment. When no secret store of the realm maps it, the push warns and still exits with `0`, and a new client has no secret.
 - A client that signs in with a key or a certificate gets no variable.
+- `config push oauth-clients -i <client id>` pushes one client, of a single realm.
 - Do not put `&{esv.name}` in `userpassword`. A client is dynamic configuration, and frodo sends the text as it is.
 
 ### SAML providers
@@ -325,7 +333,7 @@ $ frodo config promote run --full --yes
 
 With DCC you change the static configuration of an environment that otherwise takes no direct changes, without a promotion. You open a session, push, and then apply the session or abort it. `frodo dcc session` runs the session (`state`, `init`, `apply`, `abort`); the changes are made with `config push`. Ping's public references are the [API reference](https://apidocs.id.forgerock.io/), which names the scopes, and its sample tool [fr-config-manager](https://github.com/ForgeRock/fr-config-manager/tree/main/packages/fr-config-push), which has the same four session commands. Ask Ping Identity how to get DCC for an environment.
 
-A session lives beside the environment. A request with the header `X-Configuration-Type: mutable` sees and changes the session's copy of the configuration. A request without it sees what the environment serves, which changes only at `apply`.
+A session lives beside the environment. A request with the header `X-Configuration-Type: mutable`, which `--dcc` sends, sees and changes the session's copy of the configuration. A request without it sees what the environment serves, which changes only at `apply`.
 
 ### DCC beside promotion
 
@@ -336,7 +344,7 @@ A session lives beside the environment. A request with the header `X-Configurati
 
 - **Static configuration.** Dynamic configuration and ESVs you change in every environment without a session.
 - **An environment that takes no direct changes to static configuration** ([UAT, staging and production](https://docs.pingidentity.com/pingoneaic/tenants/environments.html#comparison-of-environment-characteristics)) and has DCC, which is the environment feature `customer-controlled-config`. `frodo feature list --source cloud -l` shows it.
-- Outside a session such an environment refuses a push, with exit code `1`: it says `this environment is immutable`, or, with the header of step 3, `a mutable session has not been initialised`.
+- Outside a session such an environment refuses a push, with exit code `1`: it says `this environment is immutable`, or, with `--dcc`, `a mutable session has not been initialised`.
 - Elsewhere frodo sends nothing to the session: `init`, `apply` and `abort` say why and exit with `1`, and `state` says why and exits with `0`. In a development or sandbox environment, push without a session.
 
 ### Scopes for DCC
@@ -348,31 +356,33 @@ A session lives beside the environment. A request with the header `X-Configurati
 ### The steps of a change
 
 1. **Check that no session is open.** `frodo dcc session state` then shows `Status: NO_SESSION` or `Status: SESSION_APPLIED`. Stop otherwise: one session is open at a time and the session commands take no session id, so `apply` and `abort` would act on somebody else's session.
-2. **Start a session** with `frodo dcc session init`. While one is open it fails with `a configuration session is already in progress` and exit code `1`. It returns while the tenant may still be initializing and has no `--wait`: read `state` until it says `SESSION_INITIALISED`.
-3. **Push** with `FRODO_CONFIGURATION_HEADER_OVERRIDES` set to `{"X-Configuration-Type":"mutable"}`. frodo does not add this header by itself; fr-config-manager sends it with `--direct-control`. Without it the environment refuses the push, in a session too: it says `this environment is immutable`. Set it for static configuration only. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs.
-4. **Verify.** A push exits with `1` when an item fails, and a pull with the header returns what the session holds. So remove the pushed folder from the checkout, pull it again with the same header and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
-5. **Apply** with `frodo dcc session apply --wait`, or **abort** with `frodo dcc session abort`.
+2. **Start a session** with `frodo dcc session init --wait`, which returns when the session is ready (`SESSION_INITIALISED`). While one is open it fails with `a configuration session is already in progress` and exit code `1`.
+3. **Push** with `--dcc`, which sends the header with every request to static configuration and with no other request. frodo does not add this header by itself: it sends it only when you pass `--dcc`, and it does not look for a session; fr-config-manager sends it with `--direct-control`. Without it the environment refuses the push, in a session too: it says `this environment is immutable`. Push the types that you change: `push all-static` [replaces more](#deletions-and-differences) than a fix needs. For a single fix, `--dcc` works the same with `journey import`, `script import` and the other commands.
+4. **Verify.** A push exits with `1` when an item fails, and a pull with `--dcc` returns what the session holds. So remove the pushed folder from the checkout, pull it again with `--dcc` and run `git diff --exit-code` on it: it fails when the tenant lacks a file of the tree or holds it differently. It needs a tree as `pull` writes it.
+5. **Apply** with `frodo dcc session apply --wait`, which copies the session's configuration into the environment and restarts it, or **abort** with `frodo dcc session abort --wait`.
 6. **Never leave a session open.** When a step fails or the job is cancelled, abort: that discards the session's changes, and the environment never served them. If a runner is lost before it can, look with `state` and abort by hand.
 
 ### Waiting and exit codes
 
-| Command        | `0`                                                                        | `1`                                           |
-| -------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| `state`        | It said what the session does, whatever that is, or why DCC does not apply | The state could not be read                   |
-| `init`         | The session is being initialized, or is initialized                        | A session is open already, or anything else   |
-| `apply`        | The session is being applied: the tenant took the request, no more         | The apply did not start                       |
-| `apply --wait` | The session is applied, or ended before frodo saw it applied               | The apply did not start or did not go through |
-| `abort`        | The session is being aborted, or there is none                             | Anything else                                 |
+| Command        | `0`                                                                        | `1`                                                                  |
+| -------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `state`        | It said what the session does, whatever that is, or why DCC does not apply | The state could not be read                                          |
+| `init`         | The session is being initialized, or is initialized                        | A session is open already, or anything else                          |
+| `init --wait`  | The session is initialized                                                 | It was not initialized, or the wait timed out                        |
+| `apply`        | The session is being applied: the tenant took the request, no more         | The apply did not start                                              |
+| `apply --wait` | The session is applied                                                     | The apply did not start or did not go through, or the wait timed out |
+| `abort`        | The session is being aborted, or the tenant answers `NO_SESSION`           | Anything else                                                        |
+| `abort --wait` | The session has ended, or the tenant answers `NO_SESSION`                  | The session did not end, or the wait timed out                       |
 
-- The statuses are `NO_SESSION`, `SESSION_INITIALISING`, `SESSION_INITIALISED`, `SESSION_APPLYING`, `SESSION_APPLIED` and `SESSION_ABORTING`.
-- `apply --wait` reads the status every 10 seconds, prints it and has no timeout, so give the step one. It only reads: stopping it does not stop the apply.
-- `abort` has no `--wait`. Read `state` until it shows `NO_SESSION`. After an apply it shows `SESSION_APPLIED`.
+- frodo reads these statuses: `NO_SESSION`, `SESSION_INITIALISE_REQUESTED`, `SESSION_INITIALISING`, `SESSION_INITIALISED`, `MUTABLE_COMMIT_*`, `MUTABLE_RESTART_*`, `USERSTORE_COMMIT_*`, `SESSION_APPLY_REQUESTED`, `SESSION_APPLYING`, `SESSION_APPLIED`, `SESSION_ABORT_REQUESTED`, `SESSION_ABORT_PROGRESSING`, `SESSION_ABORTING`, `MISSING_ESV` and `ERROR`. `frodo dcc session state -h` says what each means. At `MISSING_ESV` and `ERROR` the command says what to do next and prints what else the tenant sent.
+- `--wait` reads the status every 10 seconds and prints it. It gives up with exit code `1` after 2700 seconds (45 minutes), or after `--timeout <seconds>`. It only reads: a timeout, or stopping the command, does not stop the tenant. With `--json` it prints the last state that it read. A read that fails ends the wait; `--retry network` tries it again first.
+- After an apply `state` shows `SESSION_APPLIED`, after an abort `NO_SESSION`.
 - In a check with email templates, `init` took about 3 minutes, `apply` 8 to 9 and `abort` about 2.
-- `--json` does not yet print valid JSON for a session, so take the status from the sentence.
+- With `--json`, `state`, `init`, `apply` and `abort` print the state as JSON instead of the sentence, for example `{ "percentComplete": 100, "status": "NO_SESSION" }`.
 
 ### A GitHub Actions example for DCC
 
-It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone.
+It changes the email templates of an environment to those of the committed tree `config/`. Name the types that you change in `Push and verify`. A job whose `init` is refused aborts nothing, so it leaves the other session alone. It aborts only a session that it can read as initializing, open or failed; any other, and one that it cannot read, it leaves to you.
 
 ```yaml
 name: Change configuration with DCC
@@ -403,33 +413,30 @@ jobs:
       - run: npm install --global @rockcarver/frodo-cli@5.0.0
       - name: Check that no session is open
         run: |
-          frodo dcc session state 2>&1 | tee state.txt
+          frodo dcc session state --retry network 2>&1 | tee state.txt
           grep -qE 'Status: (NO_SESSION|SESSION_APPLIED)' state.txt
-      - name: Start a session
+      - name: Start a session and wait until it is ready
         id: session
-        run: frodo dcc session init
-      - name: Wait until it is ready
         run: |
-          for attempt in $(seq 90); do
-            frodo dcc session state 2>&1 | tee state.txt
-            grep -q 'Status: SESSION_INITIALISED' state.txt && exit 0
-            sleep 10
-          done
-          exit 1
+          set -o pipefail
+          frodo dcc session init --wait --timeout 900 --retry network 2>&1 | tee init.txt
       - name: Push and verify
-        env:
-          FRODO_CONFIGURATION_HEADER_OVERRIDES: '{"X-Configuration-Type":"mutable"}'
         run: |
-          frodo config push email-templates -D config
+          frodo config push email-templates --dcc -D config
           rm -r config/email-templates
-          frodo config pull email-templates -D config
+          frodo config pull email-templates --dcc -D config
           git diff --exit-code -- config/email-templates
       - name: Apply
-        timeout-minutes: 60
-        run: frodo dcc session apply --wait
+        run: frodo dcc session apply --wait --timeout 1800 --retry network
       - name: Abort a session that was not applied
-        if: (failure() || cancelled()) && steps.session.outcome != 'skipped' && steps.session.outcome != 'failure'
+        if: (failure() || cancelled()) && steps.session.outcome != 'skipped'
         run: |
-          frodo dcc session state 2>&1 | tee state.txt
-          grep -qE 'Status: (NO_SESSION|SESSION_APPLIED|SESSION_APPLYING|SESSION_ABORTING)' state.txt || frodo dcc session abort
+          # a start that failed or was cancelled: go on only if the tenant took the request of this job, which init --wait prints
+          if [ '${{ steps.session.outcome }}' != success ]; then
+            grep -q '^Status: ' init.txt || exit 0
+          fi
+          frodo dcc session state --retry network 2>&1 | tee state.txt
+          if grep -qE 'Status: (SESSION_INITIALIS|ERROR|MISSING_ESV)' state.txt; then
+            frodo dcc session abort --wait --retry network
+          fi
 ```

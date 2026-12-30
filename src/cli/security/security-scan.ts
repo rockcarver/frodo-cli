@@ -11,6 +11,7 @@ import {
 } from '../FrodoCommand';
 import {
   asOfOption,
+  policyOption,
   profileOption,
   realmOnlyOption,
 } from './SecurityCommandOptions.js';
@@ -79,7 +80,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--families <name...>',
-        'Run only the named check families, by the codes that security check list shows, such as JRN for journeys, OA2 for OAuth 2.0 or FED for federation (SAML).'
+        'Run only the named check families, by the codes that security check list -l shows, such as JRN for journeys, OA2 for OAuth 2.0 or FED for federation (SAML).'
       )
     )
     .addOption(
@@ -87,7 +88,7 @@ export default function setup() {
         false
       )
     )
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
@@ -95,12 +96,6 @@ export default function setup() {
       new Option(
         '--strict-catalogue',
         'Exit 2 when any definition is not loaded.'
-      ).default(false)
-    )
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
       ).default(false)
     )
     .addOption(
@@ -125,7 +120,11 @@ export default function setup() {
           `  $ frodo security scan --profile ${s.securityProfileId} --as-of ${s.securityAsOf} ${s.connId}\n`
         ) +
         `  Run only the checks of keys, certificates and federation:\n` +
-        c.command(`  $ frodo security scan ${s.connId} --families KEY FED\n`)
+        c.command(`  $ frodo security scan ${s.connId} --families KEY FED\n`) +
+        `  Scan with your own limits, from a policy file:\n` +
+        c.command(
+          `  $ frodo security scan --policy ${s.securityPolicyFile} ${s.connId}\n`
+        )
     )
     .addHelpText('after', workflowHelp)
     .action(async (host, realm, user, password, options, command) => {

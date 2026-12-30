@@ -34,9 +34,8 @@ const {
 const SECRETS_FOLDER = 'esvs/secrets';
 
 // The words of the library that these commands read: a finding of a pull and the outcome of a push hold a message and an id and
-// no code that tells these two cases from the others, and the words are not a promise of the library (the functions are
-// experimental), so rows of `ConfigManagerSecretsFakeTenant.test.js` that run the real library pin them: a reworded message
-// turns such a row red.
+// no code that tells these two cases from the others, and the words are not a promise of the library, so rows of
+// `ConfigManagerSecretsFakeTenant.test.js` that run the real library pin them: a reworded message turns such a row red.
 /** The finding of a pull of one secret for an id that the list of the tenant does not hold. */
 const NOT_IN_THE_LIST = 'the list holds no secret with this id';
 /** The error of the outcome of a push that was given an id, found no file that holds it, and found no file that failed. */

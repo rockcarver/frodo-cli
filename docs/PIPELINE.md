@@ -16,7 +16,7 @@ flowchart TD
     PR["PR to main<br/>or push to main"] --> CH["Detect code changes<br/>(skips tests for docs-only PRs)"]
     CH -->|"guidance files, no code"| G["Validate guidance<br/>(decision records, skills, rule files, Record Keeper kit, Dependabot policy)"]
     PR --> B["Build<br/>(version bump, dist bundle)<br/>required check"]
-    B --> T["Test (26, 1) to (26, 4)<br/>(the Jest suites, four shards in parallel)"]
+    B --> T["Test (26, 1) to (26, 6)<br/>(the Jest suites, six shards in parallel)"]
     B --> X["Cross-Platform Tests<br/>(credential file permissions)"]
     T --> TG["Test gate<br/>required check"]
     B --> TR["Test (lockfile refresh)<br/>(that branch only, no secret)"]
@@ -45,7 +45,7 @@ flowchart TD
 
 The workflow runs on:
 
-- **Pull requests to `main`** — validation only: Build, the Jest suites (four
+- **Pull requests to `main`** — validation only: Build, the Jest suites (six
   shards in parallel), cross-platform tests, and the linux-x64 binary build (it needs no secrets,
   so PRs exercise the whole binary path). Release jobs are skipped.
 - **Pushes to `main`** — the same validation, plus the Live Tenant Smoke
@@ -110,8 +110,12 @@ otherwise stays where it is until something else moves it.
 
 - `package.json` is not changed and nothing is forced, so the exact pin of
   `@rockcarver/frodo-lib` stays. A version that came to `main` within the last 7
-  days is left as it is, so that it is not moved back. A new version that is
-  younger than 7 days fails the run.
+  days is not updated by name and is never moved back. A new version that is
+  younger than 7 days is never proposed. npm exempts a held package from the age
+  limit by name, so it can take a young version where it resolves that name
+  anew. The script then runs npm again with the limit applied to that package.
+  The run fails when a young version is left, or when a held version would be
+  moved back or dropped.
 - The branch is pushed and the pull request opened with `FRODO_CI_PAT`, because
   what `GITHUB_TOKEN` pushes starts no checks. The token needs
   `Contents` and `Pull requests` (read and write). Only the job that runs no
@@ -353,12 +357,12 @@ titles and descriptions of what merged.
 
 ### Test
 
-- **Test (26, 1) to Test (26, 4)**: the full jest suite (about 1,300 suites,
-  25,000 tests and 11,500 snapshots in December 2026) on Node 26 — the version
+- **Test (26, 1) to Test (26, 6)**: the full jest suite (about 1,600 suites,
+  32,000 tests and 18,000 snapshots on 29 December 2026) on Node 26 — the version
   the shipped SEA binary embeds, and the only one the CLI supports (engines
   ≥26 since #741). frodo-lib keeps the full 22/24/26 matrix in its own
-  pipeline. The suites are split over **four shards**, one runner each, all
-  four in parallel; inside a runner Jest runs its suites in parallel workers
+  pipeline. The suites are split over **six shards**, one runner each, all
+  six in parallel; inside a runner Jest runs its suites in parallel workers
   (one fewer than the cores). Uses Python 3.11 for the PTY-based shell tests.
   Every shard builds the freshly built SEA binary itself (about 15 seconds, pinned
   via `tools/with-frodo-bin.mjs`) and tests that one, not an npm install and
@@ -397,8 +401,8 @@ titles and descriptions of what merged.
 
 #### The shards of the Test job
 
-- **How many.** `SHARDS: 4` is the one number, in the workflow's `env`. The
-  matrix of the job lists `shard: [1, 2, 3, 4]` by hand, because a matrix is
+- **How many.** `SHARDS: 6` is the one number, in the workflow's `env`. The
+  matrix of the job lists `shard: [1, 2, 3, 4, 5, 6]` by hand, because a matrix is
   built before any `env` exists, and the Jest step passes
   `--shard=${{ matrix.shard }}/${{ env.SHARDS }}`. A shard that no job runs
   would silently drop its share of the suites, so
@@ -411,7 +415,7 @@ titles and descriptions of what merged.
   repository setting is involved.
 - **How the suites are split.** Jest's own `--shard` cuts the list of suites,
   sorted by the hash of their path, into slices of equal *count*. A handful of
-  suites of 100 to 370 seconds (the fake-tenant and PTY suites) decides how long a
+  suites of 100 to 600 seconds (most of them fake-tenant suites) decides how long a
   shard takes, so equal counts leave one shard longer than another (a
   simulation from five runs: the slowest shard of the hash split took 11 to 28 %
   longer than one of a split by duration). `tools/TimingSequencer.cjs` (`jest.testSequencer`
@@ -423,8 +427,8 @@ titles and descriptions of what merged.
   fixture and over the real list of suites. Without `--shard` (`npm test`) the
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
-  repository root) to seconds, for the suites of 2 seconds or more (357 of
-  1,409 on 18 December 2026). It is a **hint, never a fact**: a wrong, old or
+  repository root) to seconds, for the suites of 2 seconds or more (490 of
+  1,590 on 29 December 2026). It is a **hint, never a fact**: a wrong, old or
   missing number costs balance, never correctness (a path that no longer exists
   is ignored, a file that cannot be read gives a warning and a split by file
   size). A suite that the file does not list is estimated at 1 second plus a
@@ -438,10 +442,12 @@ titles and descriptions of what merged.
   the file is. The quarter second is a choice, not a fit: it puts a large new
   suite ahead of the small ones, and it makes the printed loads (see "Reading
   the balance") larger than the suite time that a run measures. The file in
-  the repository was made by the recipe below from the Jest results of four runs
-  of `main` on 18 December 2026 (357 suites); its earlier versions, from five
-  runs of 2 to 9 December on earlier code and from eight runs of 9 and 10
-  December, listed 221 and 343 suites.
+  the repository was made by the recipe below from the Jest results of five runs
+  of 29 December 2026 (three of `main`, one of them with three of its four
+  shards, and two of pull requests; 490 suites); its earlier versions, from
+  five runs of 2 to 9 December on earlier code, from eight runs of 9 and 10
+  December and from four runs of `main` on 18 December, listed 221, 343 and 357
+  suites.
 - **Refreshing it** is done by hand for now. A tool for it,
   `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
   Use the median of **at least three runs**, never one: runners differ in
@@ -488,7 +494,7 @@ titles and descriptions of what merged.
   ```
 
   Refresh it when the slowest shard took more than 25 % longer jest time than
-  the mean of the four in each of three runs in a row (the step summaries show
+  the mean of all shards in each of three runs in a row (the step summaries show
   the jest time of every shard), or when a suite of 30 seconds or more that the
   file does not list shows up in the uploaded Jest results (a pull request that
   adds a fake-tenant or PTY suite is the usual cause); at the latest monthly.
@@ -504,13 +510,13 @@ titles and descriptions of what merged.
 - **Reading the balance.** Every shard writes one line to its step summary
   (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
   suite time (the sum of the time of its suites), and what the sequencer
-  expected of it as seconds and as a share of all shards. Four equal jest times
+  expected of it as seconds and as a share of all shards. Equal jest times
   mean a good balance. The expected seconds are the sequencer's own estimates
-  added up: the split makes the four expected loads equal by construction (they
-  print as 25.0 % each), so the line states the plan and cannot show that it
-  went wrong, and their sum is larger than the suite time that a run measures
+  added up: the split makes the expected loads equal by construction (they
+  print as 16.7 % each with six shards), so the line states the plan and cannot
+  show that it went wrong, and their sum is larger than the suite time that a run measures
   (the real suite time of a shard moves by up to 1.6 times from one runner to
-  the next). Compare the jest times of the four shards, not the expected shares.
+  the next). Compare the jest times of the shards, not the expected shares.
   The same file, `jest-shard-<n>.json`, and the sequencer's report are uploaded
   as the artifact `jest-results-node-26-shard-<n>` (14 days). The Jest file
   holds the path, status, start and end time of every suite and the title,
@@ -523,18 +529,22 @@ titles and descriptions of what merged.
   its name and its message, and `Test gate` is red. The other shards run to the
   end.
 - **A hung shard.** The `test` job has `timeout-minutes: 30`; the slowest shard
-  job in 32 jobs of eight runs took 13.1 minutes, so a healthy shard needs less
-  than half of it even on a slow runner. A shard that hangs (a PTY child that
-  keeps Jest's worker open, a test that never ends) fails when the 30 minutes
+  jobs of 27 to 29 December 2026, with four shards, took up to 24.6 minutes; a
+  run with six is expected to stay well below that. A shard that hangs (a PTY
+  child that keeps Jest's worker open, a test that never ends) fails when the 30 minutes
   are over instead of after GitHub's default of 360, the gate goes red, and the
   other shards still run to the end because `fail-fast` is `false`. "Re-run
   failed jobs" repeats that one shard. Without the limit, `Test gate` and
   `linux-x64-binary-release` wait for the whole matrix and the pull request
   cannot merge for up to six hours, and on `main` the hung run stays until the
-  next push to `main` cancels it.
-- **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
-  second of the four sets of suites that CI runs (and prints the sequencer's
-  line); the sets are balanced by time, not quarters of a list in path order.
+  next push to `main` cancels it. The limit is per job and covers every step:
+  on 29 December 2026 a release run lost a shard to it because `Checkout
+  repository` took 24.5 minutes and left the tests 5. It was the only checkout
+  of more than a minute in the `Test`, `Build` and binary jobs of 120 runs.
+  More shards do not prevent such a hang; "Re-run failed jobs" repeats it.
+- **One shard on your machine:** `npm run test:only -- --shard=2/6` runs the
+  second of the six sets of suites that CI runs (and prints the sequencer's
+  line); the sets are balanced by time, not sixths of a list in path order.
   Give it no path pattern: the pattern is applied before the split, so a
   shard of the few suites that match can be empty and Jest then says "No tests
   found" and exits 1. The split does not depend on the test mode, so the set
@@ -580,7 +590,7 @@ titles and descriptions of what merged.
   run is not a distribution, and the refresh recipe above has to be repeated as
   the suite grows. Not measured: how the concurrency limit of the organization
   (20 jobs on the Free plan, shared by all repositories) behaves when several pull requests run at
-  once (a run now holds four runners, and the four shard jobs add up to 38 to
+  once (with four shards a run held four runners, and the four shard jobs added up to 38 to
   43 minutes of runner time against 32 to 37 for the one job, so throughput at the
   limit falls by that factor); how long the balance of a refreshed file holds
   as the suite grows; any effect on flaky PTY suites of drawing four runners
@@ -594,6 +604,18 @@ titles and descriptions of what merged.
   frodo-lib run
   [48216062691](https://github.com/rockcarver/frodo-lib/actions/runs/48216062691)
   (three Node versions behind one skipped `Test`, `Test gate` green).
+- **Six shards (29 December 2026).** With four shards the slowest shard job had
+  grown to 24.6 minutes against a limit of 30, and the timings file did not list
+  suites of up to 480 seconds. The measured suite times of five runs, split over
+  the shards in a simulation, put 16 to 22 % more on the slowest of four shards
+  than on the mean with the old file, and 1 to 5 % with the refreshed one. Six
+  shards with the refreshed file put 1 to 5 % more on the slowest (4 to 9 % with
+  a file that did not see the run it was judged on), and that shard holds about
+  2,100 to 2,400 suite seconds where the slowest of four held 3,600 to 4,100.
+  These are simulated figures, not run times: the shard times of real runs are
+  in the pull request that made the change. A run now holds six test runners of
+  the organization's 20 concurrent jobs, and every shard adds its own set-up (a
+  checkout, `npm ci`, the binary).
 
 ### Test gate
 
@@ -763,9 +785,10 @@ After a successful release + npm publish, the `homebrew-formula-update` job
 regenerates the Homebrew tap formulas (`frodo-cli` and `frodo-cli-next`) and
 pushes them to `rockcarver/homebrew-frodo-cli` (via the org-wide
 `FRODO_CI_PAT` PAT — the same fine-grained token (Contents: read/write on
-`frodo-cli`, `frodo-lib`, `homebrew-frodo-cli`, stored as an organization
-secret with selected-repository visibility) that the Release jobs use to
-push their release commits).
+`frodo-cli`, `frodo-lib`, `homebrew-frodo-cli`, and Pull requests: read/write
+for the [lockfile refresh](#lockfile-refresh-scheduled), stored as an
+organization secret with selected-repository visibility) that the Release jobs
+use to push their release commits).
 
 The formulas install **prebuilt release binaries** (not source builds):
 each formula carries per-OS/arch `url` + `sha256` blocks pointing at the
@@ -776,9 +799,19 @@ Node.js toolchain needed. Both formulas are regenerated on every release
 from `tools/update-homebrew-formula.mjs`, which downloads each zip to
 compute its sha256 (the same bytes brew will download, so the pin is
 verified twice) and skips the tap commit if nothing changed. The stable and
-next formulas differ only in their install-time collision guard (stable
+next formulas differ in their install-time collision guard (stable
 refuses to clobber an installed `frodo-cli-next` pre-release and vice
-versa) — both install a binary named `frodo`.
+versa; both install a binary named `frodo`) and in their version lines.
+
+Homebrew orders `5.0.0-49` after `5.0.0`, and `frodo-cli-next` gets the stable
+releases too, so its users would never be upgraded to a final release. In that
+formula the generator therefore writes the release `X.Y.Z-N` as
+`version "X.Y.Z-pre.N"` (a stable release stays `X.Y.Z`). Tags, asset names,
+checksums and `frodo -v` keep `X.Y.Z-N`. The formula also says
+`version_scheme 1`, so that an install of an `X.Y.Z-N` is upgraded although
+`X.Y.Z-pre.M` orders before it. Homebrew needs that line in every later
+`frodo-cli-next` formula: never remove or lower it
+(`test/unit/HomebrewFormula.test.js`). The stable formula has neither.
 
 ## Shipped dependencies (scheduled)
 

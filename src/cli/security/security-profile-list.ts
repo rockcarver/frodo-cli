@@ -17,6 +17,9 @@ export default function setup() {
   program
     .summary(DESCRIPTION)
     .description(securityDescription(DESCRIPTION, 'profile list'))
+    .addOption(
+      new Option('-l, --long', 'Long with all fields.').default(false, 'false')
+    )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
@@ -24,8 +27,10 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  List the profiles:\n` +
+        `  List the ids of the profiles:\n` +
         c.command(`  $ frodo security profile list\n`) +
+        `  List them with their titles and which one is in force:\n` +
+        c.command(`  $ frodo security profile list -l\n`) +
         `  List them as JSON, knowing the checks of a customer layer:\n` +
         c.command(
           `  $ frodo security profile list --catalogue ${s.securityCatalogueFile} --json\n`

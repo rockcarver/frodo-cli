@@ -220,7 +220,6 @@ function writeSettings(
     profile: local.profile,
     layers: local.layers,
     versions: runtimeVersions(options),
-    allowCustomAutomatic: local.allowCustomAutomatic,
   };
 }
 
@@ -644,7 +643,6 @@ export async function mitigateSecurityFindings(
       layers: local.layers,
       policy: local.policy,
       profile: local.profile,
-      allowCustomAutomatic: local.allowCustomAutomatic,
       versions: runtimeVersions(options),
     });
     const params = parameters(options.param, checks);

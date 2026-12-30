@@ -19,6 +19,7 @@ export default function setup() {
 
   program
     .description('Reset the password policy of a realm to its default.')
+    .withStability('experimental')
     .addOption(
       new Option(
         '-d, --dry-run',

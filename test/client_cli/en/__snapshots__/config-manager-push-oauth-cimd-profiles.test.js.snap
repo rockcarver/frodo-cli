@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push oauth-cimd-profiles' should be expected english 1`] = `
 "Usage: frodo config push oauth-cimd-profiles [options] [host] [realm] [username] [password]
 
-[Experimental] Import CIMD profiles from the files
+Import CIMD profiles from the files
 realms/<realm>/realm-config/agents/CIMDProfile/<name>.json that "pull
 oauth-cimd-profiles" writes, from the working directory (-D). A profile that
 does not exist is created and one that does is replaced by exactly what the file

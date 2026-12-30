@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'frodo dcc session' should be expected english 1`] = `
 "Usage: frodo dcc session [options] [command]
 
-[Preview] [Cloud-only] Manage direct configuration sessions.
+[Cloud-only] Manage direct configuration sessions.
 
 Deployment: Cloud-only
 
@@ -18,17 +18,20 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  abort             [Preview] [Cloud-only] Abort a direct configuration session.
-  apply             [Preview] [Cloud-only] Apply configuration and end a direct
+  abort             [Cloud-only] Abort a direct configuration session.
+  apply             [Cloud-only] Apply configuration and end a direct
                     configuration session.
-  init              [Preview] [Cloud-only] Initialize a direct configuration
+  init              [Cloud-only] Initialize a direct configuration session.
+  state             [Cloud-only] Retrieve the state of the direct configuration
                     session.
-  state             [Preview] [Cloud-only] Retrieve the state of the direct
-                    configuration session.
 
 Utilities:
   help              display help for command
 
 
-Run without a sub-command to enter interactive mode."
+Run without a sub-command to enter interactive mode.
+To read and change static configuration in an open session, add --dcc to a
+command, for example 'frodo journey import --dcc'.
+
+"
 `;

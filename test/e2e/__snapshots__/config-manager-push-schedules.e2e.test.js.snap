@@ -4,7 +4,6 @@ exports[`frodo config-manager push schedules "frodo config-manager push schedule
 
 exports[`frodo config-manager push schedules "frodo config-manager push schedules -D test/e2e/exports/fr-config-manager/forgeops -m forgeops": should import the schedules into forgeops" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
 "
 `;
 
@@ -12,7 +11,6 @@ exports[`frodo config-manager push schedules "frodo config-manager push schedule
 
 exports[`frodo config-manager push schedules "frodo config-manager push schedules -f ~Groovy -D test/e2e/exports/fr-config-manager/forgeops -m forgeops": should import a specific schedule by name into forgeops" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
 "
 `;
 
@@ -20,6 +18,5 @@ exports[`frodo config-manager push schedules "frodo config-manager push schedule
 
 exports[`frodo config-manager push schedules "frodo config-manager push schedules -n taskscan_activate -D test/e2e/exports/fr-config-manager/forgeops -m forgeops": should import a specific schedule by name into forgeops" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
 "
 `;

@@ -39,6 +39,8 @@ const { getFilePath } = frodo.utils;
 
 export interface SecurityProfileOptions extends SecurityCatalogueOptions {
   json?: boolean;
+  /** `-l, --long`: the list prints its table, not only the ids. */
+  long?: boolean;
 }
 
 /** A profile as the two commands show it. */
@@ -145,7 +147,6 @@ export function securityProfileEntries(
         profile: (entry.origin === 'frodo'
           ? entry.id
           : entry.document) as SecurityProfileInput,
-        allowCustomAutomatic: local.allowCustomAutomatic,
         versions: runtimeVersions(options),
       }).profile;
     } catch (error) {
@@ -181,11 +182,17 @@ export async function listSecurityProfiles(
     const entries = securityProfileEntries(options);
     for (const entry of entries.filter((entry) => entry.problem))
       printMessage(
-        `WARNING profile ${text(entry.id ?? entry.file)} cannot be used: ${neutralise(entry.problem)}`,
+        `WARNING profile ${text(entry.id?.trim() || entry.file)} cannot be used: ${neutralise(entry.problem)}`,
         'warn'
       );
     if (options.json) {
       printMessage(JSON.stringify(entries.map(profileJson), null, 2), 'data');
+      return true;
+    }
+    if (!options.long) {
+      // each id once; a file without an id names no profile, and the warning above names the file
+      const ids = entries.map((entry) => neutralise(entry.id ?? '').trim());
+      for (const id of new Set(ids.filter(Boolean))) printMessage(id, 'data');
       return true;
     }
     const files = entries.some((entry) => entry.file);

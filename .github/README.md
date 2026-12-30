@@ -97,6 +97,31 @@ the same console as a local browser page behind a one-time sign-in link.
 
 See [The frodo JS shell](../docs/SHELL.md) for the full guide.
 
+### Direct Configuration Control
+
+On an Identity Cloud environment that has Direct Configuration Control, open a
+session, work in it with `--dcc`, then apply or abort it:
+
+```console
+frodo dcc session init <host>
+frodo dcc session state <host>                       # until the session is initialized
+frodo journey import --dcc -i Login -f Login.journey.json <host>
+frodo config push all-static --dcc -y -D ./config <host>
+frodo dcc session apply <host>
+```
+
+With `--dcc`, frodo sends the header `X-Configuration-Type: mutable` with every
+request to static configuration, reads and writes, and with no other request. A
+read with `--dcc` shows the session's copy of the configuration; a read without
+it shows what the environment serves, which changes when the session is applied.
+The header goes to AM global configuration, realm scripts and realm
+configuration (not agents, OAuth2 clients, SAML providers or circles of trust),
+custom node types, and IDM configuration and schema. The option works with every
+command of an Identity Cloud tenant, so a fix can be made with `journey import`
+or `script import` as well as with a pipeline. Frodo never adds the header by
+itself: it does not look for an open session, and the option is not saved as a
+default.
+
 ### Based on Frodo Library 5.x
 
 [Frodo Library 5.x](https://github.com/rockcarver/frodo-lib?tab=readme-ov-file#frodo-library-5x---rockcarverfrodo-lib)
@@ -258,6 +283,23 @@ which sub-commands each family offers.
 
 **Key:** ✅ = the command offers that sub-operation · **Del** delete · **Des** describe · **Exp** export · **Imp** import · **Lst** list · **Other** = operations beyond those five (create, set, apply, rename, publish, version, ...) · `[Cloud-only]` runs only against Identity Cloud.
 
+A settings type has a `reset` command that returns it to its default. Those commands are experimental:
+
+| Command                            | Since | Description                                                                                  |
+| :--------------------------------- | :---: | :------------------------------------------------------------------------------------------- |
+| `frodo admin cookie-domain reset`  | 5.0.0 | [Experimental] [Cloud-only] Reset the cookie domains of the tenant to their default.         |
+| `frodo admin csp reset`            | 5.0.0 | [Experimental] [Cloud-only] Reset the content security policies to their default.            |
+| `frodo authn reset`                | 5.0.0 | [Experimental] [Cloud-only] Reset the authentication settings of a realm to their default.   |
+| `frodo email provider reset`       | 5.0.0 | [Experimental] [Cloud-only] Reset the email provider configuration to its default.           |
+| `frodo idm access-config reset`    | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM REST access rules to their default.                |
+| `frodo idm audit reset`            | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM audit configuration to its default.                |
+| `frodo idm authentication reset`   | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM authentication configuration to its default.       |
+| `frodo idm kba reset`              | 5.0.0 | [Experimental] [Cloud-only] Reset the knowledge-based authentication settings to their default. |
+| `frodo idm org-privilege reset`    | 5.0.0 | [Experimental] [Cloud-only] Reset the organization privileges of a realm to their default.   |
+| `frodo idm password-policy reset`  | 5.0.0 | [Experimental] [Cloud-only] Reset the password policy of a realm to its default.             |
+| `frodo idm ui-config reset`        | 5.0.0 | [Experimental] [Cloud-only] Reset the configuration of the hosted UI to its default.         |
+| `frodo service cors reset`         | 5.0.0 | [Experimental] Reset the IDM CORS filter to its default values.                              |
+
 ### Journey reference validation
 
 `frodo journey validate` checks journeys in the selected tenant, export file, or
@@ -346,15 +388,18 @@ aborted) in one step. The promotion of Advanced Identity Cloud itself
 | Command                |  Since  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :--------------------- | :-----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frodo config`         | `2.0.0` | Manage configuration. `export` and `import` (above) work on a JSON export; `pull`, `push`, `migrate` and `promote` work on one file per object, optimized for CI/CD pipelines (format compatible with fr-config-manager). `frodo config-manager` is the old name of the group. |
-| &emsp;`pull`           | `4.0.0` | [Experimental] Export cloud configuration using fr-config-manager, by object type: access-config, aiagents, all, all-static, audit, authn, authz-policies, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, oauth2-agents, org-privileges, password-policy, raw, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, terms-and-conditions, themes, ui-config, variables.                    |
-| &emsp;`push`           | `4.0.0` | [Experimental] Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, aiagents, audit, authn, connectors, cookie-domains, email-provider, email-templates, endpoints, internal-roles, kba, locales, managed-objects, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, schedules, service-objects, terms-and-conditions, themes, ui-config.                                                                                                                                               |
-| &emsp;`migrate`        | `5.0.0` | [Experimental] Move a tree of files to a newer layout (`migrate apps`). |
-| &emsp;`promote`        | `5.0.0` | [Experimental] [Cloud-only] Promote configuration between Advanced Identity Cloud environments: lock-status, lock, unlock, status, report, run, dry-run and rollback. |
-| `frodo dcc session`    |  4.0.0  | [Cloud-only] [Preview] Manage direct configuration sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| &emsp;`abort`          |  4.0.0  | [Cloud-only] [Preview] Abort a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| &emsp;`apply`          |  4.0.0  | [Cloud-only] [Preview] Apply configuration and end a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| &emsp;`init`           |  4.0.0  | [Cloud-only] [Preview] Initialize a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| &emsp;`state`          |  4.0.0  | [Preview] Retrieve the state of the direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| &emsp;`pull`           | `4.0.0` | Export cloud configuration using fr-config-manager, by object type: access-config, aiagents, all, all-static, audit, authn, authz-policies, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, oauth2-agents, org-privileges, password-policy, raw, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, terms-and-conditions, themes, ui-config, variables.                    |
+| &emsp;`push`           | `4.0.0` | Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, aiagents, audit, authn, connectors, cookie-domains, email-provider, email-templates, endpoints, internal-roles, kba, locales, managed-objects, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, schedules, service-objects, terms-and-conditions, themes, ui-config.                                                                                                                                               |
+| &emsp;`migrate`        | `5.0.0` | Move a tree of files to a newer layout (`migrate apps`). |
+| &emsp;`promote`        | `5.0.0` | [Cloud-only] Promote configuration between Advanced Identity Cloud environments: lock-status, lock, unlock, status, report, run, dry-run and rollback. |
+| &emsp;`delete`         | `5.0.0` | [Experimental] Delete the whole configuration of a tenant (`--all`). Not listed in the help yet. |
+| &emsp;`preset`         | `5.0.0` | [Experimental] Write and check the presets of `config delete` and `config reset`. Not listed in the help yet. |
+| &emsp;`reset`          | `5.0.0` | [Experimental] [Cloud-only] Return the settings of a tenant to their default and delete nothing (`--all`). |
+| `frodo dcc session`    |  4.0.0  | [Cloud-only] Manage direct configuration sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| &emsp;`abort`          |  4.0.0  | [Cloud-only] Abort a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| &emsp;`apply`          |  4.0.0  | [Cloud-only] Apply configuration and end a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| &emsp;`init`           |  4.0.0  | [Cloud-only] Initialize a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| &emsp;`state`          |  4.0.0  | Retrieve the state of the direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 **Key:** `[Cloud-only]` runs only against Identity Cloud.
 
@@ -546,13 +591,17 @@ Or vice-versa.
 
 To upgrade to latest frodo
 
+Homebrew shows a prerelease of `frodo-cli-next` with `pre.` before its number
+(release `5.0.0-2` is `5.0.0-pre.2`), so that it orders before the final
+`5.0.0`. `frodo -v` and the release page say `5.0.0-2`.
+
 ```console
 $ brew upgrade frodo-cli-next
 ==> Upgrading 1 outdated package:
-rockcarver/frodo-cli/frodo-cli-next 5.0.0-1 -> 5.0.0-2
+rockcarver/frodo-cli/frodo-cli-next 5.0.0-pre.1 -> 5.0.0-pre.2
 ==> Downloading https://github.com/rockcarver/frodo-cli/releases/download/v5.0.0-2/frodo-macos-arm64-5.0.0-2.zip
 ==> Upgrading frodo-cli-next
-  5.0.0-1 -> 5.0.0-2
+  5.0.0-pre.1 -> 5.0.0-pre.2
 ```
 
 ### NPM package
@@ -949,7 +998,7 @@ If you are a maintainer of this repository, please refer to the [pipeline and re
   `[Classic-only]`/`[ForgeOps-only]`) instead of separate `(Cloud-only)`
   sub-sections, so every group stays alphabetical. The README tables use the
   same badge notation. Stability badges still render first
-  (`[Preview] [Cloud-only] ...`).
+  (`[Experimental] [Cloud-only] ...`).
 - Removed the legacy command aliases in 5.0.0: `logs`, `connection`,
   `connections`, `details`, `ig`, `policyset`, and
   `direct-configuration-control` (the former complete inventory of

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull themes' should be expected english 1`] = `
 "Usage: frodo config pull themes [options] [host] [realm] [username] [password]
 
-[Experimental] Export themes.
+Export themes.
 
 Arguments:
   host                     AM base URL, e.g.: https://cdk.iam.example.com/am. To

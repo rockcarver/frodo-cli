@@ -599,24 +599,31 @@ describe('the old words of the planned renames (cli#1264)', () => {
       }
     );
 
-    // the experimental label sits on the four verb groups, so export and import keep being stable
-    it('config export and config import stay stable (no label); the four verb groups and every leaf under them are experimental or deprecated', () => {
+    // no label on the four verbs: only the deprecated `oauth2-agents` pair under pull and push carries one
+    it('config export, config import, the four verb groups and every leaf under them carry no stability label, but the deprecated pair', () => {
       const config = groups.find((group) => group.name() === 'config');
+      // the description paragraph of a page, where the label of the command sits (options carry labels of their own)
+      const description = (command) => renderHelp(command).split('\n\n')[1];
+      const label = /^\[(Experimental|Preview|Deprecated)\]/;
       for (const verb of ['export', 'import']) {
         const command = config.commands.find((c) => c.name() === verb);
-        expect(renderHelp(command)).not.toMatch(
-          /\[(Experimental|Deprecated)\]/
-        );
+        expect(description(command)).not.toMatch(label);
       }
+      const deprecated = [];
       for (const verb of ['pull', 'push', 'migrate', 'promote']) {
         const group = config.commands.find((c) => c.name() === verb);
-        expect(renderHelp(group)).toMatch(/\[Experimental\]/);
+        expect(description(group)).not.toMatch(label);
         for (const leaf of allCommands(group).filter(
           (c) => c.commands.length === 0
         )) {
-          expect(renderHelp(leaf)).toMatch(/\[(Experimental|Deprecated)\]/);
+          const found = label.exec(description(leaf));
+          if (found) deprecated.push(`${fullName(leaf)}: ${found[1]}`);
         }
       }
+      expect(deprecated.sort()).toEqual([
+        'frodo config pull oauth2-agents: Deprecated',
+        'frodo config push oauth2-agents: Deprecated',
+      ]);
     });
   });
 
@@ -735,19 +742,20 @@ describe('the old words of the planned renames (cli#1264)', () => {
       }
     );
 
-    it('config-manager pull all keeps one step named oauth2-agents and none named after the new commands, so a pipeline and pull all still pull the OAuth2 clients and the other agents', async () => {
+    it('config-manager pull all has one step for each of the two commands, agents then oauth-clients, and none of the deprecated name', async () => {
       const { deploymentMapAll } =
         await import('../../src/ops/configManager/FrConfigAllOps.ts');
       for (const steps of Object.values(deploymentMapAll)) {
         const names = steps.map((step) => step.name);
-        expect(names.filter((name) => name === 'oauth2-agents')).toHaveLength(
-          1
+        expect(names.indexOf('oauth-clients')).toBe(
+          names.indexOf('agents') + 1
         );
-        expect(names).not.toContain('oauth-clients');
-        expect(names).not.toContain('agents');
+        expect(names).toContain('agents');
+        expect(names).not.toContain('oauth2-agents');
       }
-      // the step is named after a pull command, which is the deprecated one
-      expect(leafOf('config-manager', 'pull', 'oauth2-agents')).toBeDefined();
+      // each step is named after a pull command
+      expect(leafOf('config-manager', 'pull', 'agents')).toBeDefined();
+      expect(leafOf('config-manager', 'pull', 'oauth-clients')).toBeDefined();
     });
   });
 

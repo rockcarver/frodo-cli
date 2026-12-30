@@ -204,13 +204,10 @@ const ROWS = [
         },
       },
     },
-    // the note before the question says where the publishers go
-    plan: [
-      'Software publishers are skipped: delete them with frodo oauth publisher delete.',
-    ],
-    question: 'Delete all agents except the software publishers?',
-    warning:
-      'This permanently deletes all agents except the software publishers from',
+    // the library lists no software publisher with the agents
+    plan: ['Dry run: Deleting agent: zion-web'],
+    question: 'Delete all agents?',
+    warning: 'This permanently deletes all agents from',
     tenantWide: false,
   },
 ];

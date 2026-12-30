@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push oauth-issuers' should be expected english 1`] = `
 "Usage: frodo config push oauth-issuers [options] [host] [realm] [username] [password]
 
-[Experimental] Import OAuth2 trusted JWT issuers from the files
+Import OAuth2 trusted JWT issuers from the files
 realms/<realm>/realm-config/agents/TrustedJwtIssuer/<name>.json that "pull
 oauth-issuers" writes, from the working directory (-D). An issuer that does not
 exist is created and one that does is replaced by the file. When the server

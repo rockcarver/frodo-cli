@@ -64,6 +64,8 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   verboseMessage,
+  // the gate of `config import` that the command makes prints errors
+  printError: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { positive: (text) => text, command: (text) => text },
@@ -215,10 +217,12 @@ describe('CLI import validation option wiring', () => {
         file: 'config.json',
         validate: validateJourneys,
       });
+      // the last argument is what is asked before the import sends anything (-y, -d)
       expect(importEverythingFromFile).toHaveBeenLastCalledWith(
         'config.json',
         expect.objectContaining({ validateJourneys }),
-        undefined
+        undefined,
+        expect.any(Function)
       );
 
       await invoke(setupConfigImport(), {
@@ -227,7 +231,8 @@ describe('CLI import validation option wiring', () => {
       });
       expect(importEverythingFromFiles).toHaveBeenLastCalledWith(
         expect.objectContaining({ validateJourneys }),
-        undefined
+        undefined,
+        expect.any(Function)
       );
 
       await invoke(setupConfigImport(), {
@@ -237,7 +242,8 @@ describe('CLI import validation option wiring', () => {
       expect(importEntityfromFile).toHaveBeenLastCalledWith(
         'journey.json',
         undefined,
-        expect.objectContaining({ validateJourneys })
+        expect.objectContaining({ validateJourneys }),
+        expect.any(Function)
       );
     }
   );
@@ -251,7 +257,8 @@ describe('CLI import validation option wiring', () => {
     expect(importEverythingFromFile).toHaveBeenLastCalledWith(
       'config.json',
       expect.anything(),
-      true
+      true,
+      expect.any(Function)
     );
 
     await invoke(setupConfigImport(), {
@@ -260,7 +267,8 @@ describe('CLI import validation option wiring', () => {
     });
     expect(importEverythingFromFiles).toHaveBeenLastCalledWith(
       expect.anything(),
-      true
+      true,
+      expect.any(Function)
     );
   });
 

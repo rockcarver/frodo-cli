@@ -44,8 +44,6 @@ Arguments:
   password                   Password.
 
 Options:
-  --allow-custom-automatic   Enable explicitly declared custom automatic
-                             mitigation plans. (default: false)
   --allow-failures           Report operations that fail, but still exit with
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
@@ -64,7 +62,7 @@ Options:
                              (choices: "critical", "high", "medium", "low",
                              "review", "info", default: "high")
   --families <name...>       Run only the named check families, by the codes
-                             that security check list shows, such as JRN for
+                             that security check list -l shows, such as JRN for
                              journeys, OA2 for OAuth 2.0 or FED for federation
                              (SAML).
   --json                     Output in JSON format: an array with the report of
@@ -72,7 +70,11 @@ Options:
                              when a realm is named. A run that scanned no realm
                              holds [], whatever stopped it.
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
-  --policy <file>            Policy override JSON file.
+  --policy <file>            Policy override JSON file with only the values that
+                             differ, in the sections session, password and
+                             crypto. Order: defaults, profile, this file.
+                             Default: .frodo/security-scan/policy.json, if it
+                             exists.
   --profile <name|file>      Security profile: the id of a bundled profile
                              (nist, pqc-strict), the id of a profile in
                              .frodo/security-scan/profiles, or a profile file.

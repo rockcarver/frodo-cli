@@ -2,8 +2,7 @@
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads a set that it names twice once, and a set that the realm does not hold fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/nobody-set': it could not be read from the tenant (HTTP 404)
+  "stderr": "authorization policies 'alpha/policy-sets/nobody-set': it could not be read from the tenant (HTTP 404)
 ✖ Finished exporting policy sets with errors.
 1 of 2 objects failed:
   - alpha/policy-sets/nobody-set: it could not be read from the tenant (HTTP 404)",
@@ -34,15 +33,14 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names; the realm argument is not used: what the command printed 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names; the realm argument is not used: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file reads the listed sets, without a list, realms and sets in the order of their names: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
@@ -80,8 +78,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that holds no list of names for a realm fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies: the selection is not an object that holds a list of policy set names for each realm
+  "stderr": "authorization policies: the selection is not an object that holds a list of policy set names for each realm
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -102,8 +99,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that is not there fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Error exporting policy sets
+  "stderr": "Error exporting policy sets
 Error reading file nobody.json
   ENOENT: no such file or directory, open 'nobody.json'",
   "stdout": "",
@@ -123,8 +119,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that is not there fails before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Error exporting policy sets
+  "stderr": "Error exporting policy sets
 Error reading file nobody.json
   ENOENT: no such file or directory, open 'nobody.json'",
   "stdout": "",
@@ -144,8 +139,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file that names no realm pulls nothing and sends nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -165,8 +159,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file with a set name .. or a realm that is a path fails without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies '../bravo': it is not the name of a realm: a request is never sent for it
+  "stderr": "authorization policies '../bravo': it is not the name of a realm: a request is never sent for it
 authorization policies 'alpha/policy-sets/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Finished exporting policy sets with errors.
 2 of 2 objects failed:
@@ -191,8 +184,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --config-file with a text instead of a list is refused without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies: the selection is not an object that holds a list of policy set names for each realm
+  "stderr": "authorization policies: the selection is not an object that holds a list of policy set names for each realm
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -213,8 +205,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set name that is not one name fails without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -233,8 +224,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that cannot be read fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a-set': it could not be read from the tenant (HTTP 500)
+  "stderr": "authorization policies 'alpha/policy-sets/a-set': it could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 1 object failed:
   - alpha/policy-sets/a-set: it could not be read from the tenant (HTTP 500)",
@@ -257,8 +247,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that the realm does not hold fails after the read by its name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/nobody-set': it could not be read from the tenant (HTTP 404)
+  "stderr": "authorization policies 'alpha/policy-sets/nobody-set': it could not be read from the tenant (HTTP 404)
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -279,8 +268,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set that the realm does not hold fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/nobody-set': it could not be read from the tenant (HTTP 404)
+  "stderr": "authorization policies 'alpha/policy-sets/nobody-set': it could not be read from the tenant (HTTP 404)
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -301,8 +289,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id of a set whose policies cannot be listed fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a-set': its policies could not be read from the tenant (HTTP 500)
+  "stderr": "authorization policies 'alpha/policy-sets/a-set': its policies could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 2 objects failed:
   - alpha/policy-sets/a-set: its policies could not be read from the tenant (HTTP 500)",
@@ -332,8 +319,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id reads that set by its name, with its policies and their resource types only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -374,8 +360,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id that goes out of the folder is refused without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/../../outside': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "authorization policies 'alpha/policy-sets/../../outside': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -394,8 +379,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: --set-id without a realm on a tenant with two realms fails after the realm list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Error: for a named policy set, specify a single realm",
+  "stderr": "Error: for a named policy set, specify a single realm",
   "stdout": "",
 }
 `;
@@ -415,7 +399,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i finds the policy in the list of the realm and writes it, its set and its resource type only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -458,8 +442,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy that names no policy set fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Policy 'lone' of realm 'alpha' cannot be pulled: it names no policy set.",
+  "stderr": "Policy 'lone' of realm 'alpha' cannot be pulled: it names no policy set.",
   "stdout": "",
 }
 `;
@@ -479,8 +462,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy that the realm does not hold fails and writes nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Policy 'nobody' not found in realm 'alpha'.",
+  "stderr": "Policy 'nobody' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -500,8 +482,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose name differs only in case from one that sorts first fails and names both: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/zion-allow': its file is the file of another object (the name is kept by 'alpha/policies/Zion-allow')
+  "stderr": "authorization policies 'alpha/policies/zion-allow': its file is the file of another object (the name is kept by 'alpha/policies/Zion-allow')
 1 of 1 object failed:
   - alpha/policies/zion-allow: its file is the file of another object",
   "stdout": "",
@@ -526,8 +507,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type cannot be written to a file fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/resource-types/rt-url': it has no name that a file can have
+  "stderr": "authorization policies 'alpha/resource-types/rt-url': it has no name that a file can have
 1 of 3 objects failed:
   - alpha/resource-types/rt-url: it has no name that a file can have",
   "stdout": "",
@@ -565,8 +545,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose resource type shares its file name with a type that sorts first fails and names both: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/resource-types/rt-zed': its file is the file of another object (the name is kept by 'alpha/resource-types/rt-url')
+  "stderr": "authorization policies 'alpha/resource-types/rt-zed': its file is the file of another object (the name is kept by 'alpha/resource-types/rt-url')
 1 of 3 objects failed:
   - alpha/resource-types/rt-zed: its file is the file of another object",
   "stdout": "",
@@ -605,8 +584,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose set name cannot name a folder fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+  "stderr": "authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -626,8 +604,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of a policy whose set name cannot name a folder fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+  "stderr": "authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -647,8 +624,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i of an id with a control character that the realm does not hold says it written out: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Policy 'no\\u001bbody' not found in realm 'alpha'.",
+  "stderr": "Policy 'no\\u001bbody' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -668,8 +644,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i that goes out of the folder is not a policy of the realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Policy '../../outside' not found in realm 'alpha'.",
+  "stderr": "Policy '../../outside' not found in realm 'alpha'.",
   "stdout": "",
 }
 `;
@@ -689,8 +664,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i whose resource type cannot be read fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/zion-allow': its resource type could not be read from the tenant (HTTP 404)
+  "stderr": "authorization policies 'alpha/policies/zion-allow': its resource type could not be read from the tenant (HTTP 404)
 1 of 1 object failed:
   - alpha/policies/zion-allow: its resource type could not be read from the tenant (HTTP 404)",
   "stdout": "",
@@ -715,8 +689,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i whose resource type cannot be read writes nothing and fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/zion-allow': its resource type could not be read from the tenant (HTTP 404)
+  "stderr": "authorization policies 'alpha/policies/zion-allow': its resource type could not be read from the tenant (HTTP 404)
 1 of 1 object failed:
   - alpha/policies/zion-allow: its resource type could not be read from the tenant (HTTP 404)",
   "stdout": "",
@@ -741,8 +714,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i with a list of policies that cannot be read fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Error exporting the policy
+  "stderr": "Error exporting the policy
 Error reading alpha realm policies
   Network error:
     URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/policies?_queryFilter=true
@@ -769,8 +741,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i without a realm on a tenant with two realms fails after the realm list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Error: for a named policy, specify a single realm",
+  "stderr": "Error: for a named policy, specify a single realm",
   "stdout": "",
 }
 `;
@@ -790,7 +761,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i writes its policy although other policies of the set cannot be pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -833,7 +804,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: -i writes the policy of exactly that id, not one whose id starts with it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -875,8 +846,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a list of realms that cannot be read fails the command also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'realms': the list of realms could not be read (HTTP 500)
+  "stderr": "authorization policies 'realms': the list of realms could not be read (HTTP 500)
 ✖ Finished exporting policy sets with errors.",
   "stdout": "",
 }
@@ -897,8 +867,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a login that fails fails the command before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -925,8 +894,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a long policy name is shortened with a checksum, a slash in a resource type name is encoded: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -968,8 +936,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a placeholder in a text of the tenant is written escaped: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -999,8 +966,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a policy named .. fails and the other policies of its set are written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "authorization policies 'alpha/policies/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Finished exporting policy sets with errors.
 1 of 4 objects failed:
   - alpha/policies/..: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
@@ -1046,8 +1012,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a policy whose resource type cannot be read is not written; the other policies and sets are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/lost': its resource type could not be read from the tenant (HTTP 404)
+  "stderr": "authorization policies 'alpha/policies/lost': its resource type could not be read from the tenant (HTTP 404)
 ✖ Finished exporting policy sets with errors.
 1 of 6 objects failed:
   - alpha/policies/lost: its resource type could not be read from the tenant (HTTP 404)",
@@ -1106,10 +1071,46 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz pull: a realm argument limits the sets of a --config-file to that realm: what the command printed 1`] = `
+{
+  "stderr": "Only realm 'alpha' was asked for: the entries of the config file for the realm 'bravo' are not used.
+✔ Finished exporting policy sets.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz pull: a realm argument limits the sets of a --config-file to that realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/applications/a-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"a-set"",
+    "GET /json/realms/root/realms/alpha/applications/z-set",
+    "GET /json/realms/root/realms/alpha/policies?_queryFilter=applicationName+eq+"z-set"",
+  ],
+  "untouched": [
+    "sets.json",
+  ],
+  "written": {
+    "realms/alpha/authorization/policy-sets/a-set/a-set.json": "{
+  "_id": "a-set",
+  "name": "a-set"
+}
+",
+    "realms/alpha/authorization/policy-sets/z-set/z-set.json": "{
+  "_id": "z-set",
+  "name": "z-set"
+}
+",
+  },
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a realm of the tenant whose name is not a name fails and the others are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'a\\b': it is not the name of a realm: a request is never sent for it
+  "stderr": "authorization policies 'a\\b': it is not the name of a realm: a request is never sent for it
 ✖ Finished exporting policy sets with errors.
 1 of 2 objects failed:
   - a\\b: it is not the name of a realm: a request is never sent for it",
@@ -1141,8 +1142,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a realm whose sets cannot be listed is one failure and the others are pulled; --allow-failures exits 0: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha': the policy sets of the realm could not be read from the tenant (HTTP 500)
+  "stderr": "authorization policies 'alpha': the policy sets of the realm could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 2 objects failed:
   - alpha: the policy sets of the realm could not be read from the tenant (HTTP 500)
@@ -1176,8 +1176,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a resource type whose name leaves no file name fails and is not written, the policies that use it are written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/resource-types/rt-dots': it has no name that a file can have
+  "stderr": "authorization policies 'alpha/resource-types/rt-dots': it has no name that a file can have
 authorization policies 'alpha/resource-types/rt-empty': it has no name that a file can have
 ✖ Finished exporting policy sets with errors.
 2 of 5 objects failed:
@@ -1226,8 +1225,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a set named a/b or .. fails the command, a set named C:zion is written under an encoded name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "authorization policies 'alpha/policy-sets/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 authorization policies 'alpha/policy-sets/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 ✖ Finished exporting policy sets with errors.
 2 of 4 objects failed:
@@ -1268,8 +1266,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a set that cannot be read fails and nothing of it is written; other sets are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a-set': it could not be read from the tenant (HTTP 500)
+  "stderr": "authorization policies 'alpha/policy-sets/a-set': it could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 2 objects failed:
   - alpha/policy-sets/a-set: it could not be read from the tenant (HTTP 500)",
@@ -1302,8 +1299,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: a tenant without policy sets writes nothing and succeeds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -1324,8 +1320,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: each realm lists its sets and reads them in the order of their names; a resource type is read once per realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -1394,8 +1389,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: of two policy names that differ only in case the one that sorts first keeps the file and the other fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/allow': its file is the file of another object (the name is kept by 'alpha/policies/Allow')
+  "stderr": "authorization policies 'alpha/policies/allow': its file is the file of another object (the name is kept by 'alpha/policies/Allow')
 ✖ Finished exporting policy sets with errors.
 1 of 5 objects failed:
   - alpha/policies/allow: its file is the file of another object",
@@ -1448,8 +1442,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: of two resource types with one name the uuid that sorts first keeps the file and the other fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/resource-types/rt-zed': its file is the file of another object (the name is kept by 'alpha/resource-types/rt-url')
+  "stderr": "authorization policies 'alpha/resource-types/rt-zed': its file is the file of another object (the name is kept by 'alpha/resource-types/rt-url')
 ✖ Finished exporting policy sets with errors.
 1 of 5 objects failed:
   - alpha/resource-types/rt-zed: its file is the file of another object",
@@ -1503,8 +1496,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: on ForgeOps every realm is pulled, the root realm into realms/root: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -1534,8 +1526,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: policies that cannot be listed fail their set, whose file is written; other sets are pulled: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policy-sets/a-set': its policies could not be read from the tenant (HTTP 500)
+  "stderr": "authorization policies 'alpha/policy-sets/a-set': its policies could not be read from the tenant (HTTP 500)
 ✖ Finished exporting policy sets with errors.
 1 of 3 objects failed:
   - alpha/policy-sets/a-set: its policies could not be read from the tenant (HTTP 500)",
@@ -1574,8 +1565,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: policy names with a slash, a percent sign, a blank at an end, a line break or a placeholder fail and get no file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-authorization policies 'alpha/policies/ pad ': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "authorization policies 'alpha/policies/ pad ': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 authorization policies 'alpha/policies/\${name}': its id holds a placeholder opener, which an id never holds
 authorization policies 'alpha/policies/100%': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 authorization policies 'alpha/policies/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
@@ -1622,8 +1612,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: the files keep _rev and the modified properties, a set gets its name and a resource type its uuid as _id, the keys are sorted: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -1683,8 +1672,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz pull: the realm argument / pulls the root realm only, into realms/root, and reads no realm list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull authz-policies'. This feature may change without notice.
-✔ Finished exporting policy sets.",
+  "stderr": "✔ Finished exporting policy sets.",
   "stdout": "",
 }
 `;
@@ -1712,8 +1700,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push -F: each object is put without a read, a set that the tenant lacks is created after its PUT answers 404: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 1 policy sets, 1 policies, and 1 resource types.",
   "stdout": "",
 }
@@ -1766,8 +1753,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: --allow-unresolved-esv writes a policy that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 1 policy sets, 1 policies, and 0 resource types.",
   "stdout": "",
 }
@@ -1805,8 +1791,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a file in policy-sets or in realms is left alone: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 1 policy sets, 1 policies, and 2 resource types.",
   "stdout": "",
 }
@@ -1887,8 +1872,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a folder of a realm that is a link out of the working directory or to nowhere fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/resource-types
   Error listing the folder realms/alpha/authorization/resource-types
@@ -1965,8 +1949,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a login that fails fails the command before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -1997,8 +1980,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a placeholder without a value fails its file alone: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set/policies/needs-value.json
   No value found for placeholder "NOBODY_HOST"
@@ -2067,8 +2049,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy file that is not JSON fails alone, the other objects and the other realm are pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set/policies/broken.json
   Error parsing JSON from realms/alpha/authorization/policy-sets/zion-set/policies/broken.json
@@ -2140,8 +2121,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy name with a slash, a ? or a dot segment is refused without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set/policies/one.json
   The file realms/alpha/authorization/policy-sets/zion-set/policies/one.json holds a name that is not one name.
@@ -2180,8 +2160,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link inside the working directory is pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 2 policy sets, 0 policies, and 0 resource types.",
   "stdout": "",
 }
@@ -2231,8 +2210,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link out of the working directory fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set/zion-set.json
   Error reading file realms/alpha/authorization/policy-sets/zion-set/zion-set.json
@@ -2302,8 +2280,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set folder that is a link to nowhere fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set/zion-set.json
   Error reading file realms/alpha/authorization/policy-sets/zion-set/zion-set.json
@@ -2367,8 +2344,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy set name with a ? is refused without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set?x/zion-set?x.json
   The file realms/alpha/authorization/policy-sets/zion-set?x/zion-set?x.json holds a name that is not one name.
@@ -2394,8 +2370,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy that names an ESV that the tenant does not hold is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing alpha/policies/allow
   Configuration names an ESV that does not exist in this tenant: &{esv.zion.host} (id esv-zion-host).
@@ -2427,8 +2402,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a policy that names an ESV that the tenant holds is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 1 policy sets, 1 policies, and 0 resource types.",
   "stdout": "",
 }
@@ -2466,10 +2440,34 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
+exports[`config pull and push of authorization policies against a fake tenant authz push: a realm argument pushes the folder of that realm only: what the command printed 1`] = `
+{
+  "stderr": "Importing authorization policies...
+Only realm 'alpha' was asked for: the authorization policies of the realm 'bravo' are not pushed.
+✔ Imported 0 policy sets, 0 policies, and 1 resource types.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of authorization policies against a fake tenant authz push: a realm argument pushes the folder of that realm only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
+  ],
+  "untouched": [
+    "realms/alpha/authorization/resource-types/URL.json",
+    "realms/bravo/authorization/resource-types/URL.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that holds a path as %2f is refused and nothing is sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 It is not the name of a realm: a request is never sent for it.
 ✖ Imported 0 policy sets, 0 policies, and 0 resource types.
@@ -2494,8 +2492,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that is a link inside the working directory is pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 0 policy sets, 0 policies, and 2 resource types.",
   "stdout": "",
 }
@@ -2549,8 +2546,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder that is a link out of the working directory fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/bravo/authorization/resource-types
   Error listing the folder realms/bravo/authorization/resource-types
@@ -2607,8 +2603,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a realm folder without authorization files, and files that do not end in .json, send nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ⚠ Imported 0 policy sets, 0 policies, and 0 resource types.",
   "stdout": "",
 }
@@ -2630,8 +2625,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type file and a policy file that are links out of the working directory fail: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/resource-types/URL.json
   Error reading file realms/alpha/authorization/resource-types/URL.json
@@ -2682,8 +2676,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type that cannot be written stops the sets and policies of its realm, the other realm is pushed; --allow-failures exits 0: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing alpha/resource-types/rt-url
   Error importing alpha realm resource type rt-url
@@ -2752,8 +2745,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type uuid with a slash is refused without a request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/resource-types/slash.json
   The file realms/alpha/authorization/resource-types/slash.json holds a uuid that is not one name.
@@ -2779,8 +2771,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a resource type without a uuid and a policy without a name are refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/resource-types/NoUuid.json
   The file realms/alpha/authorization/resource-types/NoUuid.json holds no uuid that is a text.
@@ -2816,8 +2807,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a set and a policy that do not belong to their folder are refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/zion-set/zion-set.json
   The file realms/alpha/authorization/policy-sets/zion-set/zion-set.json holds the name of another folder than the one that it lies in.
@@ -2848,8 +2838,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a set folder without the file of the set fails that set and stops the policies of its realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/policy-sets/bare-set/bare-set.json
   The file realms/alpha/authorization/policy-sets/bare-set/bare-set.json does not exist.
@@ -2916,8 +2905,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a set that cannot be written stops the policies of its realm; the other sets are still written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing alpha/policy-sets/a-set
   Error importing alpha realm policy set a-set
@@ -2979,8 +2967,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a value with a double quote arrives as the content of its string: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 0 policy sets, 0 policies, and 1 resource types.",
   "stdout": "",
 }
@@ -3020,8 +3007,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a working directory without a realms folder fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✖ Error importing policy sets.
 No realms folder found to import policy sets from: ./realms",
   "stdout": "",
@@ -3041,8 +3027,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: a working directory without a realms folder is an error: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✖ Error importing policy sets.
 No realms folder found to import policy sets from: ./realms",
   "stdout": "",
@@ -3062,8 +3047,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: of two files with one uuid or one name the later one is refused and the later steps of the realm are not tried: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 Error importing authorization policies
 Error processing realms/alpha/authorization/resource-types/Second.json
   The file realms/alpha/authorization/resource-types/Second.json holds the same uuid as the file realms/alpha/authorization/resource-types/First.json, or one that differs from it only in case, which the server takes for one object: it is not pushed.
@@ -3122,8 +3106,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: placeholders are filled from -E, then --env-file, then the environment of the process: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 0 policy sets, 0 policies, and 1 resource types.
 Values were taken from these environment variables: THREE",
   "stdout": "",
@@ -3165,8 +3148,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: the name of a file is not read: a set with a long name and a policy and a type in files of other names are pushed by what they hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 1 policy sets, 1 policies, and 1 resource types.",
   "stdout": "",
 }
@@ -3227,36 +3209,9 @@ exports[`config pull and push of authorization policies against a fake tenant au
 }
 `;
 
-exports[`config pull and push of authorization policies against a fake tenant authz push: the realm argument is not used, every realm folder is pushed: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
-✔ Imported 0 policy sets, 0 policies, and 2 resource types.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of authorization policies against a fake tenant authz push: the realm argument is not used, every realm folder is pushed: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/resourcetypes/rt-url",
-    "GET /json/realms/root/realms/bravo/resourcetypes/rt-url",
-  ],
-  "untouched": [
-    "realms/alpha/authorization/resource-types/URL.json",
-    "realms/bravo/authorization/resource-types/URL.json",
-  ],
-  "written": {},
-}
-`;
-
 exports[`config pull and push of authorization policies against a fake tenant authz push: the realm folders in the order of their names, in each the resource types, sets, then policies, each read first, written without _rev and modified properties: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 2 policy sets, 1 policies, and 2 resource types.",
   "stdout": "",
 }
@@ -3323,8 +3278,7 @@ exports[`config pull and push of authorization policies against a fake tenant au
 
 exports[`config pull and push of authorization policies against a fake tenant authz push: what the tenant holds as it is is read and not written, and the sentence counts every pushed object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push authz-policies'. This feature may change without notice.
-Importing authorization policies...
+  "stderr": "Importing authorization policies...
 ✔ Imported 1 policy sets, 1 policies, and 1 resource types.",
   "stdout": "",
 }
