@@ -37,6 +37,7 @@ import {
 } from '../../../ops/McpServerOps.js';
 import { readOrCreateMcpServerToken } from '../../../ops/McpServerToken.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
+import { warnStoredCredentials } from '../../../ops/StoredCredentialWarning.js';
 import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
 import { markSecret } from '../../../utils/interactive/SecretOptions';
@@ -623,6 +624,7 @@ export default function setup() {
             promptHandler: cliBrowserLoginPromptHandler,
           });
           keepToTheSignIn();
+          await warnStoredCredentials();
         } else if (!(await getTokens())) {
           // the login of every command, which applies the credential that the
           // operator asked for and has said why it failed

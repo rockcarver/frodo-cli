@@ -6,10 +6,12 @@ import {
   getTokensInteractive,
   printAccessNotice,
 } from '../../ops/AuthenticateOps';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import { removeUserInfo } from '../../utils/connection/HostUserInfo';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage } from '../../utils/terminal/Console';
 import {
+  allowLocalMasterKeyOption,
   AUTHENTICATION_OPTIONS_HEADING,
   FrodoCommand,
   preferredCredentialOption,
@@ -66,6 +68,7 @@ classic:  "openid"'
       )
     )
     .addOption(preferredCredentialOption)
+    .addOption(allowLocalMasterKeyOption)
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -142,6 +145,14 @@ classic:  "openid"'
             // state) — preserves this command's own documented
             // `--browser --save` example above.
             state.setPreferredCredential('browser');
+          }
+          if (
+            !(await allowCredentialStorage(host || state.getHost(), {
+              allowLocalMasterKey: options.allowLocalMasterKey,
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
           }
           await saveConnectionProfile(host);
           printMessage(`Saved connection profile ${state.getHost()}`);

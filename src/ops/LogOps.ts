@@ -26,6 +26,7 @@ import {
   verboseMessage,
 } from '../utils/terminal/Console';
 import { getTokens } from './AuthenticateOps';
+import { allowCredentialStorage } from './CredentialStorageOps';
 
 const {
   getLogApiKey,
@@ -47,11 +48,14 @@ const { getConnectionProfile, saveConnectionProfile } = frodo.conn;
  * fresh log API key on the fly. Shared by `frodo log tail` and
  * `frodo debug` — both need exactly this bootstrap before they can call
  * the Log API at all.
- * @returns whether usable Log API credentials ended up on `state`.
+ * @param deploymentTypes the deployment types the command supports
+ * @param options.allowLocalMasterKey the value of `--allow-local-master-key`
+ * @returns whether usable Log API credentials ended up on `state`; `null` when a new one may not be saved, which has been said
  */
 export async function ensureLogApiCredentials(
-  deploymentTypes: string[]
-): Promise<boolean> {
+  deploymentTypes: string[],
+  { allowLocalMasterKey }: { allowLocalMasterKey?: boolean } = {}
+): Promise<boolean | null> {
   // Fail fast and clearly on a genuinely absent host -- unlike getTokens()'s
   // implicit path, this bootstrap resolves a connection profile directly
   // and has no guard of its own otherwise, so a missing host would
@@ -90,6 +94,15 @@ export async function ensureLogApiCredentials(
     state.setUsername(conn.username);
     state.setPassword(conn.password);
     if (await getTokens(true, true, deploymentTypes)) {
+      if (
+        !(await allowCredentialStorage(state.getHost(), {
+          adding: ['logApi'],
+          allowLocalMasterKey,
+          logApi: true,
+        }))
+      ) {
+        return null;
+      }
       const creds = await provisionCreds();
       state.setLogApiKey(creds.api_key_id as string);
       state.setLogApiSecret(creds.api_key_secret as string);

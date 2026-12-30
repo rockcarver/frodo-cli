@@ -11,6 +11,7 @@ import {
   parseHeaderOverrides,
   savedScopeChangeLine,
 } from '../../ops/ConnectionProfileOps.js';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import { provisionCreds } from '../../ops/LogOps';
 import { markSecret } from '../../utils/interactive/SecretOptions';
 import c from '../../utils/terminal/ColorTheme';
@@ -20,6 +21,7 @@ import {
   verboseMessage,
 } from '../../utils/terminal/Console';
 import {
+  allowLocalMasterKeyOption,
   FrodoCommand,
   preferredCredentialOption,
   SecretOption,
@@ -85,6 +87,7 @@ export default function setup() {
       new Option('--alias <name>', 'Alias name for this connection profile.')
     )
     .addOption(preferredCredentialOption)
+    .addOption(allowLocalMasterKeyOption)
     .addOption(
       new Option(
         '--preferred-device-flow',
@@ -104,6 +107,11 @@ export default function setup() {
         `The service account then signs in and asks for all its default scopes, not only for the saved ones. It does not ` +
         `sign in with --no-validate, with a user name and password, or when the profile prefers another credential ` +
         `(--credential svcacct makes it sign in): the saved scopes then stay as they are, and the command says so.\n\n` +
+        `Storing credentials: a PingOne Advanced Identity Cloud environment other than development or sandbox (and one ` +
+        `that cannot be determined, as with --no-validate) does not save a password, a service account key, a log API key ` +
+        `or an Amster key while the master key is a file on this computer. Nothing is then saved or created in the tenant. ` +
+        `Give the key in FRODO_MASTER_KEY or in a memory file system, sign in with 'frodo login --browser --save', or add ` +
+        `--allow-local-master-key.\n\n` +
         `Usage Examples:\n` +
         `  Create a connection profile with a new log API key and secret and a new service account:\n` +
         c.command(
@@ -250,45 +258,29 @@ export default function setup() {
           // that could skip this step silently: a tenant or a login that
           // cannot create one fails with the real error below, and
           // --no-sa opts out.
-          if (
+          const cloud =
             options.validate &&
-            state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY &&
-            options.sa
-          ) {
+            state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY;
+          if (cloud && options.sa && options.saId && options.saJwkFile) {
             // validate and add existing service account
-            if (options.saId && options.saJwkFile) {
-              verboseMessage(`Validating and adding service account...`);
-              if (
-                await addExistingServiceAccount(
-                  options.saId,
-                  options.saJwkFile,
-                  options.validate
-                )
-              ) {
-                printMessage(
-                  `Validated and added service account with id ${options.saId} to profile.`
-                );
-              } else {
-                // The user asked for this service account and the tenant
-                // refused it. addExistingServiceAccount() has printed why; the
-                // login options already put the id and the key in the state,
-                // so saving now would store the rejected key (cli#1262).
-                process.exitCode = 1;
-                return;
-              }
-            }
-            // add new service account if none already exists in the profile
-            else if (needSa && !state.getServiceAccountId()) {
-              try {
-                verboseMessage(`Creating service account...`);
-                const sa = await addNewServiceAccount();
-                printMessage(
-                  `Created and added service account ${sa.name} with id ${sa._id} to profile.`
-                );
-              } catch (error) {
-                printError(error);
-                process.exitCode = 1;
-              }
+            verboseMessage(`Validating and adding service account...`);
+            if (
+              await addExistingServiceAccount(
+                options.saId,
+                options.saJwkFile,
+                options.validate
+              )
+            ) {
+              printMessage(
+                `Validated and added service account with id ${options.saId} to profile.`
+              );
+            } else {
+              // The user asked for this service account and the tenant
+              // refused it. addExistingServiceAccount() has printed why; the
+              // login options already put the id and the key in the state,
+              // so saving now would store the rejected key (cli#1262).
+              process.exitCode = 1;
+              return;
             }
           }
           // add existing service account without validation
@@ -311,12 +303,36 @@ export default function setup() {
               return;
             }
           }
-          // if cloud deployment add log api key and secret
+          const createSa =
+            cloud && options.sa && needSa && !state.getServiceAccountId();
+          // what this save would store is judged before anything is made in the tenant
           if (
-            options.validate &&
-            state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY &&
-            needLogApiKey
+            !(await allowCredentialStorage(host, {
+              adding: [
+                ...(createSa ? ['svcacct' as const] : []),
+                ...(cloud && needLogApiKey ? ['logApi' as const] : []),
+              ],
+              allowLocalMasterKey: options.allowLocalMasterKey,
+            }))
           ) {
+            process.exitCode = 1;
+            return;
+          }
+          // add new service account if none already exists in the profile
+          if (createSa) {
+            try {
+              verboseMessage(`Creating service account...`);
+              const sa = await addNewServiceAccount();
+              printMessage(
+                `Created and added service account ${sa.name} with id ${sa._id} to profile.`
+              );
+            } catch (error) {
+              printError(error);
+              process.exitCode = 1;
+            }
+          }
+          // if cloud deployment add log api key and secret
+          if (cloud && needLogApiKey) {
             // A log API key and secret from --log-api-key and --log-api-secret
             // are in the state already (see above) and are saved with the
             // profile as they are, so needLogApiKey is false for them. What

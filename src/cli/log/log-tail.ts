@@ -3,7 +3,7 @@ import { Option } from 'commander';
 import { ensureLogApiCredentials, tailLogs } from '../../ops/LogOps';
 import * as config from '../../utils/Config';
 import { printMessage } from '../../utils/terminal/Console';
-import { FrodoCommand } from '../FrodoCommand';
+import { allowLocalMasterKeyOption, FrodoCommand } from '../FrodoCommand';
 import { sourcesOptionM } from './log';
 
 const { resolveLevel } = frodo.cloud.log;
@@ -21,6 +21,7 @@ export default function setup() {
   program
     .description('Tail Identity Cloud logs.')
     .addOption(sourcesOptionM)
+    .addOption(allowLocalMasterKeyOption)
     .addOption(
       new Option(
         '-l, --level <level>',
@@ -52,7 +53,9 @@ export default function setup() {
     .action(async (host, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(host, user, password, options, command);
 
-      const foundCredentials = await ensureLogApiCredentials(deploymentTypes);
+      const foundCredentials = await ensureLogApiCredentials(deploymentTypes, {
+        allowLocalMasterKey: options.allowLocalMasterKey,
+      });
 
       if (foundCredentials) {
         printMessage(
@@ -76,8 +79,10 @@ export default function setup() {
           return;
         }
       }
-      // no log api credentials
-      else {
+      // no log api credentials; a refusal to save new ones has been said
+      else if (foundCredentials === null) {
+        process.exitCode = 1;
+      } else {
         printMessage('No log api credentials found!');
         process.exitCode = 1;
         program.help();

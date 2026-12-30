@@ -1,13 +1,14 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { allowCredentialStorage } from '../../ops/CredentialStorageOps';
 import { provisionCreds } from '../../ops/LogOps';
 import {
   printError,
   printMessage,
   verboseMessage,
 } from '../../utils/terminal/Console';
-import { FrodoCommand } from '../FrodoCommand';
+import { allowLocalMasterKeyOption, FrodoCommand } from '../FrodoCommand';
 
 const { createLogApiKey } = frodo.cloud.log;
 const { saveConnectionProfile } = frodo.conn;
@@ -36,6 +37,7 @@ export default function setup() {
         'Save the new key and secret into the connection profile for this host after creation.'
       )
     )
+    .addOption(allowLocalMasterKeyOption)
     .addHelpText(
       'after',
       `Note: creating a log API key requires a full tenant admin credential -- a service account does not have sufficient privilege for this operation, so this command always logs in as a plain user regardless of any service account configured in the profile.`
@@ -58,6 +60,18 @@ export default function setup() {
         // rather than trying and failing with whatever credential a
         // service-account-configured profile would otherwise prefer.
         if (!(await getTokens(true, true, deploymentTypes))) {
+          process.exitCode = 1;
+          return;
+        }
+        // judged before the key is made: a key that may not be saved is not created
+        if (
+          options.save &&
+          !(await allowCredentialStorage(state.getHost(), {
+            adding: ['logApi'],
+            allowLocalMasterKey: options.allowLocalMasterKey,
+            logApi: true,
+          }))
+        ) {
           process.exitCode = 1;
           return;
         }

@@ -10,7 +10,7 @@ import {
   type TailEvent,
 } from '../../utils/interactive/DebugTailPrompt';
 import { printMessage } from '../../utils/terminal/Console';
-import { FrodoCommand } from '../FrodoCommand';
+import { allowLocalMasterKeyOption, FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { createLogTailStream } = frodo.cloud.log;
@@ -47,6 +47,7 @@ export function createDebugTailTopicCommand(
 
   program
     .description(description)
+    .addOption(allowLocalMasterKeyOption)
     .addHelpText('after', notes)
     .action(async (host, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(host, user, password, options, command);
@@ -59,7 +60,14 @@ export function createDebugTailTopicCommand(
       // frodo-lib), so this capture is the only reliable source.
       const typedHost = state.getHost() || host || '';
 
-      const foundCredentials = await ensureLogApiCredentials(deploymentTypes);
+      const foundCredentials = await ensureLogApiCredentials(deploymentTypes, {
+        allowLocalMasterKey: options.allowLocalMasterKey,
+      });
+      // a refusal to save new ones has been said
+      if (foundCredentials === null) {
+        process.exitCode = 1;
+        return;
+      }
       if (!foundCredentials) {
         printMessage('No log api credentials found!', 'error');
         process.exitCode = 1;

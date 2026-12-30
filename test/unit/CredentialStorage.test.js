@@ -1,0 +1,350 @@
+import cp from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+/**
+ * The rule about saving credentials, through the REAL CLI of this checkout
+ * against the fake tenant of test/utils/FakeAm.mjs: an upper environment of a
+ * Cloud tenant (any but development and other) saves no password or key while
+ * the master key is a file on this computer. A temporary HOME holds the profiles
+ * and the key that frodo makes, so no run touches the real ones. The run without
+ * a terminal is here; the typed confirmation is in
+ * CredentialStorage.pty.test.js.
+ *
+ * Skipped on Windows: the CLI is started through its launcher script.
+ */
+const suite = process.platform === 'win32' ? describe.skip : describe;
+
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..'
+);
+const launch = path.join(ROOT, 'dist/launch.cjs');
+const TIMEOUT = 120000;
+
+/** The answer of the environment info endpoint of a tenant of a tier. */
+const environment = (tierDisplayName, tier = tierDisplayName) => ({
+  tier,
+  promotionTierInfo: { tierDisplayName, tiers: [tier] },
+});
+
+suite('saving the credentials of a Cloud environment', () => {
+  let fakeAm;
+  let home;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+  });
+
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-storage-home-'));
+  });
+
+  afterEach(() => {
+    fakeAm?.stop();
+    fakeAm = undefined;
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+
+  const profilesFile = () => path.join(home, 'Connections.json');
+  const requestLog = () => path.join(home, 'requests.jsonl');
+  const host = () => `http://127.0.0.1:${fakeAm.port}/am`;
+
+  async function startTenant(info) {
+    fakeAm = await startFakeAm({
+      journey: 'password',
+      logApiKeys: [],
+      recordPath: requestLog(),
+      directConfiguration: { info },
+    });
+  }
+
+  /** Runs `frodo <args...>` with no terminal, in a temporary HOME. */
+  function run(args, extraEnv = {}) {
+    // no frodo variable of the shell: an empty one counts as given
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('FRODO_'))
+    );
+    const result = cp.spawnSync(process.execPath, [launch, ...args], {
+      input: '',
+      encoding: 'utf8',
+      env: {
+        ...env,
+        HOME: home,
+        USERPROFILE: home,
+        FRODO_CONNECTION_PROFILES_PATH: profilesFile(),
+        FRODO_NO_CACHE: 'true',
+        FRODO_NO_UPDATE_CHECK: '1',
+        NO_COLOR: '1',
+        ...extraEnv,
+      },
+    });
+    return { status: result.status, output: result.stdout + result.stderr };
+  }
+
+  const savedProfile = () =>
+    fs.existsSync(profilesFile())
+      ? JSON.parse(fs.readFileSync(profilesFile(), 'utf8'))[host()]
+      : undefined;
+
+  /** The writes that the tenant was asked for, apart from those of a sign-in. */
+  const creations = () =>
+    fs
+      .readFileSync(requestLog(), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .filter(
+        ({ method, url }) =>
+          method !== 'GET' && !/\/(authenticate|oauth2\/|sessions)/.test(url)
+      );
+
+  const saveArgs = (...extra) => [
+    'conn',
+    'save',
+    host(),
+    'someone',
+    'made-up-password',
+    '-m',
+    'cloud',
+    ...extra,
+  ];
+
+  /** A profile as an older version saved it: with a password, and no name of its environment. */
+  function legacyProfile() {
+    const saved = run(saveArgs('--no-sa', '--no-log-api'), {
+      FRODO_MASTER_KEY: 'made-up-test-master-key',
+    });
+    expect(saved.status).toBe(0);
+    const profiles = JSON.parse(fs.readFileSync(profilesFile(), 'utf8'));
+    delete profiles[host()].tierDisplayName;
+    fs.writeFileSync(profilesFile(), JSON.stringify(profiles));
+    fs.rmSync(requestLog(), { force: true });
+  }
+
+  /** The key file that frodo would read, so that a later run can read what an earlier one saved. */
+  const writeKeyFile = (key) => {
+    fs.mkdirSync(path.join(home, '.frodo'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.frodo', 'masterkey.key'), key);
+  };
+
+  it(
+    'refuses a UAT: nothing is saved and nothing is made in the tenant',
+    async () => {
+      // a UAT reports the tier staging: its display name is what counts
+      await startTenant(environment('uat2', 'staging'));
+
+      const { status, output } = run(saveArgs());
+
+      expect(status).toBe(1);
+      expect(output).toContain(
+        `Not saved: the admin password, the service account private key and the log API key and secret of ${host()}.`
+      );
+      expect(output).toContain("is 'uat2'");
+      expect(output).toContain(
+        'by default the key that encrypts the data is stored with it'
+      );
+      expect(output).toContain(`frodo login --browser --save ${host()}`);
+      expect(output).toContain('FRODO_MASTER_KEY');
+      expect(output).toContain('--allow-local-master-key');
+      expect(output).toContain('Nothing was saved or created in the tenant.');
+      expect(output).not.toContain('made-up-password');
+      expect(savedProfile()).toBeUndefined();
+      expect(creations()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  it(
+    'saves with --allow-local-master-key without a terminal, records it, and does not ask again',
+    async () => {
+      await startTenant(environment('production'));
+
+      const first = run(
+        saveArgs('--no-sa', '--no-log-api', '--allow-local-master-key')
+      );
+      expect(first.status).toBe(0);
+      expect(savedProfile()).toMatchObject({
+        allowLocalMasterKey: true,
+        tierDisplayName: 'production',
+      });
+      expect(savedProfile().encodedPassword).toEqual(expect.any(String));
+
+      const again = run(saveArgs('--no-sa', '--no-log-api'));
+      expect(again.status).toBe(0);
+      expect(again.output).toContain('Saved connection profile');
+    },
+    TIMEOUT
+  );
+
+  it(
+    'saves while the key is given by FRODO_MASTER_KEY, and not when the frodo home holds it too',
+    async () => {
+      await startTenant(environment('uat'));
+      const key = { FRODO_MASTER_KEY: 'made-up-test-master-key' };
+
+      writeKeyFile('made-up-test-master-key');
+      const copied = run(saveArgs('--no-sa', '--no-log-api'), key);
+      expect(copied.status).toBe(1);
+      expect(savedProfile()).toBeUndefined();
+
+      writeKeyFile('another-made-up-key');
+      const elsewhere = run(saveArgs('--no-sa', '--no-log-api'), key);
+      expect(elsewhere.status).toBe(0);
+      expect(savedProfile().tierDisplayName).toBe('uat');
+      expect(savedProfile().allowLocalMasterKey).toBeUndefined();
+      // while the key is held elsewhere there is nothing to warn about
+      expect(elsewhere.output).not.toContain('Warning: credentials');
+    },
+    TIMEOUT
+  );
+
+  it.each(['development', 'other'])(
+    'saves the credentials of the environment %s',
+    async (name) => {
+      await startTenant(environment(name));
+
+      const { status } = run(saveArgs('--no-sa', '--no-log-api'));
+
+      expect(status).toBe(0);
+      expect(savedProfile().encodedPassword).toEqual(expect.any(String));
+      expect(savedProfile().tierDisplayName).toBe(name);
+    },
+    TIMEOUT
+  );
+
+  it(
+    'refuses when the environment cannot be read, and with --no-validate, but not for a classic deployment',
+    async () => {
+      // a tenant without the endpoint
+      await startTenant(undefined);
+
+      const unread = run(saveArgs('--no-sa', '--no-log-api'));
+      expect(unread.status).toBe(1);
+      expect(unread.output).toContain('could not be determined');
+
+      const offline = run(saveArgs('--no-validate', '--no-sa', '--no-log-api'));
+      expect(offline.status).toBe(1);
+      expect(savedProfile()).toBeUndefined();
+
+      const classic = run([
+        'conn',
+        'save',
+        host(),
+        'someone',
+        'made-up-password',
+        '-m',
+        'classic',
+        '--no-validate',
+      ]);
+      expect(classic.status).toBe(0);
+      expect(savedProfile().encodedPassword).toEqual(expect.any(String));
+    },
+    TIMEOUT
+  );
+
+  it(
+    'keeps a connection that was saved before, warns at each sign-in, and lists its tier once it is saved',
+    async () => {
+      await startTenant(environment('uat2', 'staging'));
+      // saved while the key was held elsewhere; now the frodo home holds it
+      legacyProfile();
+      writeKeyFile('made-up-test-master-key');
+
+      const login = run(['login', host()]);
+      expect(login.status).toBe(0);
+      const warning = `Warning: credentials of the upper environment ${host()} (uat2) are saved on this computer, next to the master key that encrypts them. Remove them with 'frodo conn delete ${host()}'.`;
+      expect(login.output.split(warning)).toHaveLength(2);
+
+      const renamed = run([
+        'conn',
+        'set',
+        host(),
+        '--alias',
+        'matrix',
+        '--no-validate',
+      ]);
+      expect(renamed.status).toBe(0);
+      expect(savedProfile().alias).toBe('matrix');
+
+      const newPassword = run([
+        'conn',
+        'set',
+        host(),
+        '--password',
+        'another-made-up-password',
+      ]);
+      expect(newPassword.status).toBe(1);
+      expect(newPassword.output).toContain('Not saved: the admin password of');
+
+      // a set after a sign-in stores the name of the environment
+      expect(run(['conn', 'set', host(), '--alias', 'zion']).status).toBe(0);
+      const list = run(['conn', 'list', '-l']);
+      expect(list.output).toContain('Tier');
+      expect(list.output).toContain('uat2');
+
+      const info = run(['info', host()]);
+      expect(info.output).toMatch(/Tier\s*│uat2/);
+    },
+    TIMEOUT
+  );
+
+  it(
+    'creates no log API key that could not be saved, for log key create and for log list',
+    async () => {
+      await startTenant(environment('uat2', 'staging'));
+      // saved while the key was held elsewhere; now the frodo home holds it
+      legacyProfile();
+      writeKeyFile('made-up-test-master-key');
+
+      const create = run(['log', 'key', 'create', '--save', host()]);
+      expect(create.status).toBe(1);
+      expect(create.output).toContain(
+        'Not saved: the log API key and secret of'
+      );
+      expect(create.output).toContain('FRODO_LOG_KEY');
+
+      const list = run(['log', 'list', host()]);
+      expect(list.status).toBe(1);
+      expect(list.output).toContain('Not saved: the log API key and secret of');
+
+      const tail = run(['log', 'tail', host()]);
+      expect(tail.status).toBe(1);
+      expect(tail.output).not.toContain('No log api credentials found!');
+
+      expect(creations()).toEqual([]);
+      expect(savedProfile().logApiKey).toBeUndefined();
+    },
+    TIMEOUT
+  );
+
+  it(
+    'refuses login --save and takes it with --allow-local-master-key',
+    async () => {
+      await startTenant(environment('staging'));
+      const login = [
+        'login',
+        '--save',
+        host(),
+        'someone',
+        'made-up-password',
+        '-m',
+        'cloud',
+      ];
+
+      const refused = run(login);
+      expect(refused.status).toBe(1);
+      expect(refused.output).toContain('Not saved: the admin password of');
+      expect(savedProfile()?.encodedPassword).toBeUndefined();
+
+      const accepted = run([...login, '--allow-local-master-key']);
+      expect(accepted.status).toBe(0);
+      expect(savedProfile().allowLocalMasterKey).toBe(true);
+    },
+    TIMEOUT
+  );
+});

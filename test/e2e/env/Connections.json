@@ -12,6 +12,7 @@
     "isIGA": false,
     "svcacctId": "912dcd07-421b-4ba9-b019-edbfe66a89be",
     "svcacctName": "frodo-sandeep.chaturvedi@pingidentity.com-2026-11-20T15:51:01.281Z",
-    "svcacctScope": "fr:idc:custom-domain:* fr:idc:release:* fr:idc:sso-cookie:* fr:am:* fr:idc:content-security-policy:* fr:idc:esv:* fr:idc:certificate:* fr:idm:* fr:idc:analytics:* fr:idc:cookie-domain:* fr:idc:promotion:*"
+    "svcacctScope": "fr:idc:custom-domain:* fr:idc:release:* fr:idc:sso-cookie:* fr:am:* fr:idc:content-security-policy:* fr:idc:esv:* fr:idc:certificate:* fr:idm:* fr:idc:analytics:* fr:idc:cookie-domain:* fr:idc:promotion:*",
+    "tierDisplayName": "other"
   }
 }
