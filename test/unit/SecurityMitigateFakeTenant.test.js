@@ -574,6 +574,40 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
+    test.each([[['-d']], [['-y']]])(
+      'a journey that is refused for what names it shows why and the holders, and no plan or approval, with %p',
+      async (args) => {
+        const fake = await tenant({
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/openidm/config/ui/themerealm',
+              body: { _id: 'ui/themerealm', realm: { alpha: [] } },
+            },
+          ],
+          options: {
+            journeyStore: { alpha: EVALUATED },
+            authnSettings: { alpha: { core: { orgConfig: 'Sample' } } },
+          },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+        const result = await frodo('mitigate', fake, ['-i', id, ...args]);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain(
+          `${id}: Something that is not a journey needs this journey`
+        );
+        expect(result.stderr).toContain(
+          'What names the journey:\n  Default journey settings of the realm that name it (1): '
+        );
+        const shown = result.stdout + result.stderr;
+        expect(shown).not.toContain('Before you approve');
+        expect(shown).not.toContain('before you approve');
+        expect(shown).not.toContain('confirm:');
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
     test(
       'journeys that cannot be read do not fail a run of -a that changes none; with a level they do',
       async () => {

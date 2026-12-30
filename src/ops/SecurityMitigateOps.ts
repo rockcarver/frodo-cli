@@ -512,6 +512,17 @@ function ownSecretHint(
   ].join('\n');
 }
 
+/**
+ * What names the journey of a plan that is not made, as the library lists it among the conditions of the plan: one line
+ * for each type of holder, with their number and ids. The other conditions ask for an approval, so they are not shown.
+ */
+function holderLines({ finding, plan }: Planned): string[] {
+  if (finding.subject.type !== 'journey') return [];
+  return (plan?.report?.preconditions ?? [])
+    .map((precondition) => printable(precondition.message))
+    .filter((message) => / \(\d+\): /.test(message));
+}
+
 /** Says why a change of a finding is not made, and what a person can do about it where frodo knows it. */
 function printRefusal(message: string, reason: string, realm?: string): void {
   printMessage(message, 'error');
@@ -779,6 +790,14 @@ export async function mitigateSecurityFindings(
           item.reason,
           item.finding.realm
         );
+        const holders = holderLines(item);
+        if (holders.length)
+          printMessage(
+            ['What names the journey:', ...holders.map((l) => `  ${l}`)].join(
+              '\n'
+            ),
+            'info'
+          );
         // a level that the finding does not have: which ones it has is what a person can do about it
         const levels = item.plan?.levels;
         if (
