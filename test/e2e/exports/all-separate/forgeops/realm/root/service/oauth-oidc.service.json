@@ -33,7 +33,7 @@
           "authorization_code",
           "urn:ietf:params:oauth:grant-type:uma-ticket"
         ],
-        "hashSalt": "3FQf76iBRzr9nfmqoSz4tLc7E6Wii2Cc",
+        "hashSalt": "<redacted>",
         "includeClientIdClaimInStatelessTokens": true,
         "includeSubnameInTokenClaims": true,
         "macaroonTokenFormat": "V2",
