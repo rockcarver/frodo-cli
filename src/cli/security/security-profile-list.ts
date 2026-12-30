@@ -29,7 +29,7 @@ export default function setup() {
       `Usage Examples:\n` +
         `  List the ids of the profiles:\n` +
         c.command(`  $ frodo security profile list\n`) +
-        `  List them with their titles and which one is in force:\n` +
+        `  List them with their titles, what they apply to and which one is in force:\n` +
         c.command(`  $ frodo security profile list -l\n`) +
         `  List them as JSON, knowing the checks of a customer layer:\n` +
         c.command(

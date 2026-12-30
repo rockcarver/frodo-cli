@@ -176,6 +176,26 @@ test("'mcp server capabilities' applies profile, policy, and limit", async () =>
     expect(info.capabilities[0]).not.toHaveProperty('toolName');
 });
 
+test("'mcp server info', 'capabilities' and 'tools' take the profile 'security', as 'start' does", async () => {
+    const info = parseJsonOutput(
+        await runMcpCommand('info', '--profile', 'security', '--json')
+    );
+    expect(info.service.profile).toBe('security');
+
+    const capabilities = parseJsonOutput(
+        await runMcpCommand('capabilities', '--profile', 'security', '--json')
+    );
+    expect(capabilities.totalFiltered).toBeGreaterThan(0);
+    // the capabilities of that profile alone
+    expect(capabilities.capabilities.map((entry) => entry.domain)).toEqual(
+        Array(capabilities.totalFiltered).fill('security')
+    );
+    expect(info.service.capabilityCounts.active).toBe(capabilities.totalFiltered);
+
+    const tools = await runMcpCommand('tools', '--profile', 'security');
+    expect(tools).toContain("for profile 'security' and policy 'agentic'");
+});
+
 test("'mcp server skills' is gone: the command was renamed without an alias", async () => {
     await expect(runMcpCommand('skills')).rejects.toThrow(
         /unknown command for 'frodo mcp server'/

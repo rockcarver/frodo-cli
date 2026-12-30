@@ -106,15 +106,6 @@ const ALLOWED = {
   'cli/esv/esv-secret-version-prune.ts': {
     secret: 1,
   },
-  'cli/mcp/server/server-capabilities.ts': {
-    authorization: 1,
-  },
-  'cli/mcp/server/server-info.ts': {
-    authorization: 1,
-  },
-  'cli/mcp/server/server-tools.ts': {
-    authorization: 1,
-  },
   'ops/AdminOps.ts': {
     client_credentials: 3,
   },

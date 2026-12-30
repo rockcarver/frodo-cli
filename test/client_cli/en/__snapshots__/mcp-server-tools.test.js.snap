@@ -1,0 +1,44 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'mcp server tools' should be expected english 1`] = `
+"Usage: frodo mcp server tools [options] [host] [username] [password]
+
+[Experimental] List canonical MCP tools for the current policy/profile.
+
+Arguments:
+  host                           AM base URL, e.g.:
+                                 https://cdk.iam.example.com/am. To use a
+                                 connection profile, just specify a unique
+                                 substring or alias.
+  username                       Username to login with. Must be an admin user
+                                 with appropriate rights to manage
+                                 authentication journeys/trees. If given without
+                                 a password, and it matches the username already
+                                 stored in the connection profile for the target
+                                 host, frodo uses that profile's stored password
+                                 instead of requiring it on the command line.
+  password                       Password.
+
+Options:
+  --exclude-domains <domain...>  Exclude listed top-level domains from
+                                 capability discovery.
+  --include-domains <domain...>  Only include the listed top-level domains in
+                                 capability discovery.
+  --include-utils                Include the utils domain in discovery.
+                                 (default: false)
+  --json                         Print tool list as JSON. (default: false)
+  --policy <preset>              Capability policy preset (agentic excludes
+                                 import/export by default). (choices:
+                                 "read-only", "agentic", "standard", "admin",
+                                 default: "agentic")
+  --profile <profile>            Subject profile controlling the capability
+                                 surface. (choices: "all", "authentication",
+                                 "journey-dev", "authorization", "federation",
+                                 "iga", "apps", "managed-objects", "security",
+                                 "self-service", default: "all")
+  -h, --help                     Help
+  -hh, --help-more               Help with all options.
+  -hhh, --help-all               Help with all options, environment variables,
+                                 and usage examples.
+"
+`;

@@ -52,27 +52,14 @@ import {
   resolveMcpHttpMaxConcurrentRequests,
 } from './server-limits';
 import { resolvePolicySelection, type McpPolicyPreset } from './server-policy';
-
-/**
- * `--profile`'s selectable values: the same "user-facing" set frodo-lib's
- * own `frodo.mcp.listProfiles()` returns (also what `frodo mcp server profiles`
- * lists) — deliberately excludes `'platform-admin'`/`'disabled'`, frodo-lib's
- * own internal/composition-only profiles (`listAllMcpProfiles()`'s superset).
- * Derived at module load rather than hand-listed, so this can't drift out of
- * sync with the registry again — a real bug fixed here: `.choices()` used to
- * hardcode a stale list that was missing `'self-service'` after it shipped.
- */
-const CLI_SELECTABLE_PROFILES = frodo.mcp
-  .listProfiles()
-  .map((profile) => profile.name);
-type McpStartProfileName = (typeof CLI_SELECTABLE_PROFILES)[number];
+import { mcpProfileOption } from './server-profile';
 
 /** Parsed options for `frodo mcp server start`. */
 type McpStartOptions = {
   /** Policy preset controlling capability exposure. */
   policy: McpPolicyPreset;
   /** Active surface profile controlling capability scope. */
-  profile: McpStartProfileName;
+  profile: McpProfileName;
   /** Optional allow-list of top-level capability domains. */
   includeDomains?: string[];
   /** Optional deny-list of top-level capability domains. */
@@ -221,14 +208,7 @@ export default function setup() {
           .default('agentic')
       )
     )
-    .addOption(
-      new Option(
-        '--profile <profile>',
-        'Subject profile controlling the capability surface.'
-      )
-        .choices(CLI_SELECTABLE_PROFILES)
-        .default('all')
-    )
+    .addOption(mcpProfileOption())
     .addOption(
       new Option(
         '--include-domains <domain...>',

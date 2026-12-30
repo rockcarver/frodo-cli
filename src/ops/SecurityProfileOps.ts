@@ -1,14 +1,15 @@
 /**
  * The work of `frodo security profile list` and `frodo security profile describe`: the profiles that come with frodo,
  * those of the profiles folder of the working directory and, when the configuration names a file of its own, that one.
- * Nothing is read from a tenant. Whether a profile can be used, and what it takes away against `nist`, is asked of the
- * library.
+ * Nothing is read from a tenant. Whether a profile can be used, what it takes away against `nist` and which checks it
+ * loads are asked of the library.
  */
 
 import { resolve } from 'node:path';
 import {
   frodo,
   FrodoError,
+  type SecurityCheck,
   type SecurityProfile,
   type SecurityProfileInForce,
   type SecurityProfileInput,
@@ -43,6 +44,14 @@ export interface SecurityProfileOptions extends SecurityCatalogueOptions {
   long?: boolean;
 }
 
+/** The checks whose dates or risk a profile sets, as they are loaded under it. */
+export interface SecurityProfileCoverage {
+  /** The ids of those that follow dates, which only checks of cryptography do. */
+  cryptography: string[];
+  /** The ids of the others, whose risk the profile fixes. */
+  other: string[];
+}
+
 /** A profile as the two commands show it. */
 export interface SecurityProfileEntry {
   /** Absent for a file that gives no id. */
@@ -56,6 +65,8 @@ export interface SecurityProfileEntry {
   problem?: string;
   /** What the library says of it, when it can be used. */
   resolved?: SecurityProfileInForce;
+  /** What it applies to, when it can be used. */
+  appliesTo?: SecurityProfileCoverage;
 }
 
 /** The names of the schedules that a check may follow, in the order of the library. */
@@ -70,6 +81,25 @@ const samePlace = (one: string, other: string): boolean =>
   resolve(getFilePath(one, false)) === resolve(getFilePath(other, false));
 
 /**
+ * The checks of a loaded catalogue whose dates or risk a profile sets. A check whose risk a customer layer sets is none
+ * of them: the layer has the last word.
+ * @param checks the checks, as they are loaded under the profile
+ * @param fixed the fixed risks of the profile and of the one that it extends
+ */
+function coverageOf(
+  checks: SecurityCheck[],
+  fixed: Record<string, unknown>
+): SecurityProfileCoverage {
+  const coverage: SecurityProfileCoverage = { cryptography: [], other: [] };
+  for (const check of checks) {
+    if (check.riskOverriddenBy) continue;
+    if (!check.riskDates && !Object.hasOwn(fixed, check.id)) continue;
+    coverage[check.schedule ? 'cryptography' : 'other'].push(check.id);
+  }
+  return coverage;
+}
+
+/**
  * Every profile that there is, each asked of the library whether it can be used.
  * @param options the options of the command
  * @param onPolicyProblem told why the policy file cannot be used, once: that is no problem of a profile, and the
@@ -81,14 +111,13 @@ export function securityProfileEntries(
   onPolicyProblem: (problem: string) => void
 ): SecurityProfileEntry[] {
   const local = localOptions(options, { withProfile: false });
-  const entries: SecurityProfileEntry[] = bundledProfiles(options).map(
-    (document) => ({
-      id: document.profile,
-      origin: 'frodo',
-      document,
-      inForce: false,
-    })
-  );
+  const bundled = bundledProfiles(options);
+  const entries: SecurityProfileEntry[] = bundled.map((document) => ({
+    id: document.profile,
+    origin: 'frodo',
+    document,
+    inForce: false,
+  }));
   const files = localProfileFiles();
   for (const file of files)
     entries.push({
@@ -141,21 +170,21 @@ export function securityProfileEntries(
       'warn'
     );
 
-  const resolved = (
+  const load = (
     policy: Record<string, unknown> | undefined,
     profile?: SecurityProfileInput
   ) =>
-    frodo.security.checks.status({
+    frodo.security.checks.load({
       layers: local.layers,
       policy,
       profile,
       versions: runtimeVersions(options),
-    }).profile;
+    });
   let { policy } = local;
   if (policy) {
     try {
       // under the default profile, which can always be used: what is refused here is the policy
-      resolved(policy);
+      load(policy);
     } catch (error) {
       onPolicyProblem(
         `the policy file ${local.policyFile} cannot be used: ${(error as Error).message}`
@@ -166,12 +195,23 @@ export function securityProfileEntries(
   for (const entry of entries) {
     if (entry.problem || !entry.document) continue;
     try {
-      entry.resolved = resolved(
+      const loaded = load(
         policy,
         (entry.origin === 'frodo'
           ? entry.id
           : entry.document) as SecurityProfileInput
       );
+      entry.resolved = loaded.profile;
+      const base =
+        entry.origin === 'custom'
+          ? bundled.find(
+              (profile) => profile.profile === extendedId(entry.document)
+            )
+          : undefined;
+      entry.appliesTo = coverageOf(loaded.checks, {
+        ...base?.risk,
+        ...entry.document.risk,
+      });
     } catch (error) {
       entry.problem = (error as Error).message;
     }
@@ -186,6 +226,8 @@ function profileJson(entry: SecurityProfileEntry): Record<string, unknown> {
     origin: entry.origin,
     ...(entry.file ? { file: entry.file } : {}),
     inForce: entry.inForce,
+    // set by frodo only: a member of this name in a file that cannot be used is dropped
+    appliesTo: entry.appliesTo,
     ...(entry.problem ? { problem: entry.problem } : {}),
   };
 }
@@ -196,6 +238,61 @@ const text = (value: unknown): string =>
 /** The profile that a custom profile changes, which is `nist` when it names none. */
 const extendedId = (document: SecurityProfile | undefined): string =>
   document?.extends ?? DefaultSecurityProfileId;
+
+/** `1 check`, `2 checks`. */
+const counted = (count: number, thing: string): string =>
+  `${count} ${thing}${count === 1 ? '' : 's'}`;
+
+/** `a`, `a and b`, `a, b and c`. */
+const inWords = (names: readonly string[]): string =>
+  names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+/** A coverage in words: `cryptography (11 checks) and 1 other check`. */
+function coverageText({
+  cryptography,
+  other,
+}: SecurityProfileCoverage): string {
+  const parts = [
+    ...(cryptography.length
+      ? [`cryptography (${counted(cryptography.length, 'check')})`]
+      : []),
+    ...(other.length ? [counted(other.length, 'other check')] : []),
+  ];
+  return parts.join(' and ') || 'no checks';
+}
+
+/** What the file of a custom profile changes of the profile that it extends. */
+function ownChanges(
+  document: SecurityProfile,
+  resolved: SecurityProfileInForce
+): string[] {
+  const dates = SCHEDULE_NAMES.filter((name) => document.schedules?.[name]);
+  const fixed = Object.keys(document.risk ?? {}).length;
+  const notRun = resolved.notRun.length;
+  const values = policyItems(document.policy ?? {}).length;
+  return [
+    ...(dates.length ? [`dates of ${inWords(dates)}`] : []),
+    ...(fixed ? [`fixed risk of ${counted(fixed, 'check')}`] : []),
+    ...(notRun ? [`${counted(notRun, 'check')} not run`] : []),
+    ...(values ? [counted(values, 'policy value')] : []),
+  ];
+}
+
+/**
+ * The value of `Applies to`: what the profile itself applies to, as `appliesTo` of `--json` holds it, and for a custom
+ * one the profile that it extends and what its file changes of it.
+ */
+function appliesToText(entry: SecurityProfileEntry): string {
+  if (!entry.resolved) return '-';
+  const coverage = coverageText(entry.appliesTo);
+  if (entry.origin === 'frodo') return coverage;
+  const changes = ownChanges(entry.document, entry.resolved);
+  return `${coverage}; extends ${extendedId(entry.document)}, ${
+    changes.length ? `changes: ${changes.join(', ')}` : 'changes nothing'
+  }`;
+}
 
 /** `frodo security profile list`. */
 export async function listSecurityProfiles(
@@ -227,6 +324,7 @@ export async function listSecurityProfiles(
       'Origin',
       'Extends',
       'In force',
+      'Applies to',
       ...(files ? ['File'] : []),
     ]);
     for (const entry of entries)
@@ -236,9 +334,11 @@ export async function listSecurityProfiles(
         entry.origin,
         entry.origin === 'custom' ? text(extendedId(entry.document)) : '-',
         entry.inForce ? 'yes' : '',
+        appliesToText(entry),
         ...(files ? [entry.file ? neutralise(entry.file) : '-'] : []),
       ]);
     printMessage(table.toString(), 'data');
+    printMessage('One profile is in force at a time.', 'data');
     return true;
   } catch (error) {
     printError(error, 'Error listing security profiles');
@@ -269,7 +369,8 @@ function policyItems(value: unknown, path = ''): string[] {
 /** The document of a profile. */
 function profileParts(
   entry: SecurityProfileEntry,
-  bundled: SecurityProfile[]
+  bundled: SecurityProfile[],
+  appliesTo: string
 ): DocumentPart[] {
   const document = entry.document;
   const custom = entry.origin === 'custom';
@@ -282,7 +383,11 @@ function profileParts(
   ];
   if (entry.file) rows.push(['File', entry.file]);
   if (custom) rows.push(['Extends', extendedId(document)]);
-  rows.push(['In force', entry.inForce ? 'yes' : 'no']);
+  rows.push([
+    'In force',
+    `${entry.inForce ? 'yes' : 'no'} (one profile is in force at a time)`,
+  ]);
+  rows.push(['Applies to', appliesTo]);
   if (document.basis) rows.push(['Basis', document.basis]);
   if (document.requires?.lib)
     rows.push(['Requires', `frodo-lib >= ${document.requires.lib}`]);
@@ -373,9 +478,10 @@ export async function describeSecurityProfile(
         'data'
       );
     else
-      printDocument(profileParts(entry, bundledProfiles(options)), {
-        maxDepth: 0,
-      });
+      printDocument(
+        profileParts(entry, bundledProfiles(options), appliesToText(entry)),
+        { maxDepth: 0 }
+      );
     return true;
   } catch (error) {
     printError(error, `Error describing security profile ${neutralise(id)}`);
