@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'info' should be expected english 1`] = `
 "Usage: frodo info [options] [host] [username] [password]
 
-Print versions and tokens.
+Print versions and connection details; the tokens with --show-secrets.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -19,6 +19,7 @@ Arguments:
 
 Options:
   --json            Output in JSON format.
+  --show-secrets    Show the session token and the bearer token.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage
