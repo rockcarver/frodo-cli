@@ -32,6 +32,12 @@ listed here, is decided by
 
 **Changed: a service account that frodo creates also gets `fr:idc:gateway:*`, where the tenant offers it (frodo-lib 5.0.0-107)**. It is in the default scopes now, so a login with the default list asks for it; an account that was not granted it costs one more token request for every fresh token, as for any default scope that an account lacks. A saved connection keeps its saved list until you save it again.
 
+**Changed: `frodo security describe` and `frodo security check describe` say next to the risk whether the mitigation is `assisted` or `manual`**. `frodo security` is an experimental feature.
+
+- **What changed**: a row `Mitigation` follows the row `Risk`, with the strategy of the first level: of the check, or, for a finding, the first level that it has a plan for. Before, the text said it only for a check with several levels, in the section of each level, which stays.
+- **What did not change**: `--json` and the exit codes. The column `Mitigation` of `check list -l` still shows level 1, and a dash for a check that has none.
+- **What to change**: nothing, unless a script reads the rows of the block by their position.
+
 **Changed: a mitigation of `frodo security` is `assisted` or `manual`, and a check of your own needs no option (frodo-lib 5.0.0-105)** ([the strategies are `assisted` and `manual`](https://github.com/rockcarver/frodo-lib/pull/1537)). `frodo security` is an experimental feature.
 
 - **What changed**: the option `--allow-custom-automatic` of `security scan`, `describe`, `check list`, `check describe`, `check status`, `baseline create`, `baseline diff` and `baseline update` is removed, with no replacement: a command line that gives it ends with `unknown option` and exit code 1. The key `allowCustomAutomatic` of `.frodo/security-scan/config.json` is not read any more, and neither is the member `allowAutomatic` of a layer. The mitigation of a check of your own is planned like that of a check that comes with frodo, with a warning.
