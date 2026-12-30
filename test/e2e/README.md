@@ -28,6 +28,8 @@ npm run test:serial                  # replay everything, one file at a time
 
 Replay needs no network access and no credentials of yours.
 
+`npm ci` brings the packages that record and replay (`@pollyjs/*`, development dependencies of this repository): `dist/` and a binary built for testing have them. A published build does not, so an installed `frodo` cannot run these tests: a release binary refuses `FRODO_MOCK` ([core 0038](../../docs/decisions/core/0038-published-packages-have-no-runtime-dependencies-and-do-not-contain-record-and-replay.md)). Do not set `FRODO_RELEASE_BUILD` when you build the binary for the tests.
+
 **The binary under test is this checkout's build, and the test scripts pin it for you.** Every `npm run test:*` script goes through `tools/with-frodo-bin.mjs`, which builds this checkout's artifact on demand if it is missing (guarded by a lock file so concurrent runs don't clobber each other) and prepends its directory to `PATH` for the run — tests spawn exactly that build, never whatever stale `frodo` might sit elsewhere on your `PATH`. There are two modes, and **an existing artifact is never rebuilt in either**:
 
 - **dev (the default: `npm test`, `npm run test:only`, `npm run test:serial`, ...)** runs `node dist/launch.cjs` through the shim in `test/e2e/shims/`. A missing `dist/` is built with `npm run build:only`.

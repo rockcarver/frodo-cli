@@ -10,7 +10,8 @@ import { createHash } from 'node:crypto';
  * own code changes.
  *
  * Everything here is pure: no file system, no state, no output. The test reads
- * the library bundle and looks at the recording directory, and passes both in.
+ * the library bundle and Polly's files and looks at the recording directory, and
+ * passes them in.
  */
 
 /** The words that frodo-lib treats as a verb: they get their own path segment. */
@@ -175,7 +176,7 @@ export function deriveArgsId(command) {
   return deriveRecordingName(command).split('/').pop();
 }
 
-/** fnv1a, 32 bit, as in the library's Polly (fnv1a of the UTF-8 bytes). */
+/** fnv1a, 32 bit, as in Polly (fnv1a of the UTF-8 bytes). */
 function fnv1a(text) {
   let hash = 2166136261;
   let isUnicoded = false;
@@ -215,9 +216,16 @@ export function guidForRecording(recordingName) {
 }
 
 /** The functions of the library bundle that decide a recording's identity. */
-const IDENTITY_ANCHORS = [
+const LIBRARY_ANCHORS = [
   'function getFrodoArgsId(',
   'function getFrodoCommand(',
+];
+
+/**
+ * The ones of Polly. The library does not bundle record and replay (core record
+ * 0038), so they are read from the installed packages.
+ */
+const RECORDER_ANCHORS = [
   'function fnv1a(',
   'function sanitize(str)',
   'function guidFor(',
@@ -273,46 +281,53 @@ function endOfGroup(source, start) {
 }
 
 /**
- * A fingerprint of the library code that derives recording names: the bundle's
- * `getFrodoArgsId`, `getFrodoCommand`, `fnv1a`, `sanitize`, `guidFor` and
- * `guidForRecording`, cut out by bracket matching, with all white space removed,
- * hashed with sha256. The ported functions above are right for the library
- * they were read from; when this fingerprint changes, the library changed how
- * it names a recording and the port has to be read again.
+ * A fingerprint of the code that derives recording names: `getFrodoArgsId` and
+ * `getFrodoCommand` of the library bundle, and `fnv1a`, `sanitize`, `guidFor`
+ * and `guidForRecording` of Polly, cut out by bracket matching, with all white
+ * space and the bundler's `import_...` prefixes removed, hashed with sha256. The ported functions above are right for
+ * the code they were read from; when this fingerprint changes, the library or
+ * Polly changed how a recording is named and the port has to be read again.
  * @param {string} bundleSource the text of frodo-lib's `dist/index.mjs`, the one
- * build the library ships from 5.0.0-50 on (the CommonJS `dist/index.js` of
- * 5.0.0-49 holds the same six functions, apart from the bundler's
- * `path.default.parse(` where the ES module has `path.parse(`)
+ * build the library ships
+ * @param {string} [recorder] the text that holds Polly's four functions; the
+ * bundle text when it holds all six
  * @returns {string} the sha256 as hex
  * @throws {Error} `bundle layout changed` when an anchor is missing or found
  * more than once
  */
-export function libIdentityHash(bundleSource) {
-  const pieces = IDENTITY_ANCHORS.map((anchor) => {
-    const first = bundleSource.indexOf(anchor);
-    if (first === -1 || bundleSource.indexOf(anchor, first + 1) !== -1) {
+export function libIdentityHash(bundleSource, recorder = bundleSource) {
+  const anchors = [
+    ...LIBRARY_ANCHORS.map((anchor) => [anchor, bundleSource, 'frodo-lib']),
+    ...RECORDER_ANCHORS.map((anchor) => [anchor, recorder, 'Polly']),
+  ];
+  const pieces = anchors.map(([anchor, source, owner]) => {
+    const first = source.indexOf(anchor);
+    if (first === -1 || source.indexOf(anchor, first + 1) !== -1) {
       throw new Error(
-        `bundle layout changed: expected exactly one "${anchor}" in the frodo-lib bundle`
+        `bundle layout changed: expected exactly one "${anchor}" in the ${owner} bundle`
       );
     }
     // The function ends at the brace that closes its body: skip the parameter
     // list first, which may hold braces of its own (`({ start, state })`).
-    const paramsEnd = endOfGroup(
-      bundleSource,
-      bundleSource.indexOf('(', first)
-    );
-    const bodyStart =
-      paramsEnd === -1 ? -1 : bundleSource.indexOf('{', paramsEnd);
-    const end = bodyStart === -1 ? -1 : endOfGroup(bundleSource, bodyStart);
+    const paramsEnd = endOfGroup(source, source.indexOf('(', first));
+    const bodyStart = paramsEnd === -1 ? -1 : source.indexOf('{', paramsEnd);
+    const end = bodyStart === -1 ? -1 : endOfGroup(source, bodyStart);
     if (end === -1) {
       throw new Error(
-        `bundle layout changed: no body found for "${anchor}" in the frodo-lib bundle`
+        `bundle layout changed: no body found for "${anchor}" in the ${owner} bundle`
       );
     }
-    return bundleSource.slice(first, end);
+    return source.slice(first, end);
   });
+  // `import_pollyjs_utils.MODES` is how the bundler writes `MODES` of an
+  // imported CommonJS package: the prefix is its spelling, not the code's.
   return createHash('sha256')
-    .update(pieces.join('\n').replace(/\s+/g, ''))
+    .update(
+      pieces
+        .join('\n')
+        .replace(/\bimport_[A-Za-z0-9_$]+\./g, '')
+        .replace(/\s+/g, '')
+    )
     .digest('hex');
 }
 

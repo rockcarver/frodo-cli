@@ -111,6 +111,32 @@ and nothing ever goes in `dependencies`.** If a package genuinely cannot
 be bundled, that is a design problem to raise — not something to paper
 over with `alwaysBundle`.
 
+**The one exception is record and replay** ([core 0038](decisions/core/0038-published-packages-have-no-runtime-dependencies-and-do-not-contain-record-and-replay.md)):
+`@pollyjs/adapter-node-http`, `@pollyjs/core` and `@pollyjs/persister-fs` are
+`devDependencies` that no published build holds. frodo-lib loads them with
+`import()` only in a process that sets `FRODO_MOCK`, and both tsdown configs
+name them in `recordReplayPackages`:
+
+- `tsdown.config.ts` (the npm package and the Docker image) always leaves them
+  out. A clone loads them from its `node_modules`, so `npm test` replays as
+  before; an installed package refuses `FRODO_MOCK` until the three are
+  installed beside it.
+- `tsdown.sea.config.mts` leaves them out only with `FRODO_RELEASE_BUILD=1`,
+  which the five release jobs set. Without it, a clone's binary and the one CI
+  tests hold the recorder.
+
+`tools/check-release-build.mjs` checks a release binary, or `dist/launch.cjs`:
+
+```console
+npm run build:only && node tools/check-release-build.mjs dist/launch.cjs
+FRODO_RELEASE_BUILD=1 npm run build:binary && node tools/check-release-build.mjs dist-sea/frodo
+```
+
+It fails for a build that holds a text of the packages, that sends a request
+with `FRODO_MOCK` set, or whose run without it reaches no server (a local one,
+nothing leaves the machine). `npm run build:binary` without the variable writes
+the recorder back into `dist-sea/`.
+
 Verification one-liner after any dependency-graph change (both counts
 must be 0):
 
@@ -702,4 +728,5 @@ is unaffected by the pkg→SEA migration (it builds `dist/` from source).
 | 2026-12-28 | Every action in the workflow that this repository writes and that still named a tag (`pipeline.yml`) is pinned by its full commit SHA with the version in a comment, our own `gearsnlevers/*` actions included, at the commits their tags named that day (`docs/PIPELINE.md`, "Actions are pinned to commits")                                                                                                                                                                                                                                                      |
 | 2026-12-29 | The `Test` job of `pipeline.yml` (and `Test (lockfile refresh)`) runs the Jest suites in six shards instead of four (`SHARDS: 6`, `shard: [1, 2, 3, 4, 5, 6]`): with four the slowest shard job had grown to 24.6 minutes against a limit of 30. `test/jest-timings.json` is refreshed from five runs of 29 December (490 suites; it had not listed suites of up to 480 seconds). The required checks are unchanged, the jobs are `Test (26, 1)` to `Test (26, 6)`; a run holds two more runners. The release shard that was cancelled at the limit that day had spent 24.5 minutes in its checkout, which more shards do not prevent | #1917                        |
 | 2026-12-29 | Homebrew formula versions: `tools/update-homebrew-formula.mjs` writes a prerelease `X.Y.Z-N` into `frodo-cli-next` as `X.Y.Z-pre.N` and gives that formula `version_scheme 1`. Homebrew orders `5.0.0-49` after `5.0.0`, so its users would not have been upgraded to the final release. Tags, asset names, checksums and the stable formula are unchanged; `test/unit/HomebrewFormula.test.js` pins both lines. The pipeline is unchanged                                                                                                                                                                                            | —                            |
+| 2026-12-29 | Record and replay leaves what is published ([core 0038](decisions/core/0038-published-packages-have-no-runtime-dependencies-and-do-not-contain-record-and-replay.md)): `@pollyjs/core`, `adapter-node-http` and `persister-fs` become `devDependencies` of this repository, the npm bundle leaves them out, a release binary is built with `FRODO_RELEASE_BUILD=1` and `tools/check-release-build.mjs` checks each release binary and `dist/` (section 2.2.1) | this PR |
 | planned    | Polly→nock (library repo) — DEFERRED 2026-10-04 (deep record-harness coupling; revisit on Node 28 or real breakage)                                                                                                                                                                                                                                                                                                                                                                                                                                                 | —                            |

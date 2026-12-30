@@ -647,7 +647,8 @@ All five build a native [SEA binary](BUILD-ENV.md) with `node --build-sea`
 archive a per-platform zip named `frodo-<os>-<arch>-<version>.zip`:
 
 - `linux-x64` — native build on `ubuntu-24.04`. **Runs on PRs** (no secrets
-  needed) and is the required binary check.
+  needed) and is the required binary check. It also checks `dist/` of the build
+  artifact, which `npm-release` publishes, before it builds `dist/` again.
 - `linux-arm64` — native build on the `ubuntu-24.04-arm` runner (SEA needs
   glibc; containers/alpine are not used).
 - `macos-arm64` — native build on `macos-15`; signed with the Developer ID
@@ -662,6 +663,11 @@ archive a per-platform zip named `frodo-<os>-<arch>-<version>.zip`:
 macOS binaries are signed **immediately after** `--build-sea` (its output is
 unsigned) and the ditto zip is notarized with `xcrun notarytool submit
 --wait` before upload.
+
+All five set `FRODO_RELEASE_BUILD=1`, so that the binary holds no record and
+replay of HTTP traffic, and run `tools/check-release-build.mjs` on it
+([BUILD-ENV.md](BUILD-ENV.md) section 2.2.1). The `Test` jobs build a binary
+without the variable, which records and replays.
 
 Each binary job writes `THIRD-PARTY-NOTICES.txt` with
 `tools/third-party-notices.mjs --binary` and puts it into the zip beside the

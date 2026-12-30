@@ -6,9 +6,10 @@
  *   node tools/shipped-dependencies.mjs check --out <folder> --binaries <folder>
  *   node tools/shipped-dependencies.mjs report --findings <folder>/findings.json [--dry-run]
  *
- * `check` needs both bundles with source maps:
+ * `check` needs both bundles with source maps, built as for a release (the
+ * binaries hold no record and replay, core record 0038):
  *
- *   npx tsdown && npx tsdown --config tsdown.sea.config.mts --sourcemap
+ *   npx tsdown && FRODO_RELEASE_BUILD=1 npx tsdown --config tsdown.sea.config.mts --sourcemap
  *
  * The list of packages comes from the source maps, so it holds the packages
  * whose code is in the shipped files, whatever section of package.json names
