@@ -463,7 +463,7 @@ test('describe obtains the current stable finding id', async () => {
   );
   expect(valueOf(output, 'Severity')).toBeDefined();
   // the block names how the mitigation is done, right after the risk, also for a check that has one level
-  expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['manual']]);
+  expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['assisted']]);
   // the evidence is a section of its own, and the mitigation another; its keys are too long to be labels,
   // so each is a line of its own with its value below
   expect(sectionOf(output, 'Evidence')).toBe(
@@ -877,7 +877,7 @@ describe('a check that lists levels', () => {
       describeSecurityCheck('authn.lockout-disabled', options())
     ).resolves.toBe(true);
     // the block names how the mitigation is done: the only place that says it for a check of one level
-    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['manual']]);
+    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['assisted']]);
     expect(mitigationTitles(stdout())).toEqual(['Mitigation']);
     const rows = sectionRows(stdout(), 'Mitigation');
     expect(rows[0][0]).toBe('Summary');
@@ -5240,6 +5240,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         'Enable lockout. With the duration left at 0 this is persistent lockout, which the guide recommends (a positive duration of at least 15 minutes is the alternative).',
       preconditions: [
         'Persistent lockout sets the account to inactive until an administrator unlocks it. Is the helpdesk process ready?',
+        'A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that were locked in the meantime stay inactive until an administrator reactivates each of them; with a lockout duration, they unlock when it ends.',
         'Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
       ],
       console: 'Realm > Authentication > Settings > Account Lockout',
@@ -5375,7 +5376,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │authn.lockout-disabled',
     'Family        │Authentication (ATH)',
     'Risk          │HIGH',
-    'Mitigation    │manual',
+    'Mitigation    │assisted',
     'Definition    │Bundled with Frodo',
     'Subject       │authn-settings/alpha',
     'Severity      │Loss of this protection applies to accounts across the realm.',
@@ -5400,6 +5401,10 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │assert: accountlockout.loginFailureLockoutMode eq true',
     'Preconditions │confirm: Persistent lockout sets the account to inactive until',
     '              │an administrator unlocks it. Is the helpdesk process ready?',
+    '              │confirm: A revert turns lockout off again. With persistent',
+    '              │lockout (lockout duration 0), accounts that were locked in the',
+    '              │meantime stay inactive until an administrator reactivates each',
+    '              │of them; with a lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user',
     '              │out with failed attempts. Decide whether a duration lockout fits',
     '              │better.',
@@ -5418,7 +5423,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │authn.lockout-disabled',
     'Family        │Authentication (ATH)',
     'Risk          │HIGH',
-    'Mitigation    │manual',
+    'Mitigation    │assisted',
     'Definition    │Bundled with Frodo',
     'Subject       │authn-settings/alpha',
     'Severity      │Loss of this protection applies to accounts across the realm. Other controls such as MFA, password',
@@ -5440,6 +5445,9 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │assert: accountlockout.loginFailureLockoutMode eq true',
     'Preconditions │confirm: Persistent lockout sets the account to inactive until an administrator unlocks it. Is the',
     '              │helpdesk process ready?',
+    '              │confirm: A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that',
+    '              │were locked in the meantime stay inactive until an administrator reactivates each of them; with a',
+    '              │lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether',
     '              │a duration lockout fits better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
@@ -5457,7 +5465,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │authn.lockout-disabled',
     'Family        │Authentication (ATH)',
     'Risk          │HIGH',
-    'Mitigation    │manual',
+    'Mitigation    │assisted',
     'Definition    │Bundled with Frodo',
     'Subject       │authn-settings/alpha',
     'Severity      │Loss of this protection applies to accounts across the realm. Other controls such as MFA, password policy, and upstream rate limiting affect the remaining exposure.',
@@ -5474,6 +5482,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
     '              │assert: accountlockout.loginFailureLockoutMode eq true',
     'Preconditions │confirm: Persistent lockout sets the account to inactive until an administrator unlocks it. Is the helpdesk process ready?',
+    '              │confirm: A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that were locked in the meantime stay inactive until an administrator reactivates each of them; with a lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
     '',

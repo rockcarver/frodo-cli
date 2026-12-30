@@ -134,7 +134,7 @@
     "@pollyjs/adapter-node-http": "^6.0.6",
     "@pollyjs/core": "^6.0.6",
     "@pollyjs/persister-fs": "^6.0.6",
-    "@rockcarver/frodo-lib": "5.0.0-109",
+    "@rockcarver/frodo-lib": "5.0.0-110",
     "@types/fs-extra": "^11.0.1",
     "@types/jest": "30.0.0",
     "@types/node": "^26.6.4",

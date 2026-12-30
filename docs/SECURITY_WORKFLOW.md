@@ -214,9 +214,31 @@ An acceptance does not last for ever: the finding is `reopened` the day after `-
 | Check | What `mitigate` can do |
 | - | - |
 | `authn.tree-cookie-not-httponly` | Level 1 makes the sign-in cookie of a realm HttpOnly. |
+| `authn.lockout-disabled` | Turns account lockout on for a realm. With a lockout duration of 0, a locked account stays inactive until an administrator reactivates it, also after a revert. |
+| `oauth2.pkce-not-enforced` | Requires PKCE (a code verifier) in the OAuth 2.0 provider of a realm: a client of the authorization code grant that sends none then fails. |
+| `oauth2.access-token-signing-quantum-vulnerable` | Signs the access tokens of a realm with HS256, only with [a secret of your own](#a-secret-of-your-own-for-hs256). Resource servers that verify tokens with the published keys then reject them. |
 | `journey.session-not-gated`, `journey.gate-outcome-reaches-success`, `journey.session-not-gated-no-subject` | Level 1 makes the journey inner tree only: it can no longer be started by its name, and a journey that evaluates it keeps working. The platform may take about two minutes to refuse a start by name. The hard stop (`--level hard-stop`) disables the journey: within seconds a start by name is refused and a journey that evaluates it fails. |
 
 Level 2 of the journey checks (no session) and every other change are `manual`: `mitigate` says that frodo cannot make them and asks nothing about them, and `security describe -i <finding-id>` shows how you make them by hand. A finding of the first two journey checks on a journey that no journey calls has no level 1. On a ForgeOps or Classic deployment no change is made. The platform checks no revision of a journey, so a change that somebody else makes to it while it is written is lost without notice; what was written is read back.
+
+### A secret of your own for HS256
+
+HS256 signs with a shared secret. `mitigate` makes the change only when the realm has an ESV secret of its own, with the encoding `base64hmac`, not used in placeholders and with an enabled version, mapped to the secret label `am.services.oauth2.stateless.signing.HMAC`; without one AM may sign with its publicly known demo key. Frodo checks the mapping and never creates, changes or reads the secret. To create and map one:
+
+```console
+$ openssl rand -base64 64 | tr -d '\n' > hmac.key
+$ frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f hmac.key matrix
+$ frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing matrix /alpha
+$ rm hmac.key
+```
+
+When the label is mapped already, make the new secret its active alias instead of creating the mapping:
+
+```console
+$ frodo secretstore mapping alias create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing --activate matrix /alpha
+```
+
+The check needs a session that may read ESV secrets (scope `fr:idc:esv:read`).
 
 ```console
 $ frodo security mitigate -a -d matrix

@@ -73,7 +73,7 @@ suite('security mitigate and security revert ask before each change', () => {
     const settings = () => ({
       _id: '',
       trees: { [FLAG]: false },
-      accountlockout: { loginFailureLockoutMode: false },
+      accountlockout: { loginFailureLockoutMode: true },
     });
     fakeAm = await startFakeAm({
       recordPath,

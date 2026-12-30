@@ -483,6 +483,42 @@ function cannotChange(
   };
 }
 
+const HMAC_LABEL = 'am.services.oauth2.stateless.signing.HMAC';
+const HMAC_SECRET = 'esv-oauth2-token-signing';
+
+/**
+ * The commands that give a realm the secret of its own that the change to HS256 needs, when the refusal of the library
+ * says that it has none: the library names no command. A refusal because it could not be read gets none.
+ */
+function ownSecretHint(
+  reason: string | undefined,
+  realm: string | undefined
+): string | undefined {
+  if (
+    !reason?.includes(HMAC_LABEL) ||
+    !reason.startsWith('Nothing was changed: the ')
+  )
+    return undefined;
+  const mapping = `-i ESV -s ${HMAC_LABEL} -a ${HMAC_SECRET}`;
+  const target = `<connection> ${realmLabel(realm)}`;
+  return [
+    `To give realm ${realmLabel(realm)} a secret of its own, make a file with a long random key in base64, then create the ESV secret from it and map it:`,
+    `  openssl rand -base64 64 | tr -d '\\n' > <key-file>`,
+    `  frodo esv secret create -i ${HMAC_SECRET} --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>`,
+    `  frodo secretstore mapping create ${mapping} ${target}`,
+    'If the label is mapped already, run this instead of the last command:',
+    `  frodo secretstore mapping alias create ${mapping} --activate ${target}`,
+    'Delete the key file afterwards.',
+  ].join('\n');
+}
+
+/** Says why a change of a finding is not made, and what a person can do about it where frodo knows it. */
+function printRefusal(message: string, reason: string, realm?: string): void {
+  printMessage(message, 'error');
+  const hint = ownSecretHint(reason, realm);
+  if (hint) printMessage(hint, 'info');
+}
+
 /** Plans one finding, and asks the library whether it would write that plan, without writing it. */
 async function planFinding(
   finding: SecurityComparedFinding,
@@ -626,9 +662,10 @@ function printResult(
       'info'
     );
   else
-    printMessage(
+    printRefusal(
       `${id}: ${result.status}${result.reason ? `: ${result.reason}` : ''}`,
-      'error'
+      result.reason,
+      realm
     );
   if (result.differences?.length)
     printMessage(
@@ -723,7 +760,11 @@ export async function mitigateSecurityFindings(
         continue;
       }
       if (item.outcome !== 'ready') {
-        printMessage(`${item.finding.id}: ${item.reason}`, 'error');
+        printRefusal(
+          `${item.finding.id}: ${item.reason}`,
+          item.reason,
+          item.finding.realm
+        );
         run.recordFailure(item.finding.id, item.reason);
         continue;
       }

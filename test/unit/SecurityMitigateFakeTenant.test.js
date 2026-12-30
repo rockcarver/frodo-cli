@@ -46,6 +46,13 @@ const serviceAccountJwk = JSON.stringify(
 const SUCCESS = '70e691a5-1e33-4ac3-a356-e7b6d60d92e0';
 const COLLECTOR = '00000001-0000-4000-8000-000000000000';
 
+/** The session service of a realm with an idle time that is too long: a change that frodo cannot make. */
+const LONG_IDLE = {
+  method: 'GET',
+  path: '/realm-config/services/session',
+  body: { dynamic: { maxIdleTime: 60, maxSessionTime: 120 } },
+};
+
 /** A journey that takes a username and ends in success: a session for whoever typed the name. */
 const USERNAME_ONLY = {
   trees: [
@@ -359,27 +366,23 @@ suite('security mitigate and security revert against a fake tenant', () => {
     test(
       'a change that frodo cannot make is said at once, with no plan and no question, and fails, in a dry run too',
       async () => {
-        const fake = await tenant({ lockout: false });
+        const fake = await tenant({ answerRequests: [LONG_IDLE] });
         const ids = await findingIds(fake);
-        const lockout = ids['authn.lockout-disabled'];
+        const idle = ids['session.idle-timeout-long'];
         for (const args of [['-d'], ['-y']]) {
-          const result = await frodo('mitigate', fake, [
-            '-i',
-            lockout,
-            ...args,
-          ]);
+          const result = await frodo('mitigate', fake, ['-i', idle, ...args]);
           expect(result.code).toBe(1);
           expect(result.stderr).toContain(CANNOT);
           expect(result.stderr).toContain(
-            `security describe -i ${lockout} shows how to make it by hand.`
+            `security describe -i ${idle} shows how to make it by hand.`
           );
           expect(result.stdout + result.stderr).not.toContain(
             'Before you approve'
           );
-          expect(result.stdout).not.toContain('accountlockout');
+          expect(result.stdout).not.toContain('maxIdleTime');
           const forgiven = await frodo('mitigate', fake, [
             '-i',
-            lockout,
+            idle,
             ...args,
             '--allow-failures',
           ]);
@@ -392,13 +395,48 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
+      'the change to HS256 without a secret of the realm is refused, with the commands that create and map one',
+      async () => {
+        const fake = await tenant({
+          answerRequests: [
+            {
+              method: 'GET',
+              path: '/realm-config/services/oauth-oidc',
+              body: {
+                _id: '',
+                advancedOAuth2Config: {
+                  tokenSigningAlgorithm: 'RS256',
+                  codeVerifierEnforced: 'true',
+                },
+                coreOAuth2Config: { statelessTokensEnabled: true },
+              },
+            },
+          ],
+        });
+        const ids = await findingIds(fake);
+        const id = ids['oauth2.access-token-signing-quantum-vulnerable'];
+        const result = await frodo('mitigate', fake, ['-i', id, '-d']);
+        expect(result.code).toBe(1);
+        expect(result.stderr).toContain('publicly known demo key');
+        expect(result.stderr).toContain(
+          'frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>'
+        );
+        expect(result.stderr).toContain(
+          'frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing <connection> /alpha'
+        );
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
       '-a leaves out what frodo cannot change: the run succeeds and makes the one change',
       async () => {
-        const fake = await tenant({ lockout: false });
+        const fake = await tenant({ answerRequests: [LONG_IDLE] });
         const result = await frodo('mitigate', fake, ['-a', '-y']);
         expect(result.code).toBe(0);
         expect(result.stderr).toContain(COOKIE_CHECK);
-        expect(result.stdout).not.toContain('accountlockout');
+        expect(result.stdout).not.toContain('maxIdleTime');
         expect(fake.writes()).toHaveLength(1);
       },
       TIMEOUT

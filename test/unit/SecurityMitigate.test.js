@@ -30,6 +30,12 @@ const JOURNEY_CHECKS = [
   'journey.gate-outcome-reaches-success',
   'journey.session-not-gated-no-subject',
 ];
+/** The other checks whose change the library writes. */
+const SETTINGS_CHECKS = [
+  'authn.lockout-disabled',
+  'oauth2.pkce-not-enforced',
+  'oauth2.access-token-signing-quantum-vulnerable',
+];
 const ENVIRONMENT = { host: 'https://openam-matrix.example.com/am' };
 
 let work;
@@ -92,9 +98,9 @@ describe('what the library writes, which the help of security mitigate says', ()
       )
       .map((check) => check.id);
 
-  test('on a Cloud tenant the cookie flag and the three journey checks are written; every other one is refused as not on the list', async () => {
+  test('on a Cloud tenant the cookie flag, lockout, PKCE, the token signing and the three journey checks are written; every other one is refused as not on the list', async () => {
     const ids = scripted();
-    const written = [COOKIE_CHECK, ...JOURNEY_CHECKS];
+    const written = [COOKIE_CHECK, ...SETTINGS_CHECKS, ...JOURNEY_CHECKS];
     expect(ids).toEqual(expect.arrayContaining(written));
     expect(ids.length).toBeGreaterThan(5);
     for (const id of ids) {
