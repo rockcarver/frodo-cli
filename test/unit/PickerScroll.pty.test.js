@@ -52,6 +52,9 @@ const noCredentials = {
   FRODO_CREDENTIAL: '',
   FRODO_NO_PROMPT: '',
   NO_COLOR: '__FRODO_PTY_DELETE__',
+  // the key is given, so it is held elsewhere: a save without a sign-in is not
+  // refused (the rule on upper environments, see CredentialStorage.test.js)
+  FRODO_MASTER_KEY: 'made-up-test-master-key',
 };
 
 const waitFor = (regex, timeoutMs = 30000) => ({
@@ -689,6 +692,7 @@ suite('the journey debug list on a terminal, a list that loops', () => {
       FRODO_SA_ID: '',
       FRODO_SA_JWK: '',
       FRODO_CREDENTIAL: '',
+      FRODO_MASTER_KEY: noCredentials.FRODO_MASTER_KEY,
     };
     const saved = cp.spawnSync(
       binaryPath,

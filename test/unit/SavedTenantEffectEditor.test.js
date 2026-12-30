@@ -54,6 +54,11 @@ const ROWS = [
     command: 'conn/conn-set',
   },
   {
+    attribute: 'allowLocalMasterKey',
+    flags: '--allow-local-master-key',
+    command: 'conn/conn-set',
+  },
+  {
     attribute: 'allowFailures',
     flags: '--allow-failures',
     command: 'journey/journey-delete',

@@ -384,6 +384,7 @@ describe('a confirmation bypass is never saved', () => {
 const TENANT_EFFECT = [
   'allowFailures',
   'allowInsecure',
+  'allowLocalMasterKey',
   'allowUnauthenticated',
   'allowedHosts',
   'clean',
@@ -423,6 +424,7 @@ function makeTenantEffectCommand(): Command {
   command.addOption(new Option('--long', 'Long listing').default(false));
   command.addOption(new Option('--dry-run', 'Plan only'));
   for (const flags of [
+    '--allow-local-master-key',
     '--allowed-hosts <host...>',
     '--dcc',
     '-E, --env <key=value>',
