@@ -457,9 +457,30 @@ async function selectAll(
 interface Planned {
   finding: SecurityComparedFinding;
   plan?: SecurityWritePlan;
-  /** `ready`: the library would write it now; `gone`: nothing is left to do; anything else: it is not done. */
-  outcome: 'ready' | 'gone' | 'not-done' | 'unreadable';
+  /**
+   * `ready`: the library would write it now; `gone`: nothing is left to do; `cannot`: frodo makes no such change, so
+   * no plan of it is shown and nothing is asked; anything else: it is not done.
+   */
+  outcome: 'ready' | 'gone' | 'cannot' | 'not-done' | 'unreadable';
   reason?: string;
+}
+
+/** What is said of a change that frodo cannot make, and where the steps to make it by hand are. */
+function cannotChange(
+  finding: SecurityComparedFinding,
+  mitigation: { level: number; hardStop?: boolean }
+): Planned {
+  const which =
+    finding.mitigation.length === 1
+      ? 'this change'
+      : mitigation.hardStop
+        ? 'the hard stop'
+        : `the change of level ${mitigation.level}`;
+  return {
+    finding,
+    outcome: 'cannot',
+    reason: `frodo cannot make ${which} (${finding.check}, realm ${realmLabel(finding.realm)}). security describe -i ${finding.id} shows how to make it by hand.`,
+  };
 }
 
 /** Plans one finding, and asks the library whether it would write that plan, without writing it. */
@@ -476,19 +497,17 @@ async function planFinding(
       outcome: 'not-done',
       reason: 'The finding belongs to no realm: frodo makes no change of it',
     };
+  // the library says `manual` for a change that it cannot make: nothing is planned, shown or asked
+  const asked = finding.mitigation.find((item) =>
+    isOfLevel(item, options.level ?? 1)
+  );
+  if (asked?.strategy === 'manual') return cannotChange(finding, asked);
   const settings = writeSettings(options, local, params, finding.realm);
   const [plan] = await frodo.security.mitigate.plan([finding], settings);
   if (plan.status === 'gone')
     return { finding, plan, outcome: 'gone', reason: plan.reason };
   if (plan.status === 'unreadable')
     return { finding, plan, outcome: 'unreadable', reason: plan.reason };
-  if (plan.status === 'manual')
-    return {
-      finding,
-      plan,
-      outcome: 'not-done',
-      reason: 'This change is made by hand: frodo does not make it',
-    };
   if (plan.status !== 'ready')
     return { finding, plan, outcome: 'not-done', reason: plan.reason };
   const rehearsal = rehearsalHook();
@@ -684,6 +703,11 @@ export async function mitigateSecurityFindings(
     const approved: Planned[] = [];
     let declined = false;
     for (const item of planned) {
+      if (item.outcome === 'cannot') {
+        printMessage(`${item.finding.id}: ${item.reason}`, 'error');
+        run.recordFailure(item.finding.id, item.reason);
+        continue;
+      }
       printPlan(item);
       if (!options.all && item.finding.status === 'acknowledged')
         printMessage(

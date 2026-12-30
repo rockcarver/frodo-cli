@@ -463,7 +463,7 @@ test('describe obtains the current stable finding id', async () => {
   );
   expect(valueOf(output, 'Severity')).toBeDefined();
   // the block names how the mitigation is done, right after the risk, also for a check that has one level
-  expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['assisted']]);
+  expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['manual']]);
   // the evidence is a section of its own, and the mitigation another; its keys are too long to be labels,
   // so each is a line of its own with its value below
   expect(sectionOf(output, 'Evidence')).toBe(
@@ -818,7 +818,7 @@ describe('a check that lists levels', () => {
         customLayerWarning: false,
       })
     ).resolves.toBe(true);
-    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['assisted']]);
+    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['manual']]);
     expect(mitigationTitles(stdout())).toEqual([
       'Mitigation (level 2)',
       'Mitigation (hard stop)',
@@ -843,7 +843,7 @@ describe('a check that lists levels', () => {
     ]);
     expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
       ['Summary', ['Turn the lockout on.']],
-      ['Mitigation', ['assisted']],
+      ['Mitigation', ['manual']],
       ['Preconditions', ['confirm: Ask the owner of the realm.']],
       ['Via REST', ['PUT the realm authentication settings']],
     ]);
@@ -877,7 +877,7 @@ describe('a check that lists levels', () => {
       describeSecurityCheck('authn.lockout-disabled', options())
     ).resolves.toBe(true);
     // the block names how the mitigation is done: the only place that says it for a check of one level
-    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['assisted']]);
+    expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['manual']]);
     expect(mitigationTitles(stdout())).toEqual(['Mitigation']);
     const rows = sectionRows(stdout(), 'Mitigation');
     expect(rows[0][0]).toBe('Summary');
@@ -2095,9 +2095,9 @@ describe('local files are read once, before the first request', () => {
       await expect(scanSecurity(run)).resolves.toBe(1);
       await expect(listSecurityChecks(run)).resolves.toBe(false);
       await expect(statusSecurityChecks(run)).resolves.toBe(false);
-      expect(
-        count(stderr(), /no-object\.json is not a security policy/g)
-      ).toBe(3);
+      expect(count(stderr(), /no-object\.json is not a security policy/g)).toBe(
+        3
+      );
       expect(asked).toEqual([]);
     }
   );
@@ -2609,7 +2609,7 @@ describe('what describe prints is one document', () => {
     'Check         │acme.lockout-levels',
     'Family        │Custom (XAT)',
     'Risk          │LOW',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Custom (customer-provided)',
     'Subject       │authn-settings/alpha',
     'Severity      │A missing lockout makes guessing a password a matter of time,',
@@ -2651,7 +2651,7 @@ describe('what describe prints is one document', () => {
     'Check         │acme.lockout-levels',
     'Family        │Custom (XAT)',
     'Risk          │LOW',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Custom (customer-provided)',
     'Subject       │authn-settings/alpha',
     'Severity      │A missing lockout makes guessing a password a matter of time, not of skill.',
@@ -2690,7 +2690,7 @@ describe('what describe prints is one document', () => {
     'Check         │acme.lockout-levels',
     'Family        │Custom (XAT)',
     'Risk          │LOW',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Custom (customer-provided)',
     'Subject       │authn-settings/alpha',
     'Severity      │A missing lockout makes guessing a password a matter of time, not of skill.',
@@ -2788,7 +2788,7 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 2)',
     'Summary       │Turn the lockout on.',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
     'Preconditions │confirm: Ask the owner of the realm.',
     'Via REST      │PUT the realm authentication settings',
@@ -2841,7 +2841,7 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Mitigation          │assisted',
+    'Mitigation          │manual',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
@@ -2878,7 +2878,7 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Mitigation          │assisted',
+    'Mitigation          │manual',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
@@ -4929,6 +4929,8 @@ describe('the verbs that read only local files say each thing once', () => {
     expect(stdout()).toMatch(
       /^(\d+)\/\1 inline tests passed; 0 definition problems$/m
     );
+    // a script alone does not make a check of your own assisted, and it is said
+    expect(stderr()).toContain('have a script and read `manual`: ');
   });
 
   test.each([
@@ -5373,7 +5375,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │authn.lockout-disabled',
     'Family        │Authentication (ATH)',
     'Risk          │HIGH',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │authn-settings/alpha',
     'Severity      │Loss of this protection applies to accounts across the realm.',
@@ -5416,7 +5418,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │authn.lockout-disabled',
     'Family        │Authentication (ATH)',
     'Risk          │HIGH',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │authn-settings/alpha',
     'Severity      │Loss of this protection applies to accounts across the realm. Other controls such as MFA, password',
@@ -5455,7 +5457,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │authn.lockout-disabled',
     'Family        │Authentication (ATH)',
     'Risk          │HIGH',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │authn-settings/alpha',
     'Severity      │Loss of this protection applies to accounts across the realm. Other controls such as MFA, password policy, and upstream rate limiting affect the remaining exposure.',
@@ -5575,7 +5577,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │oauth2.client.implicit-grant',
     'Family        │OAuth 2.0 / OpenID Connect (OA2)',
     'Risk          │MEDIUM',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │oauth2-client/c1',
     'Severity      │The grant creates a weaker delivery path for bearer tokens, but',
@@ -5615,7 +5617,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │oauth2.client.implicit-grant',
     'Family        │OAuth 2.0 / OpenID Connect (OA2)',
     'Risk          │MEDIUM',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │oauth2-client/c1',
     'Severity      │The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the',
@@ -5650,7 +5652,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     'Check         │oauth2.client.implicit-grant',
     'Family        │OAuth 2.0 / OpenID Connect (OA2)',
     'Risk          │MEDIUM',
-    'Mitigation    │assisted',
+    'Mitigation    │manual',
     'Definition    │Bundled with Frodo',
     'Subject       │oauth2-client/c1',
     'Severity      │The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the client and its token lifetimes and browser environment.',

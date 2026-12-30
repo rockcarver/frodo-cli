@@ -26,8 +26,7 @@ const TIMEOUT = 180000;
 
 const COOKIE_CHECK = 'authn.tree-cookie-not-httponly';
 const FLAG = 'authenticationTreeCookieHttpOnly';
-const NOT_LISTED =
-  'The check is not on the list of checks that the library may write';
+const CANNOT = 'frodo cannot make this change';
 
 /** The authentication settings of a realm: the cookie flag off, and members that a write must send back as they are. */
 const settings = ({ lockout = true } = {}) => ({
@@ -358,7 +357,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'a change that the library cannot make is shown, refused with its reason, and fails like a run of it would, in a dry run too',
+      'a change that frodo cannot make is said at once, with no plan and no question, and fails, in a dry run too',
       async () => {
         const fake = await tenant({ lockout: false });
         const ids = await findingIds(fake);
@@ -370,8 +369,14 @@ suite('security mitigate and security revert against a fake tenant', () => {
             ...args,
           ]);
           expect(result.code).toBe(1);
-          expect(result.stdout).toContain('accountlockout');
-          expect(result.stderr).toContain(NOT_LISTED);
+          expect(result.stderr).toContain(CANNOT);
+          expect(result.stderr).toContain(
+            `security describe -i ${lockout} shows how to make it by hand.`
+          );
+          expect(result.stdout + result.stderr).not.toContain(
+            'Before you approve'
+          );
+          expect(result.stdout).not.toContain('accountlockout');
           const forgiven = await frodo('mitigate', fake, [
             '-i',
             lockout,
@@ -433,9 +438,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
           '-y',
         ]);
         expect(named.code).toBe(1);
-        expect(named.stderr).toContain(
-          'The change has not been shown to work on this type of deployment'
-        );
+        expect(named.stderr).toContain(CANNOT);
         expect(fake.writes()).toEqual([]);
       },
       TIMEOUT
@@ -539,7 +542,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      'the levels of a journey finding are shown, and each is refused on a deployment that is not Cloud: the library writes a journey on a Cloud tenant only',
+      'each level of a journey finding is one that frodo cannot make on a deployment that is not Cloud: the library writes a journey on a Cloud tenant only',
       async () => {
         // the library reads what names a journey before it plans a change of it; the fake answers that for Classic
         const fake = await tenant({
@@ -548,9 +551,9 @@ suite('security mitigate and security revert against a fake tenant', () => {
         });
         const ids = await findingIds(fake);
         const id = ids['journey.session-not-gated'];
-        for (const [level, change] of [
-          ['2', 'noSession: false -> true'],
-          ['hard-stop', 'enabled: true -> false'],
+        for (const [level, which] of [
+          ['2', 'the change of level 2'],
+          ['hard-stop', 'the hard stop'],
         ]) {
           const result = await frodo('mitigate', fake, [
             '-i',
@@ -560,10 +563,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
             level,
           ]);
           expect(result.code).toBe(1);
-          expect(result.stdout).toContain(change);
-          expect(result.stderr).toContain(
-            'The change has not been shown to work on this type of deployment'
-          );
+          expect(result.stderr).toContain(`frodo cannot make ${which}`);
+          expect(result.stdout).not.toContain('Before you approve');
         }
         // no journey calls this one, so it has no level 1, and no higher level is taken in its place
         const first = await frodo('mitigate', fake, ['-i', id, '-y']);

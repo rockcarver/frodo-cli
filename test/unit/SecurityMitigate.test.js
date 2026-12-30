@@ -88,10 +88,7 @@ describe('what the library writes, which the help of security mitigate says', ()
     frodo.security.checks
       .load()
       .checks.filter((check) =>
-        check.mitigation.some(
-          (mitigation) =>
-            mitigation.strategy !== 'manual' && mitigation.script?.length
-        )
+        check.mitigation.some((mitigation) => mitigation.script?.length)
       )
       .map((check) => check.id);
 

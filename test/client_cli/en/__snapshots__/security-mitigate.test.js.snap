@@ -13,9 +13,10 @@ changes. It makes the sign-in cookie of a realm HttpOnly (check
 authn.tree-cookie-not-httponly). For a finding of a journey check (journey.*),
 level 1 makes the journey inner tree only, so that it can no longer be started
 by its name, and the hard stop disables it. Level 2 of the journey checks (no
-session) is shown and refused, and so is every other change, which you make by
-hand. With -a a journey is changed only when --level is given: without it the
-journey findings are listed and left as they are.
+session) and every other change are manual: mitigate says that frodo cannot make
+them, asks nothing about them, and security describe -i <finding-id> shows how
+you make them by hand. With -a a journey is changed only when --level is given:
+without it the journey findings are listed and left as they are.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.

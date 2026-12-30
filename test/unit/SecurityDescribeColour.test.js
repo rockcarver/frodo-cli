@@ -252,7 +252,7 @@ describe('with colour on', () => {
       'Check │authn.lockout-disabled',
       'Family │Authentication (ATH)',
       'Risk │HIGH',
-      'Mitigation │assisted',
+      'Mitigation │manual',
       'Definition │Bundled with Frodo',
       'Subject │authn-settings/alpha',
     ]);

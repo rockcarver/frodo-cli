@@ -2778,6 +2778,9 @@ export async function validateSecurityChecks(
           );
         }
       }
+      // a library release without notes has none
+      for (const note of (result as { notes?: string[] }).notes ?? [])
+        printMessage(note, 'info');
       for (const entry of profiles)
         printMessage(`Validated the profile file ${entry.file}`, 'data');
       printMessage(
