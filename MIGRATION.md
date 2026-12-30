@@ -45,7 +45,7 @@ listed here, is decided by
 
 **Changed: `frodo security profile list -l` and `profile describe` say what a profile applies to, and that one profile is in force at a time**. `frodo security` is an experimental feature.
 
-- **What changed**: the table of `profile list -l` has a column `Applies to` after `In force`, and a line `One profile is in force at a time.` under it. `profile describe` has a row `Applies to`, and its row `In force` reads `yes (one profile is in force at a time)` or `no (...)`. For a bundled profile it reads, for example, `cryptography (11 checks)`: the checks whose dates or risk it sets. For a profile of your own it says what the profile that it extends applies to, and what it changes besides. `--json` of both commands has a member `appliesTo` with the ids of those checks (`cryptography` for the ones that follow dates, `other` for the rest).
+- **What changed**: the table of `profile list -l` has a column `Applies to` after `In force`, and a line `One profile is in force at a time.` under it. `profile describe` has a row `Applies to`, and its row `In force` reads `yes (one profile is in force at a time)` or `no (...)`. For a bundled profile it reads, for example, `cryptography (11 checks)`: the checks whose dates or risk it sets. For a profile of your own it gives the checks that this profile runs, the profile that it extends and what its file changes of it. `--json` of both commands has a member `appliesTo` with the ids of those checks (`cryptography` for the ones that follow dates, `other` for the rest).
 - **What did not change**: `profile list` without `-l` prints the ids alone.
 - **What to change**: nothing, unless a script reads the table or the rows by their position.
 

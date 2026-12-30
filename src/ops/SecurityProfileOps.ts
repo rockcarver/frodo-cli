@@ -281,25 +281,16 @@ function ownChanges(
 }
 
 /**
- * The value of `Applies to`: what a bundled profile applies to; for a custom one, what the profile that it extends
- * applies to and what it changes besides.
+ * The value of `Applies to`: what the profile itself applies to, as `appliesTo` of `--json` holds it, and for a custom
+ * one the profile that it extends and what its file changes of it.
  */
-function appliesToText(
-  entry: SecurityProfileEntry,
-  entries: SecurityProfileEntry[]
-): string {
+function appliesToText(entry: SecurityProfileEntry): string {
   if (!entry.resolved) return '-';
-  if (entry.origin === 'frodo') return coverageText(entry.appliesTo);
-  const baseId = extendedId(entry.document);
-  const base = entries.find(
-    (other) => other.origin === 'frodo' && other.id === baseId
-  );
-  if (!base?.appliesTo) return '-';
+  const coverage = coverageText(entry.appliesTo);
+  if (entry.origin === 'frodo') return coverage;
   const changes = ownChanges(entry.document, entry.resolved);
-  return `${coverageText(base.appliesTo)} from ${baseId}; ${
-    changes.length
-      ? `also changes: ${changes.join(', ')}`
-      : 'changes nothing besides'
+  return `${coverage}; extends ${extendedId(entry.document)}, ${
+    changes.length ? `changes: ${changes.join(', ')}` : 'changes nothing'
   }`;
 }
 
@@ -343,7 +334,7 @@ export async function listSecurityProfiles(
         entry.origin,
         entry.origin === 'custom' ? text(extendedId(entry.document)) : '-',
         entry.inForce ? 'yes' : '',
-        appliesToText(entry, entries),
+        appliesToText(entry),
         ...(files ? [entry.file ? neutralise(entry.file) : '-'] : []),
       ]);
     printMessage(table.toString(), 'data');
@@ -488,11 +479,7 @@ export async function describeSecurityProfile(
       );
     else
       printDocument(
-        profileParts(
-          entry,
-          bundledProfiles(options),
-          appliesToText(entry, entries)
-        ),
+        profileParts(entry, bundledProfiles(options), appliesToText(entry)),
         { maxDepth: 0 }
       );
     return true;

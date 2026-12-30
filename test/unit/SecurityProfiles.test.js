@@ -1342,7 +1342,7 @@ describe('the checks and findings, with their dates and components', () => {
     });
   });
 
-  it('say of a profile of a person what its base applies to and what it changes besides', async () => {
+  it('say of a profile of a person what it applies to and what it changes of its base', async () => {
     const ids = followDates();
     const sessions = frodo.security.checks
       .load({ versions: VERSIONS })
@@ -1362,8 +1362,8 @@ describe('the checks and findings, with their dates and components', () => {
       }),
       'plain'
     );
-    const changed = `cryptography (${ids.length} checks) from nist; also changes: dates of signatures, fixed risk of 2 checks, ${sessions} checks not run, 1 policy value`;
-    const plain = `cryptography (${ids.length} checks) from pqc-strict; changes nothing besides`;
+    const changed = `cryptography (${ids.length} checks) and 1 other check; extends nist, changes: dates of signatures, fixed risk of 2 checks, ${sessions} checks not run, 1 policy value`;
+    const plain = `cryptography (${ids.length} checks); extends pqc-strict, changes nothing`;
     await listSecurityProfiles(options({ long: true }));
     expect(profileRow('acme.strict')).toContain(changed);
     expect(profileRow('acme.plain')).toContain(plain);
@@ -1377,6 +1377,34 @@ describe('the checks and findings, with their dates and components', () => {
       cryptography: ids,
       other: [LOCKOUT],
     });
+  });
+
+  it('give of a profile of a person the count of the checks that it runs, not of its base', async () => {
+    const all = frodo.security.checks.load({ versions: VERSIONS }).checks;
+    const kept = followDates().filter(
+      (id) => all.find((check) => check.id === id).family !== 'KEY'
+    );
+    expect(kept.length).toBeLessThan(followDates().length);
+    inFolder(profile({ select: { families: ['SES'] } }));
+    inFolder(
+      profile({ profile: 'acme.nokeys', select: { exclude: ['KEY'] } }),
+      'nokeys'
+    );
+    await listSecurityProfiles(options({ long: true }));
+    expect(profileRow('acme.strict')).toContain('no checks; extends nist,');
+    expect(profileRow('acme.nokeys')).toContain(
+      `cryptography (${kept.length} checks); extends nist,`
+    );
+    clear();
+    await describeSecurityProfile('acme.strict', options());
+    expect(stdout()).toContain('Applies to│no checks; extends nist,');
+    clear();
+    await listSecurityProfiles(options({ json: true }));
+    const appliesTo = Object.fromEntries(
+      JSON.parse(stdout()).map((entry) => [entry.profile, entry.appliesTo])
+    );
+    expect(appliesTo['acme.strict'].cryptography).toEqual([]);
+    expect(appliesTo['acme.nokeys'].cryptography).toEqual(kept);
   });
 
   it('count a dated check of a layer, and not one whose risk a layer sets', async () => {

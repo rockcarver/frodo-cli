@@ -331,7 +331,7 @@ $ frodo security profile describe -i pqc-strict
 $ frodo security scan --profile pqc-strict matrix
 ```
 
-`profile list -l` (column `Applies to`) and `profile describe` (row `Applies to`) say what a profile applies to: the checks whose dates or risk it sets, such as `cryptography (11 checks)`. For a profile of your own they say what the one that it extends applies to, and what it changes besides. The number is that of the checks of your command line, a layer of your own included.
+`profile list -l` (column `Applies to`) and `profile describe` (row `Applies to`) say what a profile applies to: the checks whose dates or risk it sets, such as `cryptography (11 checks)`. For a profile of your own the number is that of the checks that this profile runs, followed by the profile that it extends and what its file changes of it. The number is that of the checks of your command line, a layer of your own included.
 
 **Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A printed output, that of a scan, `check list -l` or `check status` among them, names the profile only when it is not `nist`; their `--json` output always holds it, and `security profile list -l` shows which profile is in force. A run warns about every check that the profile lowers below `nist` or does not run.
 
